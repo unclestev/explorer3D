@@ -169,7 +169,7 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - Roadmap steps 1–3 (§3) — not started.
 
 **Known gaps / ideas offered, not built**
-- Concrete vs asphalt driveways can't be told apart (tiles only have paved/unpaved); houses with a garage but no mapped driveway get a straight pad "to nowhere".
+- Concrete vs asphalt driveways can't be told apart (tiles only have paved/unpaved); (fixed 2026-11-29) a garage with no mapped driveway now gets a pad to the street it faces, or just the apron.
 - Garage interiors with several adjacent bays, night look and snow on pads untested; roof wings at night/snow and in other cities untested; townhouse rows (450–900 m² in residential zones) now count as houses.
 - Other schools' gyms are only detected as a separate compact building (`isGym`); a gym at another school is untested. OSM `entrance=*` nodes and `building:part` not used yet (the Overpass route could fetch them). USGS 3DEP lidar heights (Overture `est_height`) not used.
 - Rinks: outdoor rinks only if mapped as water; no AI goalie; you can skate through the nets; no stick in first person; skating/splash sounds.

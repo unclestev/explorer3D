@@ -717,8 +717,11 @@ function facades(P,kx,ky,res,rich){
               const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], tx=b[0]-a[0], ty=b[1]-a[1], tl=Math.hypot(tx,ty)||1, h=(wd(u)+ex*2)/2;
               Ls.push([pts[i][0]-ty/tl*h,pts[i][1]+tx/tl*h]); Rs.push([pts[i][0]+ty/tl*h,pts[i][1]-tx/tl*h]); }
             if(Ls.length>1) quad(Ls.concat(Rs.reverse()),.045-(grow?.005:0),grow?'#9a9a94':top); }
-          else if(ae<(short?Math.max(3,room)+1.4:A5+TT)){ const len=short?Math.max(3,room)+1.4:A5+TT;   // no mapped line: the pad runs straight out
-            quad(short?[wl(L-ex,ae),wl(Rr+ex,ae),wl(Rr+ex,len),wl(L-ex,len)]:[wl(L-ex,ae),wl(Rr+ex,ae),wl((L+Rr)/2+LW/2+ex,len),wl((L+Rr)/2-LW/2-ex,len)],.045-(grow?.005:0),grow?'#9a9a94':top); } };
+          /* no mapped line (owner's list 2026-11-29, "a straight pad to nowhere"): when these doors face the nearest street (up
+             to 45 m away) the pad runs straight to it, narrowing to a driveway's width on a long yard; otherwise (a side-load
+             garage, or no street found) only the apron is drawn rather than a strip that stops in the lawn. */
+          else if(room!=null&&room<=45){ const len=Math.max(3,room)+1.4, m=(L+Rr)/2, t=Math.min(A5+TT,len);
+            if(ae<len) quad(short?[wl(L-ex,ae),wl(Rr+ex,ae),wl(Rr+ex,len),wl(L-ex,len)]:[wl(L-ex,ae),wl(Rr+ex,ae),wl(m+LW/2+ex,t),wl(m+LW/2+ex,len),wl(m-LW/2-ex,len),wl(m-LW/2-ex,t)],.045-(grow?.005:0),grow?'#9a9a94':top); } };
         if(!gr) build(.12); build(0); }
       for(const xx of [st-.42,st+tw+.42]) lamp(E,xx,1.95,1.2,3.2);                                                   // a light on each side of the whole row
       occupy(E,st-.6,st+tw+.6); }
