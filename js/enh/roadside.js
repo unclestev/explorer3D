@@ -100,11 +100,14 @@ function walkTones(){
 
 // the map's own sidewalks (footways) as a test: is a point within 6 m of one? Local metres, 25 m grid.
 function mappedWalks(ox,oy,R,kx,C){
-  const FG=new Map(), lyr=map.getLayer('road_path_pedestrian'); if(!lyr) return ()=>false;
+  /* the mapped footways come from the map tiles themselves: the style's road layers (road_path_pedestrian too) are drawn from the
+     smoothed copy 'roads-smooth' a moment after load (js/enh/smooth.js), which holds no footways, so asking that layer's source
+     found none and every street got a generated sidewalk beside the mapped one: two, or one double wide (owner 2026-11-30) */
+  const FG=new Map(), src=(typeof bSrc==='string'&&map.getSource(bSrc))?bSrc:'openmaptiles'; if(!map.getSource(src)) return ()=>false;
   const put=(a,b)=>{ const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/C)+1;
     for(let j=0;j<=n;j++){ const k=Math.floor((a[0]+(b[0]-a[0])*j/n)/C)+','+Math.floor((a[1]+(b[1]-a[1])*j/n)/C); let c=FG.get(k); if(!c) FG.set(k,c=[]); c.push([a,b]); } };
   try{
-    for(const f of map.querySourceFeatures(lyr.source,{filter:['all',['==',['get','class'],'path'],['==',['get','subclass'],'footway']]})){
+    for(const f of map.querySourceFeatures(src,{sourceLayer:'transportation',filter:['all',['==',['get','class'],'path'],['==',['get','subclass'],'footway']]})){
       const g=f.geometry, lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
       for(const ln of lines){ const P=ln.map(q=>[(q[0]-roadGeo.lng)*kx,(q[1]-roadGeo.lat)*111320]);
         for(let i=1;i<P.length;i++){ if(Math.abs(P[i][0]-ox)>R+80||Math.abs(P[i][1]-oy)>R+80) continue; put(P[i-1],P[i]); } } }
