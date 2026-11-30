@@ -169,9 +169,9 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - Roadmap steps 1–3 (§3) — not started.
 
 **Known gaps / ideas offered, not built**
-- Concrete vs asphalt driveways can't be told apart (tiles only have paved/unpaved); (fixed 2026-11-29) a garage with no mapped driveway now gets a pad to the street it faces, or just the apron.
+- (fixed 2026-11-29) a garage with no mapped driveway now gets a pad to the street it faces, or just the apron.
 - Garage interiors with several adjacent bays, night look and snow on pads untested; roof wings at night/snow and in other cities untested; townhouse rows (450–900 m² in residential zones) now count as houses.
-- Other schools' gyms are only detected as a separate compact building (`isGym`); a gym at another school is untested. OSM `entrance=*` nodes and `building:part` not used yet (the Overpass route could fetch them). USGS 3DEP lidar heights (Overture `est_height`) not used.
+- Other schools' gyms are only detected as a separate compact building (`isGym`); a gym at another school is untested. Mapped entrances (`entrance=main|yes|home`, buildings.js `ENT`/`entSpots`) now place doors (2026-11-29; Yorkville's address import covers ~1 house in 4 round Heartland Dr). `building:part` / `height` are nearly absent round Yorkville (2 parts, 0 heights, 24 level counts of 23,271 buildings) — not worth fetching. Lidar heights (Overture `est_height`) have no keyless browser API: would need a preprocessed tile set we host — owner's call. Driveway `surface` tags: 83 of 14,523 driveways (0.6%) — concrete vs asphalt can't come from OSM; options: a default, or sample the Esri satellite photo (extra downloads while satellite is off) — owner's call.
 - Rinks: outdoor rinks only if mapped as water; no AI goalie; you can skate through the nets; no stick in first person; skating/splash sounds.
 - Glider: fade-in instead of pop at LOD tiers; measure before/after.
 - Ordinary windows' night glow is dull (could get glow points like the porch lights).

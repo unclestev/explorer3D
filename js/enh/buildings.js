@@ -466,6 +466,34 @@ function roofParts(P,kx,ky,slices){
    mullions on the street side. Taller buildings: a ribbon of windows on every floor of every wall. The map doesn't
    say where real windows and doors are, so placement is a sensible guess. After dark about half the windows glow. */
 let DRIVES=[], WALKS=[];
+/* mapped entrances (OpenStreetMap entrance=main / yes / home nodes on building outlines; owner's list 2026-11-29). Yorkville's
+   address import put an entrance=main on most houses (501 of 536 entrances round Heartland Dr), and many cities map them, so
+   where one is mapped the door goes there instead of a guess. Asked from the Overpass mirrors (game.js ovFetch) for ~2.6 x
+   2.6 km round the car, again after ~900 m; the last area is kept on this device so a restart has them at once.
+   ENT.grid: '<lng*1000>,<lat*1000>' -> [[lng,lat,main?1:0],...]. */
+const ENT={grid:new Map(),at:null,busy:false,retry:0,n:0};
+function entTake(list){ const g=new Map(); for(const e of list){ const k=Math.floor(e[0]*1000)+','+Math.floor(e[1]*1000); let a=g.get(k); if(!a) g.set(k,a=[]); a.push(e); }
+  ENT.grid=g; ENT.n=list.length; try{ CACHE.clear(); R.at=null; R.last=''; R.parts=null; }catch(e){} }   // doors move to the mapped spots: rebuild
+async function entLoad(){ if(ENT.busy||typeof ovFetch!=='function'||Date.now()<ENT.retry) return;
+  if(ENT.at&&meters(ENT.at[1],ENT.at[0],S.lat,S.lng)<900) return; ENT.busy=true;
+  const cy=S.lat, cx=S.lng, dy=.012, dx=.012/Math.max(.2,Math.cos(cy*Math.PI/180)), bb=`(${(cy-dy).toFixed(4)},${(cx-dx).toFixed(4)},${(cy+dy).toFixed(4)},${(cx+dx).toFixed(4)})`;
+  if(!ENT.at) try{ const c=JSON.parse(localStorage.getItem('ydEnt')||'null'); if(c&&c.at&&meters(c.at[1],c.at[0],cy,cx)<900&&Array.isArray(c.e)) entTake(c.e); }catch(e){}
+  try{ const j=await ovFetch(`[out:json][timeout:25];node["entrance"~"^(main|yes|home)$"]${bb};out qt;`);
+    const list=((j&&j.elements)||[]).filter(e=>isFinite(e.lat)&&isFinite(e.lon)).map(e=>[+e.lon.toFixed(7),+e.lat.toFixed(7),e.tags&&e.tags.entrance==='main'?1:0]);
+    ENT.at=[cx,cy]; entTake(list); try{ localStorage.setItem('ydEnt',JSON.stringify({at:ENT.at,e:list})); }catch(e){} }
+  catch(e){ console.warn('entrances',e); ENT.retry=Date.now()+120000; }
+  finally{ ENT.busy=false; } }
+/* the mapped entrances on this building's walls, as door spots like endSpots(): main entrances first, then nearest the wall */
+function entSpots(P,edges,toLoc){
+  if(!ENT.n) return []; const B=P.bb, m=3/111320, res=[];
+  for(let gx=Math.floor((B[0]-m*1.4)*1000);gx<=Math.floor((B[2]+m*1.4)*1000);gx++) for(let gy=Math.floor((B[1]-m)*1000);gy<=Math.floor((B[3]+m)*1000);gy++){
+    for(const e of ENT.grid.get(gx+','+gy)||[]){ if(e[0]<B[0]-m*1.4||e[0]>B[2]+m*1.4||e[1]<B[1]-m||e[1]>B[3]+m) continue;
+      const q=toLoc(e); let best=null;
+      for(const E of edges){ if(E.L<2.2) continue; const dx=q[0]-E.a[0], dy=q[1]-E.a[1], s=dx*E.ux+dy*E.uy, o=dx*E.nx+dy*E.ny;
+        if(s<.4||s>E.L-.4||Math.abs(o)>2.5) continue; if(!best||Math.abs(o)<best.d) best={E,s,d:Math.abs(o),main:e[2]}; }
+      if(best) res.push(best); } }
+  return res.sort((a,b)=>(b.main-a.main)||(a.d-b.d));
+}
 const SHUTTER=['#2b3440','#1f2a24','#3a2622','#2a2a2c','#4a3a2c','#33465a','#5a3030','#f1efe9'];
 const LAMP=['#1d1e20','#1d1e20','#3a2c22','#2e3236','#ece9e2'], LGL='#e6dfc8';   // porch / garage light fixtures: black, bronze, charcoal, white; frosted glass
 const GLASS='#27313e', FRAME='#eef0f1', DOORS=['#6b2f2a','#2f3e55','#3a3a3c','#5a4632','#f1efe9','#4d5b45'], GARAGE=['#f1efe9','#e5dfd3','#d8d3c9','#c9c2b6'];
@@ -627,7 +655,7 @@ function facades(P,kx,ky,res,rich){
   if(P.f.id!=null) res.bld={key:P.cx.toFixed(6)+','+P.cy.toFixed(6),id:P.f.id,cx:P.cx,cy:P.cy,kx,ky,p,h:P.h,house,doors,garages,bb:P.bb,zone,area:A,win:wins,gym:school&&isGym(P.cx,P.cy)};
   const sd=(window.STORES&&STORES.list.length&&STORES.frontDir(P.cx,P.cy))||streetDir(P);   // a Meijer faces its parking lot (js/enh/stores.js)
   let front=edges[0]; for(const E of edges){ const sc=(sd?E.nx*sd[0]+E.ny*sd[1]:0)+.02*Math.min(E.L,12), fs=(sd?front.nx*sd[0]+front.ny*sd[1]:0)+.02*Math.min(front.L,12); if(sc>fs) front=E; }
-  const toLoc=q=>[(q[0]-P.cx)*kx,(q[1]-P.cy)*ky], wkSpots=endSpots(P,edges,toLoc,WALKS);       // footpaths that end at a wall
+  const toLoc=q=>[(q[0]-P.cx)*kx,(q[1]-P.cy)*ky], wkSpots=entSpots(P,edges,toLoc).concat(endSpots(P,edges,toLoc,WALKS));       /* mapped entrances, then footpaths that end at a wall */
   if(!house){ const lf=lotFront(P,edges,toLL); if(lf) front=lf; if(wkSpots.length&&wkSpots[0].E.L>=6&&!(lf&&lf!==wkSpots[0].E&&wkSpots[0].d>3)) front=wkSpots[0].E; }   // a store or school faces its parking lot, or the wall a path leads to
   let k=0;
   if(house){
@@ -862,6 +890,7 @@ onReady(function buildings(){
 onTick(700,function roofTick(){
   if(!map.getSource('roofs')) return;
   if(mode==='glider'){ if(R.count){ safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
+  entLoad();
   const moved=R.at?meters(R.at[1],R.at[0],S.lat,S.lng):1e9, age=performance.now()-R.t;
   if(moved>(POWER?160:120)||destroyed.length!==R.n||TRJV()!==R.pin||(R.tiles&&age>(POWER?8000:5000))||R.pending) safe('roofs',build);
 });
