@@ -67,14 +67,29 @@ function paint(){ if(!ready) return; roofs(Math.max(0,Math.min(1,(lvl-.15)*1.3))
     if(map.getLayer('salt-wet')) map.setPaintProperty('salt-wet','line-opacity',Math.min(.6,k*.9));
     if(typeof dirty!=='undefined') dirty=true; }); }
 onReady(function snowCover(){ layers(); map.on('styledata',()=>{ if(!map.getLayer('snow-ground')) layers(); }); });
+/* Real snow on the ground (owner 2026-11-29: "is there a data source that can tell us how much snow is currently on the
+   ground… integrated into the 'real' weather option… not used when user chooses a custom weather setting"): with ⚙️ Weather
+   on Real, Open-Meteo's snow depth where you are (js/enh/atmos.js AT.real.snowIn, inches; a weather-model estimate on a
+   ~2-11 km grid, refreshed with the weather every 5 min / 8 km) is the floor: the ground whitens to match it within ~30 s
+   (an inch or more covers it; a dusting is patchy) and never melts below it, and falling snow still piles on top. Custom
+   picks (and the ?wx= test switch) keep the old settle-and-melt only. ?snowdepth=NN (inches) fakes the real depth for testing. */
+const FAKE=(()=>{ const v=new URLSearchParams(location.search).get('snowdepth'); return v!=null&&isFinite(+v)?Math.max(0,+v):null; })();
+function realDepth(){ if(FAKE!=null) return FAKE;
+  if(!(window.WEATHER&&WEATHER.pick==='real')||new URLSearchParams(location.search).has('wx')) return null;
+  const R=YD.AT&&YD.AT.real; return R&&R.snowIn!=null?R.snowIn:null; }
+const coverOf=d=>d<.1?0:Math.min(1,.25+d*.4);                  // how white the ground looks for that depth: 1/2 in .45, 1 in .65, 2 in+ all
 // settle / melt, once a second
 onTick(1000,function snowSettle(){
   const W=YD.AT&&YD.AT.wx, snowing=!!(W&&W.type==='snow'), it=snowing?(W.int||.5):0;
-  const cap=snowing?Math.min(1,.45+it*.55):0;                    // light snow tops out around 2/3 cover
-  if(snowing&&lvl<cap) lvl=Math.min(cap,lvl+it/150);             // heavy (1.3) ~2 min, blizzard (2.8) ~55 s, light ~7 min
-  else if(!snowing&&lvl>0) lvl=Math.max(0,lvl-1/200);            // melts in ~3 min
+  const G=realDepth(), gl=G!=null?coverOf(G):0, gi=G!=null&&gl>0?G:0;   // the real ground snow (Real weather only)
+  const cap=snowing?Math.max(gl,Math.min(1,.45+it*.55)):0;       // light snow tops out around 2/3 cover
+  if(snowing&&lvl<cap) lvl=Math.min(cap,lvl+Math.max(it/150,gl>lvl?1/30:0));   // heavy (1.3) ~2 min, blizzard (2.8) ~55 s, light ~7 min
+  else if(!snowing&&lvl<gl) lvl=Math.min(gl,lvl+1/30);            // arriving where snow lies: the ground whitens in ~30 s
+  else if(!snowing&&lvl>gl) lvl=Math.max(gl,lvl-1/200);           // melts in ~3 min (down to what really lies there)
   const rate=it>=2?5:it>=1?2:.5;                                  // inches a minute
-  if(snowing) inch=Math.min(18,inch+rate/60); else inch=Math.max(0,inch-6/60);   // melts ~6 in a minute
+  if(snowing) inch=Math.min(Math.max(18,gi),inch+rate/60);
+  else inch=Math.max(Math.min(inch,gi),inch-6/60);              // melts ~6 in a minute, not below the real depth
+  if(inch<gi) inch=Math.min(gi,inch+Math.max(.2,gi/30));          // up to the real depth in ~30 s
   if(lvl===0) inch=0;
   if(Math.abs(inch-bankH)>.5&&track.length) drawTrack();
   if(lvl===0&&track.length){ track=[]; wtrack=[]; lastPt=null; drawTrack(); }

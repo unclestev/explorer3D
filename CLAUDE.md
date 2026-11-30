@@ -57,7 +57,7 @@ Keep this file current: when a decision, setting or convention changes, edit it 
 - World speed: `SPEEDUP` = 3 in chase view (world moves 3× the speedometer), 1 in the cockpit with ⚙️ Real speed on (default on).
 - ⚙️ Realistic driving (default **on**, owner asked): per-car 0–60/top speed (Explorer 5.2 s / 143 mph; Javelin 6.8 s / 120 mph and reachable from half pedal; Navigator 6.1 s / 115), wet/snow/ice grip, per-surface grip/drag/top speed/bumps, solid buildings/trees/traffic. Off = the old arcade formula exactly.
 - Trees follow the seasons (autumn Oct 1–Nov 10, bare Nov 11–Mar 31, conifers green). Trees and signs never stand in buildings or on streets.
-- Weather tracks the real weather at the car's position (Open-Meteo) — he checks it against reality.
+- Weather tracks the real weather at the car's position (Open-Meteo) — he checks it against reality. With ⚙️ Weather on Real, snow already on the ground there (Open-Meteo `snow_depth`, a weather-model estimate on a ~2-11 km grid) is shown too: snowcover.js whitens the ground to that depth and never melts below it; custom weather picks and `?wx=` ignore it. `?snowdepth=NN` (inches) fakes it for testing.
 - Satellite imagery off by default. Driven trail (purple line) hidden by default. Map credits behind the small ⓘ (MapLibre's attribution bar is off on purpose). Road-name labels hidden in all views (performance; `ydRoadLabels=1` brings them back). Compass replaced the minimap — don't bring back a second map without asking.
 - Water towers in Oswego, Yorkville and Sugar Grove look like the real ones (owner's photos; town decided from real town limits); flashing beacon white by day, red at night. The Yorkville fox head was hand-drawn from his close-up photo — tweak `drawFox` in towers.js, don't re-trace pixels.
 - Night: porch lights + matching garage side lights on ~90% of houses; schools and commercial buildings all lit; bright lights live in the three.js car layer (see §6).
@@ -184,6 +184,7 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-11-30 — Real snow on the ground: Open-Meteo `snow_depth` fed into snowcover.js while ⚙️ Weather is Real (atmos.js v28, snowcover.js v10).
 - 2026-11-29 — Snowmobile (js/enh/sled.js + game.js/feel.js/cockpit.js/sound.js/engine-worklet.js): snow-only vehicle with its own cockpit, handling and engine.
 - 2026-11-29 — Open doors / garage doors show the interior; full-height garage walls when the car pulls in.
 - 2026-11-29 — Building draw distance cap (js/enh/bldcap.js); terrain cost measured (§7).

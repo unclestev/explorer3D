@@ -42,7 +42,7 @@ async function loadWeather(){
   const lat=S.lat, lng=S.lng, ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),8000);
   try{
     const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}`+
-      `&current=temperature_2m,weather_code,cloud_cover,visibility,precipitation,snowfall`+
+      `&current=temperature_2m,weather_code,cloud_cover,visibility,precipitation,snowfall,snow_depth`+
       `&minutely_15=precipitation,snowfall&past_minutely_15=2&forecast_minutely_15=1&temperature_unit=fahrenheit&timezone=auto`,{signal:ctl.signal});
     if(!r.ok) throw new Error('weather '+r.status);
     const j=await r.json(), c=j.current||{};
@@ -58,7 +58,10 @@ async function loadWeather(){
     AT.rate=rate;
     if(c.visibility!=null&&c.visibility<3000) AT.wx.fog=Math.max(AT.wx.fog,Math.min(.9,(3000-c.visibility)/2500));
     AT.temp=c.temperature_2m!=null?Math.round(c.temperature_2m):null; AT.tzOff=j.utc_offset_seconds!=null?j.utc_offset_seconds:null;
-    AT.real={wx:AT.wx,cloud:AT.cloud}; AT.wxAt=[lng,lat]; usePick(false);
+    // snow already lying on the ground there (Open-Meteo's weather-model snow depth, metres -> inches): js/enh/snowcover.js
+    // shows that much snow while ⚙️ Weather is Real (owner 2026-11-29); custom weather picks don't use it
+    AT.snowIn=c.snow_depth!=null&&isFinite(+c.snow_depth)?Math.max(0,+c.snow_depth*39.37):null;
+    AT.real={wx:AT.wx,cloud:AT.cloud,snowIn:AT.snowIn}; AT.wxAt=[lng,lat]; usePick(false);
   }catch(e){ console.warn('weather',e&&e.message||e); AT.wxAt=[lng,lat]; }
   finally{ clearTimeout(to); AT.wxBusy=false; }
 }
