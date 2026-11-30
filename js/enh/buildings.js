@@ -230,6 +230,37 @@ function clipRing(r,b){                                           // Sutherland-
     P=out; }
   if(P.length<3) return null; P.push(P[0]); return P;
 }
+/* a building cut in two by a tile edge (owner 2026-11-30: the Yorkville Jewel-Osco, ~125 m wide across a tile line, had no shop
+   front, doors or roof details, because a piece cut off by its tile is skipped): two pieces of the same building (same id and
+   height) from side-by-side tiles are each cut exactly to their own tile, then joined along the tile line where their cut edges
+   meet (both within 0.5 m). Anything else (a corner of four tiles, an outline crossing the line twice) stays as it was. */
+function stitch(parts,kx,ky){
+  const frag=parts.filter(p=>!p.intact&&!p.holes&&p.b0===0&&p.f&&p.f.id!=null&&crossesTile(p.bb)), T=p=>{ const t=p.f.tile||{z:p.f._z,x:p.f._x,y:p.f._y}; return t&&t.z!=null?t:null; };
+  if(frag.length<2) return;
+  const ccw=r=>{ let A=0; for(let i=0;i<r.length;i++){ const a=r[i], b=r[(i+1)%r.length]; A+=a[0]*b[1]-b[0]*a[1]; } return A>0?r:r.slice().reverse(); };
+  // the cut ring's run of corners on the tile line, as [first, last] indexes; null unless exactly one run
+  const run=(r,ax,v)=>{ const on=r.map(q=>Math.abs(q[ax]-v)<1e-9), n=r.length; if(!on.some(Boolean)||on.every(Boolean)) return null;
+    let st=-1; for(let i=0;i<n;i++) if(on[i]&&!on[(i+n-1)%n]){ if(st>=0) return null; st=i; }
+    let en=st; while(on[(en+1)%n]&&(en+1)%n!==st) en=(en+1)%n; return en===st?null:[st,en]; };
+  const path=(r,st,en)=>{ const out=[], n=r.length; for(let i=en;;i=(i+1)%n){ out.push(r[i]); if(i===st) break; } return out; };   // from the run's end round to its start
+  const done=new Set(), add=[];
+  for(let i=0;i<frag.length;i++){ const a=frag[i], ta=T(a); if(done.has(a)||!ta) continue;
+    for(let j=i+1;j<frag.length;j++){ const b=frag[j], tb=T(b); if(done.has(b)||!tb||tb.z!==ta.z||a.f.id!==b.f.id||Math.abs(a.h-b.h)>.01) continue;
+      const dx=tb.x-ta.x, dy=tb.y-ta.y; if(Math.abs(dx)+Math.abs(dy)!==1) continue;
+      if(a.bb[2]<b.bb[0]||b.bb[2]<a.bb[0]||a.bb[3]<b.bb[1]||b.bb[3]<a.bb[1]) continue;
+      const ba=tileBox(ta.z,ta.x,ta.y), ra0=clipRing(a.ring,ba), rb0=clipRing(b.ring,tileBox(tb.z,tb.x,tb.y)); if(!ra0||!rb0) continue;
+      const ax=dx?0:1, v=dx?(dx>0?ba[2]:ba[0]):(dy>0?ba[1]:ba[3]);   // the shared tile line (tile y grows southward)
+      const ra=ccw(ra0.slice(0,-1)), rb=ccw(rb0.slice(0,-1)), qa=run(ra,ax,v), qb=run(rb,ax,v); if(!qa||!qb) continue;
+      const A=path(ra,qa[0],qa[1]), B=path(rb,qb[0],qb[1]), m=(p,q)=>Math.hypot((p[0]-q[0])*kx,(p[1]-q[1])*ky);
+      if(m(A[A.length-1],B[0])>.5||m(B[B.length-1],A[0])>.5) continue;   // the two cut edges don't match: not one building
+      const ring=A.concat(B.slice(1,-1)); ring.push(ring[0]);
+      let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of ring){ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; }
+      const cx=(x0+x1)/2, cy=(y0+y1)/2;
+      add.push({f:a.f,ring,h:a.h,b0:0,cx,cy,d:Math.hypot((cx-S.lng)*kx,(cy-S.lat)*ky),bb:[x0,y0,x1,y1],holes:false,intact:true,stitched:true});
+      done.add(a); done.add(b); break; } }
+  if(!add.length) return;
+  for(let i=parts.length-1;i>=0;i--) if(done.has(parts[i])) parts.splice(i,1);
+  for(const p of add) parts.push(p); }
 /* school / industrial grounds near the car (vector landuse), for otherLook; refreshed with each build */
 let ZONES=[], SCHOOLS=[], POIS=[], ZSIG='';
 /* map points that sit in a business or institution building (the OpenMapTiles poi classes seen round Yorkville and Joliet; gates, bollards,
@@ -366,6 +397,7 @@ function build(){
         if(T&&T.z!=null){ const n=1<<T.z, u0=(x0+180)/360*n-T.x, u1=(x1+180)/360*n-T.x, sy=la=>{ const sn=Math.sin(la*Math.PI/180); return (.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*n-T.y; }, v0=sy(y1), v1=sy(y0);
           if(Math.min(u0,v0)>-.0125&&Math.max(u1,v1)<1.0125) part.intact=true; } } }
   }
+  safe('stitch',()=>stitch(parts,kx,ky));
   parts.sort((a,b)=>a.d-b.d); R.parts=parts; R.pAt=[S.lng,S.lat]; }
   if(CACHE.size>4000) CACHE.clear();
   // new work is limited by time (not count) per tick, so the phone never stalls; results are only sent to the map

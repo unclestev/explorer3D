@@ -189,6 +189,7 @@ Plus (2026-11-29/30): black houses after a network drop fixed (images re-added, 
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-11-30 — Buildings cut in two by a tile edge are stitched back into one outline (buildings.js stitch) and get roofs, shop fronts and doors; parking lots painted like a striped lot.
 - 2026-11-30 — Business names over buildings (names.js); stores face their real lot; sawtooth lot edges filled; queryTerrainElevation pitfall in §6.
 - 2026-11-30 — Traffic: graph from the most detailed tiles only, cars re-snapped after rebuilds, U-turns at dead ends; pitfall in §6.
 - 2026-11-30 — Driveway pads moved to a flat draped fill layer (drive-pads); pitfall noted in §6.
