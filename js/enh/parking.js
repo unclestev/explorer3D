@@ -144,6 +144,16 @@ function* stallJob(){                                            // spread over 
     if(lot){ if(lotAt(p[0],p[1])!==lot||lotAt(q[0],q[1])!==lot) return false; }
     if(greens.length&&(onGreen(p[0],p[1])||onGreen(q[0],q[1])||onGreen(m[0],m[1]))) return false;
     return !inBld(p[0],p[1])&&!inBld(q[0],q[1])&&!inBld(m[0],m[1])&&!near(RG,q[0],q[1],.6)&&!near(RG,m[0],m[1],.6); };
+  /* back to back (owner 2026-11-30: "where the parking spots abut, there should not be a gap... one striped line that divides them"):
+     the distance from a stall's aisle to the next aisle behind it, along the stall; the two rows then each reach half-way, so their
+     back lines are one line. Real aisles are rarely exactly 2 x (3.2 + 5.4) m apart, and fixed-depth stalls left a strip between. */
+  const behind=(x,y,dx,dy,skip)=>{ let best=null;
+    for(const s2 of aisles){ if(s2===skip) continue; const ex=s2.b[0]-s2.a[0], ey=s2.b[1]-s2.a[1], ux2=ex/s2.len, uy2=ey/s2.len;
+      if(Math.abs(ux2*dy-uy2*dx)<.9) continue;                      // not running alongside (the stall points across it)
+      const den=dx*ey-dy*ex; if(Math.abs(den)<1e-9) continue;
+      const wx=s2.a[0]-x, wy=s2.a[1]-y, t=(wx*ey-wy*ex)/den, u=(wx*dy-wy*dx)/den;   // ray x+d*t meets the aisle at a+e*u
+      if(t>2*AH+7&&t<2*(AH+SD)+7&&u>-.05&&u<1.05&&(best==null||t<best)) best=t; }
+    return best; };
   // 1. along the aisles
   let nA=0;
   for(const s of aisles){ if(s.len<SW*2+1||Math.hypot((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)>R) continue; if(++nA%20===0) yield;
@@ -152,9 +162,10 @@ function* stallJob(){                                            // spread over 
     const n=Math.floor((s.len-2)/SW), st=(s.len-n*SW)/2; let any=false;
     for(const side of [1,-1]){ let prevOk=false, prevQ=null, run=null, last=null; const U=[ux,uy], endRun=()=>{ runCaps(run,last,U,lot); run=last=null; };
       for(let k=0;k<=n;k++){ const t=st+k*SW, bx=s.a[0]+ux*t, by=s.a[1]+uy*t;
-      const p=[bx+nx*side*AH,by+ny*side*AH], q=[bx+nx*side*(AH+SD),by+ny*side*(AH+SD)];
+      const D=behind(bx,by,nx*side,ny*side,s), sd=D!=null?D/2-AH:SD;   // to half-way to the aisle behind, else the usual depth
+      const p=[bx+nx*side*AH,by+ny*side*AH], q=[bx+nx*side*(AH+sd),by+ny*side*(AH+sd)];
       if(near(AG,(p[0]+q[0])/2,(p[1]+q[1])/2,.3,s)){ prevOk=false; endRun(); continue; }   // where another aisle crosses
-      if(ok(p,q,lot)){ line(p,q); any=true; if(prevOk){ const tm=t-SW/2, o=AH+SD/2; stall(s.a[0]+ux*tm+nx*side*o,s.a[1]+uy*tm+ny*side*o,nx*side,ny*side);
+      if(ok(p,q,lot)){ line(p,q); any=true; if(prevOk){ const tm=t-SW/2, o=AH+sd/2; stall(s.a[0]+ux*tm+nx*side*o,s.a[1]+uy*tm+ny*side*o,nx*side,ny*side);
           headTo(prevQ,q); }                                     // the head line at the back of the stalls (owner 2026-11-30): where two rows meet back to back their lines coincide: one line between the abutting spaces
         prevOk=true; prevQ=q; last={p,q}; if(!run) run=last; } else { prevOk=false; endRun(); } }
       endRun(); }
