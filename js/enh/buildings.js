@@ -673,9 +673,12 @@ function facades(P,kx,ky,res,rich){
       const nB=wingG?nFace:face?Math.min(nFace,nArea):Math.min(nWall,nPad||nArea), r43=hash(seed,43), r44=hash(seed,44), S1=2.7, D1=4.9;
       let ws=nB===1?[S1]:nB===2?(r43<.55?[D1]:[S1,S1]):nB===3?(r43<.5?[S1,S1,S1]:r44<.5?[D1,S1]:[S1,D1]):(r43<.4?[D1,D1]:r43<.7?(r44<.5?[D1,S1,S1]:[S1,S1,D1]):[S1,S1,S1,S1]);
       let tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1);
-      while(tw>E.L-.8){ const k=ws.findIndex((x,i)=>x<3&&ws[i+1]<3); if(k<0) break; ws.splice(k,2,D1); tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1); }   // too wide for singles: pair them into doubles
+      /* 3-car garages: three singles or a double and a single, half and half (owner 2026-11-29). Three singles are paired
+         only when even 2.4 m (8 ft) singles don't fit; otherwise they're narrowed below (most 8.6-10 m faces were paired). */
+      const narrowOK=ws.length===3&&ws.every(x=>x<3)&&3*2.4+1<=E.L-.8;
+      while(tw>E.L-.8&&!narrowOK){ const k=ws.findIndex((x,i)=>x<3&&ws[i+1]<3); if(k<0) break; ws.splice(k,2,D1); tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1); }   // too wide for singles: pair them into doubles
       if((wingG||face)&&tw<(E.L-.8)*.85){ const f=Math.min(1.3,(E.L-.8)/tw); ws=ws.map(x=>x*f); tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1); }   // a wing wider than its doors: fill it
-      if(tw>E.L-.8){ const f=(E.L-.8)/tw; ws=ws.map(x=>Math.max(2.2,x*f)); tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1); }
+      if(tw>E.L-.8){ const f=(E.L-.8)/tw; ws=ws.map(x=>Math.max(narrowOK?2.4:2.2,x*f)); tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1); }
       let st=(wingG||face)?(E.L-tw)/2:gC>=0?gC-tw/2:gC===-1?.7:E.L-.7-tw; st=Math.max(.4,Math.min(E.L-.4-tw,st));
       const gcol=GARAGE[seed&3], GT=2.15, GKS=[1,2,3,0], gWins=fine&&hash(seed,73)<.35; let x=st;   // one colour, one panel style and one window choice for every door of the garage (owner 2026-11-24)
       for(let k=0;k<ws.length;k++){ const gw=ws[k], s0=x; x+=gw+.5;

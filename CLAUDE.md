@@ -164,7 +164,7 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - **Benchmark** (`js/enh/bench.js` v2, traffic.js v35) — only on test branch `claude-test-bench` (7c9688b). Settings → Benchmark: "Yorkville" (reloads at Heartland Dr with `?bench=std&hour=13&wx=0`) or "Here". First iPhone run (Low via Auto): 29.1 fps, 19 stutters >50 ms, game code max 77 ms, ~1,974 map draw calls but only 211k triangles → **draw-call count is the phone's cost**. Waiting on the owner to rerun on **Graphics High** with the v2 build (names the "slow pieces"). Merge to main only on his say.
 
 **Open questions put to the owner**
-- Should every 3-car garage show three separate doors? (Now 3-car = double+single mostly, three singles sometimes.)
+- (Answered 2026-11-29) 3-car garages: a mix of three singles and double + single, half and half; singles narrow to 2.4 m before being paired.
 - Which machines to benchmark; must the phone keep every new visual?
 - Roadmap steps 1–3 (§3) — not started.
 
