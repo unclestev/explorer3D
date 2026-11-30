@@ -146,18 +146,16 @@ function* stallJob(){                                            // spread over 
      line where rows meet, a yellow double outline at the row end) where that spot is open lot: L = the end stall line {p,q},
      u = unit along the row, dir = -1 / +1 for before the first / after the last stall */
   const yl=(a,b)=>out.push({type:'Feature',properties:{k:'y'},geometry:{type:'LineString',coordinates:[G(a[0],a[1]),G(b[0],b[1])]}});
-  /* a planted end island where a row of stalls ends in open asphalt (owner 2026-11-30, a lot whose rows have a planted island
-     at both ends but only one end is in the map: "the triangle on the right was to be on the left"): grass from the end stall
-     line out up to 3.5 m along the row, stopped by the lot's edge, buildings, roads and aisles (each of its two long sides and
-     its middle on their own, so a slanted lot edge gives a slanted island end). Back-to-back rows' islands join into one.
-     Under 2.5 m of room: the painted yellow end island instead. */
-  const isl=[], island=(L,u,dir,lot)=>{ const free=(x,y)=>lotAt(x,y)===lot&&!inBld(x,y)&&!near(RG,x,y,.8)&&!near(AG,x,y,-.4)&&!(greens.length&&onGreen(x,y));
-    let more=false; const reach=o=>{ let t=0; while(t<3.5&&free(o[0]+u[0]*dir*(t+.5),o[1]+u[1]*dir*(t+.5))) t+=.5;
-      for(let e2=t+.5;e2<=t+2.5;e2+=.5){ const o2=lotAt(o[0]+u[0]*dir*e2,o[1]+u[1]*dir*e2); if(o2&&o2!==lot) more=true; } return t; };
+  /* a planted end island where a row of stalls ends short of the road (owner 2026-11-30: rows have a planted island at their ends;
+     "extend the asphalt to accommodate the parking lot spaces... and then fill in with green area"): grass from the end stall
+     line out to whatever closes the row end (a drawn road or drive, a building, another aisle, a grass island, or the end of the
+     paved lot), each long side and the middle on their own so the island's end follows a slanted drive. Rows already run as far
+     as they fit (section 1), so this is only the leftover between the last stall and the road. Nothing closes it within 8 m:
+     open lot (a cross aisle), no island. Under 1 m: left as asphalt. Back-to-back rows' islands join into one. */
+  const isl=[], island=(L,u,dir,lot)=>{ const free=(x,y)=>!!lotAt(x,y)&&!inBld(x,y)&&!near(DG,x,y,0)&&!near(AG,x,y,-.4)&&!(greens.length&&onGreen(x,y));
+    let open=false; const reach=o=>{ let t=0; while(t<8&&free(o[0]+u[0]*dir*(t+.25),o[1]+u[1]*dir*(t+.25))) t+=.25; if(t>=8) open=true; return t; };
     const m=[(L.p[0]+L.q[0])/2,(L.p[1]+L.q[1])/2], a=reach(L.p), b=reach(L.q), c=reach(m);
-    if(more) return false;
-    if(Math.max(a,b,c)>=3.5){ const o=a>=3.5?L.p:b>=3.5?L.q:m; let t=3.5; while(t<6&&free(o[0]+u[0]*dir*(t+.5),o[1]+u[1]*dir*(t+.5))) t+=.5; if(t>=6) return false; }   /* open lot on past it: a gap in a row, not a row's end */                                          /* the lot goes on as another mapped piece (a big lot drawn bay by bay): no island across it */
-    if(Math.max(a,b,c)<2.5||Math.min(a,b,c)<.5) return false;
+    if(open||Math.max(a,b,c)<1) return false;
     const e=(o,t)=>[o[0]+u[0]*dir*t,o[1]+u[1]*dir*t];
     isl.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[L.p,L.q,e(L.q,b),e(m,c),e(L.p,a),L.p].map(v=>G(v[0],v[1]))]}}); return true; };
   const cap=(L,u,dir,lot)=>{ if(island(L,u,dir,lot)) return; const W=1.25, d=.22, P2=[L.p[0]+u[0]*dir*W,L.p[1]+u[1]*dir*W], Q2=[L.q[0]+u[0]*dir*W,L.q[1]+u[1]*dir*W]; if(!ok(P2,Q2,lot)) return;
@@ -227,14 +225,26 @@ function* stallJob(){                                            // spread over 
     const ux=(s.b[0]-s.a[0])/s.len, uy=(s.b[1]-s.a[1])/s.len, nx=uy, ny=-ux, mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2];
     const lot=lotAt(mid[0],mid[1]); if(lot) lot.aisle=true;
     const n=Math.floor((s.len-2)/SW), st=(s.len-n*SW)/2; let any=false;
-    for(const side of [1,-1]){ let prevOk=false, prevQ=null, run=null, last=null; const U=[ux,uy], endRun=()=>{ runCaps(run,last,U,lot); run=last=null; };
-      for(let k=0;k<=n;k++){ const t=st+k*SW, bx=s.a[0]+ux*t, by=s.a[1]+uy*t;
-      const D=behind(bx,by,nx*side,ny*side,s), sd=D!=null?D/2-AH:SD;   // to half-way to the aisle behind, else the usual depth
-      const p=[bx+nx*side*AH,by+ny*side*AH], q=[bx+nx*side*(AH+sd),by+ny*side*(AH+sd)];
-      if(near(AG,(p[0]+q[0])/2,(p[1]+q[1])/2,.3,s)){ prevOk=false; endRun(); continue; }   // where another aisle crosses
-      if(ok(p,q,lot)){ line(p,q); any=true; if(prevOk){ const tm=t-SW/2, o=AH+sd/2; stall(s.a[0]+ux*tm+nx*side*o,s.a[1]+uy*tm+ny*side*o,nx*side,ny*side);
-          headTo(prevQ,q); }                                     // the head line at the back of the stalls (owner 2026-11-30): where two rows meet back to back their lines coincide: one line between the abutting spaces
-        prevOk=true; prevQ=q; last={p,q}; if(!run) run=last; } else { prevOk=false; endRun(); } }
+    /* rows as long as they fit (owner 2026-11-30: "maximize the parking lot spaces... extend the asphalt to accommodate the parking
+       lot spaces... and then fill in with green area"): a row that reaches the mapped lot's edge goes on, up to 4 more stalls and
+       a little past the aisle's ends, while the stall stays clear of drawn roads and drives (0.5 m), buildings, grass islands and
+       other aisles; the asphalt under those stalls is paved. The row then ends square, and an island fills from its end to the
+       drive (island() below), so no odd grass shapes are left where the mapped edge runs at a slant to the rows. */
+    const freeX=(x,y)=>!inBld(x,y)&&!near(DG,x,y,.5)&&!near(AG,x,y,.3,s)&&!(greens.length&&onGreen(x,y));
+    for(const side of [1,-1]){ let prevOk=false, prevQ=null, prevB=null, prevX=false, run=null, last=null; const U=[ux,uy], endRun=()=>{ runCaps(run,last,U,lot); run=last=null; };
+      const col=[]; for(let k=-2;k<=n+2;k++){ const t=st+k*SW, bx=s.a[0]+ux*t, by=s.a[1]+uy*t;
+        const D=behind(bx,by,nx*side,ny*side,s), sd=D!=null?D/2-AH:SD;   // to half-way to the aisle behind, else the usual depth
+        const p=[bx+nx*side*AH,by+ny*side*AH], q=[bx+nx*side*(AH+sd),by+ny*side*(AH+sd)], m=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+        const cross=near(AG,m[0],m[1],.3,s);                      // where another aisle crosses
+        col.push({k,t,b:[bx,by],p,q,sd,cross,st:!cross&&k>=0&&k<=n&&ok(p,q,lot)?'in':null,fx:!cross&&freeX(p[0],p[1])&&freeX(q[0],q[1])&&freeX(m[0],m[1])}); }
+      for(const dirn of [1,-1]){ let c=0, prev=null; for(let i=dirn>0?0:col.length-1;i>=0&&i<col.length;i+=dirn){ const e=col[i];
+        if(e.st==='in'){ c=0; prev='in'; continue; }
+        if((prev==='in'||prev==='x')&&c<4&&e.fx&&!e.st){ e.st='x'; c++; prev='x'; } else prev=e.st==='x'?'x':null; } }
+      for(const e of col){ const {t,p,q,sd}=e;
+        if(e.st){ line(p,q); any=true; if(prevOk){ const tm=t-SW/2, o=AH+sd/2; stall(s.a[0]+ux*tm+nx*side*o,s.a[1]+uy*tm+ny*side*o,nx*side,ny*side);
+            headTo(prevQ,q);                                     // the head line at the back of the stalls (owner 2026-11-30): where two rows meet back to back their lines coincide: one line between the abutting spaces
+            if(e.st==='x'||prevX){ const c=[prevB,prevQ,q,e.b,prevB].map(v=>G(v[0],v[1])); pads.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}}); } }
+          prevOk=true; prevQ=q; prevB=e.b; prevX=e.st==='x'; last={p,q}; if(!run) run=last; } else { prevOk=false; endRun(); } }
       endRun(); }
     if(any&&!lot){ const w=AH+SD+.3, c=[[-w,-.4],[w,-.4],[w,s.len+.4],[-w,s.len+.4]].map(([o,t])=>G(s.a[0]+ux*t+nx*o,s.a[1]+uy*t+ny*o)); c.push(c[0]);
       pads.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}}); } }
