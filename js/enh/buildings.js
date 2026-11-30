@@ -497,7 +497,24 @@ function entSpots(P,edges,toLoc){
 const SHUTTER=['#2b3440','#1f2a24','#3a2622','#2a2a2c','#4a3a2c','#33465a','#5a3030','#f1efe9'];
 const LAMP=['#1d1e20','#1d1e20','#3a2c22','#2e3236','#ece9e2'], LGL='#e6dfc8';   // porch / garage light fixtures: black, bronze, charcoal, white; frosted glass
 const GLASS='#27313e', FRAME='#eef0f1', DOORS=['#6b2f2a','#2f3e55','#3a3a3c','#5a4632','#f1efe9','#4d5b45'], GARAGE=['#f1efe9','#e5dfd3','#d8d3c9','#c9c2b6'];
-function streetDir(P){                                            // unit vector from the building toward its nearest road
+/* the streets round a building as drawn (owner 2026-11-30: "driveways seamlessly connecting to the streets... sometimes there is grass
+   in between or they connect with weird angles"): game.js roadGeo's centre lines with their drawn half widths, service ways
+   (driveways, lot aisles), paths and tracks left out. In the building's local metres: inR(x,y) = on a street's surface;
+   edgeT(x,y,dx,dy,max) = metres along that ray to the first street edge (null: none within max). */
+function roadsNear(P,kx,ky,R){
+  if(typeof roadGeo==='undefined'||!roadGeo.segs||!roadGeo.segs.length) return null;
+  const kr=111320*Math.cos(roadGeo.lat*Math.PI/180), ox=(P.cx-roadGeo.lng)*kr, oy=(P.cy-roadGeo.lat)*111320, fx=kr/kx, fy=111320/ky, S0=[];
+  for(const s of roadGeo.segs){ const c=s[6]||''; if(/service|path|track|foot|cycle|steps|pedestrian|bridleway/.test(c)) continue;
+    const m=R+(s[4]||4); if(Math.max(s[0],s[2])<ox-m||Math.min(s[0],s[2])>ox+m||Math.max(s[1],s[3])<oy-m||Math.min(s[1],s[3])>oy+m) continue;
+    S0.push([(s[0]-ox)/fx,(s[1]-oy)/fy,(s[2]-ox)/fx,(s[3]-oy)/fy,s[4]||4]); }
+  if(!S0.length) return null;
+  const inR=(x,y)=>{ for(const s of S0){ const dx=s[2]-s[0], dy=s[3]-s[1], L2=dx*dx+dy*dy||1, t=Math.max(0,Math.min(1,((x-s[0])*dx+(y-s[1])*dy)/L2));
+      if(Math.hypot(s[0]+t*dx-x,s[1]+t*dy-y)<=s[4]) return true; } return false; };
+  const edgeT=(x,y,dx,dy,max)=>{ if(inR(x,y)) return null; let t0=0;
+    for(let t=.3;t<=max;t+=.3){ if(inR(x+dx*t,y+dy*t)){ let a=t0, b=t; for(let k=0;k<6;k++){ const m=(a+b)/2; if(inR(x+dx*m,y+dy*m)) b=m; else a=m; } return b; } t0=t; }
+    return null; };
+  return {inR,edgeT}; }
+function streetDir(P){                                           // unit vector from the building toward its nearest road
   if(typeof roadGeo==='undefined'||typeof rebuildRoadGeo!=='function') return null;
   if(!roadGeo.segs||meters(roadGeo.lat,roadGeo.lng,S.lat,S.lng)>350) rebuildRoadGeo();
   const segs=roadGeo.segs; if(!segs||!segs.length) return null;
@@ -727,32 +744,53 @@ function facades(P,kx,ky,res,rich){
          within ~12 m): it stays that wide right out to the street. A long one: 5 m that wide, then it narrows gradually to the
          mapped line (about 3 m) over up to 9 m, and the line carries on. The kerb strip round it is the grey the map puts round
          driveways. Asphalt unless the tiles say unpaved (gravel): they have no asphalt vs concrete. */
-      { const wall=E.a[0]*E.nx+E.a[1]*E.ny; let room=null;
-        if(sd&&sd.d){ const nd=E.nx*sd[0]+E.ny*sd[1]; if(nd>.6){ room=sd.d/nd-wall-6.5; } }
-        const gr=ds&&ds.E===E&&ds.sf==='unpaved', top=gr?'#a39b8b':'#62656a', o0=.04, W=tw+.7, L=st-.35, Rr=st+tw+.35, short=room!=null&&room<=12, A5=5, TT=Math.min(9,Math.max(4,(room!=null?room:15)-A5-1)), LW=3.2;
+      /* ...and where it meets the street (owner 2026-11-30: "seamlessly connecting to the streets... sometimes there is grass in
+         between or they connect with weird angles"): it now runs right to the street's drawn edge (roadsNear: the map's road
+         lines and widths) across the sidewalk and the grass strip, each side of it measured on its own so the end follows the
+         curb at any angle, with a curb cut that flares 0.6 m each side over the last 1.2 m and a hand's width onto the street
+         so no seam shows. Before, the length was a guess (6.5 m short of the street's middle) and the end was square to the house. */
+      { const RN=safe('roads near',()=>roadsNear(P,kx,ky,70));
+        let MD=ds&&ds.E===E&&ds.l&&ds.l.length>1?ds:null;
+        /* a mapped driveway that ends beside the apron rather than square in front of the doors (long country driveways, cul-de-sacs):
+           the nearest driveway end within 12 m of the apron's front edge is this garage's, and the pad follows it from there */
+        if(!MD){ const fx=st+tw/2, fm=[E.a[0]+E.ux*fx+E.nx*5,E.a[1]+E.uy*fx+E.ny*5]; let bd=12;
+          for(const D of DRIVES){ for(const [k,l2] of [[0,D.l],[1,D.l.slice().reverse()]]){ const q=toLoc(l2[0]), d=Math.hypot(q[0]-fm[0],q[1]-fm[1]);
+              if(d<bd&&l2.length>1){ bd=d; MD={E,l:l2,d:Math.max(0,(q[0]-E.a[0])*E.nx+(q[1]-E.a[1])*E.ny),sf:D.sf||''}; } } } }
+        const mapped=!!MD;
+        const gr=mapped&&MD.sf==='unpaved', top=gr?'#a39b8b':'#62656a', o0=.04, W=tw+.7, L=st-.35, Rr=st+tw+.35, A5=5, LW=3.2, FL=.6, FC=1.2, OV=.15;
         const quad=(q,h,c)=>{ if(q.length<3) return; const ring=q.map(([x,y])=>toLL([x,y])); ring.push(ring[0]); out.push({type:'Feature',properties:{c,b:0,h},geometry:{type:'Polygon',coordinates:[ring]}}); };
         const wl=(x,o)=>[E.a[0]+E.ux*x+E.nx*o,E.a[1]+E.uy*x+E.ny*o];          // wall coordinates -> local metres
+        const m=(L+Rr)/2, ctr=wl(m,0), tc=RN?RN.edgeT(ctr[0],ctr[1],E.nx,E.ny,45):null;   // straight out from the doors to the street edge
+        const room=tc, short=room!=null&&room<=12, TT=Math.min(9,Math.max(4,(room!=null?room:15)-A5-1));
         const wd=u=>short?W:u<=A5?W:u>=A5+TT?LW:W+(LW-W)*(u-A5)/TT;            // pad width at u metres out from the doors
         /* concrete or asphalt from the satellite photo (js/enh/drivesurf.js, ⚙️ Driveway colours from photos): spots along the mapped driveway */
-        const sf=!gr&&window.DSURF&&DSURF.on&&ds&&ds.E===E&&ds.l&&ds.l.length>1?DSURF.get(DSURF.along(ds.l),P.cx.toFixed(6)+','+P.cy.toFixed(6)):null;   /* only a MAPPED driveway: a guessed pad is often not where the real one is */
+        const sf=!gr&&window.DSURF&&DSURF.on&&mapped?DSURF.get(DSURF.along(MD.l),P.cx.toFixed(6)+','+P.cy.toFixed(6)):null;   /* only a MAPPED driveway: a guessed pad is often not where the real one is */
         const TOP=sf==='c'?'#b9b6ae':top, KERB=sf==='c'?'#a9a69f':'#9a9a94';
         const build=(grow)=>{
+          const ae=mapped?Math.max(A5,Math.min(9,MD.d+1.5)):A5, ex=grow, H=.045-(grow?.005:0), C=grow?KERB:TOP;
           // the apron in front of the doors: out to where the mapped driveway starts (at least 5 m), full width
-          const ae=ds&&ds.E===E?Math.max(A5,Math.min(9,ds.d+1.5)):A5, ex=grow;
-          quad([wl(L-ex,o0),wl(Rr+ex,o0),wl(Rr+ex,ae),wl(L-ex,ae)],.045-(grow?.005:0),grow?KERB:TOP);
-          // then along the mapped driveway line itself (so it follows a curve): wide, narrowing gradually unless the yard is short
-          if(ds&&ds.E===E&&ds.l&&ds.l.length>1){ const l=ds.l.map(toLoc), pts=[l[0]]; let acc=0;
+          quad([wl(L-ex,o0),wl(Rr+ex,o0),wl(Rr+ex,ae),wl(L-ex,ae)],H,C);
+          if(mapped){
+            // along the mapped driveway line itself (so it follows a curve): wide, narrowing gradually unless the yard is short, to the street's edge
+            const l=MD.l.map(toLoc), pts=[l[0]];
             for(let i=1;i<l.length;i++){ const dx=l[i][0]-l[i-1][0], dy=l[i][1]-l[i-1][1], sg=Math.hypot(dx,dy), n=Math.max(1,Math.ceil(sg/1.5)); for(let k=1;k<=n;k++) pts.push([l[i-1][0]+dx*k/n,l[i-1][1]+dy*k/n]); }
-            const Ls=[], Rs=[]; let u=ds.d; for(let i=0;i<pts.length;i++){ if(i) u+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
-              if(short?(room!=null&&u>room+1.4):u>A5+TT) break; if(u<ae-1.5&&i<pts.length-1) continue;
+            const Ls=[wl(Rr+ex,ae)], Rs=[wl(L-ex,ae)]; let u=MD.d, reach=false, lt=null;   /* starts from the apron's front edge, so the two join wherever the line begins */
+            for(let i=0;i<pts.length;i++){ if(i) u+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+              if(RN&&RN.inR(pts[i][0],pts[i][1])){ reach=true; break; }                 // the street: the curb cut below finishes it
+              if(!RN?u>A5+TT:u>60) break; if(u<ae-1.5&&i<pts.length-1) continue;
               const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], tx=b[0]-a[0], ty=b[1]-a[1], tl=Math.hypot(tx,ty)||1, h=(wd(u)+ex*2)/2;
-              Ls.push([pts[i][0]-ty/tl*h,pts[i][1]+tx/tl*h]); Rs.push([pts[i][0]+ty/tl*h,pts[i][1]-tx/tl*h]); }
-            if(Ls.length>1) quad(Ls.concat(Rs.reverse()),.045-(grow?.005:0),grow?KERB:TOP); }
-          /* no mapped line (owner's list 2026-11-29, "a straight pad to nowhere"): when these doors face the nearest street (up
-             to 45 m away) the pad runs straight to it, narrowing to a driveway's width on a long yard; otherwise (a side-load
-             garage, or no street found) only the apron is drawn rather than a strip that stops in the lawn. */
-          else if(room!=null&&room<=45){ const len=Math.max(3,room)+1.4, m=(L+Rr)/2, t=Math.min(A5+TT,len);
-            if(ae<len) quad(short?[wl(L-ex,ae),wl(Rr+ex,ae),wl(Rr+ex,len),wl(L-ex,len)]:[wl(L-ex,ae),wl(Rr+ex,ae),wl(m+LW/2+ex,t),wl(m+LW/2+ex,len),wl(m-LW/2-ex,len),wl(m-LW/2-ex,t)],.045-(grow?.005:0),grow?KERB:TOP); } };
+              Ls.push([pts[i][0]-ty/tl*h,pts[i][1]+tx/tl*h]); Rs.push([pts[i][0]+ty/tl*h,pts[i][1]-tx/tl*h]); lt=[tx/tl,ty/tl,h,pts[i]]; }
+            if(reach&&lt&&Ls.length){ const [tx,ty,h,c]=lt, end=(sx)=>{ const q=[c[0]-ty*sx,c[1]+tx*sx], t=RN.edgeT(q[0],q[1],tx,ty,8); return t==null?null:[q[0]+tx*(t+OV),q[1]+ty*(t+OV)]; };
+              const eL=end(h+FL), eR=end(-(h+FL)); if(eL&&eR){ Ls.push(eL); Rs.push(eR); } }   // flared corners on the curb line, each side measured on its own
+            if(Ls.length>1) quad(Ls.concat(Rs.reverse()),H,C); }
+          /* no mapped line (owner's list 2026-11-29, "a straight pad to nowhere"): when these doors face a street (up to 45 m) the pad
+             runs straight to it, narrowing to a driveway's width on a long yard; otherwise only the apron, never a strip that stops in the lawn */
+          else if(tc!=null){ const we=(short?W:LW)/2+ex, t1=Math.min(A5+TT,tc-FC);
+            const hit=(x)=>{ const q=wl(x,0), t=RN.edgeT(q[0],q[1],E.nx,E.ny,tc+8); return t==null?tc:t; };   // each side meets the curb where it really is
+            const xR=m+we, xL=m-we, tR=hit(xR+FL), tL=hit(xL-FL), cR=Math.max(ae,Math.min(hit(xR),tR)-FC), cL=Math.max(ae,Math.min(hit(xL),tL)-FC);
+            const q=short?[wl(L-ex,ae),wl(Rr+ex,ae)]:[wl(L-ex,ae),wl(Rr+ex,ae),wl(xR,Math.max(ae,t1))];
+            q.push(wl(xR,cR),wl(xR+FL,tR+OV),wl(xL-FL,tL+OV),wl(xL,cL)); if(!short) q.push(wl(xL,Math.max(ae,t1)));
+            if(tc>ae) quad(q,H,C); } };
         if(!gr) build(.12); build(0); }
       for(const xx of [st-.42,st+tw+.42]) lamp(E,xx,1.95,1.2,3.2);                                                   // a light on each side of the whole row
       occupy(E,st-.6,st+tw+.6); }
