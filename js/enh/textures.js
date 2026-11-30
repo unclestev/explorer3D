@@ -80,6 +80,13 @@ function addTextureLayers(){
   // before the first road covered any pond or lake inside a park, residential or grass polygon (OSM often has no hole there).
   const belowWater=map.getLayer('water')?'water':before;
   const add=(l,b)=>{ if(map.getLayer(l.id)) return; l.layout=Object.assign({visibility:POWER&&HEAVY(l.id)?'none':'visible'},l.layout||{}); map.addLayer(l,b); TXLAYERS.push(l.id); };
+  /* grass under everything (owner 2026-11-30: "what are these white areas around the road supposed to be?"): road verges, medians
+     and other ground that no landuse / landcover polygon covers had no ground at all, so the style's paper-white background
+     (or, with 3D terrain, the sky behind the map) showed as white bands beside the roads. One world-sized grass fill under every
+     other layer, from zoom 13 like the other textures; mapped ground, water, lots and roads draw over it as before. */
+  safe('tx-base',()=>{ if(!map.getSource('tx-world')) map.addSource('tx-world',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]]]}}});
+    const first=(map.getStyle().layers.find(l=>l.type!=='background')||{}).id;
+    add({id:'tx-base',type:'fill',source:'tx-world',minzoom:13,paint:{'fill-pattern':'tx-grass','fill-opacity':1}},first&&map.getLayer(first)?first:undefined); });
   safe('tx-ground',()=>{
     add({id:'tx-landuse',type:'fill',source:src,'source-layer':'landuse',minzoom:13,filter:['!=',LANDUSE(),'none'],paint:{'fill-pattern':LANDUSE(),'fill-opacity':1}},belowWater);
     add({id:'tx-park',type:'fill',source:src,'source-layer':'park',minzoom:13,paint:{'fill-pattern':'tx-grass','fill-opacity':1}},belowWater);
