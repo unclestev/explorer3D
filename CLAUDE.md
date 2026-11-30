@@ -177,12 +177,13 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - Ordinary windows' night glow is dull (could get glow points like the porch lights).
 - Autopilot passing untested on real bends/intersections. Wall/tree hits bounce straight back (no sliding). No skid marks, wheelspin, swerving/honking traffic, rain sound.
 - Controls screen: defaults only; custom profiles (named, export/import, click-to-rebind with conflict prompt) planned. G29 button numbering and drawing positions are by eye — not yet confirmed on his real wheel.
-- Map still draws every building in view in dense cities; offered: cap building draw distance there.
+- Building draw distance capped (js/enh/bldcap.js, 2026-11-29: 1.5 / 2.5 / 4 km by graphics level, whole map tiles). Chicago Loop on High: buildings 726k -> 369k triangles a frame, but the whole frame only 8.27 M -> 7.92 M. **3D terrain is the real cost there**: terrain off = 0.72 M triangles and ~1,960 draw calls vs 7.9 M / ~3,000 (every ground layer redrawn per terrain tile), even in flat Chicago. Idea for the owner: switch terrain off by itself where the ground is flat (small height range in the DEM round the car) — not built, his call.
 - Issues: **#2** button-mapping screen (phase 1 done: Controls screen) and **#3** AI cars stopping in intersections (likely helped by later traffic work; owner to confirm before closing). Open PR **#69** (ffb-diag, jjcodesnow) — not ours, not asked to merge.
 - ~150 old branches on GitHub (merged PR branches and `claude-test-*`). Only the owner can delete them.
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-11-29 — Building draw distance cap (js/enh/bldcap.js); terrain cost measured (§7).
 - 2026-11-29 — Driveway colours from satellite photos (js/enh/drivesurf.js), with a ⚙️ Map switch.
 - 2026-11-29 — README module list brought up to date (every module, no "battery saver").
 - 2026-11-29 — Black houses after a network drop hardened (§6): images re-added on demand, network error banner clears, reload in place after a graphics reset. Not on `main` until pushed.
