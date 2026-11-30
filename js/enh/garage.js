@@ -58,18 +58,24 @@ function press(from,want){
 /* ---------- the car and the garage (called from js/game.js when the car moves) ----------
    'pass': driving in / out through the open door or around inside: skip the building collision
    'wall': a wall or the shut door: stop.  null: not near a garage: the usual rules. */
+/* Only ONE door of a house decides (owner 2026-11-30: "pulled straight into a garage and then was unable to back out"):
+   the bay the car is in (nearest door middle along the wall), else the door the nose is heading at. Before, every door of
+   the house was asked in turn and the car "in" a neighbouring, shut bay (anywhere inside the house counted) got 'wall'.
+   Backing or driving out: anything still inside the bay passes, and through the doorway the nose may be off the door's
+   middle by up to the door's half width plus a metre (the car turns as it backs out). */
 function gate(lat,lng,nLat,nLng,ahead){
+  let inG=null, inF=null, inA=null, apG=null, apF=null, apA=null;
   for(const r of near(nLat,nLng,12)) for(const g of r.garages){
-    const c=frame(r,g,nLat,nLng), a=frame(r,g,ahead[1],ahead[0]), open=openness(g.gk)>.85;
+    const c=frame(r,g,nLat,nLng), a=frame(r,g,ahead[1],ahead[0]);
     const cIn=c.dep>0&&(Math.abs(c.al)<c.bay||inP(r.p,...loc(r,nLat,nLng)))&&c.dep<g.D+2, aIn=a.dep>0&&Math.abs(a.al)<a.bay+.5;
-    if(cIn){
-      if(a.dep>0) return (Math.abs(a.al)<a.bay||Math.abs(a.al)<Math.abs(c.al))&&a.dep<g.D?'pass':'wall';   // around inside: the back and side walls (never stuck off to one side)
-      return open&&Math.abs(a.al)<a.half?'pass':'wall';                            // nose out through the door (if it's up)
-    }
-    if(aIn&&c.dep>-9){
-      if(open&&Math.abs(a.al)<a.half-.1&&Math.abs(c.al)<a.half+.5) return 'pass';  // lined up with the open door: in you go
-      if(!open&&a.dep<.6&&Math.abs(a.al)<a.half){ if(!(G.shutT>performance.now())){ G.shutT=performance.now()+3500; toast('🏠 The garage door is shut: press the opener (K, 🏠 or your phone)',2200); } }
-    } }
+    if(cIn&&(!inG||Math.abs(c.al)<Math.abs(inF.al))){ inG=g; inF=c; inA=a; }
+    else if(!cIn&&aIn&&c.dep>-9&&(!apG||Math.abs(a.al)<Math.abs(apA.al))){ apG=g; apF=c; apA=a; } }
+  if(inG){ const c=inF, a=inA, open=openness(inG.gk)>.85;
+    if(a.dep>0) return a.dep<inG.D&&(Math.abs(a.al)<a.bay||Math.abs(a.al)<Math.abs(c.al))?'pass':'wall';   // around inside: the back and side walls (never stuck off to one side)
+    return open&&Math.abs(a.al)<a.half+1?'pass':'wall'; }                           // out through the door (if it's up), with room to turn
+  if(apG){ const c=apF, a=apA, open=openness(apG.gk)>.85;
+    if(open&&Math.abs(a.al)<a.half-.1&&Math.abs(c.al)<a.half+.5) return 'pass';    // lined up with the open door: in you go
+    if(!open&&a.dep<.6&&Math.abs(a.al)<a.half){ if(!(G.shutT>performance.now())){ G.shutT=performance.now()+3500; toast('🏠 The garage door is shut: press the opener (K, 🏠 or your phone)',2200); } } }
   return null; }
 
 /* ---------- every frame: roll the doors, keep the cut-away view while the car is in a garage ---------- */

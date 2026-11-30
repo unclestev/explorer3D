@@ -535,21 +535,25 @@ function buildRoom(r){
      doors/garage doors to show the interior when they open"). The room is also built while you stand outside at an open
      door (peekTick below); then this shell hides it everywhere but through the doorway, and stands in for the building's
      blocker in the car layer (js/enh/traffic.js leaves that building out). Windows stay shut: no rooms seen through them. */
-  { const sp=[], H=Math.max(HC+.4,+r.h||0), O=-.3;   /* a little outside the outline: the room's walls run on past the corners */
-    for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue;
-      const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=t=>[a[0]+ux*t-nx*O,a[1]+uy*t-ny*O];
-      const gaps=ways.filter(w=>w.d.ei===i).map(w=>({s0:w.d.s0,s1:w.d.s1,h:w.h})).sort((x,y)=>x.s0-y.s0);
-      let t=0; for(const q of gaps){ if(q.s0>t) quad(sp,at(t),at(q.s0),0,H); quad(sp,at(q.s0),at(q.s1),q.h,H); t=Math.max(t,q.s1); }
-      if(L>t) quad(sp,at(t),at(L),0,H); }
-    const top=new THREE.ShapeGeometry(sh), tp=top.attributes.position.array;
-    for(let i=0;i<tp.length;i+=3){ const x=tp[i], y=tp[i+1]; sp.push(x,H,-y); }
-    const idx=top.index?top.index.array:null, sg=new THREE.BufferGeometry();
-    const nWall=(sp.length-tp.length)/3, all=[]; for(let i=0;i<nWall*3;i++) all.push(sp[i]);
-    if(idx) for(let k=0;k<idx.length;k++){ const v=nWall+idx[k]; all.push(sp[v*3],sp[v*3+1],sp[v*3+2]); }
-    sg.setAttribute('position',new THREE.Float32BufferAttribute(all,3));
-    const sm=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}));
-    sm.renderOrder=-1; sm.frustumCulled=false; g.add(sm); g.userData.shell=sm; top.dispose(); }
+  { const H=Math.max(HC+.4,+r.h||0), sm=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}));
+    sm.renderOrder=-1; sm.frustumCulled=false; g.add(sm); g.userData.shell=sm; g.userData.shellArgs={p,ways,sh,H}; g.userData.shellSig=null; }
   scene.add(g); ROOM.g=g; ROOM.key=r.key; ROOM.r=r; garUpdate(); }
+/* the shell's openings follow the doors (owner 2026-11-30: "parked in front of the middle garage door and all of them opened"):
+   only a door that is actually open (a garage door rolled up at all, a door leaf swung) is a hole; a shut one stays covered,
+   so the map's own door shows there instead of the room's plain stand-in panel. Rebuilt only when that set changes. */
+function wayOpen(w){ if(w.gar) return !!(window.GARAGE&&GARAGE.openness(w.d.gk)>.02); return ROOM.leaves.some(L=>L.d===w.d&&L.o>.02); }
+function shellSync(){ const U=ROOM.g&&ROOM.g.userData, A=U&&U.shellArgs; if(!A) return;
+  const open=A.ways.map(wayOpen), sig=open.map(x=>x?1:0).join(''); if(sig===U.shellSig) return; U.shellSig=sig;
+  const {p,ways,sh,H}=A, sp=[], O=-.3;                               /* a little outside the outline: the room's walls run on past the corners */
+  for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue;
+    const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=t=>[a[0]+ux*t-nx*O,a[1]+uy*t-ny*O];
+    const gaps=ways.filter((w,k)=>open[k]&&w.d.ei===i).map(w=>({s0:w.d.s0,s1:w.d.s1,h:w.h})).sort((x,y)=>x.s0-y.s0);
+    let t=0; for(const q of gaps){ if(q.s0>t) quad(sp,at(t),at(q.s0),0,H); quad(sp,at(q.s0),at(q.s1),q.h,H); t=Math.max(t,q.s1); }
+    if(L>t) quad(sp,at(t),at(L),0,H); }
+  const top=new THREE.ShapeGeometry(sh), tp=top.attributes.position.array, idx=top.index?top.index.array:null;
+  const nv=idx?idx.length:tp.length/3; for(let k=0;k<nv;k++){ const v=idx?idx[k]:k; sp.push(tp[v*3],H,-tp[v*3+1]); }
+  top.dispose(); const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  U.shell.geometry.dispose(); U.shell.geometry=sg; dirty=true; }
 /* exit signs: a white-faced box with red EXIT letters and a faint red halo, drawn unlit so it glows in a dark room too */
 let EXM=null, EXG=null;
 function exitMats(){ if(EXM) return EXM;
@@ -721,6 +725,7 @@ function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.op
 function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat();
   const inThis=!!(IN.rec&&IN.rec.key===r.key), U=ROOM.g.userData;
   if(U.shell) U.shell.visible=!inThis;                                /* outside: only the doorways show the room */
+  if(U.shell&&!inThis) shellSync();
   if(ROOM.gar.length) garUpdate();                                    /* the room's own garage door follows the opener */
   if(U.ce&&mode!=='walk') U.ce.visible=!inThis||!!(window.COCKPIT&&COCKPIT.on);   /* in the car in the garage: no ceiling in chase view (the camera looks in from above), a ceiling from the driver's seat */
   const dx=(r.cx-S.lng)*kx, dy=(r.cy-S.lat)*111320, sb=Math.sin(b), cb=Math.cos(b), f=dx*sb+dy*cb, rr=dx*cb-dy*sb;
