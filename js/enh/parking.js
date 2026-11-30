@@ -129,6 +129,15 @@ function* stallJob(){                                            // spread over 
   const lotAt=(x,y)=>{ for(const o of lots){ const b=o.b; if(x<b[0]||x>b[2]||y<b[1]||y>b[3]) continue; if(inRing(o.r,x,y)&&!o.holes.some(h=>inRing(h,x,y))) return o; } return null; };
   const stalls=[], stall=(cx,cy,ix,iy)=>{ const c=G(cx,cy); stalls.push({lng:c[0],lat:c[1],into:Math.atan2(ix,iy)*180/Math.PI}); };   // for Park Assist (js/enh/park.js)
   const out=[], pads=[], line=(p,q)=>out.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[G(p[0],p[1]),G(q[0],q[1])]}});
+  /* a painted yellow end island at each end of a row of stalls (owner 2026-11-30, a photo of a striped lot: white stall lines, a
+     line where rows meet, a yellow double outline at the row end) where that spot is open lot: L = the end stall line {p,q},
+     u = unit along the row, dir = -1 / +1 for before the first / after the last stall */
+  const yl=(a,b)=>out.push({type:'Feature',properties:{k:'y'},geometry:{type:'LineString',coordinates:[G(a[0],a[1]),G(b[0],b[1])]}});
+  const cap=(L,u,dir,lot)=>{ const W=1.25, d=.22, P2=[L.p[0]+u[0]*dir*W,L.p[1]+u[1]*dir*W], Q2=[L.q[0]+u[0]*dir*W,L.q[1]+u[1]*dir*W]; if(!ok(P2,Q2,lot)) return;
+    const vl=Math.hypot(L.q[0]-L.p[0],L.q[1]-L.p[1])||1, v=[(L.q[0]-L.p[0])/vl,(L.q[1]-L.p[1])/vl], at=(o,a,s)=>[o[0]+u[0]*dir*a+v[0]*s,o[1]+u[1]*dir*a+v[1]*s];
+    yl(L.p,P2); yl(P2,Q2); yl(Q2,L.q);                                               // outer outline (the stall line closes it)
+    const A=at(L.p,d,d), B=at(L.p,W-d,d), C=at(L.q,W-d,-d), D=at(L.q,d,-d); yl(A,B); yl(B,C); yl(C,D); yl(D,A); };   // inner outline
+  const runCaps=(run,last,u,lot)=>{ if(!run||run===last) return; cap(run,u,-1,lot); cap(last,u,1,lot); };
   // a head line is one continuous line per run of stalls (short pieces showed as a dotted line)
   let head=null; const headTo=(p,q)=>{ if(head&&head[head.length-1]===p) head.push(q); else { headEnd(); head=[p,q]; } }, headEnd=()=>{ if(head&&head.length>1) out.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:head.map(v=>G(v[0],v[1]))}}); head=null; };
   const ok=(p,q,lot)=>{ const m=[(p[0]+q[0])/2,(p[1]+q[1])/2];
@@ -141,12 +150,14 @@ function* stallJob(){                                            // spread over 
     const ux=(s.b[0]-s.a[0])/s.len, uy=(s.b[1]-s.a[1])/s.len, nx=uy, ny=-ux, mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2];
     const lot=lotAt(mid[0],mid[1]); if(lot) lot.aisle=true;
     const n=Math.floor((s.len-2)/SW), st=(s.len-n*SW)/2; let any=false;
-    for(const side of [1,-1]){ let prevOk=false, prevQ=null; for(let k=0;k<=n;k++){ const t=st+k*SW, bx=s.a[0]+ux*t, by=s.a[1]+uy*t;
+    for(const side of [1,-1]){ let prevOk=false, prevQ=null, run=null, last=null; const U=[ux,uy], endRun=()=>{ runCaps(run,last,U,lot); run=last=null; };
+      for(let k=0;k<=n;k++){ const t=st+k*SW, bx=s.a[0]+ux*t, by=s.a[1]+uy*t;
       const p=[bx+nx*side*AH,by+ny*side*AH], q=[bx+nx*side*(AH+SD),by+ny*side*(AH+SD)];
-      if(near(AG,(p[0]+q[0])/2,(p[1]+q[1])/2,.3,s)){ prevOk=false; continue; }   // where another aisle crosses
+      if(near(AG,(p[0]+q[0])/2,(p[1]+q[1])/2,.3,s)){ prevOk=false; endRun(); continue; }   // where another aisle crosses
       if(ok(p,q,lot)){ line(p,q); any=true; if(prevOk){ const tm=t-SW/2, o=AH+SD/2; stall(s.a[0]+ux*tm+nx*side*o,s.a[1]+uy*tm+ny*side*o,nx*side,ny*side);
           headTo(prevQ,q); }                                     // the head line at the back of the stalls (owner 2026-11-30): where two rows meet back to back their lines coincide: one line between the abutting spaces
-        prevOk=true; prevQ=q; } else prevOk=false; } }
+        prevOk=true; prevQ=q; last={p,q}; if(!run) run=last; } else { prevOk=false; endRun(); } }
+      endRun(); }
     if(any&&!lot){ const w=AH+SD+.3, c=[[-w,-.4],[w,-.4],[w,s.len+.4],[-w,s.len+.4]].map(([o,t])=>G(s.a[0]+ux*t+nx*o,s.a[1]+uy*t+ny*o)); c.push(c[0]);
       pads.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}}); } }
   // 2. lots with no aisle in the map: rows along the long side
@@ -160,8 +171,9 @@ function* stallJob(){                                            // spread over 
     const B=best, W2=(u,v)=>[u*B.c-v*B.sn,u*B.sn+v*B.c];
     let v=B.v0+.4, row=0;
     while(v+SD<=B.v1-.3){ let prevOk=false; const iv=row%2===0?-1:1, iw=W2(0,iv);
-      let prevH=null;
-      for(let u=B.u0+1.2;u<=B.u1-1.2;u+=SW){ const p=W2(u,v), q=W2(u,v+SD); if(ok(p,q,lot)){ line(p,q); if(prevOk){ const c=W2(u-SW/2,v+SD/2); stall(c[0],c[1],iw[0],iw[1]); if(row%2===0) headTo(prevH,q); } prevOk=true; prevH=q; } else prevOk=false; }   // even rows: the line where they meet the next row back to back
+      let prevH=null, run=null, last=null; const U=[B.c,B.sn];
+      for(let u=B.u0+1.2;u<=B.u1-1.2;u+=SW){ const p=W2(u,v), q=W2(u,v+SD); if(ok(p,q,lot)){ line(p,q); if(prevOk){ const c=W2(u-SW/2,v+SD/2); stall(c[0],c[1],iw[0],iw[1]); if(row%2===0) headTo(prevH,q); } prevOk=true; prevH=q; last={p,q}; if(!run) run=last; } else { prevOk=false; runCaps(run,last,U,lot); run=last=null; } }
+      runCaps(run,last,U,lot);   // even rows: the line where they meet the next row back to back
       v+=SD; if(row%2===0) v+=AISLE; row++; }                     // stalls, aisle, stalls | back to back | stalls, aisle, stalls ...
   }
   headEnd();
@@ -185,10 +197,10 @@ function layers(){ safe('parking layers',()=>{
   if(!map.getSource('pk-edge')) map.addSource('pk-edge',{type:'geojson',data:EMPTY,tolerance:0});
   if(map.getLayer('pk-curb')&&map.getLayer('pk-curb').source!=='pk-edge') map.removeLayer('pk-curb');
   if(!map.getLayer('pk-curb')) map.addLayer({id:'pk-curb',type:'line',source:'pk-edge',minzoom:14,layout:{'line-join':'round','line-cap':'round'},
-    paint:{'line-color':'#b9bcc0','line-width':['interpolate',['exponential',2],['zoom'],14,.5,18,2,22,14],'line-opacity':.9}},before);
+    paint:{'line-color':'#b9bcc0','line-width':['interpolate',['exponential',2],['zoom'],14,.4,18,1.2,22,10],'line-opacity':.9}},before);   /* ~15 cm, a real curb's top */
   // painted lines ~12 cm wide at any zoom (world-scaled width)
   if(!map.getLayer('pk-lines')) map.addLayer({id:'pk-lines',type:'line',source:'pk-lines',minzoom:15,layout:{'line-cap':'butt'},
-    paint:{'line-color':'#f4f4f0','line-width':['interpolate',['exponential',2],['zoom'],15,.05,22,6.4],'line-opacity':.92}},before);
+    paint:{'line-color':['match',['get','k'],'y','#f2c418','#ffffff'],'line-width':['interpolate',['exponential',2],['zoom'],15,.07,22,8.6],'line-opacity':.95}},before);   /* ~13 cm white stall lines, yellow end islands */
   if(window.TXLOT) TXLOT.apply();
   draw(); }); }
 
