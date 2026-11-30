@@ -521,12 +521,22 @@ const GLASS='#27313e', FRAME='#eef0f1', DOORS=['#6b2f2a','#2f3e55','#3a3a3c','#5
    in between or they connect with weird angles"): game.js roadGeo's centre lines with their drawn half widths, service ways
    (driveways, lot aisles), paths and tracks left out. In the building's local metres: inR(x,y) = on a street's surface;
    edgeT(x,y,dx,dy,max) = metres along that ray to the first street edge (null: none within max). */
+/* how wide the map really draws a street of this class (half, metres): the style's road line width at zoom 24 (the cockpit's
+   zoom; widths there are in real metres), from road_<class>. roadGeo's own half widths are wider (a margin for driving and for
+   placing trees and signs), and pads aimed at them stopped ~1.5 m short of the asphalt (owner 2026-11-30: "make sure the
+   driveways extend to the road line"). */
+const DRAWN={};
+function drawnHalf(cls,lat){ return styleHalf(/motorway/.test(cls)?'road_motorway':/trunk|primary/.test(cls)?'road_trunk_primary':/secondary|tertiary/.test(cls)?'road_secondary_tertiary':/link/.test(cls)?'road_link':'road_minor',lat); }
+function styleHalf(id,lat){
+  if(!(id in DRAWN)){ let w=null; try{ const e=map.getPaintProperty(id,'line-width'); if(Array.isArray(e)&&e[0]==='interpolate'){ for(let i=3;i+1<e.length;i+=2) if(e[i]===24&&typeof e[i+1]==='number') w=e[i+1]; } else if(typeof e==='number') w=null; }catch(_){}
+    DRAWN[id]=w; }
+  const w=DRAWN[id]; if(w==null) return null; return w*40075016.7*Math.cos(lat*Math.PI/180)/(512*Math.pow(2,24))/2; }
 function roadsNear(P,kx,ky,R){
   if(typeof roadGeo==='undefined'||!roadGeo.segs||!roadGeo.segs.length) return null;
   const kr=111320*Math.cos(roadGeo.lat*Math.PI/180), ox=(P.cx-roadGeo.lng)*kr, oy=(P.cy-roadGeo.lat)*111320, fx=kr/kx, fy=111320/ky, S0=[];
   for(const s of roadGeo.segs){ const c=s[6]||''; if(/service|path|track|foot|cycle|steps|pedestrian|bridleway/.test(c)) continue;
     const m=R+(s[4]||4); if(Math.max(s[0],s[2])<ox-m||Math.min(s[0],s[2])>ox+m||Math.max(s[1],s[3])<oy-m||Math.min(s[1],s[3])>oy+m) continue;
-    S0.push([(s[0]-ox)/fx,(s[1]-oy)/fy,(s[2]-ox)/fx,(s[3]-oy)/fy,s[4]||4,c]); }
+    const dh=drawnHalf(c,P.cy); S0.push([(s[0]-ox)/fx,(s[1]-oy)/fy,(s[2]-ox)/fx,(s[3]-oy)/fy,dh!=null&&dh>1?dh:(s[4]||4),c]); }   /* the asphalt as drawn */
   if(!S0.length) return null;
   const inR=(x,y)=>{ for(const s of S0){ const dx=s[2]-s[0], dy=s[3]-s[1], L2=dx*dx+dy*dy||1, t=Math.max(0,Math.min(1,((x-s[0])*dx+(y-s[1])*dy)/L2));
       if(Math.hypot(s[0]+t*dx-x,s[1]+t*dy-y)<=s[4]) return true; } return false; };
@@ -801,15 +811,23 @@ function facades(P,kx,ky,res,rich){
            turns, faster traffic); asphalt driveways a little wider than concrete ones (they're rolled out, not formed) */
         const ccl=RN&&tc!=null?RN.clsAt(...wl(m,tc+.5)):(RN&&mapped?RN.clsAt(...toLoc(MD.l[MD.l.length-1])):''), busy=/primary|secondary|tertiary|trunk/.test(ccl||'');
         const FL=(busy?1.2:.85)+(sf==='c'?0:.15), FC=busy?2:1.5;
+        const SH=(styleHalf('road_service_track_casing',P.cy)||2.95)+.1, La=mapped?Math.min(L,m-SH):L, Ra=mapped?Math.max(Rr,m+SH):Rr;   /* a single garage's apron is narrower than the map's driveway line: widen it to cover */
         const build=(grow)=>{
           const ae=mapped?Math.max(A5,Math.min(9,MD.d+1.5)):A5, ex=grow, H=.045-(grow?.005:0), C=grow?KERB:TOP;
           // the apron in front of the doors: out to where the mapped driveway starts (at least 5 m), full width
-          quad([wl(L-ex,o0),wl(Rr+ex,o0),wl(Rr+ex,ae),wl(L-ex,ae)],H,C);
+          quad([wl(La-ex,o0),wl(Ra+ex,o0),wl(Ra+ex,ae),wl(La-ex,ae)],H,C);
           if(mapped){
             // along the mapped driveway line itself (so it follows a curve): wide, narrowing gradually unless the yard is short, to the street's edge
             const l=MD.l.map(toLoc), pts=[l[0]];
             for(let i=1;i<l.length;i++){ const dx=l[i][0]-l[i-1][0], dy=l[i][1]-l[i-1][1], sg=Math.hypot(dx,dy), n=Math.max(1,Math.ceil(sg/1.5)); for(let k=1;k<=n;k++) pts.push([l[i-1][0]+dx*k/n,l[i-1][1]+dy*k/n]); }
             const Ls=[], Rs=[], CS=[]; let u=MD.d, reach=false, lt=null;
+            /* the map draws a mapped driveway as a service road, 4.5 m of asphalt with a pale edge, ~5.9 m in all: the strip is at least
+               that wide, or the map's line shows past its sides as a grey wedge (owner 2026-11-30) */
+
+            /* how far along the line the street's asphalt starts: the narrowing is done 4.5 m before it, so the strip crosses the
+               sidewalk and the grass strip at its final width (owner 2026-11-30: "a weird sliver between the driveway and the sidewalk") */
+            let uEnd=null; if(RN){ let uu=MD.d; for(let i=0;i<pts.length;i++){ if(i) uu+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); if(RN.inR(pts[i][0],pts[i][1])){ uEnd=uu; break; } if(uu>60) break; } }
+            const uB=uEnd!=null?Math.max(ae+2,uEnd-4.5):ae+Math.max(3,TT);
             for(let i=0;i<pts.length;i++){ if(i) u+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
               if(RN&&RN.inR(pts[i][0],pts[i][1])){ reach=true; break; }                 // the street: the curb cut below finishes it
               if(!RN?u>A5+TT:u>60) break; if(u<ae-1.5&&i<pts.length-1) continue;
@@ -817,8 +835,8 @@ function facades(P,kx,ky,res,rich){
               /* the strip starts on the apron's own edges and blends over the taper to the mapped line's width (owner 2026-11-30: the
                  strip, centred on a line off to one side of the doors, jutted out past the apron on that side): so the narrowing
                  happens on whichever side it must and the other side runs straight on, never a step out */
-              const hL=(short?W:LW)/2+ex, dn=(p[0]-E.a[0])*E.nx+(p[1]-E.a[1])*E.ny, AL=wl(Rr+ex,dn), AR=wl(L-ex,dn);
-              const f0=short?0:Math.max(0,Math.min(1,(u-ae)/Math.max(3,TT))), f=f0*f0*(3-2*f0);
+              const hL=Math.max((short?W:LW)/2,SH)+ex, dn=(p[0]-E.a[0])*E.nx+(p[1]-E.a[1])*E.ny, AL=wl(Ra+ex,dn), AR=wl(La-ex,dn);
+              const f0=short?0:Math.max(0,Math.min(1,(u-ae)/Math.max(1,uB-ae))), f=f0*f0*(3-2*f0);
               const Lp=[AL[0]+(p[0]-ty*hL-AL[0])*f,AL[1]+(p[1]+tx*hL-AL[1])*f], Rp=[AR[0]+(p[0]+ty*hL-AR[0])*f,AR[1]+(p[1]-tx*hL-AR[1])*f];
               Ls.push(Lp); Rs.push(Rp); lt=[tx,ty,Lp,Rp]; CS.push(lt); }
             const mid=e=>[(e[2][0]+e[3][0])/2,(e[2][1]+e[3][1])/2];
@@ -826,17 +844,17 @@ function facades(P,kx,ky,res,rich){
               const e=CS[CS.length-1], c=mid(e), h=Math.hypot(e[2][0]-e[3][0],e[2][1]-e[3][1])/2||1, v=[(e[2][0]-e[3][0])/(2*h),(e[2][1]-e[3][1])/(2*h)];
               let d=[v[1],-v[0]]; if(d[0]*e[0]+d[1]*e[1]<0) d=[-d[0],-d[1]];                     // toward the street, square to this cross-section
               const cut=curbCut(RN,c,d,v,h,FL,OV); Ls.pop(); Rs.pop(); for(const q of cut) Ls.push(q); }   // the end: Ls then runs round the curb cut to the other side's start
-            if(CS.length){ const e=CS[0]; quad([wl(L-ex,ae),wl(Rr+ex,ae),e[2],e[3]],H,C); }   /* the apron's front edge to where the line's strip starts: a piece of its own (folding it into the strip's outline could cross itself) */
+            if(CS.length){ const e=CS[0]; quad([wl(La-ex,ae),wl(Ra+ex,ae),e[2],e[3]],H,C); }   /* the apron's front edge to where the line's strip starts: a piece of its own (folding it into the strip's outline could cross itself) */
             if(Ls.length>1) quad(Ls.concat(Rs.reverse()),H,C); }
           /* no mapped line (owner's list 2026-11-29, "a straight pad to nowhere"): when these doors face a street (up to 45 m) the pad
              runs straight to it, narrowing to a driveway's width on a long yard; otherwise only the apron, never a strip that stops in the lawn */
-          else if(tc!=null){ const we=(short?W:LW)/2+ex, t1=Math.min(A5+TT,tc-FC);
+          else if(tc!=null){ const we=(short?W:LW)/2+ex, t1=Math.max(ae,Math.min(A5+TT,tc-4.5));   /* narrowed by 4.5 m before the asphalt: straight through the sidewalk */
             const hit=(x)=>{ const q=wl(x,0), t=RN.edgeT(q[0],q[1],E.nx,E.ny,tc+8); return t==null?tc:t; };   // each side meets the curb where it really is
             const xR=m+we, xL=m-we, c0=Math.max(ae,Math.min(hit(xR),hit(xL),hit(xR+FL),hit(xL-FL))-FC);   // where the curve starts, the same on both sides
             const q=short?[wl(L-ex,ae),wl(Rr+ex,ae)]:[wl(L-ex,ae),wl(Rr+ex,ae),wl(xR,Math.max(ae,Math.min(t1,c0)))];
             for(const p of curbCut(RN,wl(m,c0),[E.nx,E.ny],[E.ux,E.uy],we,FL,OV)) q.push(p); if(!short) q.push(wl(xL,Math.max(ae,Math.min(t1,c0))));
             if(tc>ae) quad(q,H,C); } };
-        if(!gr) build(.12); build(0); }
+        build(0); }   /* no pale kerb strip round the pad any more (owner 2026-11-30: "a weird sliver between the driveway and the sidewalk") */
       for(const xx of [st-.42,st+tw+.42]) lamp(E,xx,1.95,1.2,3.2);                                                   // a light on each side of the whole row
       occupy(E,st-.6,st+tw+.6); }
     // front door on the street side, in the free part of the wall
