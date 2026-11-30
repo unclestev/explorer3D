@@ -67,7 +67,23 @@ function inRing(r,x,y){ let c=false; for(let i=0,j=r.length-1;i<r.length;j=i++){
 function at(lng,lat){ for(const p of P.polys){ const b=p.b; if(lng<b[0]||lng>b[2]||lat<b[1]||lat>b[3]) continue;
     if(inRing(p.rings[0],lng,lat)&&!p.rings.slice(1).some(r=>inRing(r,lng,lat))) return true; } return false; }
 
+/* the curb goes only where a lot meets something that isn't lot (owner 2026-11-30: "the parking spots are all boxed in"): a big lot
+   is often mapped as several polygons edge to edge (one per bay), and outlining every polygon drew a thick curb between them.
+   Each edge is looked at in ~3 m pieces: where there is lot on both sides of it (0.7 m out each way), no curb there. */
+function curbEdges(){ const out=[];
+  for(const pl of P.polys) for(const r of pl.rings){ const lat0=r[0][1], kx=111320*Math.cos(lat0*Math.PI/180), ky=111320; let run=null;
+    const flush=()=>{ if(run&&run.length>1) out.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:run}}); run=null; };
+    for(let i=1;i<r.length;i++){ const a=r[i-1], b=r[i], dx=(b[0]-a[0])*kx, dy=(b[1]-a[1])*ky, L=Math.hypot(dx,dy); if(L<.05) continue;
+      const nx=-dy/L, ny=dx/L, n=Math.max(1,Math.ceil(L/3));
+      for(let k=0;k<n;k++){ const t0=k/n, t1=(k+1)/n, tm=(t0+t1)/2, mx=a[0]+(b[0]-a[0])*tm, my=a[1]+(b[1]-a[1])*tm;
+        const inner=at(mx+nx*.7/kx,my+ny*.7/ky)&&at(mx-nx*.7/kx,my-ny*.7/ky);
+        const p0=[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0], p1=[a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1];
+        if(inner){ flush(); continue; }
+        if(!run) run=[p0]; run.push(p1); } }
+    flush(); }
+  return out; }
 function draw(){ sortGreen(); safe('parking draw',()=>{ const s=map.getSource('parking'); if(s) s.setData({type:'FeatureCollection',features:[...P.feats.values()]});
+    const e=map.getSource('pk-edge'); if(e) e.setData({type:'FeatureCollection',features:curbEdges()});
     const g=map.getSource('pk-green'); if(g) g.setData({type:'FeatureCollection',features:P.green}); }); P.lineKey=''; P.lineT=0; }
 
 /* ---------- stall lines ---------- */
@@ -113,6 +129,8 @@ function* stallJob(){                                            // spread over 
   const lotAt=(x,y)=>{ for(const o of lots){ const b=o.b; if(x<b[0]||x>b[2]||y<b[1]||y>b[3]) continue; if(inRing(o.r,x,y)&&!o.holes.some(h=>inRing(h,x,y))) return o; } return null; };
   const stalls=[], stall=(cx,cy,ix,iy)=>{ const c=G(cx,cy); stalls.push({lng:c[0],lat:c[1],into:Math.atan2(ix,iy)*180/Math.PI}); };   // for Park Assist (js/enh/park.js)
   const out=[], pads=[], line=(p,q)=>out.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[G(p[0],p[1]),G(q[0],q[1])]}});
+  // a head line is one continuous line per run of stalls (short pieces showed as a dotted line)
+  let head=null; const headTo=(p,q)=>{ if(head&&head[head.length-1]===p) head.push(q); else { headEnd(); head=[p,q]; } }, headEnd=()=>{ if(head&&head.length>1) out.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:head.map(v=>G(v[0],v[1]))}}); head=null; };
   const ok=(p,q,lot)=>{ const m=[(p[0]+q[0])/2,(p[1]+q[1])/2];
     if(lot){ if(lotAt(p[0],p[1])!==lot||lotAt(q[0],q[1])!==lot) return false; }
     if(greens.length&&(onGreen(p[0],p[1])||onGreen(q[0],q[1])||onGreen(m[0],m[1]))) return false;
@@ -123,10 +141,12 @@ function* stallJob(){                                            // spread over 
     const ux=(s.b[0]-s.a[0])/s.len, uy=(s.b[1]-s.a[1])/s.len, nx=uy, ny=-ux, mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2];
     const lot=lotAt(mid[0],mid[1]); if(lot) lot.aisle=true;
     const n=Math.floor((s.len-2)/SW), st=(s.len-n*SW)/2; let any=false;
-    for(const side of [1,-1]){ let prevOk=false; for(let k=0;k<=n;k++){ const t=st+k*SW, bx=s.a[0]+ux*t, by=s.a[1]+uy*t;
+    for(const side of [1,-1]){ let prevOk=false, prevQ=null; for(let k=0;k<=n;k++){ const t=st+k*SW, bx=s.a[0]+ux*t, by=s.a[1]+uy*t;
       const p=[bx+nx*side*AH,by+ny*side*AH], q=[bx+nx*side*(AH+SD),by+ny*side*(AH+SD)];
       if(near(AG,(p[0]+q[0])/2,(p[1]+q[1])/2,.3,s)){ prevOk=false; continue; }   // where another aisle crosses
-      if(ok(p,q,lot)){ line(p,q); any=true; if(prevOk){ const tm=t-SW/2, o=AH+SD/2; stall(s.a[0]+ux*tm+nx*side*o,s.a[1]+uy*tm+ny*side*o,nx*side,ny*side); } prevOk=true; } else prevOk=false; } }
+      if(ok(p,q,lot)){ line(p,q); any=true; if(prevOk){ const tm=t-SW/2, o=AH+SD/2; stall(s.a[0]+ux*tm+nx*side*o,s.a[1]+uy*tm+ny*side*o,nx*side,ny*side);
+          headTo(prevQ,q); }                                     // the head line at the back of the stalls (owner 2026-11-30): where two rows meet back to back their lines coincide: one line between the abutting spaces
+        prevOk=true; prevQ=q; } else prevOk=false; } }
     if(any&&!lot){ const w=AH+SD+.3, c=[[-w,-.4],[w,-.4],[w,s.len+.4],[-w,s.len+.4]].map(([o,t])=>G(s.a[0]+ux*t+nx*o,s.a[1]+uy*t+ny*o)); c.push(c[0]);
       pads.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}}); } }
   // 2. lots with no aisle in the map: rows along the long side
@@ -140,9 +160,11 @@ function* stallJob(){                                            // spread over 
     const B=best, W2=(u,v)=>[u*B.c-v*B.sn,u*B.sn+v*B.c];
     let v=B.v0+.4, row=0;
     while(v+SD<=B.v1-.3){ let prevOk=false; const iv=row%2===0?-1:1, iw=W2(0,iv);
-      for(let u=B.u0+1.2;u<=B.u1-1.2;u+=SW){ const p=W2(u,v), q=W2(u,v+SD); if(ok(p,q,lot)){ line(p,q); if(prevOk){ const c=W2(u-SW/2,v+SD/2); stall(c[0],c[1],iw[0],iw[1]); } prevOk=true; } else prevOk=false; }
+      let prevH=null;
+      for(let u=B.u0+1.2;u<=B.u1-1.2;u+=SW){ const p=W2(u,v), q=W2(u,v+SD); if(ok(p,q,lot)){ line(p,q); if(prevOk){ const c=W2(u-SW/2,v+SD/2); stall(c[0],c[1],iw[0],iw[1]); if(row%2===0) headTo(prevH,q); } prevOk=true; prevH=q; } else prevOk=false; }   // even rows: the line where they meet the next row back to back
       v+=SD; if(row%2===0) v+=AISLE; row++; }                     // stalls, aisle, stalls | back to back | stalls, aisle, stalls ...
   }
+  headEnd();
   safe('pk lines',()=>{ map.getSource('pk-lines').setData({type:'FeatureCollection',features:out}); map.getSource('pk-pads').setData({type:'FeatureCollection',features:pads}); });
   P.stalls=stalls; P.nLines=out.length; P.nPads=pads.length; P.ms=performance.now()-t0;
 }
@@ -160,7 +182,9 @@ function layers(){ safe('parking layers',()=>{
   if(!map.getLayer('pk-grass')&&map.hasImage('tx-lawn')) map.addLayer({id:'pk-grass',type:'fill',source:'pk-green',minzoom:14,paint:{'fill-pattern':'tx-lawn','fill-opacity':1}},before);
   if(!map.getLayer('pk-gcurb')) map.addLayer({id:'pk-gcurb',type:'line',source:'pk-green',minzoom:15,layout:{'line-join':'round'},
     paint:{'line-color':'#c9c7c0','line-width':['interpolate',['exponential',2],['zoom'],15,.3,22,20],'line-opacity':.95}},before);
-  if(!map.getLayer('pk-curb')) map.addLayer({id:'pk-curb',type:'line',source:'parking',minzoom:14,layout:{'line-join':'round'},
+  if(!map.getSource('pk-edge')) map.addSource('pk-edge',{type:'geojson',data:EMPTY,tolerance:0});
+  if(map.getLayer('pk-curb')&&map.getLayer('pk-curb').source!=='pk-edge') map.removeLayer('pk-curb');
+  if(!map.getLayer('pk-curb')) map.addLayer({id:'pk-curb',type:'line',source:'pk-edge',minzoom:14,layout:{'line-join':'round','line-cap':'round'},
     paint:{'line-color':'#b9bcc0','line-width':['interpolate',['exponential',2],['zoom'],14,.5,18,2,22,14],'line-opacity':.9}},before);
   // painted lines ~12 cm wide at any zoom (world-scaled width)
   if(!map.getLayer('pk-lines')) map.addLayer({id:'pk-lines',type:'line',source:'pk-lines',minzoom:15,layout:{'line-cap':'butt'},
@@ -184,7 +208,12 @@ async function load(){ if(P.busy||typeof ovFetch!=='function') return; P.busy=tr
 onReady(function parking(){ layers(); P.ready=true; map.on('styledata',()=>{ if(!map.getLayer('pk-base')) layers(); });
   map.on('sourcedata',e=>{ if(e.sourceId===bSrc&&e.tile) P.tilesNew=true; }); });
 // the stall lines: again after ~300 m of driving, or when new map tiles / lot outlines are in (at most every 4 s)
-onTick(1000,function parkingLines(){ if(!P.ready||!map.getSource('pk-lines')) return;
+/* the map draws parking aisles as service roads with a pale curb along both edges, which boxed in every row of stalls
+   (owner 2026-11-30): aisles keep the asphalt but lose the curb lines (driveways and alleys keep theirs) */
+function aisleCurbs(){ for(const id of ['road_service_track_casing','tunnel_service_track_casing','bridge_service_track_casing']){ if(!map.getLayer(id)) continue;
+    const f=map.getFilter(id); if(JSON.stringify(f||'').includes('parking_aisle')) continue;
+    safe('aisle curbs',()=>map.setFilter(id,f?['all',f,['!=',['get','service'],'parking_aisle']]:['!=',['get','service'],'parking_aisle'])); } }
+onTick(1000,function parkingLines(){ aisleCurbs(); if(!P.ready||!map.getSource('pk-lines')) return;
   const moved=P.lineAt?meters(P.lineAt[1],P.lineAt[0],S.lat,S.lng):1e9, age=performance.now()-P.lineT;
   if(!P.job&&(moved>300||(P.tilesNew&&age>4000)||(!P.lineT&&age>1500))){ P.tilesNew=false; P.lineAt=[S.lng,S.lat]; P.lineT=performance.now(); P.job=stallJob(); } });
 onTick(50,function parkingJob(){ if(!P.job) return; const t=performance.now();

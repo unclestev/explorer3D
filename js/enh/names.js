@@ -24,14 +24,19 @@ function sprite(name){ let s=NM.cache.get(name); if(s) return s;
   if(NM.cache.size>80){ for(const [k,v] of NM.cache){ if(!v.parent){ v.material.map.dispose(); v.material.dispose(); NM.cache.delete(k); } if(NM.cache.size<=60) break; } }
   NM.cache.set(name,s); return s; }
 
-/* which businesses: the tiles' poi layer, near you, inside a building the game has drawn (js/enh/buildings.js) */
+/* which businesses: the tiles' poi layer, near you, inside a building outline from the tiles themselves (any building, also one
+   cut in two by a tile edge, which js/enh/buildings.js leaves plain: a Jewel-Osco in Yorkville got no sign that way) */
 function pick(){ NM.at=[S.lng,S.lat]; NM.t=performance.now();
-  const recs=(window.ROOFS&&ROOFS.st0&&ROOFS.st0())||[], kx0=111320*Math.cos(S.lat*Math.PI/180), seen=new Set(), out=[];
-  let fs=[]; try{ fs=map.querySourceFeatures(bSrc,{sourceLayer:'poi'}); }catch(e){ return; }
+  const kx0=111320*Math.cos(S.lat*Math.PI/180), seen=new Set(), out=[], recs=[];
+  let fs=[], bf=[]; try{ fs=map.querySourceFeatures(bSrc,{sourceLayer:'poi'}); bf=map.querySourceFeatures(bSrc,{sourceLayer:'building'}); }catch(e){ return; }
+  for(const f of bf){ const g=f.geometry, pls=!g?[]:g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[], pr=f.properties||{};
+    for(const pl of pls){ const r=pl[0]; if(!r||r.length<4) continue; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of r){ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; }
+      if(Math.hypot(((x0+x1)/2-S.lng)*kx0,((y0+y1)/2-S.lat)*111320)>RANGE+150) continue;
+      const A=(x1-x0)*kx0*(y1-y0)*111320; if(A<60) continue;           // sheds and kiosks
+      recs.push({r,bb:[x0,y0,x1,y1],h:+(pr.render_height!=null?pr.render_height:pr.height!=null?pr.height:6)||6,key:(x0+x1).toFixed(5)+','+(y0+y1).toFixed(5)}); } }
   for(const f of fs){ const p=f.properties||{}, name=(p['name:latin']||p.name||'').trim(); if(!name||name.length>40) continue;
     const g=f.geometry; if(!g||g.type!=='Point') continue; const [lng,lat]=g.coordinates, d=Math.hypot((lng-S.lng)*kx0,(lat-S.lat)*111320); if(d>RANGE) continue;
-    let rec=null; for(const r of recs){ const b=r.bb; if(b&&(lng<b[0]||lng>b[2]||lat<b[1]||lat>b[3])) continue; if(r.house) continue;
-      if(inP(r.p,(lng-r.cx)*r.kx,(lat-r.cy)*r.ky)){ rec=r; break; } }
+    let rec=null; for(const r of recs){ const b=r.bb; if(lng<b[0]||lng>b[2]||lat<b[1]||lat>b[3]) continue; if(inP(r.r,lng,lat)){ rec=r; break; } }
     if(!rec) continue;
     const key=name+'@'+rec.key; if(seen.has(key)) continue; seen.add(key);
     out.push({name,lng,lat,h:rec.h||6,d}); }
