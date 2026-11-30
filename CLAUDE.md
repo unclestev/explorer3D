@@ -180,9 +180,10 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - Map still draws every building in view in dense cities; offered: cap building draw distance there.
 - Issues: **#2** button-mapping screen (phase 1 done: Controls screen) and **#3** AI cars stopping in intersections (likely helped by later traffic work; owner to confirm before closing). Open PR **#69** (ffb-diag, jjcodesnow) — not ours, not asked to merge.
 - ~150 old branches on GitHub (merged PR branches and `claude-test-*`). Only the owner can delete them.
-- The README's module list is a little behind (e.g. it still says "battery saver"); keep it updated when adding modules.
+- Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-11-29 — README module list brought up to date (every module, no "battery saver").
 - 2026-11-29 — Black houses after a network drop hardened (§6): images re-added on demand, network error banner clears, reload in place after a graphics reset. Not on `main` until pushed.
 - 2026-11-27 — Added "Working without the G29" to §4 (wheel not usually attached; use fake-gamepad tests, flag wheel work as untested on hardware).
 - 2026-11-27 — Moved project management from claude.ai project notes to Claude Code: this CLAUDE.md, archived notes in `docs/claude-notes/`, `tools/check.sh`, `.claude/` settings and commands.
