@@ -92,7 +92,14 @@ function padLayer(){
   const first=L.findIndex(l=>l.source==='roads-smooth'||(l.type==='line'&&l['source-layer']==='transportation'));
   const before=k>=0&&L[k+1]?L[k+1].id:first>=0?L[first].id:undefined;
   if(!map.getLayer('drive-pads')){ map.addLayer({id:'drive-pads',type:'fill',source:'drive-pads',minzoom:14,layout:{'fill-sort-key':['get','pad']},paint:{'fill-color':['get','c'],'fill-antialias':false}},before); return; }
-  if(before){ const all=map.getStyle().layers, j=all.findIndex(l=>l.id==='drive-pads'); if(!all[j+1]||all[j+1].id!==before) map.moveLayer('drive-pads',before); } }
+  if(before){ const all=map.getStyle().layers, j=all.findIndex(l=>l.id==='drive-pads'); if(!all[j+1]||all[j+1].id!==before) map.moveLayer('drive-pads',before); }
+  /* the sidewalks run through the driveways, not the other way round (owner 2026-11-30): the game's own sidewalks (js/enh/roadside.js
+     rs-walk / rs-wslab / rs-wjoint), the mapped ones it restyles (rs-fw / rs-fwj) and the style's path layer go right after the pads,
+     still under the street surfaces, so a street still covers its crossings */
+  { const SW=['rs-walk','rs-wslab','rs-wjoint','rs-fw','rs-fwj','road_path_pedestrian'].filter(id=>map.getLayer(id)), all=map.getStyle().layers.map(l=>l.id);
+    const j=all.indexOf('drive-pads'), nx=all.slice(j+1).find(id=>!SW.includes(id));
+    if(j>=0&&nx){ const want=['drive-pads'].concat(SW,[nx]), at=all.indexOf(nx), cur=all.slice(j,at+1);
+      if(cur.join('|')!==want.join('|')) for(const id of SW) map.moveLayer(id,nx); } } }
 function addCaps(){
   safe('drive pads',padLayer);
   const before=map.getLayer('hn-big')?'hn-big':undefined;
