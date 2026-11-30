@@ -470,11 +470,13 @@ function roofParts(P,kx,ky,slices){
       const follow=()=>{ if(p.length>40) return false; let lo=0, hi=half;
         for(let it=0;it<10;it++){ const m=(lo+hi)/2; if(inset(p,m)) lo=m; else hi=m; }
         if(lo<.6) return false;
-        const rise2=Math.min(4.2,lo*pitch); let q=p;
+        /* 0.3 m eaves all round, following the outline's every corner and recess (owner 2026-11-30: "i would like eves that follow
+           the roof line"): the first slice is the outline pushed 0.3 m out, and the slices shrink in from there to the ridge */
+        const OH=.3, run=lo+OH, rise2=Math.min(4.2,run*pitch); let q=inset(p,-OH)||p;
         for(let k=0;k<slices&&q;k++){ const t=k/slices;
           const ring=q.map(toLL); ring.push(ring[0]);
           out.push({type:'Feature',properties:{c:shade(c,-.1+.2*t),rf:1,b:top+rise2*t,h:top+rise2*(k+1)/slices},geometry:{type:'Polygon',coordinates:[ring]}});
-          q=inset(p,lo*(k+1)/slices); }
+          q=inset(p,-OH+run*(k+1)/slices); }
         return true; };
       if(rect>=.85&&rect<.97){ const wr=wingRoof(p,B,slices,pitch,seed,c,top,toLL); if(wr){ for(const f of wr) out.push(f); return res; } if(follow()) return res; }   // measured round Heartland Dr: the box hung up to ~4 m past a recess
       if(rect>=.85){                                              // gable (most) or hip on the box, 0.3 m eaves
