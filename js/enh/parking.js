@@ -138,7 +138,18 @@ function* stallJob(){                                            // spread over 
      line where rows meet, a yellow double outline at the row end) where that spot is open lot: L = the end stall line {p,q},
      u = unit along the row, dir = -1 / +1 for before the first / after the last stall */
   const yl=(a,b)=>out.push({type:'Feature',properties:{k:'y'},geometry:{type:'LineString',coordinates:[G(a[0],a[1]),G(b[0],b[1])]}});
-  const cap=(L,u,dir,lot)=>{ const W=1.25, d=.22, P2=[L.p[0]+u[0]*dir*W,L.p[1]+u[1]*dir*W], Q2=[L.q[0]+u[0]*dir*W,L.q[1]+u[1]*dir*W]; if(!ok(P2,Q2,lot)) return;
+  /* a planted end island where a row of stalls ends in open asphalt (owner 2026-11-30, a lot whose rows have a planted island
+     at both ends but only one end is in the map: "the triangle on the right was to be on the left"): grass from the end stall
+     line out up to 3.5 m along the row, stopped by the lot's edge, buildings, roads and aisles (each of its two long sides and
+     its middle on their own, so a slanted lot edge gives a slanted island end). Back-to-back rows' islands join into one.
+     Under 2.5 m of room: the painted yellow end island instead. */
+  const isl=[], island=(L,u,dir,lot)=>{ const free=(x,y)=>lotAt(x,y)===lot&&!inBld(x,y)&&!near(RG,x,y,.8)&&!near(AG,x,y,-.4)&&!(greens.length&&onGreen(x,y));
+    const reach=o=>{ let t=0; while(t<3.5&&free(o[0]+u[0]*dir*(t+.5),o[1]+u[1]*dir*(t+.5))) t+=.5; return t; };
+    const m=[(L.p[0]+L.q[0])/2,(L.p[1]+L.q[1])/2], a=reach(L.p), b=reach(L.q), c=reach(m);
+    if(Math.max(a,b,c)<2.5||Math.min(a,b,c)<.5) return false;
+    const e=(o,t)=>[o[0]+u[0]*dir*t,o[1]+u[1]*dir*t];
+    isl.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[L.p,L.q,e(L.q,b),e(m,c),e(L.p,a),L.p].map(v=>G(v[0],v[1]))]}}); return true; };
+  const cap=(L,u,dir,lot)=>{ if(island(L,u,dir,lot)) return; const W=1.25, d=.22, P2=[L.p[0]+u[0]*dir*W,L.p[1]+u[1]*dir*W], Q2=[L.q[0]+u[0]*dir*W,L.q[1]+u[1]*dir*W]; if(!ok(P2,Q2,lot)) return;
     const vl=Math.hypot(L.q[0]-L.p[0],L.q[1]-L.p[1])||1, v=[(L.q[0]-L.p[0])/vl,(L.q[1]-L.p[1])/vl], at=(o,a,s)=>[o[0]+u[0]*dir*a+v[0]*s,o[1]+u[1]*dir*a+v[1]*s];
     yl(L.p,P2); yl(P2,Q2); yl(Q2,L.q);                                               // outer outline (the stall line closes it)
     const A=at(L.p,d,d), B=at(L.p,W-d,d), C=at(L.q,W-d,-d), D=at(L.q,d,-d); yl(A,B); yl(B,C); yl(C,D); yl(D,A); };   // inner outline
@@ -193,7 +204,7 @@ function* stallJob(){                                            // spread over 
       v+=SD; if(row%2===0) v+=AISLE; row++; }                     // stalls, aisle, stalls | back to back | stalls, aisle, stalls ...
   }
   headEnd();
-  safe('pk lines',()=>{ map.getSource('pk-lines').setData({type:'FeatureCollection',features:out}); map.getSource('pk-pads').setData({type:'FeatureCollection',features:pads}); });
+  safe('pk lines',()=>{ map.getSource('pk-lines').setData({type:'FeatureCollection',features:out}); map.getSource('pk-pads').setData({type:'FeatureCollection',features:pads}); const s2=map.getSource('pk-isl'); if(s2) s2.setData({type:'FeatureCollection',features:isl}); });
   P.stalls=stalls; P.nLines=out.length; P.nPads=pads.length; P.ms=performance.now()-t0;
 }
 function layers(){ safe('parking layers',()=>{
@@ -209,6 +220,10 @@ function layers(){ safe('parking layers',()=>{
   if(!map.getSource('pk-green')) map.addSource('pk-green',{type:'geojson',data:{type:'FeatureCollection',features:P.green}});
   if(!map.getLayer('pk-grass')&&map.hasImage('tx-lawn')) map.addLayer({id:'pk-grass',type:'fill',source:'pk-green',minzoom:14,paint:{'fill-pattern':'tx-lawn','fill-opacity':1}},before);
   if(!map.getLayer('pk-gcurb')) map.addLayer({id:'pk-gcurb',type:'line',source:'pk-green',minzoom:15,layout:{'line-join':'round'},
+    paint:{'line-color':'#c9c7c0','line-width':['interpolate',['exponential',2],['zoom'],15,.3,22,20],'line-opacity':.95}},before);
+  if(!map.getSource('pk-isl')) map.addSource('pk-isl',{type:'geojson',data:EMPTY,tolerance:0});
+  if(!map.getLayer('pk-igrass')&&map.hasImage('tx-lawn')) map.addLayer({id:'pk-igrass',type:'fill',source:'pk-isl',minzoom:14,paint:{'fill-pattern':'tx-lawn','fill-opacity':1}},before);
+  if(!map.getLayer('pk-icurb')) map.addLayer({id:'pk-icurb',type:'line',source:'pk-isl',minzoom:15,layout:{'line-join':'round'},
     paint:{'line-color':'#c9c7c0','line-width':['interpolate',['exponential',2],['zoom'],15,.3,22,20],'line-opacity':.95}},before);
   if(!map.getSource('pk-edge')) map.addSource('pk-edge',{type:'geojson',data:EMPTY,tolerance:0});
   if(map.getLayer('pk-curb')&&map.getLayer('pk-curb').source!=='pk-edge') map.removeLayer('pk-curb');
