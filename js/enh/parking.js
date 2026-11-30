@@ -44,11 +44,16 @@ function fillNotches(r){ if(!r||r.length<8) return r;
   for(let i=0;i<n;i++){ let k=0; while(k<n&&info[(i+k)%n].short&&(k===0||info[(i+k)%n].inw!==info[(i+k-1)%n].inw)) k++;
     if(k>=4) for(let m=0;m<k;m++) saw[(i+m)%n]=true; }
   if(!saw.some(Boolean)) return r;
-  let keep=q.map((p,i)=>({p,saw:saw[i]}));
+  /* only the teeth: a corner goes only if every original point it would bridge lies within 3.5 m of the new edge. Unlimited
+     passes straightened a whole bowed edge into one chord (owner 2026-11-30: a lot along a shop front got a 6 m asphalt wedge
+     past its real edge, "the triangle on the right") */
+  let keep=q.map((p,i)=>({p,i,saw:saw[i]}));
+  const fits=(a,c)=>{ const A=M(a.p), C=M(c.p), L=Math.hypot(C[0]-A[0],C[1]-A[1])||1;
+    for(let k=(a.i+1)%n;k!==c.i;k=(k+1)%n){ const B=M(q[k]); if(Math.abs((C[0]-A[0])*(B[1]-A[1])-(C[1]-A[1])*(B[0]-A[0]))/L>3.5) return false; } return true; };
   for(let pass=0;pass<8;pass++){ let ch=false;
     for(let i=0;i<keep.length&&keep.length>4;i++){ if(!keep[i].saw) continue;
-      const a=M(keep[(i+keep.length-1)%keep.length].p), b=M(keep[i].p), c=M(keep[(i+1)%keep.length].p), cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
-      if(cr*sg<0){ keep.splice(i,1); i--; ch=true; } }
+      const pa=keep[(i+keep.length-1)%keep.length], pc=keep[(i+1)%keep.length], a=M(pa.p), b=M(keep[i].p), c=M(pc.p), cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+      if(cr*sg<0&&fits(pa,pc)){ keep.splice(i,1); i--; ch=true; } }
     if(!ch) break; }
   q=keep.map(o=>o.p); q.push(q[0]); return q; }
 function add(el){ if(el.g||(el.tags&&!el.tags.amenity)) return addGreen(el);
