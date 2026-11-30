@@ -427,13 +427,19 @@ const CARS={
     vmax:75/2.237,perf:{t60:15,top:75,a0:2.8}},   // owner 2026-11-23: "a little more faster" — was 65 mph, 0-60 in 20 s
   // the farm tractor as its own choice (owner 2026-11-20: "just another car option… don't change to the tractor automatically
   // when you enter a farm field"): drives in tractor mode (its 3D model, 75% speed, diesel sound) wherever you take it
-  tractor:{name:'Farm tractor',tractor:true,paint:0x367c2b,W:2.3,lamp:.55,front:2.1,sound:'jd68'}
+  tractor:{name:'Farm tractor',tractor:true,paint:0x367c2b,W:2.3,lamp:.55,front:2.1,sound:'jd68'},
+  // a snowmobile (owner 2026-11-29: "a snowmobile that is accessible when it is snowing… a realistic cockpit view… it
+  // should drive like a snowmobile"): an original trail sled built in code (js/enh/sled.js), offered only while it snows or
+  // snow lies on the ground (pickSled). 4-stroke triple + CVT, 0-60 in ~4 s on snow, ~95 mph; skis and a track instead of
+  // tyres: grips on snow, slides its tail in fast turns, grinds and crawls on bare pavement (js/enh/feel.js snow surfaces)
+  snowmobile:{name:'Snowmobile',sled:true,proc:true,paint:0xc8191f,W:1.22,lamp:.17,front:1.05,sound:'sled',vmax:95/2.237,perf:{t60:4.2,top:95,a0:8.5}}
 };
-let CARKEY='explorer'; try{ let k=localStorage.getItem('ydCar'); if(k==='javelin'||k==='javelin3d') k='javelin3d2'; if(CARS[k]) CARKEY=k; }catch(e){}
+let CARKEY='explorer'; try{ let k=localStorage.getItem('ydCar'); if(k==='javelin'||k==='javelin3d') k='javelin3d2'; if(CARS[k]&&!CARS[k].sled) CARKEY=k; }catch(e){}   /* the snowmobile is never saved: it's picked again in the snow */
 let CARSPEC=CARS[CARKEY];
 const PHOTO={mesh:null,glow:null,lights:null,fm:null,on:!/[?&]car=3d\b/.test(location.search),key:null};
 function loadPhoto(key){
   const c=CARS[key]; if(c&&c.model){ loadModel(key); return; }
+  if(c&&c.proc){ if(window.SLED) SLED.model(key); return; }          // built in code (the snowmobile: js/enh/sled.js)
   if(!PHOTO.on||!c||!c.img) return;                                   // the tractor has its own 3D model, no photo
   new THREE.TextureLoader().load(c.img,tex=>{
     if(key!==CARKEY){ tex.dispose(); return; }                     // switched again while this one was loading
@@ -467,11 +473,20 @@ function pickBoat(){
   if(!S.inWater){ toast('🚤 The boat is for the water: drive into a lake or river, then pick it',3000); return; }
   BOATPICK=true; setMode('boat'); dirty=true;
 }
+// the snowmobile only while it snows (the real weather or ⚙️ Weather) or snow lies on the ground (js/enh/snowcover.js);
+// once you're on it, it stays until you pick another vehicle, even if the snow stops (no automatic switching)
+function snowy(){ const W=window.YD&&YD.AT&&YD.AT.wx; return !!(W&&W.type==='snow')||(window.SNOWCOVER?SNOWCOVER.level:0)>=.2; }
+function pickSled(){
+  if(CARSPEC.sled&&mode!=='boat') return;
+  if(!snowy()){ toast('🛷 The snowmobile comes out when it snows — wait for real snow, or pick ⚙️ Weather → Snow',3400); return; }
+  if(mode!=='car'&&mode!=='tractor'&&mode!=='boat'){ toast('🛷 Get back in your vehicle first',2400); return; }
+  setCar('snowmobile'); toast('🛷 Snowmobile · thumb throttle on the gas · lean into the turns · it grinds on bare pavement',3600);
+}
 function setCar(key){
   if(!CARS[key]) return;
   if(mode==='boat'||BOATPICK){ BOATPICK=false; if(mode==='boat') setMode(CARS[key].tractor?'tractor':'car'); if(S.inWater) toast('🌊 Back in the '+(CARS[key].tractor?'tractor':'car')+': wade to the shore',2400); }
   if(key===CARKEY&&PHOTO.key===key) return;
-  CARKEY=key; CARSPEC=CARS[key]; try{ localStorage.setItem('ydCar',key); }catch(e){}
+  CARKEY=key; CARSPEC=CARS[key]; try{ if(!CARSPEC.sled) localStorage.setItem('ydCar',key); }catch(e){}
   loadPhoto(key); loadFront(key);
   if(mode==='car'||mode==='tractor'){ const m=CARSPEC.tractor?'tractor':'car'; if(m!==mode) setMode(m); }   // the tractor is picked, never switched to by the ground
   try{ if(window.onCarChange) window.onCarChange(key); }catch(e){ console.warn('car change',e); }
@@ -564,7 +579,7 @@ loadPhoto(CARKEY); loadFront(CARKEY);
 function placePhoto(braking){
   const walk=mode==='walk', show=mode==='car'||walk&&!!window.WALK&&WALK.parked()==='car';   // on foot: the parked car
   if(window.COCKPIT&&COCKPIT.on&&mode==='car'){ if(PHOTO.mesh) PHOTO.mesh.visible=false; if(PHOTO.fm) PHOTO.fm.visible=false; body.visible=false; return; }   // you're inside it
-  if(CARSPEC.model){ placeModel(braking,show); return; }
+  if(CARSPEC.model||CARSPEC.proc){ placeModel(braking,show); return; }
   if(!suv.visible){ suv.visible=true; for(const k in MODELS) MODELS[k].g.visible=false; }
   const m=PHOTO.mesh; if(!m) return;
   const fm=PHOTO.fm;
@@ -852,6 +867,7 @@ function wxGrip(){
   if(!REAL||mode!=='car'||boat) return 1;
   const W=window.YD&&YD.AT&&YD.AT.wx; if(!W||!W.type) return 1;
   const c=W.code, i=Math.max(0,Math.min(1,W.int||0));
+  if(CARSPEC.sled) return c===56||c===57||c===66||c===67?.75:1;     // a snowmobile is made for snow (its grip comes from the surface, js/enh/feel.js); studs bite on ice
   if(c===56||c===57||c===66||c===67) return .35;                   // freezing rain / drizzle: ice
   return W.type==='snow' ? .55-.15*i : .9-.2*i;                    // snow .40-.55, rain .70-.90
 }
@@ -1471,7 +1487,7 @@ function step(now){
 
   // longitudinal
   let a=0, braking=false;
-  const tractor=(mode==='tractor'), pw=tractor?TRACTOR:1, vmax=MAXV*pw;
+  const tractor=(mode==='tractor'), pw=tractor?TRACTOR:1, vmax=MAXV*pw, sled=mode==='car'&&!!CARSPEC.sled, bk=sled?.45:1;   // a snowmobile's one disc brake on the track: about half a car's stopping
   const PF=REAL&&!tractor&&!boat&&perfOf(CARKEY), mu=grip();      // realistic driving: this car's real pull, weather grip
   const vtop=PF?PF.top:!tractor&&!boat&&CARSPEC.vmax;             // a car with a set top speed reaches it at full throttle
   if(gas>0.05){
@@ -1482,8 +1498,8 @@ function step(now){
       // the drag there, so any firm press (half the pedal or more) keeps pulling to vtop; how hard you press sets how quickly
       a=gas*12*(1-r*r)+Math.min(1,gas*2)*(.35+.0032*vtop*vtop)*r*r; }
     else a=gas*(S.v<0?30*mu:12)*pw*(1-Math.min(S.v/vmax,1)**2); }
-  else if(gas<-0.05){ if(S.v>.5){a=-28*(-gas)*mu;braking=true;} else a=gas*14*pw; }
-  if(hand){a-=Math.sign(S.v)*30*mu; braking=Math.abs(S.v)>.5;}
+  else if(gas<-0.05){ if(S.v>.5){a=-28*(-gas)*mu*bk;braking=true;} else a=gas*14*pw*(sled?.4:1); }
+  if(hand){a-=Math.sign(S.v)*30*mu*bk; braking=Math.abs(S.v)>.5;}
   const SF=REAL&&window.FEEL&&!boat&&!tractor?FEEL.surf:null;       // realistic driving: what the tyres are on (js/enh/feel.js)
   const cap=boat?BOATMAX:tractor?vmax:(SF?(SF.cap||Math.max(MAXV,vtop||0)):(onRoad?Math.max(MAXV,vtop||0):34));
   // an electric car's regenerative braking off the pedal (Model Y: about 0.17 g at speed, fading out below ~8 mph, as the real one does);
@@ -1492,15 +1508,16 @@ function step(now){
   if(PF) a-=Math.sign(S.v)*(PF.rr+PF.cd*S.v*S.v+(regen||(gas<=.05&&Math.abs(S.v)>.3?.7+.015*Math.abs(S.v):0)));   // rolling + air drag, engine braking (or regen) off the gas
   else a-=Math.sign(S.v)*((boat?(.25+.0022*S.v*S.v):(.35+.0032*S.v*S.v))+regen);         // rolling + aero drag
   if(SF){ if(SF.drag||SF.rr) a-=S.v*SF.drag+(Math.abs(S.v)>.3?Math.sign(S.v)*SF.rr:0); }   // each surface drags differently (grass, woods, sand, mud...)
-  else if(!onRoad&&!boat&&!tractor) a-=S.v*.15;                          // mild grass drag
+  else if(!onRoad&&!boat&&!tractor&&!sled) a-=S.v*.15;                          // mild grass drag
   if(S.inWater&&!boat){ a-=S.v*1.2; }                                    // wading through water in a car or tractor: slow going (~5 mph)
   if(REAL&&terrainOn&&!boat&&Math.abs(S.v)>.3) a-=5*Math.sin(S.sp);      // hills: slower up, faster down (Medium/High graphics, where the ground has height)
-  if(wBrake>.03){ const dec=28*Math.min(1,wBrake*1.15)*mu; braking=Math.abs(S.v)>.5;   // the wheel's brake: slows to a stop and holds there, never reverses
+  if(wBrake>.03){ const dec=28*Math.min(1,wBrake*1.15)*mu*bk; braking=Math.abs(S.v)>.5;   // the wheel's brake: slows to a stop and holds there, never reverses
     if(Math.abs(S.v+a*dt)<=dec*dt&&Math.abs(gas)<=wBrake){ S.v=0; a=0; } else a-=Math.sign(S.v||1)*dec*(S.v===0?0:1); }
   const prevV=S.v; S.v+=a*dt; if(prevV*S.v<0&&(Math.abs(gas)<.05||wBrake>.03)) S.v=0;
   if(WA&&S.v<-7) S.v=Math.min(-7,S.v+12*dt);                          // reverse in an automatic tops out around 15 mph
   if(S.v>cap) S.v=Math.max(cap,S.v-25*dt);                     // ease down to a lower cap instead of snapping
   if(S.inWater&&!boat) S.v=Math.max(-2,Math.min(2.4,S.v));
+  if(sled&&S.v<-4.5) S.v=Math.min(-4.5,S.v+12*dt);                   // the snowmobile's reverse: a walking-pace crawl (~10 mph at most)
   S.v=Math.max(-REVMAX*pw,Math.min(vtop||MAXV,S.v)); if(Math.abs(S.v)<.05&&Math.abs(gas)<.05)S.v=0;
   if(every('grip',2)){ const wg=wxGrip(), k=wg>=.95?0:wg>=.62?1:2;               // tell the driver once when the road turns wet or slick
     if(k!==step.gripK){ if(k>(step.gripK||0)) toast(k===1?'🌧️ Wet road — brake earlier':'❄️ Slick road — brake much earlier, turn gently',3500); step.gripK=k; } }
@@ -1514,15 +1531,19 @@ function step(now){
   let skid=0;
   if(REAL&&mode==='car'&&!boat){ const av=Math.abs(S.v), latA=av*av*Math.abs(Math.tan(S.steer))/WB;   // cornering force, speedometer units
     skid=Math.max(0,Math.min(1,(latA-9.5*mu)/4));                      // beyond ~1 g x grip the tyres let go
+    if(sled) skid=Math.max(0,Math.min(1,(latA-7.5*mu)/5+Math.max(0,gas-.55)*.9*Math.min(1,latA/4)));   // snowmobile: the track lets go sooner and gently, and the gas in a turn kicks the tail out
     if(braking&&av>5&&(hand||-gas>.85*Math.min(1,mu+.15))) skid=Math.max(skid,Math.min(1,av/15));   // stamping on the brake
-    if(skid>0) S.v*=1-.5*skid*dt; }
+    if(skid>0) S.v*=1-(sled?.22:.5)*skid*dt; }
   S.skid=skid;
-  const yrT=(boat?S.v/7:S.v*SPEEDUP/WB)*Math.tan(S.steer)*(1-.35*skid);   // turn at the speed the world actually moves
-  S.yr=REAL&&!boat?(S.yr||0)+(yrT-(S.yr||0))*Math.min(1,dt/.13):yrT;  // realistic: the turn builds over ~0.1 s (tyres, weight), not instantly
+  const yrT=(boat?S.v/7:S.v*SPEEDUP/WB)*Math.tan(S.steer)*(sled?1+.3*skid:1-.35*skid);   // turn at the speed the world actually moves (a sliding sled's tail swings it round further)
+  S.yr=REAL&&!boat?(S.yr||0)+(yrT-(S.yr||0))*Math.min(1,dt/(sled?.2:.13)):yrT;  // realistic: the turn builds over ~0.1 s (tyres, weight), not instantly; skis on snow a little slower
   S.hdg+=S.yr*dt*180/Math.PI;
+  // snowmobile drift: when the track lets go the nose points further into the turn than the sled is going (it slides
+  // a little sideways, up to ~25°), and the slide settles back as the track bites again
+  if(sled&&REAL){ const tg=Math.sign(S.yr)*skid*.44, sl=S.slip||0; S.slip=sl+(tg-sl)*Math.min(1,dt*(Math.abs(tg)>Math.abs(sl)?3.2:1.2+2*mu)); } else S.slip=0;
 
   // move, with collision against buildings & water
-  const dm=S.v*dt*SPEEDUP, h=rad(S.hdg);
+  const dm=S.v*dt*SPEEDUP, h=rad(S.hdg)-(S.slip||0);                  // a sliding snowmobile goes where it's heading less its slide
   const nLat=S.lat+Math.cos(h)*dm/111320, nLng=S.lng+Math.sin(h)*dm/(111320*Math.cos(rad(S.lat)));
   let blocked=false, inBuilding=false; const CKP=!!(window.COCKPIT&&COCKPIT.on), QG=QGEO();   // QG: answer from the map data, not the screen   // cockpit view (js/enh/cockpit.js): the car is under the camera, off screen
   // realistic driving: buildings, trees and traffic are solid. The car is drawn larger than life (EXAG), so its nose is too.

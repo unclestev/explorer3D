@@ -116,7 +116,7 @@ function mat(col){ return new THREE.MeshBasicMaterial({map:glowTex,color:col,tra
 function clearLamps(){ for(const it of L.items){ if(it.o.parent) it.o.parent.remove(it.o); it.o.geometry&&it.o.geometry.dispose(); it.o.material.dispose(); } L.items=[]; L.host=null; L.key=null; }
 function build(){
   const key=CARKEY, c=typeof CARS==='object'&&CARS[key]; if(!c) return;
-  if(c.model){ const md=typeof MODELS==='object'&&MODELS[key]; if(!md) return; if(L.host===md.g) return; clearLamps(); L.host=md.g; L.key=key;
+  if(c.model||c.proc){ const md=typeof MODELS==='object'&&MODELS[key]; if(!md) return; if(L.host===md.g) return; clearLamps(); L.host=md.g; L.key=key;
     const red=key==='modely';                                        // Model Y (US): red rear signals in the tail lamps
     const corners=(re,front)=>{ const bb=new THREE.Box3(); let any=false; md.g.updateMatrixWorld(true);
       md.g.traverse(o=>{ if(!o.isMesh) return; const ms=Array.isArray(o.material)?o.material:[o.material]; if(ms.some(m=>re.test(m.name||''))){ bb.expandByObject(o); any=true; } });

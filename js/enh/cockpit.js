@@ -96,7 +96,13 @@ SPECS.tractor={style:'tractor', eye:[0,2.46,.9], pitch:76,
     screen:{c:[.5,2.2,.3],w:.2,h:.13},
     col:{dash:0x1a1b1d,top:0x161718,trim:0x2b2c2f,lower:0x1e1f21,seat:0x1d1e20,head:0x3d3f42,carpet:0x141516},
     eng:'jd68', vmaxG:60, red:2.3, tachMax:3, wipers:[.5]};
-const specKey=k=>/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='tractor'?'tractor':k==='modely'?'modely':k==='expedition'||k==='snowplow'?'expedition':'explorer';
+// snowmobile (CARS.snowmobile, js/enh/sled.js): open air — you sit on the seat behind a short windshield, hands on the bars
+SPECS.sled={style:'sled', eye:[0,1.36,.32], pitch:75,
+    wheel:{c:[0,1.06,-.2]},
+    gauge:{c:[0,1.065,-.46],w:.15,h:.068},
+    col:{seat:0x18181a,carpet:0x111112},
+    eng:'sled', vmaxG:100, red:8.6, tachMax:9};
+const specKey=k=>k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='tractor'?'tractor':k==='modely'?'modely':k==='expedition'||k==='snowplow'?'expedition':'explorer';
 
 /* ---------- procedural textures ---------- */
 function cnv(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
@@ -666,6 +672,95 @@ function tractorCab(G,P,parts){
     mesh(bar([[s*.62,2.55,.2],[s*.85,2.55,.22],[s*1.0,2.52,.21]],.025,.025,[0,1,0],6,8),blk,G); }
   return {wsP:(u,v)=>[(u*2-1)*.58,lerp(1.48,2.7,v),.16]};
 }
+
+/* ---------- snowmobile (owner 2026-11-29: "a realistic cockpit view"): no cab — the red hood sweeping down to the nose with
+   its vents and white flashes, a short smoked windshield, the gauge pod at its foot, the handlebar on its riser (it turns
+   with the skis) with hand guards, switch housings, brake lever and thumb throttle, your gloved hands on the grips, your
+   knees either side of the tank and your boots on the running boards; both skis out front on their spindles and shocks,
+   steering, and the front bumper loop. The sled leans into turns around you (update). ---------- */
+function sledCab(G,P,parts){
+  const T=textures(), paint=M({color:CARSPEC.paint||0xc8191f,roughness:.28,metalness:.1,clearcoat:.9,clearcoatRoughness:.08,out:true,env:.55}),
+    blk=M({color:0x141516,roughness:.55,normalMap:rep(T.grain,6,6)}), gloss=M({color:0x0b0b0c,roughness:.22,out:true,env:.5}),
+    white=M({color:0xeceeee,roughness:.35,out:true,env:.4}), alu=M({color:0xb9bec4,metalness:.85,roughness:.32,out:true}),
+    rubber=M({color:0x121212,roughness:.9}), skiM=M({color:0x1b1c1e,roughness:.45,out:true,env:.4}), yel=M({color:0xd8a419,roughness:.4,metalness:.4,out:true}),
+    suit=M({color:0x22272e,roughness:.88,normalMap:rep(T.fabric,6,6)}), glove=M({color:0x17181a,roughness:.7,normalMap:rep(T.leather,6,6),normalScale:new THREE.Vector2(.5,.5)}),
+    seat=M({color:P.col.seat,roughness:.7,normalMap:rep(T.leather,4,6),normalScale:new THREE.Vector2(.35,.35)});
+  // hood: an elliptical section from the windshield's foot to the nose, narrowing and dropping forward
+  const hoodP=(u,v)=>{ const th=(u*2-1)*1.7, z=lerp(-.47,-1.15,v), hw=lerp(.37,.2,Math.pow(v,1.2)), top=lerp(.95,.8,Math.pow(v,1.6))+.03*Math.sin(Math.PI*v), base=.42;
+    return [Math.sin(th)*hw,base+(top-base)*Math.cos(th),z]; };
+  mesh(grid(28,18,hoodP),paint,G);
+  for(let i=0;i<4;i++){ const v0=.18+i*.075; mesh(grid(6,1,(a,b)=>{ const q=hoodP(lerp(.37,.63,a),lerp(v0,v0+.028,b)); return [q[0],q[1]+.004,q[2]]; }),gloss,G,false); }   /* vents */
+  for(const [u0,u1] of [[.14,.2],[.8,.86]]) mesh(grid(2,12,(a,b)=>{ const q=hoodP(lerp(u0,u1,a)+(b-.5)*.04*(u0<.5?1:-1),lerp(.08,.72,b)); return [q[0]*1.01,q[1]+.002,q[2]]; }),white,G,false);   /* white flashes */
+  for(const s of [-1,1]) mesh(rbox(.05,.34,.62,.015,.03),paint,G).position.set(s*.37,.56,-.18);   /* side panels under the hood's edge, down to the running boards */
+  mesh(bar([[-.24,.40,-1.08],[-.12,.43,-1.2],[.12,.43,-1.2],[.24,.40,-1.08]],.028,.028,[0,1,0],16,8),alu,G);
+  { const nose=mesh(grid(10,4,(u,v)=>{ const q=hoodP(u,1); return [q[0],lerp(q[1],.42,v),q[2]-.02*Math.sin(Math.PI*v)]; }),paint,G); }   /* the nose closing the hood's front */
+  for(const s of [-1,1]){ const L=mesh(rbox(.11,.035,.02,.008,.01),M({color:0xe8eef5,emissive:0xfff8ea,emissiveIntensity:.4,roughness:.2}),G,false); L.position.set(s*.12,.74,-1.17); }   /* LED headlights (seen when you look down at the nose) */   /* front bumper loop */
+  // the console behind the windshield and the gauge pod on it
+  mesh(grid(6,4,(u,v)=>[(u*2-1)*lerp(.35,.17,v),lerp(.945,.92,v),lerp(-.48,-.3,v)]),blk,G);
+  mesh(bar([[0,.93,-.44],[0,.99,-.45],[0,1.04,-.46]],.06,.04,[0,0,1],6,8),blk,G);   /* the pod's stalk */
+  { const h=mesh(rbox(.19,.1,.07,.02,.03),gloss,G); h.position.set(0,1.065,-.46); h.lookAt(new V3(...P.eye)); h.translateZ(-.044); }
+  parts.sledG=screenMesh(G,P.gauge.c,P.gauge.w,P.gauge.h,0,512,P.eye);
+  // windshield: short and smoked, bowed forward in the middle, black edge along its top
+  const wsP=(u,v)=>{ const s=u*2-1; return [s*lerp(.37,.32,v),lerp(.95,1.26,v),lerp(-.48,-.36,v)-.06*(1-s*s)]; };
+  { const g1=mesh(grid(16,6,wsP),new THREE.MeshBasicMaterial({color:0x2a3440,transparent:true,opacity:.08,depthWrite:false,side:THREE.DoubleSide}),G,false,false); g1.renderOrder=5;
+    const g2=mesh(grid(16,6,(u,v)=>{ const q=wsP(u,v); return [q[0],q[1],q[2]+.002]; }),M({color:0,metalness:1,roughness:.04,transparent:true,opacity:.045,depthWrite:false,out:true}),G,false,false); g2.renderOrder=6;
+    const top=[]; for(let i=0;i<=8;i++) top.push(wsP(i/8,1)); mesh(bar(top,.007,.007,[0,0,1],24,6),gloss,G,false);
+    const band=mesh(grid(16,2,(u,v)=>{ const q=wsP(u,v*.16); return [q[0],q[1],q[2]+.001]; }),new THREE.MeshBasicMaterial({color:0x07090b,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}),G,false,false); band.renderOrder=6; }   /* the darker tinted band along its foot */
+  // riser and handlebar (turns with the skis), hand guards, switch housings, levers, gloved hands
+  mesh(bar([[0,.86,-.3],[0,.96,-.26],[0,1.06,-.2]],.05,.05,[0,0,1],8,10),blk,G);   /* riser */
+  const bars=new THREE.Group(); bars.position.set(0,1.06,-.2); G.add(bars); parts.bars=bars;
+  mesh(bar([[-.42,.05,.035],[-.22,.03,0],[0,.024,-.01],[.22,.03,0],[.42,.05,.035]],.026,.026,[0,1,0],24,10),gloss,bars);
+  mesh(rbox(.09,.04,.05,.012,.015),blk,bars).position.set(0,.03,-.01);   /* bar clamp */
+  for(const s of [-1,1]){
+    const gp=mesh(new THREE.CylinderGeometry(.019,.019,.13,14),rubber,bars); gp.rotation.z=Math.PI/2; gp.position.set(s*.355,.046,.025);
+    const sw=mesh(rbox(.05,.045,.05,.01,.015),blk,bars); sw.position.set(s*.265,.045,.015);
+    if(s>0){ const kill=mesh(new THREE.CylinderGeometry(.009,.009,.012,12),M({color:0xc81e1e,roughness:.4}),bars); kill.position.set(.265,.073,.01); }
+    // hand guard: a curved shell from the bar out round the end of the grip
+    mesh(grid(10,3,(u,v)=>{ const a=lerp(-.2,2.0,u), r=.1; return [s*(.33+Math.sin(a)*r*.55),.035+lerp(-.02,.085,v),-.03-Math.cos(a)*r+r*.2]; }),blk,bars);
+    // glove wrapped round the grip: palm, fingers, the sleeve back toward your shoulder
+    const gl=new THREE.Group(); gl.position.set(s*.36,.048,.025); bars.add(gl);
+    mesh(rbox(.105,.075,.085,.025,.03),glove,gl).position.set(0,.012,.012);
+    for(let i=0;i<4;i++){ const f=mesh(new THREE.CylinderGeometry(.012,.012,.03,8),glove,gl); f.position.set(s*(-.035+i*.023),-.006,-.032); f.rotation.x=.4; }
+    mesh(bar([[0,.025,.05],[s*-.01,.06,.14],[s*-.04,.11,.32]],.085,.075,[0,1,0],10,10),suit,gl);
+  }
+  const thr=mesh(rbox(.018,.05,.03,.006,.01),blk,bars); thr.position.set(.255,.02,-.045); parts.throttle=thr;   /* thumb throttle under the right grip */
+  mesh(bar([[-.28,.06,-.04],[-.36,.065,-.065],[-.42,.06,-.06]],.012,.008,[0,1,0],8,6),alu,bars);   /* brake lever */
+  // what's below you: the tank between your knees, the front of the seat, running boards, legs and boots
+  mesh(rbox(.34,.2,.32,.05,.08),paint,G).position.set(0,.76,-.04);
+  mesh(new THREE.CylinderGeometry(.034,.034,.025,16),blk,G).position.set(0,.87,-.02);
+  mesh(rbox(.42,.16,.7,.05,.08),seat,G).position.set(0,.74,.52);
+  for(const s of [-1,1]){
+    mesh(rbox(.16,.025,1.0,.008,.01),alu,G).position.set(s*.34,.335,.4);
+    for(let i=0;i<5;i++) mesh(new THREE.BoxGeometry(.12,.012,.022),blk,G,false).position.set(s*.34,.352,.02+i*.18);
+    mesh(bar([[s*.14,.86,.44],[s*.2,.84,.2],[s*.25,.8,.0]],.16,.14,[0,1,0],10,12),suit,G);       /* thigh */
+    mesh(new THREE.SphereGeometry(.075,16,12),suit,G).position.set(s*.25,.8,-.01);                /* knee */
+    mesh(bar([[s*.25,.79,.0],[s*.29,.6,.04],[s*.31,.45,.1]],.12,.12,[0,0,1],10,12),suit,G);       /* shin */
+    const bt=mesh(rbox(.12,.12,.3,.03,.05),rubber,G); bt.position.set(s*.32,.41,.06); }
+  // skis on their spindles (steer with the bars), shocks and A-arms
+  parts.skis=[];
+  const skiC=new THREE.CatmullRomCurve3([[.5,.04],[-.72,.04],[-.86,.06],[-.96,.13],[-1.0,.22],[-.98,.26]].map(p=>new V3(0,p[1],p[0])),false,'centripetal');
+  for(const s of [-1,1]){ const pv=new THREE.Group(); pv.position.set(s*.53,0,-.62); G.add(pv); parts.skis.push(pv);
+    mesh(grid(2,32,(u,v)=>{ const q=skiC.getPoint(v); return [(u-.5)*.14,q.y,q.z]; }),skiM,pv);
+    mesh(grid(2,32,(u,v)=>{ const q=skiC.getPoint(v); return [(u-.5)*.14,q.y-.03,q.z+.01]; }),skiM,pv,false);
+    mesh(rbox(.04,.05,1.15,.01,.015),skiM,pv).position.set(0,.045,-.12);   /* keel */
+    mesh(bar([[0,.06,0],[0,.18,0],[0,.3,.02]],.05,.05,[0,0,1],6,8),blk,pv);   /* spindle */
+    mesh(bar([[s*.5,.28,-.62],[s*.38,.45,-.59],[s*.27,.62,-.55]],.06,.06,[0,0,1],8,10),yel,G);   /* shock */
+    for(const z of [-.72,-.5]) mesh(bar([[s*.52,.22,-.62],[s*.36,.3,lerp(-.62,z,.5)],[s*.22,.36,z]],.022,.022,[0,1,0],6,6),blk,G); }   /* A-arms */
+  return {wsP};
+}
+// the gauge pod: a small dark LCD — speed, a rev bar across the top, fuel, engine temp, clock, trip, F / R
+function drawSledG(cl,d){ const x=cl.T.x, W=cl.w, H=cl.h;
+  x.fillStyle='#03070b'; x.fillRect(0,0,W,H);
+  const n=30; for(let i=0;i<n;i++){ const r=(i+1)/n*d.tach, on=d.rpm/1000>=r-.15, red=r>d.red-.2; x.fillStyle=on?(red?'#ff3b3b':'#7fd2ff'):'#0f1c26';
+    const bx=W*.05+i*(W*.9/n), bh=H*(.06+.12*i/n); x.fillRect(bx,H*.22-bh,W*.9/n-3,bh); }
+  x.textAlign='right'; x.textBaseline='alphabetic'; x.fillStyle='#e8f6ff'; x.font=`600 ${Math.round(H*.52)}px "Helvetica Neue",system-ui,Arial`; x.fillText(String(d.mph),W*.6,H*.8);
+  x.textAlign='left'; x.fillStyle='#7fa9c4'; x.font=`500 ${Math.round(H*.12)}px system-ui,Arial`; x.fillText('MPH',W*.62,H*.8);
+  x.fillStyle='#ffffff'; x.font=`700 ${Math.round(H*.2)}px system-ui,Arial`; x.fillText(d.gearL==='R'?'R':'F',W*.62,H*.5);
+  x.fillStyle='#9fc4dc'; x.font=`500 ${Math.round(H*.11)}px system-ui,Arial`;
+  x.fillText((d.rpm/1000).toFixed(1)+'k',W*.05,H*.38); x.fillText(d.time,W*.05,H*.94); x.textAlign='right'; x.fillText(d.temp,W*.95,H*.38); x.fillText(d.trip+' mi',W*.95,H*.94);
+  for(let i=0;i<6;i++){ x.fillStyle=i<5?'#7fd2ff':'#0f1c26'; x.fillRect(W*.06+i*W*.035,H*.5,W*.028,H*.14); }   /* fuel */
+  sigArrows(x,d,W*.82,H*.6,W*.06,H*.16);
+  cl.T.t.needsUpdate=true; }
 
 /* ---------- steering wheels ---------- */
 // the overhead console: a black rounded-square pod on the headliner just behind the mirror. The half toward the windshield is
@@ -1753,14 +1848,14 @@ function build(key){
   const amb=new THREE.AmbientLight(0xffffff,.06); sc.add(amb);
   const glow=new THREE.PointLight(P.style==='classic'?0xff8a3a:0x8ab4ff,0,1.2,2); glow.position.set(P.wheel.c[0],P.wheel.c[1]+.12,P.wheel.c[2]-.25); G.add(glow);
   const parts={};
-  const sh=P.style==='tractor'?tractorCab(G,P,parts):shell(G,P,parts);
-  if(P.style==='classic') dashClassic(G,P,parts); else if(P.style==='ev') dashEV(G,P,parts); else if(P.style!=='tractor') dashModern(G,P,parts);
-  parts.wheel=steeringWheel(G,P);
-  wipers(G,P,sh.wsP,parts);
+  const sled=P.style==='sled', sh=P.style==='tractor'?tractorCab(G,P,parts):sled?sledCab(G,P,parts):shell(G,P,parts);
+  if(P.style==='classic') dashClassic(G,P,parts); else if(P.style==='ev') dashEV(G,P,parts); else if(P.style!=='tractor'&&!sled) dashModern(G,P,parts);
+  parts.wheel=sled?new THREE.Group():steeringWheel(G,P);           // the snowmobile steers with its handlebar (parts.bars)
+  if(!sled) wipers(G,P,sh.wsP,parts);
   // head-up display (owner 2026-11-20: "I can't see the gauges in cockpit view"; not in the Navigator — its panoramic dash screen
   // already shows it, owner's request — nor the Model Y, whose centre screen shows the speed, as in the real car): a projected image floating ~2.3 m ahead, just
   // above the hood in the driver's line of sight — speed, limit, gear, revs, next turn. ⚙️ Head-up display / H key.
-  if(P.style!=='lux'&&P.style!=='ev'){ const T=canvasTex(768,320,true), mt=new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  if(P.style!=='lux'&&P.style!=='ev'&&!sled){ const T=canvasTex(768,320,true), mt=new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
     const hood=P.hood?Math.atan((P.eye[1]-P.hood.yf)/(P.eye[2]-P.hood.zf)):.33, ang=Math.max(.035,hood-.045);   // sits just above this car's hood line
     const g=new THREE.Group(); g.position.set(P.eye[0],P.eye[1]-Math.tan(ang)*2.3,P.eye[2]-2.3); G.add(g); g.lookAt(new V3(...P.eye));
     const m=mesh(new THREE.PlaneGeometry(.6,.25),mt,g,false,false); m.renderOrder=20; parts.hud={T,m:mt,g}; }
@@ -1782,6 +1877,7 @@ function engineState(c,dt){ const A=window.SOUND&&SOUND.state;
   if(window.IGN&&IGN.state==='off') return {rpm:0,gear:0};                   // engine switched off (js/enh/ignition.js)
   if(A&&A.ready&&A.key===c.P.eng&&mode==='car') return {rpm:A.rpm,gear:A.gear};
   const E=window.SOUND&&SOUND.ENG&&SOUND.ENG[c.P.eng]; const v=Math.abs(S.v||0), gas=Math.max(0,S.gas||0);
+  if(E&&E.cvt){ const t=gas>.05?Math.min(E.redline,E.engage+(E.clutch-E.engage)*Math.min(1,gas*1.25)+Math.min(1,v/E.top)**2*500):E.idle+Math.min(900,v*22); c.rpm+=(t-c.rpm)*Math.min(1,dt*5); return {rpm:c.rpm,gear:0}; }   /* snowmobile CVT (sound off) */
   if(!E||!E.gears) return {rpm:700+v*45,gear:0};
   const sh=v/E.tyre*60*E.axle, inG=g=>sh*E.gears[g], up=1500+4000*Math.pow(gas,2.5);
   if(c.gear<E.gears.length-1&&inG(c.gear)>up) c.gear++; else if(c.gear>0&&inG(c.gear)<Math.min(1100+1500*Math.pow(gas,2.5),up/1.7)) c.gear--;
@@ -2020,6 +2116,8 @@ function update(dt){
   const st=S.stIn!=null?S.stIn:(S.steer||0)/Math.max(.1,steerLock(S.v||0));
   c.wAng=(c.wAng||0)+(st*450*DEG-(c.wAng||0))*Math.min(1,dt*30);
   p.wheel.rotation.z=-c.wAng;
+  if(p.bars) p.bars.rotation.y=-(S.steer||0)*1.15;                     // snowmobile: the handlebar turns with the skis
+  if(p.skis) for(const k of p.skis) k.rotation.y=-(S.steer||0);
   if(p.tyres) for(const t of p.tyres){ t.sp.rotation.x=-(S.dist||0)/t.r; t.pv.rotation.y=t.front?-(S.steer||0):0; }
   // lighting from the world: sky light, the real sun through the glass, gauges glowing after dark
   const k=YD.AT?(YD.AT.k||0):0, mainHemi=scene.children.find(o=>o&&o.isHemisphereLight), hi=mainHemi?mainHemi.intensity:.85;
@@ -2036,7 +2134,7 @@ function update(dt){
   // engine off (js/enh/ignition.js): every display goes dark, and lights up again as it starts (owner 2026-11-21: "all dash
   // and screen displays should turn off when the engine is off and turn on when the engine is on")
   const pwT=powered()?1:0; CK.pw=CK.pw==null?pwT:CK.pw+(pwT-CK.pw)*Math.min(1,dt*(pwT?5:9)); const pw=CK.pw;
-  const dim=1-.25*k; for(const s of [p.cluster,p.pano]) if(s) s.m.color.setScalar((.92*dim+.08)*pw);
+  const dim=1-.25*k; for(const s of [p.cluster,p.pano,p.sledG]) if(s) s.m.color.setScalar((.92*dim+.08)*pw);
   const spT=CK.screenOn()?1:0; CK.spw=CK.spw==null?spT:CK.spw+(spT-CK.spw)*Math.min(1,dt*(spT?5:9));   // the centre screen has its own ⏻
   if(p.screen) p.screen.m.color.setScalar((.92*dim+.08)*CK.spw);
   if(p.prnd&&p.prnd.m) p.prnd.m.color.setScalar(pw); if(p.sig&&pw<.5) for(const a of p.sig) a.m.color.setHex(0x0c1a0e);
@@ -2046,7 +2144,9 @@ function update(dt){
   // body roll/pitch and bumps move the cabin around your head (your eyes stay level with the horizon)
   // same signs as the car body in game.js (owner 2026-11-22: it leaned into turns): the body rolls OUT of a turn (turning
   // right, the left side lifts), squats under the gas and dives under the brakes; your eyes stay level with the horizon
-  c.root.rotation.set(((S.pitch||0)+(S.bx||0))*.55,0,((S.roll||0)*.7+(S.bz||0)*.55));
+  // the snowmobile leans INTO the turn with your weight instead (and rides the bumps more)
+  if(P.style==='sled') c.root.rotation.set(((S.pitch||0)+(S.bx||0))*.7,0,(-(S.roll||0)*.9+(S.bz||0)*.8));
+  else c.root.rotation.set(((S.pitch||0)+(S.bx||0))*.55,0,((S.roll||0)*.7+(S.bz||0)*.55));
   c.root.position.y=-(S.by||0)*.5;
   // instruments: analog needles every frame, screens ~15 times a second
   const d=gather(c,dt);
@@ -2058,14 +2158,14 @@ function update(dt){
   if(p.hud){ p.hud.g.visible=CK.hud&&pw>.02; if(CK.hud) p.hud.m.opacity=(1-.45*k)*pw; }
   const ik=[d.mph,Math.round(d.rpm/60),d.gear,d.gearL,d.street,d.limit,d.time,d.temp,d.wx,d.trip,d.nav,d.navArrow,d.navDist,d.navStreet,d.eta,d.compass,CK.hud,d.bl,d.br].join('|');
   if(now-c.lastDraw>66){ c.lastDraw=now; if(ik!==c.ik){ c.ik=ik; if(p.hud&&CK.hud) drawHud(p.hud,d);   // only when a number on them changed (each redraw is a texture upload)
-    if(p.cluster) drawSport(p.cluster,d); if(p.pano) (P.xp?drawPanoXp:drawPano)(p.pano,d); } if(p.screen&&now-(c.lastMap||0)>130){ c.lastMap=now; if(P.style==='ev') drawEV(p.screen,d); else if(P.xp) drawScreenXp(p.screen,d); else drawScreen(p.screen,d,P.style==='lux'); if(!(window.PARK&&PARK.active&&PARK.draw(p.screen))) musicBar(p.screen); }
+    if(p.cluster) drawSport(p.cluster,d); if(p.sledG) drawSledG(p.sledG,d); if(p.pano) (P.xp?drawPanoXp:drawPano)(p.pano,d); } if(p.screen&&now-(c.lastMap||0)>130){ c.lastMap=now; if(P.style==='ev') drawEV(p.screen,d); else if(P.xp) drawScreenXp(p.screen,d); else drawScreen(p.screen,d,P.style==='lux'); if(!(window.PARK&&PARK.active&&PARK.draw(p.screen))) musicBar(p.screen); }
     if(p.prnd&&p.prnd.cur!==d.gearL){ const pr=p.prnd, x=pr.T.x, L=pr.classic?['P','R','N','D','2','1']:['P','R','N','D','S'], W=pr.T.c.width, step=pr.classic?42:pr.lux?102:50, o=pr.classic?22:pr.lux?52:28;
       x.fillStyle=pr.lux?'#16130f':pr.classic?'#0c0c0c':'#0a0a0b'; x.fillRect(0,0,W,64); x.font=pr.lux?'600 30px system-ui':pr.classic?'700 30px Arial':'700 34px system-ui'; x.textAlign='center'; x.textBaseline='middle';
       L.forEach((t,i)=>{ x.fillStyle=t===d.gearL?(pr.classic?'#ff7a2a':'#ffffff'):(pr.lux?'#a09c94':'#70757c'); x.fillText(t,o+i*step,32); }); pr.T.t.needsUpdate=true; pr.cur=d.gearL; } }
-  updateRain(p.rain,dt,P);
+  if(p.rain) updateRain(p.rain,dt,P);
   if(p.refl){ const sunOn=c.sunL.intensity>0?Math.min(1,c.sunL.intensity):0; p.refl.veil.opacity=(.05+.12*sunOn)*(1-k); p.refl.glow.opacity=.32*k; }
   updateGlare(c);
-  if(window.SOUND&&SOUND.state&&SOUND.state.bus&&CK.snd!==mode){ CK.snd=mode; SOUND.cabin(true,mode==='tractor'); }   // sound may start after you got in
+  if(window.SOUND&&SOUND.state&&SOUND.state.bus&&CK.snd!==mode){ CK.snd=mode; SOUND.cabin(!openAir(),mode==='tractor'); }   // sound may start after you got in
   if(now-(c.envT||0)>3000){ c.envT=now; updateEnv(false); }
 }
 
@@ -2106,7 +2206,7 @@ function buildIndex(){ BI.t=performance.now(); BI.at=[S.lng,S.lat]; BI.cells=new
 // where this car's headlights are, for the cockpit beams (atmos.js makeCkBeams): lamp centres off the centre line and the
 // front of the car (m), and the colour of the light (LED white on the Fords, warm halogen on the Javelin and the tractor)
 const LAMPS={explorer:{lamp:.70,front:2.42,col:[236,244,255]},expedition:{lamp:.80,front:2.67,col:[236,244,255]},navigator:{lamp:.75,front:2.64,col:[236,244,255]},
-  javelin:{lamp:.60,front:2.36,col:[255,238,205]},modely:{lamp:.66,front:2.30,col:[240,246,255]},tractor:{lamp:.34,front:1.86,col:[255,236,200]}};
+  javelin:{lamp:.60,front:2.36,col:[255,238,205]},modely:{lamp:.66,front:2.30,col:[240,246,255]},tractor:{lamp:.34,front:1.86,col:[255,236,200]},sled:{lamp:.17,front:1.05,col:[236,244,255]}};
 CK.lamps=function(){ const k=mode==='tractor'?'tractor':specKey(CARKEY), L=LAMPS[k]||LAMPS.explorer; return {...L,key:k}; };
 CK.blocksNear=function(lng,lat){                                   /* the footprints in this 25 m cell and its 8 neighbours (game.js bldGap) */
   const now=performance.now(), moved=BI.at?meters(BI.at[1],BI.at[0],S.lat,S.lng):1e9;
@@ -2167,7 +2267,8 @@ function enter(){ if(CK.on) return; CK.on=true; CK.exag=EXAG; EXAG=1; LOOK.yaw=0
   // 3D terrain off while inside (owner's ?fps=1 on Medium 2026-11-21: map 700 ms, game 1375 ms a frame — with terrain on, every
   // map lookup reads depth back from the GPU, and from the seat the view runs far down the road); back on leaving
   applyTerrain();                                                  // per ⚙️ 3D terrain (game.js terrWant)
-  document.body.classList.add('cockpit'); build(CARKEY); dirty=true; if(CK.real) setSpeedScale(1); try{ SOUND.cabin(true,mode==='tractor'); }catch(e){} }
+  document.body.classList.add('cockpit'); build(CARKEY); dirty=true; if(CK.real) setSpeedScale(1); try{ SOUND.cabin(!openAir(),mode==='tractor'); }catch(e){} }
+function openAir(){ return mode==='car'&&!!CARSPEC.sled; }           // on the snowmobile you hear it all, unmuffled by a cabin
 function leave(){ if(!CK.on) return; CK.on=false; if(CK.drop){ CK.drop=0; map.getCanvas().style.transform=''; } EXAG=CK.exag; renderer.shadowMap.autoUpdate=true; labels(true);
   applyTerrain(); setSpeedScale(3); glareEl.style.opacity='0'; CK.snd=null; try{ SOUND.cabin(false); }catch(e){} refreshNear(); try{ map.triggerRepaint(); }catch(e){}
   document.body.classList.remove('cockpit');
