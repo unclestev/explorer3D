@@ -21,7 +21,15 @@ const SURF={
   sand:  {name:'Sand',       mu:.5,  drag:.28, rr:.4,  cap:20, rough:.4,  dust:0xd9c79a, hum:.5,  grit:.35, lp:[260,5]},
   mud:   {name:'Mud',        mu:.4,  drag:.4,  rr:.4,  cap:14, rough:.5,  dust:0x5a4a35, hum:.4,  grit:.25, lp:[200,5]},
   rock:  {name:'Rock',       mu:.65, drag:.1,  rr:.3,  cap:24, rough:1,   dust:0x9aa0a6, hum:.6,  grit:.8,  lp:[240,9]},
-  ice:   {name:'Ice',        mu:.3,  drag:.02, rr:.05, cap:34, rough:.1,  dust:0,        hum:.3,  grit:.1,  lp:[300,6]}
+  ice:   {name:'Ice',        mu:.3,  drag:.02, rr:.05, cap:34, rough:.1,  dust:0,        hum:.3,  grit:.1,  lp:[300,6]},
+  // the snowmobile's skis and track (CARS.snowmobile.sled): at home on snow, packed on the roads, powder off them; on bare
+  // ground the skis' carbide runners grind and the track has little to bite on, so it crawls (and a real one overheats)
+  snow:  {name:'Packed snow',mu:.72, drag:.006,rr:.08, cap:0,  rough:.18, dust:0xf4f7fb, hum:.22, grit:.12, lp:[320,4]},
+  powder:{name:'Snow',       mu:.64, drag:.02, rr:.12, cap:0,  rough:.32, dust:0xf6f9fc, hum:.18, grit:.08, lp:[280,3]},
+  snowwd:{name:'Snowy woods',mu:.6,  drag:.06, rr:.15, cap:20, rough:.6,  dust:0xf2f5f9, hum:.18, grit:.1,  lp:[280,3]},
+  sledice:{name:'Ice',       mu:.5,  drag:.004,rr:.05, cap:0,  rough:.08, dust:0xe8f0f8, hum:.3,  grit:.3,  lp:[420,5]},
+  scrape:{name:'Bare pavement',mu:.38,drag:.32,rr:.9, cap:12, rough:.35, dust:0,        hum:.15, grit:1,   lp:[900,3]},
+  bare:  {name:'Bare ground',mu:.45, drag:.22, rr:.5,  cap:16, rough:.55, dust:0x7d8a4e, hum:.2,  grit:.5,  lp:[260,5]}
 };
 // map land classes -> surface when you're off the road (anything else: grass)
 const LANDS={wood:'woods',sand:'sand',beach:'sand',wetland:'mud',rock:'rock',quarry:'rock',ice:'ice',farmland:'dirt',farmyard:'dirt',
@@ -31,10 +39,21 @@ let rough=0, ph=0, jolt=0, joltT=0, dustT=0, lastKey='paved', fxCool=0, lastTree
 
 function pick(){
   if(mode==='tractor') return SURF.dirt;
+  if(mode==='car'&&CARSPEC.sled) return sledPick();
   if(mode!=='car') return SURF.paved;
   if(onRoad) return S.rcls==='gravel'?SURF.gravel:SURF.paved;
   if(window.PARKING&&PARKING.at(S.lng,S.lat)) return SURF.lot;      // js/enh/parking.js: the map tiles don't have the lots
   return SURF[LANDS[S.land]||'grass'];
+}
+// snowmobile: how much snow is under the skis — the settled snow (js/enh/snowcover.js); while it's snowing the fields
+// and lawns whiten first, so off the road a snowfall counts even before it settles on the pavement
+function sledPick(){
+  const W=window.YD&&YD.AT&&YD.AT.wx, falling=!!(W&&W.type==='snow'), lvl=window.SNOWCOVER?SNOWCOVER.level:0;
+  const off=!onRoad&&!(window.PARKING&&PARKING.at(S.lng,S.lat)), sn=Math.max(lvl,falling?(off?.5:.15):0);
+  if(S.land==='ice'||S.inWater) return SURF.sledice;
+  if(sn<.25) return off?SURF.bare:SURF.scrape;
+  if(!off) return SURF.snow;
+  return S.land==='wood'?SURF.snowwd:SURF.powder;
 }
 // smooth noise in -1..1 along a line
 function vn(x){ const i=Math.floor(x), f=x-i, u=f*f*(3-2*f); return (hash(i,7)*(1-u)+hash(i+1,7)*u)*2-1; }

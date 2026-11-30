@@ -8,6 +8,8 @@
                     gearbox, a quieter whine under regen, and the low-speed pedestrian warning hum below 19 mph
        Tractor      John Deere PowerTech 6.8 L inline-six turbo diesel (6R-series style), IVT transmission: the engine
                     speed follows the throttle (850 idle -> 2,100 rated), not the road speed
+       Snowmobile   4-stroke ~900 cc inline triple through a CVT: the revs jump to the clutch speed and hold while it pulls,
+                    with the drive belt's whine and the track's whirr (open air: never muffled by a cabin)
    - Engine speed comes from a model of each car's drivetrain (gear ratios, axle, tyre size, torque converter, shift
      points that rise with how hard you press the gas, kickdown when you floor it). Shift points grow with the
      pedal squared-and-a-half, so a normal press (0.5-0.7) shifts around 2,000-3,000 rpm like a real automatic and only
@@ -30,7 +32,8 @@ const ENG={
     gears:[2.45,1.45,1.0], axle:3.15, tyre:.673*Math.PI,
     idle:700, redline:5200, up:[1700,3000], down:[1050,1300], kick:4200, flare:[1500,2400], gain:.32, skip:false},
   jd68:{ivt:true, idle:850, rated:2100, gain:.17},                // John Deere 6R-style tractor (any car: used in the tractor)
-  tesla:{ev:true, ratio:9.04, tyre:.737*Math.PI, gain:.42}        // Model Y: 9.04:1 single speed, 255/45R20 tyres (no idle, no gears)
+  tesla:{ev:true, ratio:9.04, tyre:.737*Math.PI, gain:.42},       // Model Y: 9.04:1 single speed, 255/45R20 tyres (no idle, no gears)
+  sled:{cvt:true, idle:1700, engage:3800, clutch:7900, redline:8600, top:95/2.237, gain:.24}   // snowmobile: 4-stroke triple, CVT (engages ~3,800, pulls at ~7,900)
 };
 const A={ctx:null,nodes:{},ready:false,failed:false,rpm:700,gear:0,shiftT:0,boost:0,gainNow:{},key:null};
 const engKey=()=>mode==='tractor'?'jd68':typeof CARSPEC!=='undefined'?CARSPEC.sound:null;
@@ -49,7 +52,7 @@ function start(){
   A.bus=A.ctx.createBiquadFilter(); A.bus.type='lowpass'; A.bus.frequency.value=20000; A.bus.Q.value=.5;
   A.boom=A.ctx.createBiquadFilter(); A.boom.type='peaking'; A.boom.frequency.value=110; A.boom.Q.value=.9; A.boom.gain.value=0;
   A.duck=A.ctx.createGain(); A.bus.connect(A.boom); A.boom.connect(A.duck); A.duck.connect(A.ctx.destination);   // A.duck: quieter while you talk to the car
-  A.ctx.audioWorklet.addModule('js/enh/engine-worklet.js?v=5').then(()=>{
+  A.ctx.audioWorklet.addModule('js/enh/engine-worklet.js?v=6').then(()=>{
     for(const k of Object.keys(ENG)){
       const n=new AudioWorkletNode(A.ctx,ENG[k].proc||k,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
       n.connect(A.bus); A.nodes[k]=n; A.gainNow[k]=0; }
@@ -63,6 +66,7 @@ for(const t of ['pointerdown','touchend','click','keydown']) document.addEventLi
 function engine(E,dt){
   if(E.ivt) return tractor(E,dt);
   if(E.ev) return electric(E,dt);
+  if(E.cvt) return cvt(E,dt);
   const v=Math.abs(S.v||0), gas=Math.max(0,S.gas||0), shaft=v/E.tyre*60*E.axle, G=E.gears;
   const inGear=g=>shaft*G[g];
   if(S.v<-.2) A.gear=0;                                          // reverse: low ratio
@@ -97,6 +101,18 @@ function tractor(E,dt){
   const want=gas*Math.min(1,Math.max(0,(A.rpm-1100)/800));
   A.boost+=(want-A.boost)*Math.min(1,dt*(want>A.boost?1.2:4));
   return {rpm:A.rpm, load:gas, boost:A.boost};
+}
+
+// snowmobile CVT: below the engagement speed the clutch is open (idle, or free revs when you blip it standing still on
+// the brake); squeeze the throttle and the revs jump to the clutch speed for that much throttle and hold there while the
+// belt shifts up, climbing the last few hundred rpm near top speed. Off the throttle the clutch lets go and the revs fall
+// toward idle (a sled coasts; little engine braking).
+function cvt(E,dt){
+  const v=Math.abs(S.v||0), gas=Math.max(0,S.gas||0), r=Math.min(1,v/E.top);
+  const hold=E.engage+(E.clutch-E.engage)*Math.min(1,gas*1.25), low=v*480;           // ~480 rpm per m/s in the lowest ratio
+  const target=gas>.05?Math.min(E.redline,Math.max(Math.min(hold,low+E.engage*(1-r)+gas*1800),E.idle+gas*2500)+r*r*500):E.idle+Math.min(900,v*22);
+  A.rpm+=(target-A.rpm)*Math.min(1,dt*(target>A.rpm?6:3)); A.gear=0;
+  return {rpm:A.rpm, load:gas, boost:0, speed:v};
 }
 
 // electric: motor speed is road speed through the one fixed gear; load is the pedal, or minus the regen when you lift
@@ -140,7 +156,7 @@ function cabin(inside,tractor){ if(!A.bus) return; const t=A.ctx.currentTime;
    recordings: a car horn is two disc horns a musical third or so apart, each a buzzy tone (rich in harmonics) that the
    horn's trumpet narrows round 2-3 kHz. Ford / Lincoln: the usual low-high pair (~410 + 510 Hz); Javelin: an older, lower
    pair; Model Y: one brighter tone; tractor: a single low one. It works with the engine off, like a real car. */
-const HORN={explorer:[410,510],expedition:[410,510],navigator:[400,500],tesla:[500],javelin:[350,440],tractor:[300]};
+const HORN={snowmobile:[520],explorer:[410,510],expedition:[410,510],navigator:[400,500],tesla:[500],javelin:[350,440],tractor:[300]};
 const H={on:false,nodes:null};
 function hornTones(){ const k=mode==='tractor'?'tractor':(typeof CARKEY!=='undefined'&&/javelin|^muscle70$/.test(CARKEY))?'javelin':(typeof CARSPEC!=='undefined'&&CARSPEC&&CARSPEC.sound==='tesla')?'tesla':(typeof CARKEY!=='undefined'&&HORN[CARKEY])?CARKEY:'explorer'; return HORN[k]; }
 function horn(v){ v=!!v&&on&&(mode==='car'||mode==='tractor'); if(v===H.on) return; H.on=v;

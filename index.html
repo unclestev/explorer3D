@@ -46,7 +46,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setHead"><b>Settings</b><button id="setX" aria-label="Close settings">✕</button></div>
   <div class="setTabs" id="setTabs" role="tablist"></div>
   <div class="setGrp" data-tab="Vehicle">
-    <div class="setRow carRow"><span>Car</span><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="modely">Model Y</button><button data-car="expedition">Expedition</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="boat">🚤 Boat</button></div></div>
+    <div class="setRow carRow"><span>Car</span><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="modely">Model Y</button><button data-car="expedition">Expedition</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="snowmobile" style="display:none">🛷 Snowmobile</button><button data-car="boat">🚤 Boat</button></div></div>
     <div class="setRow" id="startSndRow"><span>Start-up sound<small id="startSndStat">None — just the engine</small></span><div class="stepper"><button id="startSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="startSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="startSndFile" accept="audio/*,video/*" hidden></div>
     <div class="setRow carRow" id="seatRow" style="display:none"><span>Model Y seats<small>Interior colour in the cockpit view</small></span><div class="seg" id="seatPick"><button data-s="white">White</button><button data-s="black">Black</button></div></div>
     <div class="setRow"><span>Car size</span><div class="stepper"><button id="cm" aria-label="Smaller car">−</button><b id="carSize">100%</b><button id="cp" aria-label="Bigger car">+</button></div></div>
@@ -95,7 +95,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 </div>
 <script src="js/errors.js?v=3"></script>
 <script src="js/update.js?v=4"></script>
-<script src="js/game.js?v=101"></script>
+<script src="js/game.js?v=103"></script>
 <script src="js/enh/core.js?v=4"></script>
 <script src="js/enh/controls.js?v=9"></script>
 <script src="js/enh/roads.js?v=10"></script>
@@ -111,14 +111,14 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/enh/autopilot.js?v=16"></script>
 <script src="js/enh/vehicles.js?v=21"></script>
 <script src="js/enh/traffic.js?v=34"></script>
-<script src="js/enh/settings.js?v=24"></script>
+<script src="js/enh/settings.js?v=25"></script>
 <script src="js/enh/progress.js?v=18"></script>
 <script src="js/enh/challenges.js?v=17"></script>
 <script src="js/enh/police.js?v=17"></script>
 <script src="js/enh/satellite.js?v=4"></script>
 <script src="js/enh/credits.js?v=1"></script>
 <script src="js/enh/towers.js?v=13"></script>
-<script src="js/enh/sound.js?v=12"></script>
+<script src="js/enh/sound.js?v=13"></script>
 <script src="js/enh/walk.js?v=47"></script>
 <script src="js/enh/look.js?v=7"></script>
 <script src="js/enh/wheel.js?v=12"></script>
@@ -129,16 +129,17 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/enh/garage.js?v=2"></script>
 <script src="js/enh/savepos.js?v=3"></script>
 <script src="js/enh/quality.js?v=1"></script>
-<script src="js/enh/feel.js?v=3"></script>
-<script src="js/enh/cockpit.js?v=111"></script>
+<script src="js/enh/feel.js?v=4"></script>
+<script src="js/enh/cockpit.js?v=112"></script>
 <script src="js/enh/roadside.js?v=11"></script>
 <script src="js/enh/music.js?v=12"></script>
 <script src="js/enh/tube.js?v=8"></script>
 <script src="js/enh/phone.js?v=8"></script>
 <script src="js/enh/voice.js?v=24"></script>
-<script src="js/enh/signals.js?v=6"></script>
+<script src="js/enh/signals.js?v=7"></script>
 <script src="js/enh/ignition.js?v=17"></script>
 <script src="js/enh/plow.js?v=8"></script>
+<script src="js/enh/sled.js?v=1"></script>
 <script src="js/enh/park.js?v=3"></script>
 <script src="js/enh/roadlabels.js?v=1"></script>
 <script src="js/enh/controls-view.js?v=1"></script>

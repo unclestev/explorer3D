@@ -66,7 +66,7 @@ Keep this file current: when a decision, setting or convention changes, edit it 
 - When matching something to his photos: trace shapes from the photo and compare side by side. He notices seams, notches, gaps, asymmetry and boxiness. Send before/after renders.
 
 **Cars** (⚙️ Car; key in `CARS` in game.js)
-- Ford Explorer ST (default, photo body + front photo), Lincoln Navigator (photo), Ford Expedition 2025 (`models/expedition.glb`, own cockpit), AMC Javelin AMX (`javelin3d2` → `models/javelin-amx-v3.glb`, the only Javelin kept), 70's Muscle Car (`muscle70`, frozen earlier Javelin rebuild), Tesla Model Y (`models/model-y.glb`, white only, built from his photos), tractor (John Deere-style, a car choice), snow plow, 🚤 boat (only when picked while in water). No automatic vehicle switching.
+- Ford Explorer ST (default, photo body + front photo), Lincoln Navigator (photo), Ford Expedition 2025 (`models/expedition.glb`, own cockpit), AMC Javelin AMX (`javelin3d2` → `models/javelin-amx-v3.glb`, the only Javelin kept), 70's Muscle Car (`muscle70`, frozen earlier Javelin rebuild), Tesla Model Y (`models/model-y.glb`, white only, built from his photos), tractor (John Deere-style, a car choice), snow plow, 🛷 snowmobile (`snowmobile`, js/enh/sled.js: offered only while it snows or snow lies on the ground, never saved as the start car; open-air cockpit, CVT triple, grips on snow / grinds on bare pavement / slides its tail in fast turns), 🚤 boat (only when picked while in water). No automatic vehicle switching.
 - Model generators live in `tools/make-*.py` (numpy/scipy, `tools/glbtool.py`). After changing a script, regenerate the `.glb` and bump its `?v=` in `CARS`.
 - Traffic uses original low-poly designs plus the real models (Expedition / Model Y / Javelin / muscle car) at full detail only for the nearest few cars.
 - Engine sounds are **synthesized** (no recordings): AMC 401 V8, 3.0 EcoBoost V6, 3.5 EcoBoost V6, JD PowerTech 6.8 diesel, Model Y motor whine. Keep new engines deep, not "chain saw" — check the phone-band level offline.
@@ -184,5 +184,6 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - The README's module list is a little behind (e.g. it still says "battery saver"); keep it updated when adding modules.
 
 ## 8. Change log
+- 2026-11-29 — Snowmobile (js/enh/sled.js + game.js/feel.js/cockpit.js/sound.js/engine-worklet.js): snow-only vehicle with its own cockpit, handling and engine.
 - 2026-11-27 — Added "Working without the G29" to §4 (wheel not usually attached; use fake-gamepad tests, flag wheel work as untested on hardware).
 - 2026-11-27 — Moved project management from claude.ai project notes to Claude Code: this CLAUDE.md, archived notes in `docs/claude-notes/`, `tools/check.sh`, `.claude/` settings and commands.

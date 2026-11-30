@@ -207,3 +207,52 @@ class Tesla extends AudioWorkletProcessor{
   }
 }
 registerProcessor('tesla',Tesla);
+
+
+/* Snowmobile (CARS.snowmobile): a 4-stroke ~900 cc inline triple under the hood, through a CVT. Three firings every two
+   revolutions (firing order 1-2-3, 240° apart, so it's even) — a smooth, busy hum, ~1,700 rpm idle to ~8,500, out of
+   one short muffler: a mid pipe resonance, rolled off well below the "chain saw" band, with a body boost so the low
+   harmonics carry the pitch on a phone. sound.js sets rpm from the CVT model: it jumps to the clutch speed when you
+   squeeze the throttle and holds there while the sled gathers speed. On top: the drive belt's whine (rising with the
+   sled's speed, speed param) and the track's soft whirr / clatter over the slide rails. */
+class Sled extends AudioWorkletProcessor{
+  static get parameterDescriptors(){ return [
+    {name:'rpm',defaultValue:1700,minValue:60,maxValue:9500,automationRate:'k-rate'},
+    {name:'load',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
+    {name:'speed',defaultValue:0,minValue:0,maxValue:80,automationRate:'k-rate'},
+    {name:'gain',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}]; }
+  constructor(){ super(); this.ph=0; this.idx=0; this.cylAmp=[1,.94,1.04]; this.b=bank(); this.seed=97531;
+    this.bp=0; this.tp=0; this.tl=0; this.tb=0; this.wob=0; this.lp2=0; }
+  rnd(){ this.seed=(this.seed*1664525+1013904223)>>>0; return this.seed/4294967296; }
+  process(_in,outputs,P){
+    const out=outputs[0], L=out[0], R=out[1]||out[0], n=L.length, sr=sampleRate, TAU=6.283185307;
+    const rpm0=P.rpm[0], load=P.load[0], v=P.speed[0], gain=P.gain[0];
+    if(gain<=1e-4){ silence(L,R,n); return true; }
+    const c=coefs(sr,{atkMs:1.1, decMs:5.5, periodMs:40000/rpm0, fc:Math.min(620,150+rpm0*.042+load*90), q:.85, lowMix:1.8, bandMix:.16,
+      drive:1+load*.7, lpHz:Math.min(1500,520+load*420+rpm0*.08), bodyHz:170, bodyGain:1.35});
+    const lvl=.5+.5*load+.12*Math.min(1,rpm0/8000);
+    // drive belt: a soft whine locked to the secondary clutch (road speed), loudest pulling hard
+    const bw=TAU*Math.min(1800,220+v*34)/sr, bA=.018*Math.min(1,v/6)*(.4+.6*load);
+    // track: lugs passing the slide rails (~13 a second per m/s) — a band of noise whose level pulses with the lugs
+    const tf=2*Math.sin(Math.PI*Math.min(1400,380+v*22)/sr), lug=TAU*Math.min(400,v*13.1)/sr, tA=.07*Math.min(1,v/5);
+    const lpB=1-Math.exp(-2*TAU/2/sr*2400);
+    for(let i=0;i<n;i++){
+      this.wob+=(this.rnd()-.5)*.012; this.wob*=.9992;
+      const rpm=rpm0*(1+.004*this.wob);
+      this.ph+=rpm/60*1.5/sr;
+      if(this.ph>=1){ this.ph-=1; this.idx=(this.idx+1)%3;
+        this.b.env=1; this.b.amp=this.cylAmp[this.idx]*(.5+.7*load)*(1+(this.rnd()-.5)*.06); }
+      let y=runBank(this.b,c,(this.rnd()-.5)*.08);
+      y=Math.tanh(y*lvl*1.6);
+      this.bp+=bw; if(this.bp>TAU) this.bp-=TAU;
+      this.tp+=lug; if(this.tp>TAU) this.tp-=TAU;
+      const nz=this.rnd()-.5; this.tl+=tf*this.tb; const th=nz-this.tl-.6*this.tb; this.tb+=tf*th;
+      const tr=this.tb*tA*(.55+.45*Math.sin(this.tp));
+      let o=y+Math.sin(this.bp)*bA+Math.sin(this.bp*2.01)*bA*.3+tr;
+      this.lp2+=lpB*(o-this.lp2); o=this.lp2;                       // keep the top end soft
+      o*=gain; L[i]=o; if(R!==L) R[i]=o;
+    }
+    return true;
+  }
+}
+registerProcessor('sled',Sled);

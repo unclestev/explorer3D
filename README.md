@@ -38,6 +38,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `tube.js` — YouTube on the centre screen: Music → ▶ Video, paste a YouTube link; it plays in YouTube's embedded player laid over the screen in cockpit view (pauses while the car is moving)
   - `ffb.js` — wheel motor: on autopilot a Logitech G29 / G27 turns by itself (WebHID, ⚙️ Wheel → "Wheel motor" once); hold it away to take over
   - `plow.js` — the snow plow's amber light bar flashes while its engine runs (model: tools/make-snowplow.py)
+  - `sled.js` — the snowmobile: offered in ⚙️ Vehicle only while it snows or snow lies on the ground; its model (built in code), skis that steer, a turning track, leaning into turns and a rooster tail of snow (driving: game.js + feel.js snow surfaces; cockpit: cockpit.js `sled`; engine: sound.js `sled`)
   - `snowcover.js` — snow settles on the ground and roads while it snows and melts after; the snow plow clears a lane
   - `snowmen.js` — once the snow is deeper than 3 in, snowmen stand in about one front yard in four near the car
   - `park.js` — Park Assist in the Explorer and the Expedition: tap the wheel's PS button (or 0, or Ⓟ) to scan, hold it to self-park centred in a painted stall (parking.js stalls); the centre screen shows the Perpendicular Park steps, ending with the chequered flag and the finish chime
