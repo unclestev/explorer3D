@@ -62,6 +62,7 @@ Keep this file current: when a decision, setting or convention changes, edit it 
 - Water towers in Oswego, Yorkville and Sugar Grove look like the real ones (owner's photos; town decided from real town limits); flashing beacon white by day, red at night. The Yorkville fox head was hand-drawn from his close-up photo — tweak `drawFox` in towers.js, don't re-trace pixels.
 - Night: porch lights + matching garage side lights on ~90% of houses; schools and commercial buildings all lit; bright lights live in the three.js car layer (see §6).
 - Indoors on foot is **first person** (owner chose it over see-through walls). He doesn't want to see room interiors from outside.
+- Open doors show the room (2026-11-29): on foot at a door, or near an open garage door, the room is built while you're outside and a depth-only shell (walk.js buildRoom) shows it only through the doorway — windows stay shut. Garages have their own bay (concrete floor, drywall walls). A car in a garage gets the full-height room (no waist-high cut-away): no ceiling in chase view, a ceiling in the cockpit.
 - Displays (cluster, screens, HUD) go dark with the engine off; wipers park when the engine is off; music stops with the engine and resumes on the same station when it starts.
 - When matching something to his photos: trace shapes from the photo and compare side by side. He notices seams, notches, gaps, asymmetry and boxiness. Send before/after renders.
 
@@ -183,6 +184,7 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-11-29 — Open doors / garage doors show the interior; full-height garage walls when the car pulls in.
 - 2026-11-29 — Building draw distance cap (js/enh/bldcap.js); terrain cost measured (§7).
 - 2026-11-29 — Driveway colours from satellite photos (js/enh/drivesurf.js), with a ⚙️ Map switch.
 - 2026-11-29 — README module list brought up to date (every module, no "battery saver").

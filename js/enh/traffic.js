@@ -244,13 +244,14 @@ function buildOcc(){ OCC.t=performance.now(); OCC.at=[S.lng,S.lat]; OCC.dirty=fa
 function* occJob(){
   const ox=S.lng*MLNG, oy=S.lat*MLAT, R=700, pos=[], idx=[], seen=new Set(), e0=terrainOn?(map.transform.elevation||0):0; let n=0;
   const ir=window.WALK&&WALK.inside&&WALK.inside.rec;                                               // the building you're inside (js/enh/walk.js): not a blocker
-  const mine=ring=>{ if(!ir) return false; let x=0,y=0; const n=ring.length-1; for(let i=0;i<n;i++){ x+=ring[i][0]; y+=ring[i][1]; } return WALK.inRec(ir,y/n,x/n); };
+  const pk=window.WALK&&WALK.peek&&WALK.peek.r, recs=[ir,pk].filter(Boolean);                       /* nor the one you look into through an open door: its room's own shell blocks instead */
+  const mine=ring=>{ if(!recs.length) return false; let x=0,y=0; const n=ring.length-1; for(let i=0;i<n;i++){ x+=ring[i][0]; y+=ring[i][1]; } return recs.some(q=>WALK.inRec(q,y/n,x/n)); };
   for(const [f,hk] of occFeatures()){ if(++n%40===0) yield; const g=f.geometry; if(!g) continue; const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
     const pr=f.properties||{}; let h,h0;
-    if(ir&&hk!=='b'&&pr.bk===ir.key) continue;
+    if(hk!=='b'&&recs.some(q=>pr.bk===q.key||(q.keys||[]).includes(pr.bk))) continue;   /* a store's entrance pieces count as the store */
     if(hk==='b'){ h=+(pr.render_height??pr.height??6)||6; h0=+(pr.render_min_height??pr.min_height??0)||0; } else { h=+pr.h||0; h0=+pr.b||0; }
     if(h<=h0) continue;
-    for(const pl of polys){ const ring=pl[0]; if(!ring||ring.length<4||(ir&&hk!=='h'&&mine(ring))||(hk==='b'&&window.TRJ&&TRJ.skip&&TRJ.skip(ring))) continue;
+    for(const pl of polys){ const ring=pl[0]; if(!ring||ring.length<4||(hk!=='h'&&mine(ring))||(hk==='b'&&window.TRJ&&TRJ.skip&&TRJ.skip(ring))) continue;
       const key=hk+ring.length+':'+ring[0][0].toFixed(6)+','+ring[0][1].toFixed(6)+':'+h0; if(seen.has(key)) continue; seen.add(key);   // the same piece from overlapping tiles
       const P=[]; let near=false, cx=0, cy=0; for(let i=0;i<ring.length-1;i++){ const x=ring[i][0]*MLNG-ox, y=ring[i][1]*MLAT-oy; P.push(new THREE.Vector2(x,y)); cx+=ring[i][0]; cy+=ring[i][1]; if(Math.abs(x)<R&&Math.abs(y)<R) near=true; }
       if(!near||P.length<3) continue;

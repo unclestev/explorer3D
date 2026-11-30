@@ -242,8 +242,8 @@ function drawInterior(r){
     map.addLayer({id:'interior-3d',type:'fill-extrusion',source:'interior',
       paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-vertical-gradient':false}},
       map.getLayer('hn-big')?'hn-big':undefined); }
-  map.getSource('interior').setData({type:'FeatureCollection',features:r&&mode!=='walk'?interiorFeatures(r):[]});   // on foot: the real room (ROOM) instead
-  if(r&&mode==='walk') buildRoom(r); else dropRoom();
+  map.getSource('interior').setData({type:'FeatureCollection',features:[]});   /* the old waist-high cut-away (interiorFeatures) is no longer drawn */
+  if(r) buildRoom(r); else { const pk=safe('peek',()=>peekPick(recsNear(S.lat,S.lng))); PEEK.r=pk||null; if(pk) buildRoom(pk); else dropRoom(); }   /* in the car too (owner 2026-11-29: "keep the walls visible when pulling into a garage"); walking out of a door you're still at: keep the room up */
 }
 /* ---------- first person indoors (owner 2026-11-23: "could the building stay and the doors just open to let you in, and when
    you are inside you see the walls and the roof if you look up?") ----------
@@ -509,6 +509,21 @@ function buildRoom(r){
     const [x3,z3]=to3(a[0]+ux*t-nx*(TH2+.026),a[1]+uy*t-ny*(TH2+.026)), [dx3,dz3]=to3(-nx,-ny), y3=Math.min(DH+.3,HC-.13), ry=Math.atan2(dx3,dz3);   // facing into the room
     const sg=new THREE.Mesh(new THREE.BoxGeometry(.36,.16,.05),exitMats()); sg.position.set(x3,y3,z3); sg.rotation.y=ry; g.add(sg);
     const gl=new THREE.Mesh(new THREE.PlaneGeometry(.95,.6),exitGlow()); gl.position.set(x3+dx3*.04,y3,z3+dz3*.04); gl.rotation.y=ry; gl.renderOrder=4; g.add(gl); }
+  /* the garage itself (owner 2026-11-29): behind the garage doors a bay as deep as the garage (q.D, the depth the car may drive
+     in, js/enh/garage.js) with a grey concrete floor, plain drywall walls closing it off from the house and a ceiling light, so
+     an open door shows a garage, not the living room, and the car sits in a garage when you pull in */
+  { const byE={}; for(const q of r.garages||[]) (byE[q.ei]=byE[q.ei]||[]).push(q);
+    const gw=[], gf=[];
+    for(const k in byE){ const G=byE[k], q0=G[0], L0=Math.hypot(q0.x1-q0.x0,q0.y1-q0.y0)||1, ux=(q0.x1-q0.x0)/L0, uy=(q0.y1-q0.y0)/L0, nx=q0.nx, ny=q0.ny;
+      const a=p[q0.ei], b=p[(q0.ei+1)%p.length], LE=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      let t0=1e9, t1=-1e9; for(const q of G) for(const [x,y] of [[q.x0,q.y0],[q.x1,q.y1]]){ const t=(x-q0.x0)*ux+(y-q0.y0)*uy; t0=Math.min(t0,t); t1=Math.max(t1,t); }
+      t0=Math.max(t0-.35,-q0.s0+TH2+.02); t1=Math.min(t1+.35,LE-q0.s0-TH2-.02);
+      const D=Math.max(3,Math.min(...G.map(q=>q.D||6))), P=(t,d)=>[q0.x0+ux*t-nx*d,q0.y0+uy*t-ny*d];
+      const c=[P(t0,TH2),P(t1,TH2),P(t1,D),P(t0,D)].map(q=>to3(q[0],q[1]));
+      gf.push(c[0][0],.02,c[0][1], c[1][0],.02,c[1][1], c[2][0],.02,c[2][1], c[0][0],.02,c[0][1], c[2][0],.02,c[2][1], c[3][0],.02,c[3][1]);   // concrete slab
+      quad(gw,P(t0,D),P(t1,D),0,HC); quad(gw,P(t0,TH2),P(t0,D),0,HC); quad(gw,P(t1,TH2),P(t1,D),0,HC);                          // back and side walls
+      const [lx,lz]=to3(...P((t0+t1)/2,D/2)); const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.2,.05,.25),new THREE.MeshBasicMaterial({color:0xf4f1e6})); lamp.position.set(lx,HC-.03,lz); g.add(lamp); }
+    if(gf.length){ g.add(meshOf(gf,rmat('garfloor2',0x5c5a56,0x0e0e0d))); g.add(meshOf(gw,rmat('garwall2',0x77726a,0x121211))); } }
   // the garage door: a panel across the opening that rolls up with the opener
   ROOM.gar=[];
   for(const q of r.garages||[]){ const [ax,az]=to3(q.x0-q.nx*.08,q.y0-q.ny*.08), [bx,bz]=to3(q.x1-q.nx*.08,q.y1-q.ny*.08), W0=Math.hypot(bx-ax,bz-az);
@@ -516,6 +531,24 @@ function buildRoom(r){
     m.position.set((ax+bx)/2,0,(az+bz)/2); m.rotation.y=-Math.atan2(bz-az,bx-ax); g.add(m); ROOM.gar.push({m,q}); }
   for(const o of g.children) o.traverse(c=>{ if(c.isMesh){ if(!c.renderOrder) c.renderOrder=1; c.frustumCulled=false; } });
   if(LK.kind==='arena') safe('rink',()=>RINK.build(g,r,{HC}));       // the hockey rink (js/enh/rink.js)
+  /* the building's outside, depth-only, with the doorways and garage openings left open (owner 2026-11-29: "update all
+     doors/garage doors to show the interior when they open"). The room is also built while you stand outside at an open
+     door (peekTick below); then this shell hides it everywhere but through the doorway, and stands in for the building's
+     blocker in the car layer (js/enh/traffic.js leaves that building out). Windows stay shut: no rooms seen through them. */
+  { const sp=[], H=Math.max(HC+.4,+r.h||0), O=-.3;   /* a little outside the outline: the room's walls run on past the corners */
+    for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue;
+      const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=t=>[a[0]+ux*t-nx*O,a[1]+uy*t-ny*O];
+      const gaps=ways.filter(w=>w.d.ei===i).map(w=>({s0:w.d.s0,s1:w.d.s1,h:w.h})).sort((x,y)=>x.s0-y.s0);
+      let t=0; for(const q of gaps){ if(q.s0>t) quad(sp,at(t),at(q.s0),0,H); quad(sp,at(q.s0),at(q.s1),q.h,H); t=Math.max(t,q.s1); }
+      if(L>t) quad(sp,at(t),at(L),0,H); }
+    const top=new THREE.ShapeGeometry(sh), tp=top.attributes.position.array;
+    for(let i=0;i<tp.length;i+=3){ const x=tp[i], y=tp[i+1]; sp.push(x,H,-y); }
+    const idx=top.index?top.index.array:null, sg=new THREE.BufferGeometry();
+    const nWall=(sp.length-tp.length)/3, all=[]; for(let i=0;i<nWall*3;i++) all.push(sp[i]);
+    if(idx) for(let k=0;k<idx.length;k++){ const v=nWall+idx[k]; all.push(sp[v*3],sp[v*3+1],sp[v*3+2]); }
+    sg.setAttribute('position',new THREE.Float32BufferAttribute(all,3));
+    const sm=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}));
+    sm.renderOrder=-1; sm.frustumCulled=false; g.add(sm); g.userData.shell=sm; top.dispose(); }
   scene.add(g); ROOM.g=g; ROOM.key=r.key; ROOM.r=r; garUpdate(); }
 /* exit signs: a white-faced box with red EXIT letters and a faint red halo, drawn unlit so it glows in a dark room too */
 let EXM=null, EXG=null;
@@ -686,6 +719,10 @@ function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.op
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; } }
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
 function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat();
+  const inThis=!!(IN.rec&&IN.rec.key===r.key), U=ROOM.g.userData;
+  if(U.shell) U.shell.visible=!inThis;                                /* outside: only the doorways show the room */
+  if(ROOM.gar.length) garUpdate();                                    /* the room's own garage door follows the opener */
+  if(U.ce&&mode!=='walk') U.ce.visible=!inThis||!!(window.COCKPIT&&COCKPIT.on);   /* in the car in the garage: no ceiling in chase view (the camera looks in from above), a ceiling from the driver's seat */
   const dx=(r.cx-S.lng)*kx, dy=(r.cy-S.lat)*111320, sb=Math.sin(b), cb=Math.cos(b), f=dx*sb+dy*cb, rr=dx*cb-dy*sb;
   ROOM.g.position.set(rr/m,0,-f/m); ROOM.g.scale.setScalar(1/m); ROOM.g.rotation.y=b; }
 // doors swing open when you're within ~1.8 m of them, and shut again behind you
@@ -718,15 +755,41 @@ function fpCam(dt){
 function fpOff(){ FPV.on=false; FPV.drop=0; map.getCanvas().style.transform=''; try{ map.transform.fov=36.87; }catch(e){}
   camera.fov=36.87; camera.near=10; camera.far=50000; camera.updateProjectionMatrix(); LOOK.pitch=Math.min(LOOK.pitch,12); step.W=0; step.cam=null; dirty=true; }
 function setInside(r){
-  IN.rec=r; IN.key=r?r.key:null;
+  IN.rec=r; IN.key=r?r.key:null; if(r) PEEK.r=null;
   safe('inside hide',()=>hideBuilding(r));
   safe('inside draw',()=>drawInterior(r));
   person.traverse(o=>{ if(o.isMesh&&o.material!==shadow.material) o.material.depthTest=!r; });   // never hidden by the walls round you
   if(window.TRAFFIC&&TRAFFIC.occRebuild) TRAFFIC.occRebuild();                                    // and drop it from the car layer's building blockers
   step.cam=null; dirty=true; step.surf=null;
   if(r&&window.STORES&&STORES.own){ const st=STORES.own(r); if(st) safe('greeter',()=>STORES.greet(st)); }   // "Welcome to Meijer" / "Welcome to Walmart"
-  if(r&&!IN.told){ IN.told=true; toast('Inside: the walls are cut away so you can see in'+(mode==='walk'?'. Walk out through a door to leave':''),3800); }
+  if(r&&!IN.told){ IN.told=true; toast(mode==='walk'?'Inside: walk out through a door to leave':'In the garage: the roof is off in chase view so you can see the car (C: the view from the seat)',3800); }
 }
+/* ---------- a look in through an open door from outside (owner 2026-11-29: "update all doors/garage doors to show the interior
+   when they open ... same for doors that open in person mode (walking) ... also noticed at meijer") ----------
+   On foot at a door (within ~2.6 m, kept until you're ~4.5 m off), or anywhere near a house whose garage door is open (within
+   ~45 m), that building's room is built while you're still outside; its door leaves swing open as you come up and the
+   depth-only shell (buildRoom) shows the room only through the doorway. One building at a time; inside always wins. */
+const PEEK={r:null,t:0};
+function peekPick(recs){
+  if(IN.rec||mode==='glider') return null;
+  let best=null, bd=1e9;
+  if(mode==='walk'){ const nd=recs.length?nearDoor(recs,S.lat,S.lng):null;
+    if(nd&&(nd.dist<2.6||(PEEK.r&&nd.r.key===PEEK.r.key&&nd.dist<4.5))) return nd.r; }
+  if(window.GARAGE&&window.ROOFS&&ROOFS.doorsNear){ const lim=45;
+    for(const r of ROOFS.doorsNear()){ if(!(r.garages||[]).some(g=>GARAGE.openness(g.gk)>.02)) continue;
+      const q=loc(r,S.lat,S.lng), d=Math.hypot(q[0],q[1]); if(d<lim&&d<bd){ bd=d; best=r; } } }
+  return best; }
+function peekTick(recs){
+  const t=performance.now(); if(t-PEEK.t<250) return; PEEK.t=t;
+  const r=safe('peek',()=>peekPick(recs||recsNear(S.lat,S.lng)))||null;
+  if((r?r.key:null)===(PEEK.r?PEEK.r.key:null)) return;
+  PEEK.r=r;
+  if(r) safe('peek room',()=>buildRoom(r)); else if(!IN.rec) dropRoom();
+  if(window.TRAFFIC&&TRAFFIC.occRebuild) TRAFFIC.occRebuild();       /* the shell stands in for that building's blocker */
+  dirty=true; }
+/* in the car (js/enh/garage.js calls this every frame): the room for an open garage, or the garage you're in */
+function roomTick(dt){ peekTick(null); if(!ROOM.g) return false;
+  const m=mpp(S.lat,S.zoom), b=rad(S.camB); placeRoom(m,b); doorSwing(dt); return true; }
 // work out which building you're in (if any), from where you stand
 /* in the car the building only opens up when the car is well inside it (a garage, a store's doorway): a footprint that is a metre or
    two off the real house, or a car parked on the apron, must not strip the walls (owner 2026-11-24). On foot any step through a door counts. */
@@ -837,7 +900,7 @@ function walkStep(dt,st,gas,now){
   else W.push=0;
   // move; buildings stop you (unless you're already inside one, e.g. got out in a building); water doesn't any more: you swim or skate
   const recs=safe('doors',()=>recsNear(S.lat,S.lng))||[];
-  safe('inside',()=>updInside(recs));
+  safe('inside',()=>updInside(recs)); peekTick(recs);
   if(dm){
     const n=offsetPt(S.lat,S.lng,h,0,dm), probe=offsetPt(n[0],n[1],h,0,Math.sign(dm)*.3);
     if(!landCache.at||every('landcache',3)||meters(landCache.at[1],landCache.at[0],S.lat,S.lng)>400) safe('land',rebuildLandCache);
@@ -926,7 +989,7 @@ function walkStep(dt,st,gas,now){
 }
 window.WALK={inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now)=>{ try{ walkStep(dt,st,gas,now); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
   parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
-  insideId:()=>IN.rec?IN.rec.id:null, inside:IN,
+  insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),
   setInside:r=>safe('inside',()=>{ if((r?r.key:null)!==IN.key) setInside(r); }), deepIn,redrawInside:()=>{ if(IN.rec) safe('inside draw',()=>{ if(ROOM.g) garUpdate(); else drawInterior(IN.rec); }); }, inRec};
 updateBtn();
 })();

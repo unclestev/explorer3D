@@ -9,8 +9,8 @@
    - the door rolls up in about 4 s; pressing again while it moves reverses it; it won't close on a car or a person
      standing under it (it goes back up, like the real safety sensors).
    With the door open you can drive in: the car lines up through the opening (a little slack either side), the garage is
-   about as deep as the house (4–7.5 m), its walls stop you, and you drive or back out the same way. Inside, the house
-   is drawn cut away (js/enh/walk.js) so you can see the car in its garage; you can close the door behind you, get out
+   about as deep as the house (4–7.5 m), its walls stop you, and you drive or back out the same way. With the door up you
+   see into the garage, and inside it the room's walls stay up (js/enh/walk.js; no ceiling in chase view so you can see the car); you can close the door behind you, get out
    and walk around, and get back in. The data doesn't say where real garages are; buildings.js guesses (houses with a
    long enough street side, most of them). Doors start shut each time you load the game. */
 (()=>{
@@ -91,7 +91,8 @@ FRAME_HOOKS.push(function garageStep(dt){
   if((mode==='car'||mode==='tractor')&&window.WALK&&WALK.setInside){
     let r=null; const cur=WALK.inside&&WALK.inside.rec;
     if(cur&&WALK.inRec(cur,S.lat,S.lng)) r=cur; else for(const q of near(S.lat,S.lng,4)) if(WALK.inRec(q,S.lat,S.lng)&&(!WALK.deepIn||WALK.deepIn(q,S.lat,S.lng,2.4))){ r=q; break; }   // well inside (a garage), not just over the outline (owner 2026-11-24)
-    if((r?r.key:null)!==(cur?cur.key:null)){ WALK.setInside(r); moved=true; } }
+    if((r?r.key:null)!==(cur?cur.key:null)){ WALK.setInside(r); moved=true; }
+    if(WALK.roomTick) WALK.roomTick(dt); }                          /* the room behind an open garage door, or the garage you're in (js/enh/walk.js) */
   return moved; });
 // the map rebuilds the roofs now and then (new tiles, moving on): put the doors' state back
 onTick(1000,function garageKeep(){ for(const k in G.o) if(G.o[k]>0) setState(+k); });
