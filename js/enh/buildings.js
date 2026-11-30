@@ -80,13 +80,19 @@ const jsColour=(id,h)=>{ const n=Math.abs(Number(id)||0)%8; return h>12?FLAT[n%2
    map extrusions: their sides showed (higher than the road), overlapping pieces flickered against each other and the kerb strip
    under them showed through, and with 3D terrain each piece was lifted to the ground height at its own middle, so on a slope one
    end floated and the other sank. A flat fill is draped on the terrain like the roads, and same-colour pieces just merge. It sits
-   right under the first road layer (above the grass textures, parking and sidewalks), so the street's edge line draws over the
-   end. One more ground layer (drawn once per terrain tile with terrain on): cheap, one draw per tile. */
+   among the road layers (see padLayer: above the map's driveway lines, under the street surfaces). One more ground layer (drawn once per terrain tile with terrain on): cheap, one draw per tile. */
 function padLayer(){
   if(!map.getSource('drive-pads')) map.addSource('drive-pads',{type:'geojson',data:{type:'FeatureCollection',features:[]},maxzoom:20,tolerance:0,buffer:8});
-  const L=map.getStyle().layers, i=L.findIndex(l=>l.source==='roads-smooth'||(l.type==='line'&&l['source-layer']==='transportation')), road=i>=0?L[i].id:undefined;
-  if(!map.getLayer('drive-pads')) map.addLayer({id:'drive-pads',type:'fill',source:'drive-pads',minzoom:14,layout:{'fill-sort-key':['get','pad']},paint:{'fill-color':['get','c'],'fill-antialias':false}},road);
-  else if(road){ const j=L.findIndex(l=>l.id==='drive-pads'); if(j!==i-1&&j>i) map.moveLayer('drive-pads',road); else if(j<i-1&&L.slice(j+1,i).some(l=>/^(rs-|snow-ground|pk-)/.test(l.id))) map.moveLayer('drive-pads',road); } }
+  /* place: right after the map's own service-way lines (road_service_track and its asphalt overlay tx-asph-*): mapped driveways ARE
+     service ways, and the map drew them as a dark asphalt strip on top of a concrete pad (owner 2026-11-30: "concrete extensions where
+     the driveway is asphalt"); the pad now covers them, and the street casings (curb lines) under it, while the street surfaces drawn
+     after it cover the pad's last few cm. Fallback: under the first road layer. */
+  const L=map.getStyle().layers.filter(l=>l.id!=='drive-pads');
+  let k=-1; L.forEach((l,n)=>{ if(/^(tx-asph-)?road_service_track$/.test(l.id)) k=n; });
+  const first=L.findIndex(l=>l.source==='roads-smooth'||(l.type==='line'&&l['source-layer']==='transportation'));
+  const before=k>=0&&L[k+1]?L[k+1].id:first>=0?L[first].id:undefined;
+  if(!map.getLayer('drive-pads')){ map.addLayer({id:'drive-pads',type:'fill',source:'drive-pads',minzoom:14,layout:{'fill-sort-key':['get','pad']},paint:{'fill-color':['get','c'],'fill-antialias':false}},before); return; }
+  if(before){ const all=map.getStyle().layers, j=all.findIndex(l=>l.id==='drive-pads'); if(!all[j+1]||all[j+1].id!==before) map.moveLayer('drive-pads',before); } }
 function addCaps(){
   safe('drive pads',padLayer);
   const before=map.getLayer('hn-big')?'hn-big':undefined;
