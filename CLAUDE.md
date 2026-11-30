@@ -22,6 +22,7 @@ Keep this file current: when a decision, setting or convention changes, edit it 
 ### Git and GitHub
 - **Push to `main` only when the owner says "push" or "merge" in that message.** Otherwise commit locally (or on a feature branch) and tell him it's ready. Before pushing: `git fetch`, merge `origin/main` (PRs often land in the meantime), `node --check` every changed file, bump `?v=` numbers, then push.
 - Commit as the owner: `git config user.name "unclestev"`, `git config user.email "334307252+unclestev@users.noreply.github.com"`; Claude goes in as `Co-Authored-By:` (plus any session-attribution line the environment asks for). Don't rewrite history.
+- Pushing from the owner's PC: the `gh` CLI there is logged in to an account without write access to this repo, so `git push` goes through Git Credential Manager signed in as unclestev (it remembers the login; if it asks again, run the push in a terminal tab so the owner can sign in). `gh api` reads still work.
 - **Never approve PRs, comment, open issues or post anything on GitHub without asking** — it posts from the owner's account.
 - **Pull requests** — when asked "did jjcodesnow make a pull request" / "check PRs": list them (`gh api repos/unclestev/explorer3D/pulls?state=all`), review the diff, `node --check` every changed `.js`, check it merges with `main` and with any unpushed local work, render/test it where it's visual, then summarise in plain words with caveats and end with **"Tell me to merge it."** Merge only on his say (`gh api -X PUT repos/unclestev/explorer3D/pulls/N/merge -f merge_method=merge`), then **wait for the Pages deploy and say when it's live** (poll `gh api repos/unclestev/explorer3D/actions/runs?per_page=3` until the merge commit is `completed` / `success`).
 - If a PR and unpushed local work both bump the same `?v=`, merge locally, set the number past both, push once (GitHub then marks the PR merged).
@@ -157,15 +158,15 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - Map/network failure after sleep left houses black (wall images `hw-`/`cw-` missing). Now game.js remembers every `map.addImage` and re-adds it on `styleimagemissing`; network-only error banners clear themselves once tiles load again (other map errors stay up). MapLibre 3.6 can't recover from a WebGL context loss with terrain on (map blank/half-drawn even after reloading every source), so game.js reloads the page in place on `webglcontextrestored` (once a minute at most).
 - Radio Browser / Open-Meteo / tiles may be blocked from a sandboxed shell; test them from the game page in a browser.
 
-## 7. Status and unfinished work (as of 2026-11-27)
+## 7. Status and unfinished work (as of 2026-11-30)
 
-**On `main`** (459db99): everything through addendum 29 — garage bay count from the garage face, gym night lights, multi-door garages + driveway pads, roof wings, door placement from paths, houses vs shops from land use + business points, Traughber walls on the real footprint, swim/skate/rinks, glide LOD, interiors, exit signs, porch/accent lights, grass/siding, snowmen, smooth roads, curved traffic + yielding.
+**On `main`** (ed5f87d, pushed 2026-11-30): everything through addendum 29 — garage bay count from the garage face, gym night lights, multi-door garages + driveway pads, roof wings, door placement from paths, houses vs shops from land use + business points, Traughber walls on the real footprint, swim/skate/rinks, glide LOD, interiors, exit signs, porch/accent lights, grass/siding, snowmen, smooth roads, curved traffic + yielding.
+Plus (2026-11-29/30): black houses after a network drop fixed (images re-added, banner clears, reload after a graphics reset); README module list; 3-car garages half three singles / half double + single; driveway pads run to the street; doors at mapped OSM entrances; driveway colours from the Esri photo (⚙️ Map switch); building draw-distance cap (bldcap.js); open doors / garage doors show the room, full-height garage walls with the car inside; snowmobile (sled.js); real snow depth with Weather on Real.
 
 **Not on `main`:**
-- **Benchmark** (`js/enh/bench.js` v2, traffic.js v35) — only on test branch `claude-test-bench` (7c9688b). Settings → Benchmark: "Yorkville" (reloads at Heartland Dr with `?bench=std&hour=13&wx=0`) or "Here". First iPhone run (Low via Auto): 29.1 fps, 19 stutters >50 ms, game code max 77 ms, ~1,974 map draw calls but only 211k triangles → **draw-call count is the phone's cost**. Waiting on the owner to rerun on **Graphics High** with the v2 build (names the "slow pieces"). Merge to main only on his say.
+- **Benchmark** (`js/enh/bench.js` v2, traffic.js v35 — main is now at traffic.js v37, so a merge must set it to 38+) — only on test branch `claude-test-bench` (7c9688b). Settings → Benchmark: "Yorkville" (reloads at Heartland Dr with `?bench=std&hour=13&wx=0`) or "Here". First iPhone run (Low via Auto): 29.1 fps, 19 stutters >50 ms, game code max 77 ms, ~1,974 map draw calls but only 211k triangles → **draw-call count is the phone's cost**. Waiting on the owner to rerun on **Graphics High** with the v2 build (names the "slow pieces"). Merge to main only on his say.
 
 **Open questions put to the owner**
-- (Answered 2026-11-29) 3-car garages: a mix of three singles and double + single, half and half; singles narrow to 2.4 m before being paired.
 - Which machines to benchmark; must the phone keep every new visual?
 - Roadmap steps 1–3 (§3) — not started.
 
@@ -184,6 +185,7 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-11-30 — §7 status brought up to date after the push (main ed5f87d); §2 note on how pushes sign in.
 - 2026-11-30 — Real snow on the ground: Open-Meteo `snow_depth` fed into snowcover.js while ⚙️ Weather is Real (atmos.js v28, snowcover.js v10).
 - 2026-11-29 — Snowmobile (js/enh/sled.js + game.js/feel.js/cockpit.js/sound.js/engine-worklet.js): snow-only vehicle with its own cockpit, handling and engine.
 - 2026-11-29 — Open doors / garage doors show the interior; full-height garage walls when the car pulls in.
