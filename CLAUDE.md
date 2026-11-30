@@ -153,7 +153,7 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - `typeof x` on a `let` still in its temporal dead zone throws — only reference module `let`s from callbacks that run after load.
 - Gamepad button index 0 is falsy: test bindings with `b.b!=null`, never `!b.b`.
 - Don't name locals `a`/`b` inside signs.js `computeBlades` loops (loop counters; crashed every run once).
-- Map/network failure after sleep can leave houses black (wall images `hw-`/`cw-` missing) with a red "MAP: Failed to fetch" banner; a reload fixes it. Hardening not done (see §7).
+- Map/network failure after sleep left houses black (wall images `hw-`/`cw-` missing). Now game.js remembers every `map.addImage` and re-adds it on `styleimagemissing`; network-only error banners clear themselves once tiles load again (other map errors stay up). MapLibre 3.6 can't recover from a WebGL context loss with terrain on (map blank/half-drawn even after reloading every source), so game.js reloads the page in place on `webglcontextrestored` (once a minute at most).
 - Radio Browser / Open-Meteo / tiles may be blocked from a sandboxed shell; test them from the game page in a browser.
 
 ## 7. Status and unfinished work (as of 2026-11-27)
@@ -169,7 +169,6 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - Roadmap steps 1–3 (§3) — not started.
 
 **Known gaps / ideas offered, not built**
-- Black houses after a network drop: re-add wall images on `styleimagemissing` or after a WebGL context restore; clear the red map-error banner once the map recovers.
 - Concrete vs asphalt driveways can't be told apart (tiles only have paved/unpaved); houses with a garage but no mapped driveway get a straight pad "to nowhere".
 - Garage interiors with several adjacent bays, night look and snow on pads untested; roof wings at night/snow and in other cities untested; townhouse rows (450–900 m² in residential zones) now count as houses.
 - Other schools' gyms are only detected as a separate compact building (`isGym`); a gym at another school is untested. OSM `entrance=*` nodes and `building:part` not used yet (the Overpass route could fetch them). USGS 3DEP lidar heights (Overture `est_height`) not used.
@@ -184,5 +183,6 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - The README's module list is a little behind (e.g. it still says "battery saver"); keep it updated when adding modules.
 
 ## 8. Change log
+- 2026-11-29 — Black houses after a network drop hardened (§6): images re-added on demand, network error banner clears, reload in place after a graphics reset. Not on `main` until pushed.
 - 2026-11-27 — Added "Working without the G29" to §4 (wheel not usually attached; use fake-gamepad tests, flag wheel work as untested on hardware).
 - 2026-11-27 — Moved project management from claude.ai project notes to Claude Code: this CLAUDE.md, archived notes in `docs/claude-notes/`, `tools/check.sh`, `.claude/` settings and commands.

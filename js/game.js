@@ -67,6 +67,23 @@ const map = new maplibregl.Map({ pixelRatio:mapPR(),
   center:[START.lng,START.lat], bearing:START.hdg, zoom:19.3, pitch:68, maxPitch:85, maxZoom:24,
   interactive:false, fadeDuration:0, attributionControl:false
 });
+/* every image the game draws in code (wall siding/brick hw-*, cw-*, ground textures, leaf patterns...) is remembered here,
+   so if the map ever loses one it is put straight back when a layer asks for it. A network drop / sleep once left all
+   houses black with a red "MAP: Failed to fetch" banner until a reload: the wall textures were added once and gone. */
+const MAPIMG={};
+{ const add=map.addImage.bind(map);
+  map.addImage=function(id,data,opt){ MAPIMG[id]=[data,opt]; return add(id,data,opt); };
+  map.on('styleimagemissing',e=>{ const k=e&&MAPIMG[e.id]; if(k&&!map.hasImage(e.id)) try{ add(e.id,k[0],k[1]); }catch(_){} }); }
+/* graphics reset (GPU driver reset, sleep, phone memory pressure): MapLibre 3.6 gets the WebGL context back but keeps
+   drawing from the dead one (blank or half-drawn map; reloading every source didn't fix it with terrain on, tested
+   2026-11-29). Reload in the same spot, as a manual reload did; at most once a minute so a bad GPU can't loop. */
+map.on('webglcontextrestored',()=>{ try{
+  const k='ydGLReset', t=+sessionStorage.getItem(k)||0; if(Date.now()-t<60000) return;
+  sessionStorage.setItem(k,String(Date.now())); localStorage.setItem('ydStartOnce','last');   /* not a Random start */
+  const d=document.createElement('div'); d.textContent='Graphics were reset — reloading where you are…';
+  d.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9999;background:rgba(0,0,0,.75);color:#fff;font:15px system-ui,sans-serif;padding:10px 16px;border-radius:10px;pointer-events:none';
+  document.body.appendChild(d); setTimeout(()=>location.reload(),900);
+}catch(e){ console.warn('gl reset',e); } });
 let roadIds=[], blockIds=[], waterIds=[], bridgeIds=[], hideIds=[];
 /* house numbers: only within HOUSE_R metres of the car, never overlapping */
 let houseIds=[]; const HOUSE_R=280; let hLat=null,hLng=null;
@@ -167,12 +184,21 @@ function applyHides(lids){
   }
 }
 window.applyHides=applyHides;
-const seen={}; let nSeen=0;
+const seen={}; let nSeen=0, errAt=0, okAt=0, otherErr=false;
+/* network-type failures (sleep, Wi-Fi drop): "Failed to fetch" (Chrome), "Load failed" (Safari), "NetworkError" (Firefox), HTTP status 0/5xx/429 */
+const NETERR=/failed to fetch|load failed|networkerror|network error|^(0|429|5\d\d)$|ajaxerror/i;
 map.on('error',e=>{ const m=((e&&e.error&&(e.error.message||e.error.status))||'unknown map error')+((e&&e.error&&e.error.stack)?'\n'+e.error.stack.split('\n').slice(0,4).join('\n'):''); const k=String(m).slice(0,60);
-  console.warn('MAP:',m); if(seen[k]||nSeen>=6)return; seen[k]=1; nSeen++;
+  console.warn('MAP:',m); errAt=Date.now(); if(seen[k]||nSeen>=6)return; seen[k]=1; nSeen++;
+  if(!NETERR.test(String(m).split('\n')[0])) otherErr=true;
   let d=document.getElementById('maperr'); if(!d){d=document.createElement('pre'); d.id='maperr';
     d.style.cssText='position:fixed;left:8px;right:8px;top:70px;z-index:9998;background:#7c2d12;color:#fff;font:11px monospace;padding:8px;white-space:pre-wrap;border-radius:8px;max-height:30%;overflow:auto;pointer-events:none';
     document.body.appendChild(d);} d.textContent+='MAP: '+m+'\n'; });
+/* the banner used to stay up for good after a network drop even once the map was fine again. When every message in it
+   was a network failure, a tile has loaded since the last error and no error came for 8 s, take it down (and let a
+   later failure show again). Any other kind of map error stays up: those are bugs the owner reports from screenshots. */
+map.on('data',e=>{ if(e&&e.dataType==='source'&&e.tile) okAt=Date.now(); });
+setInterval(()=>{ const d=document.getElementById('maperr'); if(!d||otherErr||okAt<=errAt||Date.now()-errAt<8000) return;
+  d.remove(); for(const k in seen) delete seen[k]; nSeen=0; },2000);
 map.on('load',()=>{ try{ initMini();
   try{ map.setSky({'sky-color':'#7ab8ea','horizon-color':'#eaf3fb','fog-color':'#eaf3fb','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.4}); }catch(e){}
   const layers = map.getStyle().layers;
