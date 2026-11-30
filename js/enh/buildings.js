@@ -364,7 +364,7 @@ function build(){
   const out=[], pads=[], sig=[], reg=[], glow=[], wsh=[], t0=performance.now(), tb=POWER?6:10; let nh=0, nb=0, nf=0, budget=1e9, near=0; R.pending=false;
   // roofs are stacked slices (map extrusions can't slope): the nearest houses get thin slices, so up close the slope reads
   // as a smooth roof rather than a staircase (owner 2026-11-23: "sharpen the roofs so that they don't look like jagged shapes")
-  const fine=Q3(14,20,26), nFine=Q3(20,35,50);
+  const fine=Q3(14,20,26), nFine=Q3(20,35,50), TER=!!map.terrain, LIFT=[], LQ={t:performance.now()+(POWER?3:5),more:false,did:0};
   for(const P of parts){
     if(P.b0>0||P.holes||(crossesTile(P.bb)&&!P.intact)) continue;              // building parts, courtyards, tile-clipped pieces: flat
     const sl=P.h<=12&&near++<nFine&&P.d<130?fine:slices;
@@ -373,10 +373,14 @@ function build(){
     if(!C){ if(performance.now()-t0>tb){ R.pending=true; continue; } C=roofFor(P,kx,ky,sl); tagId(C.feats,P); CACHE.set(key,C); }   // spread new work over ticks
     if(!C.fac&&nf<maxFac){ if(performance.now()-t0>tb){ R.pending=true; } else { safe('facades',()=>facades(P,kx,ky,C,sl===fine)); if(!C.fac) C.fac=[]; tagId(C.fac,P); } }
     if(C.house){ if(nh>=maxHouses) continue; nh++; } else if(C.feats.length||C.fac&&C.fac.length){ if(nb>=maxBig) continue; nb++; }
+    LIFT.push([C,P]);
     for(const f of C.feats) out.push(f);
     let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld) reg.push(C.bld); if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
-    if(C.feats.length||w) sig.push(key+w);
+    if(C.feats.length||w) sig.push(key+w+(TER?'t'+(C.we!=null?1:0):''));
   }
+  /* after the buildings themselves, with its own few ms (it must not eat the time new buildings are made in) */
+  LQ.t=performance.now()+(POWER?3:5); for(const [C,P] of LIFT){ safe('roof lift',()=>liftToWalls(C,P,kx,ky,TER,LQ)); if(LQ.more) break; }
+  if(LQ.more) R.pending=true; if(LQ.did) R.last='';   /* pieces newly lifted onto their walls: send them; more to do: come back */
   const now=performance.now(), key=sig.join(';');
   if(key!==R.last&&!(R.pending&&R.count&&now-(R.setT||0)<2500)){
     const s=map.getSource('roofs'); if(s) s.setData({type:'FeatureCollection',features:out});
@@ -388,6 +392,27 @@ function build(){
 }
 // roof pieces carry rf:1 (js/enh/snowcover.js whitens only those when snow settles); every roof / facade piece carries its own building's key (prop bk, its middle), so walking inside one can hide just
 // that building's pieces (not by id: OpenFreeMap gives a whole group of neighbouring buildings one id)
+/* roofs and wall details stand on their own walls with 3D terrain on (owner 2026-11-30: "gaps between the building and the roof
+   and sometimes it looks like overhangs are off on one side"). MapLibre lifts every map extrusion by the ground height at
+   ITS OWN middle (the average of its corners): the walls are one piece per building, but a roof is a stack of slices (a
+   wing roof, slices per wing) and every window, door and garage panel is a piece of its own, so on a slope each sat on a
+   different ground height (measured round Heartland Dr: 60 of 133 houses had a roof piece off by over 5 cm, the worst
+   58 cm). Each piece now gets base/top shifted by the ground's rise between the walls' middle and its own middle, from the
+   ground under each piece (one look-up per piece, kept; at most ~1200 a rebuild, the rest next time); nothing is shifted
+   with terrain off. */
+function liftToWalls(C,P,kx,ky,TER,Q){
+  const fs=C.fac?C.feats.concat(C.fac):C.feats; if(!fs.length) return;
+  if(!C.wc){ let x=0,y=0,n=0; for(const q of P.ring){ x+=q[0]; y+=q[1]; n++; } C.wc=[x/n,y/n]; }
+  if(!TER){ if(C.lt){ C.lt=false; for(const f of fs){ const p=f.properties; if(p._b!==undefined){ p.b=p._b; p.h=p._h; if(p._gt!=null) p.gt=p._gt; } } } return; }
+  const now=performance.now();
+  if(C.we==null){ if(now>Q.t){ Q.more=true; return; } if(C.wt&&now-C.wt<4000) return; const e=map.queryTerrainElevation(C.wc); if(e==null){ C.wt=now; return; } C.we=e; }   /* terrain not in yet: ask again in a few s */
+  C.lt=true;
+  for(const f of fs){ const p=f.properties; if(p.pad) continue;
+    if(p._b===undefined){ p._b=p.b; p._h=p.h; if(p.gt!=null) p._gt=p.gt; }
+    if(p._d===undefined){ if(p._dt&&now-p._dt<4000) continue; if(performance.now()>Q.t){ Q.more=true; break; }   /* one exact look-up per piece, kept: the ground doesn't move */
+      const r=f.geometry&&f.geometry.coordinates&&f.geometry.coordinates[0]; let x=0,y=0,n=0; if(r) for(const q of r){ x+=q[0]; y+=q[1]; n++; }
+      const e=n?map.queryTerrainElevation([x/n,y/n]):null; if(e==null){ p._dt=now; continue; } p._d=C.we-e; Q.did++; }   /* terrain not in there yet: not again for a few s */
+    p.b=p._b+p._d; p.h=p._h+p._d; if(p._gt!=null) p.gt=p._gt+p._d; } }
 function tagId(fs,P){ const bk=P.cx.toFixed(6)+','+P.cy.toFixed(6); for(const f of fs) f.properties.bk=bk; }
 // one building's roof features (cached by position, so each is only worked out once)
 const CACHE=new Map();
@@ -439,6 +464,19 @@ function roofParts(P,kx,ky,slices){
       const c=houseLook(seedOf(P.cx,P.cy)).roof;
       const B=obb(p), L=B.u1-B.u0, Wd=B.v1-B.v0, rect=A/((L*Wd)||1), pitch=.5+.14*hash(seed,7);
       const half=Wd/2, rise=Math.min(4.2,half*pitch), um=(B.u0+B.u1)/2, vm=(B.v0+B.v1)/2;
+      /* an outline 85-97% of its box has a notch (a set-back corner, a jutting porch): the box roof hung out over the missing corner,
+         an overhang on one side only (owner 2026-11-30). Those get a roof per wing of the real outline when it splits cleanly. */
+      // a hip roof that follows the real outline: the outline shrunk inward step by step (any shape whose wings stay open at 0.6 m)
+      const follow=()=>{ if(p.length>40) return false; let lo=0, hi=half;
+        for(let it=0;it<10;it++){ const m=(lo+hi)/2; if(inset(p,m)) lo=m; else hi=m; }
+        if(lo<.6) return false;
+        const rise2=Math.min(4.2,lo*pitch); let q=p;
+        for(let k=0;k<slices&&q;k++){ const t=k/slices;
+          const ring=q.map(toLL); ring.push(ring[0]);
+          out.push({type:'Feature',properties:{c:shade(c,-.1+.2*t),rf:1,b:top+rise2*t,h:top+rise2*(k+1)/slices},geometry:{type:'Polygon',coordinates:[ring]}});
+          q=inset(p,lo*(k+1)/slices); }
+        return true; };
+      if(rect>=.85&&rect<.97){ const wr=wingRoof(p,B,slices,pitch,seed,c,top,toLL); if(wr){ for(const f of wr) out.push(f); return res; } if(follow()) return res; }   // measured round Heartland Dr: the box hung up to ~4 m past a recess
       if(rect>=.85){                                              // gable (most) or hip on the box, 0.3 m eaves
         const gable=hash(seed,3)<.62&&L/Wd>1.15, oh=.3;
         for(let k=0;k<slices;k++){ const t=k/slices, hv=(half+oh)*(1-t), hu=gable?L/2+oh:Math.max(hv,L/2+oh-(half+oh)*t);
@@ -447,15 +485,7 @@ function roofParts(P,kx,ky,slices){
           out.push({type:'Feature',properties:{c:shade(c,-.1+.2*t),rf:1,b:top+rise*t,h:top+rise*(k+1)/slices},geometry:{type:'Polygon',coordinates:[ring]}}); }
       } else {                                                    // a house with wings: a roof for each wing, or a hip roof following the real outline
         const wr=wingRoof(p,B,slices,pitch,seed,c,top,toLL); if(wr){ for(const f of wr) out.push(f); return res; }
-        if(p.length>40) return res;
-        let lo=0, hi=half;                                        // how far the outline can shrink before a wing closes up
-        for(let it=0;it<10;it++){ const m=(lo+hi)/2; if(inset(p,m)) lo=m; else hi=m; }
-        if(lo<.6) return res;
-        const rise2=Math.min(4.2,lo*pitch); let q=p;
-        for(let k=0;k<slices&&q;k++){ const t=k/slices;
-          const ring=q.map(toLL); ring.push(ring[0]);
-          out.push({type:'Feature',properties:{c:shade(c,-.1+.2*t),rf:1,b:top+rise2*t,h:top+rise2*(k+1)/slices},geometry:{type:'Polygon',coordinates:[ring]}});
-          q=inset(p,lo*(k+1)/slices); }
+        follow();
       }
       return res;
     }
