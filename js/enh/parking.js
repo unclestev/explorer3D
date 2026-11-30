@@ -75,13 +75,15 @@ function at(lng,lat){ for(const p of P.polys){ const b=p.b; if(lng<b[0]||lng>b[2
 /* the curb goes only where a lot meets something that isn't lot (owner 2026-11-30: "the parking spots are all boxed in"): a big lot
    is often mapped as several polygons edge to edge (one per bay), and outlining every polygon drew a thick curb between them.
    Each edge is looked at in ~3 m pieces: where there is lot on both sides of it (0.7 m out each way), no curb there. */
+const SKG=(lng,lat)=>Math.floor(lng*2000)+','+Math.floor(lat*2000);   // ~45 m cells
+const atS=(lng,lat)=>at(lng,lat)||((P.skirtG&&P.skirtG.get(SKG(lng,lat)))||[]).some(o=>lng>=o.b[0]&&lng<=o.b[2]&&lat>=o.b[1]&&lat<=o.b[3]&&inRing(o.r,lng,lat));   // a paved strip to the road counts as lot
 function curbEdges(){ const out=[];
   for(const pl of P.polys) for(const r of pl.rings){ const lat0=r[0][1], kx=111320*Math.cos(lat0*Math.PI/180), ky=111320; let run=null;
     const flush=()=>{ if(run&&run.length>1) out.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:run}}); run=null; };
     for(let i=1;i<r.length;i++){ const a=r[i-1], b=r[i], dx=(b[0]-a[0])*kx, dy=(b[1]-a[1])*ky, L=Math.hypot(dx,dy); if(L<.05) continue;
       const nx=-dy/L, ny=dx/L, n=Math.max(1,Math.ceil(L/3));
       for(let k=0;k<n;k++){ const t0=k/n, t1=(k+1)/n, tm=(t0+t1)/2, mx=a[0]+(b[0]-a[0])*tm, my=a[1]+(b[1]-a[1])*tm;
-        const inner=at(mx+nx*.7/kx,my+ny*.7/ky)&&at(mx-nx*.7/kx,my-ny*.7/ky);
+        const inner=atS(mx+nx*.7/kx,my+ny*.7/ky)&&atS(mx-nx*.7/kx,my-ny*.7/ky);
         const p0=[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0], p1=[a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1];
         if(inner){ flush(); continue; }
         if(!run) run=[p0]; run.push(p1); } }
@@ -97,6 +99,9 @@ function* stallJob(){                                            // spread over 
   const t0=performance.now(), R=650, lat0=S.lat, lng0=S.lng, kx=111320*Math.cos(lat0*Math.PI/180), ky=111320;
   const L=(lng,lat)=>[(lng-lng0)*kx,(lat-lat0)*ky], G=(x,y)=>[+(lng0+x/kx).toFixed(7),+(lat0+y/ky).toFixed(7)];
   let tf=[], bf=[]; try{ tf=map.querySourceFeatures(bSrc,{sourceLayer:'transportation'}); bf=map.querySourceFeatures(bSrc,{sourceLayer:'building'}); }catch(e){ return; }
+  /* roads and aisles as the map draws them (smooth.js keeps only the most detailed tile's copy): the raw tiles also hold their
+     coarser parents, so every aisle came twice (a long straight chord and its real pieces) and rows broke where they disagreed */
+  { const rs=map.getSource('roads-smooth'), d=rs&&rs._data&&rs._data.features; if(d&&d.length) tf=d; }
   const lines=f=>{ const g=f.geometry; return !g?[]:g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]; };
   // aisles, and the other roads (stalls stay off them), in local metres
   const aisles=[], roads=[], seen=new Set();
@@ -114,7 +119,7 @@ function* stallJob(){                                            // spread over 
         for(let gy=Math.floor((Math.min(s.a[1],s.b[1])-m)/20);gy<=Math.floor((Math.max(s.a[1],s.b[1])+m)/20);gy++){ const k=gx+','+gy; let a=g.get(k); if(!a) g.set(k,a=[]); a.push(s); } }
     return g; };
   yield; const RG=seg(roads), AG=seg(aisles); yield;
-  const near=(G,x,y,pad,skip)=>{ for(const s of G.get(Math.floor(x/20)+','+Math.floor(y/20))||[]){ if(s===skip) continue; const dx=s.b[0]-s.a[0], dy=s.b[1]-s.a[1], t=Math.max(0,Math.min(1,((x-s.a[0])*dx+(y-s.a[1])*dy)/(s.len*s.len)));
+  const near=(G,x,y,pad,skip)=>{ for(const s of G.get(Math.floor(x/20)+','+Math.floor(y/20))||[]){ if(skip&&(s===skip||(skip.parts&&skip.parts.has(s)))) continue; const dx=s.b[0]-s.a[0], dy=s.b[1]-s.a[1], t=Math.max(0,Math.min(1,((x-s.a[0])*dx+(y-s.a[1])*dy)/(s.len*s.len)));
       if(Math.hypot(s.a[0]+dx*t-x,s.a[1]+dy*t-y)<s.half+pad) return true; } return false; };
   // buildings on a 25 m grid
   const grid=new Map(), gk=(x,y)=>Math.floor(x/25)+','+Math.floor(y/25);
@@ -129,9 +134,12 @@ function* stallJob(){                                            // spread over 
   const lots=[]; let nl=0; for(const p of P.polys){ if(++nl%60===0) yield; const r0=p.rings[0].map(q=>L(q[0],q[1])); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(const q of r0){ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; }
     if(x1<-R||x0>R||y1<-R||y0>R) continue; lots.push({r:r0,holes:p.rings.slice(1).map(h=>h.map(q=>L(q[0],q[1]))),b:[x0,y0,x1,y1],aisle:false}); }
+  const LG=new Map(); for(const o of lots) for(let gx=Math.floor(o.b[0]/40);gx<=Math.floor(o.b[2]/40);gx++) for(let gy=Math.floor(o.b[1]/40);gy<=Math.floor(o.b[3]/40);gy++){ const k=gx+','+gy; let l=LG.get(k); if(!l) LG.set(k,l=[]); l.push(o); }   // lots on a 40 m grid
   const greens=(P.greenR||[]).map(r=>{ const q=r.map(p=>L(p[0],p[1])); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of q){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } return {r:q,b:[x0-.3,y0-.3,x1+.3,y1+.3]}; });
   const onGreen=(x,y)=>greens.some(o=>x>=o.b[0]&&x<=o.b[2]&&y>=o.b[1]&&y<=o.b[3]&&inRing(o.r,x,y));
-  const lotAt=(x,y)=>{ for(const o of lots){ const b=o.b; if(x<b[0]||x>b[2]||y<b[1]||y>b[3]) continue; if(inRing(o.r,x,y)&&!o.holes.some(h=>inRing(h,x,y))) return o; } return null; };
+  const skL=new Map(), skAdd=o=>{ for(let gx=Math.floor(o.b[0]/20);gx<=Math.floor(o.b[2]/20);gx++) for(let gy=Math.floor(o.b[1]/20);gy<=Math.floor(o.b[3]/20);gy++){ const k=gx+','+gy; let l=skL.get(k); if(!l) skL.set(k,l=[]); l.push(o); } };   // the paved strips (below), local metres, 20 m grid
+  const lotAt=(x,y)=>{ for(const o of skL.get(Math.floor(x/20)+','+Math.floor(y/20))||[]){ const b=o.b; if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inRing(o.r,x,y)) return o.lot; }
+    for(const o of LG.get(Math.floor(x/40)+','+Math.floor(y/40))||[]){ const b=o.b; if(x<b[0]||x>b[2]||y<b[1]||y>b[3]) continue; if(inRing(o.r,x,y)&&!o.holes.some(h=>inRing(h,x,y))) return o; } return null; };
   const stalls=[], stall=(cx,cy,ix,iy)=>{ const c=G(cx,cy); stalls.push({lng:c[0],lat:c[1],into:Math.atan2(ix,iy)*180/Math.PI}); };   // for Park Assist (js/enh/park.js)
   const out=[], pads=[], line=(p,q)=>out.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[G(p[0],p[1]),G(q[0],q[1])]}});
   /* a painted yellow end island at each end of a row of stalls (owner 2026-11-30, a photo of a striped lot: white stall lines, a
@@ -144,8 +152,11 @@ function* stallJob(){                                            // spread over 
      its middle on their own, so a slanted lot edge gives a slanted island end). Back-to-back rows' islands join into one.
      Under 2.5 m of room: the painted yellow end island instead. */
   const isl=[], island=(L,u,dir,lot)=>{ const free=(x,y)=>lotAt(x,y)===lot&&!inBld(x,y)&&!near(RG,x,y,.8)&&!near(AG,x,y,-.4)&&!(greens.length&&onGreen(x,y));
-    const reach=o=>{ let t=0; while(t<3.5&&free(o[0]+u[0]*dir*(t+.5),o[1]+u[1]*dir*(t+.5))) t+=.5; return t; };
+    let more=false; const reach=o=>{ let t=0; while(t<3.5&&free(o[0]+u[0]*dir*(t+.5),o[1]+u[1]*dir*(t+.5))) t+=.5;
+      for(let e2=t+.5;e2<=t+2.5;e2+=.5){ const o2=lotAt(o[0]+u[0]*dir*e2,o[1]+u[1]*dir*e2); if(o2&&o2!==lot) more=true; } return t; };
     const m=[(L.p[0]+L.q[0])/2,(L.p[1]+L.q[1])/2], a=reach(L.p), b=reach(L.q), c=reach(m);
+    if(more) return false;
+    if(Math.max(a,b,c)>=3.5){ const o=a>=3.5?L.p:b>=3.5?L.q:m; let t=3.5; while(t<6&&free(o[0]+u[0]*dir*(t+.5),o[1]+u[1]*dir*(t+.5))) t+=.5; if(t>=6) return false; }   /* open lot on past it: a gap in a row, not a row's end */                                          /* the lot goes on as another mapped piece (a big lot drawn bay by bay): no island across it */
     if(Math.max(a,b,c)<2.5||Math.min(a,b,c)<.5) return false;
     const e=(o,t)=>[o[0]+u[0]*dir*t,o[1]+u[1]*dir*t];
     isl.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[L.p,L.q,e(L.q,b),e(m,c),e(L.p,a),L.p].map(v=>G(v[0],v[1]))]}}); return true; };
@@ -157,22 +168,62 @@ function* stallJob(){                                            // spread over 
   // a head line is one continuous line per run of stalls (short pieces showed as a dotted line)
   let head=null; const headTo=(p,q)=>{ if(head&&head[head.length-1]===p) head.push(q); else { headEnd(); head=[p,q]; } }, headEnd=()=>{ if(head&&head.length>1) out.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:head.map(v=>G(v[0],v[1]))}}); head=null; };
   const ok=(p,q,lot)=>{ const m=[(p[0]+q[0])/2,(p[1]+q[1])/2];
-    if(lot){ if(lotAt(p[0],p[1])!==lot||lotAt(q[0],q[1])!==lot) return false; }
+    if(lot){ const lp=lotAt(p[0],p[1]), lq=lotAt(q[0],q[1]), lm=lotAt(m[0],m[1]); if(!lp||!lq||!lm||(lp!==lot&&lq!==lot&&lm!==lot)) return false; }   /* a lot mapped bay by bay: stalls run on across the seam */
     if(greens.length&&(onGreen(p[0],p[1])||onGreen(q[0],q[1])||onGreen(m[0],m[1]))) return false;
     return !inBld(p[0],p[1])&&!inBld(q[0],q[1])&&!inBld(m[0],m[1])&&!near(RG,q[0],q[1],.6)&&!near(RG,m[0],m[1],.6); };
   /* back to back (owner 2026-11-30: "where the parking spots abut, there should not be a gap... one striped line that divides them"):
      the distance from a stall's aisle to the next aisle behind it, along the stall; the two rows then each reach half-way, so their
      back lines are one line. Real aisles are rarely exactly 2 x (3.2 + 5.4) m apart, and fixed-depth stalls left a strip between. */
   const behind=(x,y,dx,dy,skip)=>{ let best=null;
-    for(const s2 of aisles){ if(s2===skip) continue; const ex=s2.b[0]-s2.a[0], ey=s2.b[1]-s2.a[1], ux2=ex/s2.len, uy2=ey/s2.len;
+    for(const s2 of aisles){ if(s2===skip||(skip&&skip.parts&&skip.parts.has(s2))) continue; const ex=s2.b[0]-s2.a[0], ey=s2.b[1]-s2.a[1], ux2=ex/s2.len, uy2=ey/s2.len;
       if(Math.abs(ux2*dy-uy2*dx)<.9) continue;                      // not running alongside (the stall points across it)
       const den=dx*ey-dy*ex; if(Math.abs(den)<1e-9) continue;
       const wx=s2.a[0]-x, wy=s2.a[1]-y, t=(wx*ey-wy*ex)/den, u=(wx*dy-wy*dx)/den;   // ray x+d*t meets the aisle at a+e*u
       if(t>2*AH+7&&t<2*(AH+SD)+7&&u>-.05&&u<1.05&&(best==null||t<best)) best=t; }
     return best; };
+  /* no strips of grass between a lot and the road beside it (owner 2026-11-30: "there are still random triangles... just fill with
+     whatever surface makes the most sense"): a lot's mapped edge and the drawn road beside it rarely meet exactly, and the gap
+     showed as grass slivers and wedges. Every ~2 m of lot edge looks straight out; where the drawn asphalt of a road, driveway or
+     aisle (roads-smooth, at the style's real width) starts within 4.5 m, the strip between is paved like the lot (and its curb
+     moves out to the road). Wider strips are real planting strips and stay grass; nothing is paved over a building or a mapped
+     grass island, or where another lot already is. */
+  const DS=[]; { const W24=id=>{ try{ const e=map.getPaintProperty(id,'line-width'); if(Array.isArray(e)) for(let i=3;i+1<e.length;i+=2) if(e[i]===24) return e[i+1]*40075016.7*Math.cos(lat0*Math.PI/180)/(512*Math.pow(2,24))/2; }catch(_){} return null; };
+    const HW={}; for(const [c,id,d] of [['service','road_service_track',2.2],['track','road_service_track',2.2],['minor','road_minor',4],['tertiary','road_secondary_tertiary',5],['secondary','road_secondary_tertiary',5],['primary','road_trunk_primary',6],['trunk','road_trunk_primary',6],['motorway','road_motorway',7]]) HW[c]=W24(id)||d;
+    const rs=map.getSource('roads-smooth'), fs=rs&&rs._data&&rs._data.features||[]; let nf2=0;
+    for(const f of fs){ if(++nf2%300===0) yield; const c=(f.properties||{}).class||'', h=/link/.test(c)?HW.minor:HW[c]; if(!h) continue; const l=f.geometry&&f.geometry.coordinates; if(!l) continue;
+      for(let i=1;i<l.length;i++){ const a=L(l[i-1][0],l[i-1][1]), b=L(l[i][0],l[i][1]); if(Math.min(Math.abs(a[0]),Math.abs(b[0]))>R+30||Math.min(Math.abs(a[1]),Math.abs(b[1]))>R+30) continue;
+        const len=Math.hypot(b[0]-a[0],b[1]-a[1]); if(len>.2) DS.push({a,b,len,half:h}); } } }
+  const DG=seg(DS), onRoad=(x,y)=>near(DG,x,y,0), skirts=[];
+  for(const lot of lots){ yield; const r=lot.r; let A=0; for(let i=1;i<r.length;i++) A+=r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1]; const sg=A>0?1:-1;
+    const gap=(x,y,nx,ny)=>{ if(onRoad(x,y)) return null; for(let t=.3;t<=4.5;t+=.3){ const X=x+nx*t, Y=y+ny*t;
+        if(inBld(X,Y)||(greens.length&&onGreen(X,Y))) return null; const o=lotAt(X,Y);
+        if(o&&o!==lot) return t>.35?t+.05:null;                              /* a strip between two pieces of one lot (mapped bay by bay): paved across */
+        if(onRoad(X,Y)){ let a=t-.3, b=t; for(let k=0;k<5;k++){ const m=(a+b)/2; if(onRoad(x+nx*m,y+ny*m)) b=m; else a=m; } return b+.3; } } return null; };
+    for(let i=1;i<r.length;i++){ const a=r[i-1], b=r[i], dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy); if(len<.3) continue;
+      const nx=dy/len*sg, ny=-dx/len*sg, n=Math.max(1,Math.round(len/2));           /* outward (counter-clockwise ring: right of travel is out) */
+      let prev=gap(a[0],a[1],nx,ny);
+      for(let k=1;k<=n;k++){ const p0=[a[0]+dx*(k-1)/n,a[1]+dy*(k-1)/n], p1=[a[0]+dx*k/n,a[1]+dy*k/n], g1=gap(p1[0],p1[1],nx,ny);
+        if(prev!=null&&g1!=null){ const q=[p0,p1,[p1[0]+nx*g1,p1[1]+ny*g1],[p0[0]+nx*prev,p0[1]+ny*prev],p0].map(v=>G(v[0],v[1]));
+          pads.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[q]}}); skirts.push(q);
+          const lq=[p0,p1,[p1[0]+nx*g1,p1[1]+ny*g1],[p0[0]+nx*prev,p0[1]+ny*prev]]; skAdd({r:lq,lot,b:[Math.min(...lq.map(v=>v[0])),Math.min(...lq.map(v=>v[1])),Math.max(...lq.map(v=>v[0])),Math.max(...lq.map(v=>v[1]))]}); }
+        prev=g1; } } }
+  P.skirts=skirts.map(q=>{ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of q){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } return {r:q,b:[x0,y0,x1,y1]}; });
+  P.skirtG=new Map(); for(const o of P.skirts) for(let gx=Math.floor(o.b[0]*2000);gx<=Math.floor(o.b[2]*2000);gx++) for(let gy=Math.floor(o.b[1]*2000);gy<=Math.floor(o.b[3]*2000);gy++){ const k=gx+','+gy; let l=P.skirtG.get(k); if(!l) P.skirtG.set(k,l=[]); l.push(o); }
+  /* an aisle mapped in several pieces that run straight on is one row (owner 2026-11-30, a big lot whose rows broke half-way with
+     a gap where the aisle's line had a node): pieces meeting end to end within 8 degrees and 0.6 m of one straight line are joined */
+  const runsA=[]; { const ek=p=>Math.round(p[0]*2)+','+Math.round(p[1]*2), ends=new Map(), used=new Set();
+    for(const a of aisles) for(const e of [a.a,a.b]){ const k=ek(e); let l=ends.get(k); if(!l) ends.set(k,l=[]); l.push(a); }
+    const dir=a=>[(a.b[0]-a.a[0])/a.len,(a.b[1]-a.a[1])/a.len];
+    for(const a0 of aisles){ if(used.has(a0)) continue; used.add(a0); let A=a0.a, B=a0.b; const parts=new Set([a0]), d0=dir(a0);
+      const grow=(end,sgn)=>{ for(;;){ const l=(ends.get(ek(end))||[]).filter(x=>!used.has(x)); if(l.length!==1) return end; const x=l[0], dx=dir(x);
+          if(Math.abs(dx[0]*d0[0]+dx[1]*d0[1])<.99) return end;                       /* within ~8 degrees */
+          const far=Math.hypot(x.a[0]-end[0],x.a[1]-end[1])<Math.hypot(x.b[0]-end[0],x.b[1]-end[1])?x.b:x.a;
+          const o=sgn>0?A:B, L2=Math.hypot(far[0]-o[0],far[1]-o[1])||1, off=Math.abs((far[0]-o[0])*(end[1]-o[1])-(far[1]-o[1])*(end[0]-o[0]))/L2; if(off>.6) return end;
+          used.add(x); parts.add(x); end=far; } };
+      B=grow(B,1); A=grow(A,-1); const len=Math.hypot(B[0]-A[0],B[1]-A[1]); if(len<.3) continue; runsA.push({a:A,b:B,len,half:a0.half,parts}); } }
   // 1. along the aisles
   let nA=0;
-  for(const s of aisles){ if(s.len<SW*2+1||Math.hypot((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)>R) continue; if(++nA%20===0) yield;
+  for(const s of runsA){ if(s.len<SW*2+1||Math.hypot((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)>R) continue; if(++nA%20===0) yield;
     const ux=(s.b[0]-s.a[0])/s.len, uy=(s.b[1]-s.a[1])/s.len, nx=uy, ny=-ux, mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2];
     const lot=lotAt(mid[0],mid[1]); if(lot) lot.aisle=true;
     const n=Math.floor((s.len-2)/SW), st=(s.len-n*SW)/2; let any=false;
@@ -204,8 +255,8 @@ function* stallJob(){                                            // spread over 
       v+=SD; if(row%2===0) v+=AISLE; row++; }                     // stalls, aisle, stalls | back to back | stalls, aisle, stalls ...
   }
   headEnd();
-  safe('pk lines',()=>{ map.getSource('pk-lines').setData({type:'FeatureCollection',features:out}); map.getSource('pk-pads').setData({type:'FeatureCollection',features:pads}); const s2=map.getSource('pk-isl'); if(s2) s2.setData({type:'FeatureCollection',features:isl}); });
-  P.stalls=stalls; P.nLines=out.length; P.nPads=pads.length; P.ms=performance.now()-t0;
+  safe('pk lines',()=>{ map.getSource('pk-lines').setData({type:'FeatureCollection',features:out}); map.getSource('pk-pads').setData({type:'FeatureCollection',features:pads}); const s2=map.getSource('pk-isl'); if(s2) s2.setData({type:'FeatureCollection',features:isl}); const e=map.getSource('pk-edge'); if(e) e.setData({type:'FeatureCollection',features:curbEdges()}); });
+  P.stalls=stalls; P.lastCpu=P.cpu; P.cpu=0; P.nLines=out.length; P.nPads=pads.length; P.ms=performance.now()-t0;
 }
 function layers(){ safe('parking layers',()=>{
   if(!map.getSource('parking')) map.addSource('parking',{type:'geojson',data:EMPTY});
@@ -260,7 +311,7 @@ onTick(1000,function parkingLines(){ aisleCurbs(); if(!P.ready||!map.getSource('
   const moved=P.lineAt?meters(P.lineAt[1],P.lineAt[0],S.lat,S.lng):1e9, age=performance.now()-P.lineT;
   if(!P.job&&(moved>300||(P.tilesNew&&age>4000)||(!P.lineT&&age>1500))){ P.tilesNew=false; P.lineAt=[S.lng,S.lat]; P.lineT=performance.now(); P.job=stallJob(); } });
 onTick(50,function parkingJob(){ if(!P.job) return; const t=performance.now();
-  try{ while(performance.now()-t<6){ if(P.job.next().done){ P.job=null; break; } } }catch(e){ console.warn('parking lines',e); P.job=null; } });
+  try{ while(performance.now()-t<6){ if(P.job.next().done){ P.job=null; break; } } }catch(e){ console.warn('parking lines',e); P.job=null; } P.cpu=(P.cpu||0)+performance.now()-t; });
 onTick(2000,function parkingTick(){ if(!P.ready||P.busy||Date.now()<P.retry) return;
   if(!P.at||meters(P.at[1],P.at[0],S.lat,S.lng)>1500) load(); });
 window.PARKING={at,state:P,get stalls(){ return P.stalls||[]; }};   // stalls: {lng,lat,into: compass heading from the aisle into the space}
