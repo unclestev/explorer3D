@@ -93,10 +93,12 @@ function padLayer(){
   const before=k>=0&&L[k+1]?L[k+1].id:first>=0?L[first].id:undefined;
   if(!map.getLayer('drive-pads')){ map.addLayer({id:'drive-pads',type:'fill',source:'drive-pads',minzoom:14,layout:{'fill-sort-key':['get','pad']},paint:{'fill-color':['get','c'],'fill-antialias':false}},before); return; }
   if(before){ const all=map.getStyle().layers, j=all.findIndex(l=>l.id==='drive-pads'); if(!all[j+1]||all[j+1].id!==before) map.moveLayer('drive-pads',before); }
-  /* the sidewalks run through the driveways, not the other way round (owner 2026-11-30): the game's own sidewalks (js/enh/roadside.js
-     rs-walk / rs-wslab / rs-wjoint), the mapped ones it restyles (rs-fw / rs-fwj) and the style's path layer go right after the pads,
-     still under the street surfaces, so a street still covers its crossings */
-  { const SW=['rs-walk','rs-wslab','rs-wjoint','rs-fw','rs-fwj','road_path_pedestrian'].filter(id=>map.getLayer(id)), all=map.getStyle().layers.map(l=>l.id);
+  /* the sidewalks along the streets run through the driveways, not the other way round (owner 2026-11-30): the game's own sidewalks
+     (js/enh/roadside.js rs-walk / rs-wslab / rs-wjoint) and the street-side pieces of the mapped ones (rs-mwalk / rs-mwj) go right
+     after the pads, still under the street surfaces. Walkways from the driveway to the house (rs-fw / rs-fwj, the style's path
+     layer) stay under the pads: the driveway shows there. */
+  { for(const id of ['rs-fw','rs-fwj','road_path_pedestrian']){ const all=map.getStyle().layers.map(l=>l.id); if(map.getLayer(id)&&all.indexOf(id)>all.indexOf('drive-pads')) map.moveLayer(id,'drive-pads'); }   /* undo an earlier build that lifted them */
+    const SW=['rs-walk','rs-wslab','rs-wjoint','rs-mwalk','rs-mwj'].filter(id=>map.getLayer(id)), all=map.getStyle().layers.map(l=>l.id);
     const j=all.indexOf('drive-pads'), nx=all.slice(j+1).find(id=>!SW.includes(id));
     if(j>=0&&nx){ const want=['drive-pads'].concat(SW,[nx]), at=all.indexOf(nx), cur=all.slice(j,at+1);
       if(cur.join('|')!==want.join('|')) for(const id of SW) map.moveLayer(id,nx); } } }
