@@ -635,11 +635,17 @@ function endSpots(P,edges,toLoc,lines){
   return res.sort((a,b)=>a.d-b.d);
 }
 // the wall that faces a parking lot (js/enh/parking.js), if there is one: the lot is probed 4 and 9 m out from three spots on each wall
+/* how much parking lies in front of a wall: a grid 5 across x 6 deep (4-40 m out), as a share (owner 2026-11-30: a Publix got its
+   shop front on the back wall: its real front faces the big lot 14-28 m out, past a wide walk and the drive lane, and only 4 and
+   9 m were looked at, where a staff lot behind the store was found instead) */
+function lotShare(E,toLL){ let h=0;
+  for(const f of [.1,.3,.5,.7,.9]) for(const o of [4,9,14,20,28,40]){ const q=toLL([E.a[0]+E.ux*E.L*f+E.nx*o,E.a[1]+E.uy*E.L*f+E.ny*o]); if(PARKING.at(q[0],q[1])) h++; }
+  return h/30; }
+// the wall that faces the parking lot (js/enh/parking.js): the most lot in front of it, times its length (up to 60 m)
 function lotFront(P,edges,toLL,fallback){
   if(!window.PARKING||!PARKING.at) return null; let best=null, bs=0;
-  for(const E of edges){ if(E.L<6) continue; let sc=0;
-    for(const f of [.25,.5,.75]) for(const o of [4,9]){ const q=toLL([E.a[0]+E.ux*E.L*f+E.nx*o,E.a[1]+E.uy*E.L*f+E.ny*o]); if(PARKING.at(q[0],q[1])) sc+=1; }
-    sc+=Math.min(E.L,40)/400; if(sc>bs&&sc>=1.1){ bs=sc; best=E; } }
+  for(const E of edges){ if(E.L<6) continue; const sh=lotShare(E,toLL), sc=sh*Math.min(E.L,60); E.lot=sh;
+    if(sh>=.15&&sc>bs){ bs=sc; best=E; } }
   return best;
 }
 /* a spot in the front yard (js/enh/snowmen.js): between the street-side wall and the road, clear of the garage, the
@@ -755,7 +761,7 @@ function facades(P,kx,ky,res,rich){
   const sd=(window.STORES&&STORES.list.length&&STORES.frontDir(P.cx,P.cy))||streetDir(P);   // a Meijer faces its parking lot (js/enh/stores.js)
   let front=edges[0]; for(const E of edges){ const sc=(sd?E.nx*sd[0]+E.ny*sd[1]:0)+.02*Math.min(E.L,12), fs=(sd?front.nx*sd[0]+front.ny*sd[1]:0)+.02*Math.min(front.L,12); if(sc>fs) front=E; }
   const toLoc=q=>[(q[0]-P.cx)*kx,(q[1]-P.cy)*ky], wkSpots=entSpots(P,edges,toLoc).concat(endSpots(P,edges,toLoc,WALKS));       /* mapped entrances, then footpaths that end at a wall */
-  if(!house){ const lf=lotFront(P,edges,toLL); if(lf) front=lf; if(wkSpots.length&&wkSpots[0].E.L>=6&&!(lf&&lf!==wkSpots[0].E&&wkSpots[0].d>3)) front=wkSpots[0].E; }   // a store or school faces its parking lot, or the wall a path leads to
+  if(!house){ const lf=lotFront(P,edges,toLL); if(lf) front=lf; else if(wkSpots.length&&wkSpots[0].E.L>=6) front=wkSpots[0].E; }   // a store or school faces its parking lot (a mapped side door no longer outranks it), else the wall a path leads to   // a store or school faces its parking lot, or the wall a path leads to
   let k=0;
   if(house){
     const floors=P.h<5.2?1:P.h<8.6?2:3, fh=Math.min(3.1,(P.h-.4)/floors), busy=new Map(), occupy=(E,a,b)=>{ let l=busy.get(E); if(!l) busy.set(E,l=[]); l.push([a,b]); };
@@ -946,12 +952,17 @@ function facades(P,kx,ky,res,rich){
     for(const [E,list] of dpos) for(const s0 of list){ entrance(E,s0); for(const z of [-1,1]) accent(E,s0+z*1.7,2.7,{dn:3,pool:3.5,po:1.6}); }
   } else if(P.h<=12){
     // storefront: glass band on the street side (the middle 60% of very long walls), mullions every ~1.6 m
+    /* and on every other long wall facing the same way with parking in front (owner 2026-11-30: a strip of shops showed one
+       bare wall to its lot): a shopping strip's front is several walls, each gets glass and an entrance every ~25 m */
+    const SF=[front].concat(edges.filter(F=>F!==front&&F.L>=10&&F.nx*front.nx+F.ny*front.ny>.85&&(F.lot!=null?F.lot:0)>=.15));
     const E=front, s0=E.L>40?E.L*.2:1, s1=E.L>40?E.L*.8:E.L-1;
-    if(s1-s0>2){ put(E,s0,s1,-.04,.03,.3,2.9,GLASS,hash(seed,5)<.8?1:0); wins.push({ei:E.ei,s0:+(s0+E.off).toFixed(2),s1:+(s1+E.off).toFixed(2),b:.3,h:2.9});
-      if(frames) for(let s=s0;s<=s1+.01;s+=1.6) put(E,s-.05,s+.05,.03,.08,.3,2.9,'#b9bec4');
-      put(E,s0-.2,s1+.2,.02,.5,2.9,3.2,'#d6d8da');                 // canopy fascia above the glass
-      if(s1-s0>=2.4){ const w=wkSpots.find(q=>q.E===E&&q.s>s0+1.4&&q.s<s1-1.4); entrance(E,w?w.s:(s0+s1)/2); } }                       // the way in, in the middle of the glass
-    for(const F of edges){ if(F===E||F.L<12||hash(seed,F.L|0)<.5) continue;   // a few high windows on some side walls
+    for(const F of SF){ const strip=SF.length>1, a0=strip?.8:(F.L>40?F.L*.2:1), a1=strip?F.L-.8:(F.L>40?F.L*.8:F.L-1); if(a1-a0<=2) continue;
+      put(F,a0,a1,-.04,.03,.3,2.9,GLASS,hash(seed+F.ei,5)<.8?1:0); wins.push({ei:F.ei,s0:+(a0+F.off).toFixed(2),s1:+(a1+F.off).toFixed(2),b:.3,h:2.9});
+      if(frames) for(let s=a0;s<=a1+.01;s+=1.6) put(F,s-.05,s+.05,.03,.08,.3,2.9,'#b9bec4');
+      put(F,a0-.2,a1+.2,.02,.5,2.9,3.2,'#d6d8da');                 // canopy fascia above the glass
+      if(a1-a0>=2.4){ const n=Math.max(1,Math.floor((a1-a0)/25)), w=wkSpots.find(q=>q.E===F&&q.s>a0+1.4&&q.s<a1-1.4);   // the way in: where a path or a mapped entrance reaches the glass, else spread along it
+        if(w&&n===1) entrance(F,w.s); else for(let i=0;i<n;i++) entrance(F,a0+(i+.5)*(a1-a0)/n); } }
+    for(const F of edges){ if(SF.includes(F)||F.L<12||hash(seed,F.L|0)<.5) continue;   // a few high windows on some side walls
       const n=Math.min(6,Math.floor(F.L/8)); for(let i=1;i<=n;i++) window1(F,i*F.L/(n+1),1.6,P.h*.55,P.h*.55+1,k++); }
     // accent lights, all on after dark: goosenecks over the sign band, wall packs at the corners and on the long walls
     const zt=Math.min(4.1,P.h-.45);

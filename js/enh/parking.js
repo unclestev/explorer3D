@@ -30,6 +30,27 @@ function sortGreen(){ const out=[];
     const mid=[(x0+x1)/2,(y0+y1)/2]; if(!(at(cx,cy)||at(mid[0],mid[1])||at(r[0][0],r[0][1]))) continue;
     out.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[r]}}); }
   P.green=out; P.greenR=out.map(f=>f.geometry.coordinates[0]); }
+/* a sawtooth edge in a lot's outline is filled (owner 2026-11-30: "this parking lot has weird triangles"): mappers trace angled
+   parking as a run of 3-11 m teeth along the row ends (the island tips), but the stalls here are painted square to the rows, so
+   the teeth showed as stray grass triangles. A run of 4+ corners in a row whose edges are all short (under 9 m) and which turn in
+   and out by turns is a sawtooth: its inward corners are dropped (again, until none is left), so the edge runs along the tips.
+   A lone notch or a big shape in the outline stays as mapped. */
+function fillNotches(r){ if(!r||r.length<8) return r;
+  const lat0=r[0][1], kx=111320*Math.cos(lat0*Math.PI/180), ky=111320, M=p=>[(p[0]-r[0][0])*kx,(p[1]-lat0)*ky];
+  let q=r.slice(0,-1); const n=q.length; let A=0; for(let i=0;i<n;i++){ const a=M(q[i]), b=M(q[(i+1)%n]); A+=a[0]*b[1]-b[0]*a[1]; } const sg=Math.sign(A)||1;
+  const info=q.map((_,i)=>{ const a=M(q[(i+n-1)%n]), b=M(q[i]), c=M(q[(i+1)%n]); const cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+    return {inw:cr*sg<0, short:Math.hypot(b[0]-a[0],b[1]-a[1])<9&&Math.hypot(c[0]-b[0],c[1]-b[1])<9}; });
+  const saw=new Array(n).fill(false);
+  for(let i=0;i<n;i++){ let k=0; while(k<n&&info[(i+k)%n].short&&(k===0||info[(i+k)%n].inw!==info[(i+k-1)%n].inw)) k++;
+    if(k>=4) for(let m=0;m<k;m++) saw[(i+m)%n]=true; }
+  if(!saw.some(Boolean)) return r;
+  let keep=q.map((p,i)=>({p,saw:saw[i]}));
+  for(let pass=0;pass<8;pass++){ let ch=false;
+    for(let i=0;i<keep.length&&keep.length>4;i++){ if(!keep[i].saw) continue;
+      const a=M(keep[(i+keep.length-1)%keep.length].p), b=M(keep[i].p), c=M(keep[(i+1)%keep.length].p), cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+      if(cr*sg<0){ keep.splice(i,1); i--; ch=true; } }
+    if(!ch) break; }
+  q=keep.map(o=>o.p); q.push(q[0]); return q; }
 function add(el){ if(el.g||(el.tags&&!el.tags.amenity)) return addGreen(el);
   const k=el.type[0]+el.id; if(P.feats.has(k)) return;
   let rings=[];
@@ -38,6 +59,7 @@ function add(el){ if(el.g||(el.tags&&!el.tags.amenity)) return addGreen(el);
     for(const m of el.members){ if(m.type!=='way') continue; const r=ringOf(m.geometry); if(!r) continue; (m.role==='inner'?ins:outs).push(r); }
     if(outs.length){ rings=[outs[0],...ins]; for(const o of outs.slice(1)) add({type:'x',id:el.id+'_'+o.length,geometry:o.map(p=>({lon:p[0],lat:p[1]}))}); } }
   if(!rings.length) return;
+  rings[0]=fillNotches(rings[0]);
   const f={type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:rings}}; P.feats.set(k,f);
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of rings[0]){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
   P.polys.push({rings,b:[x0,y0,x1,y1]}); }
