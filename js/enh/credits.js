@@ -18,6 +18,7 @@ function credits(){
   safe('credits',()=>{ for(const id of Object.keys(map.getStyle().sources||{})){
     const a=(map.getSource(id)||{}).attribution; if(!a) continue;
     for(const part of String(a).split(/\s*(?:\||<br\s*\/?>)\s*/)) if(part&&!seen.has(part)){ seen.add(part); out.push(part); } } });
+  for(const part of window.CREDITS_EXTRA||[]) if(!seen.has(part)){ seen.add(part); out.push(part); }   // data that isn't a map source (js/enh/sky.js: stars, planets)
   return out.length?out:['© OpenStreetMap contributors'];
 }
 function open(){

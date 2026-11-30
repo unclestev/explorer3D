@@ -273,5 +273,6 @@ window.WEATHER={set:setPick,get pick(){ return pick; },names:['real',...Object.k
 onReady(function atmosInit(){ windowImage(); usePick(false); loadWeather(); });
 // battery saver toggled: redo the look right away
 window.onPowerChange=()=>{ AT.lastKey=''; safe('power',applyAtmos); safe('power',startWx); };
+AT.now=nowDate;   /* the game's clock (?hour= fixes it): js/enh/sky.js */
 Object.assign(YD,{AT,WX}); window.WXHUD=hudLine;   // js/enh/snowcover.js refreshes the weather line with the snow depth
 })();

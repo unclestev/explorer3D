@@ -57,6 +57,7 @@ Keep this file current: when a decision, setting or convention changes, edit it 
 - Real scale (`EXAG` 1): car, traffic and person at real size. Street-name signs stay 1.6× in chase view for legibility (he relies on them), real size in the cockpit. Street-name blades behave like real ones (each blade parallel to the street it names).
 - World speed: `SPEEDUP` = 3 in chase view (world moves 3× the speedometer), 1 in the cockpit with ⚙️ Real speed on (default on).
 - ⚙️ Realistic driving (default **on**, owner asked): per-car 0–60/top speed (Explorer 5.2 s / 143 mph; Javelin 6.8 s / 120 mph and reachable from half pedal; Navigator 6.1 s / 115), wet/snow/ice grip, per-surface grip/drag/top speed/bumps, solid buildings/trees/traffic. Off = the old arcade formula exactly.
+- Real sky (js/enh/sky.js, 2026-11-30): sun, moon (real phase, drawn 2.5x life size — `SKY.moonX`), the five naked-eye planets (NASA JPL approximate elements) and 2,068 stars to magnitude 5.2 (`data/stars.json`, trimmed from the Yale Bright Star Catalogue) at their real places for the game clock and the car's position; no network. Checked against the 2024-04-08 eclipse at Dallas (moon on the sun within 0.01° at 18:43 UTC). Visibility follows twilight, the moon, town lights (from `S.land`) and cloud/fog/rain (the real weather or the pick). A canvas under the map (`#sky`), aimed with the car layer's `camera`; `SKY.at()` / `SKY.screen()` for testing. Credits via `window.CREDITS_EXTRA` (credits.js).
 - Trees follow the seasons (autumn Oct 1–Nov 10, bare Nov 11–Mar 31, conifers green). Trees and signs never stand in buildings or on streets.
 - Weather tracks the real weather at the car's position (Open-Meteo) — he checks it against reality. With ⚙️ Weather on Real, snow already on the ground there (Open-Meteo `snow_depth`, a weather-model estimate on a ~2-11 km grid) is shown too: snowcover.js whitens the ground to that depth and never melts below it; custom weather picks and `?wx=` ignore it. `?snowdepth=NN` (inches) fakes it for testing.
 - Satellite imagery off by default. Driven trail (purple line) hidden by default. Map credits behind the small ⓘ (MapLibre's attribution bar is off on purpose). Road-name labels hidden in all views (performance; `ydRoadLabels=1` brings them back). Compass replaced the minimap — don't bring back a second map without asking.
@@ -185,6 +186,7 @@ Plus (2026-11-29/30): black houses after a network drop fixed (images re-added, 
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-11-30 — Real sky: js/enh/sky.js + data/stars.json (sun, moon and phase, planets, stars); atmos.js exposes `AT.now`; credits.js lists non-map data.
 - 2026-11-30 — §7 status brought up to date after the push (main ed5f87d); §2 note on how pushes sign in.
 - 2026-11-30 — Real snow on the ground: Open-Meteo `snow_depth` fed into snowcover.js while ⚙️ Weather is Real (atmos.js v28, snowcover.js v10).
 - 2026-11-29 — Snowmobile (js/enh/sled.js + game.js/feel.js/cockpit.js/sound.js/engine-worklet.js): snow-only vehicle with its own cockpit, handling and engine.

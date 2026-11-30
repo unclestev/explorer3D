@@ -23,6 +23,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `signs.js` — street signs, stop signs, traffic lights, rail crossings, speed limits
   - `nav.js` — route navigation to a 🔍 search result and the breadcrumb trail (hidden by default)
   - `atmos.js` — real time of day and live weather
+  - `sky.js` — the real sky over the car: sun, moon with its phase, planets and the naked-eye stars (data/stars.json, Yale Bright Star Catalogue), worked out on the device; dimmed by twilight, moonlight, town lights and cloud
   - `textures.js` — code-drawn ground textures and building colours
   - `teleport.js` — ⚡ teleport from the 🔍 search: lands in front of an address, or somewhere interesting inside a town or region
   - `satellite.js` — ⚙️ Satellite view (Esri World Imagery under the roads; off by default)
