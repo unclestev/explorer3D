@@ -103,19 +103,19 @@ function mappedWalks(ox,oy,R,kx,C){
   /* the mapped footways come from the map tiles themselves: the style's road layers (road_path_pedestrian too) are drawn from the
      smoothed copy 'roads-smooth' a moment after load (js/enh/smooth.js), which holds no footways, so asking that layer's source
      found none and every street got a generated sidewalk beside the mapped one: two, or one double wide (owner 2026-11-30) */
-  const SEGS=[], FG=new Map(), src=(typeof bSrc==='string'&&map.getSource(bSrc))?bSrc:'openmaptiles'; if(!map.getSource(src)) return ()=>false;
+  const FG=new Map(), src=(typeof bSrc==='string'&&map.getSource(bSrc))?bSrc:'openmaptiles'; if(!map.getSource(src)) return ()=>false;
   const put=(a,b)=>{ const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/C)+1;
     for(let j=0;j<=n;j++){ const k=Math.floor((a[0]+(b[0]-a[0])*j/n)/C)+','+Math.floor((a[1]+(b[1]-a[1])*j/n)/C); let c=FG.get(k); if(!c) FG.set(k,c=[]); c.push([a,b]); } };
   try{
     for(const f of map.querySourceFeatures(src,{sourceLayer:'transportation',filter:['all',['==',['get','class'],'path'],['==',['get','subclass'],'footway']]})){
       const g=f.geometry, lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
       for(const ln of lines){ const P=ln.map(q=>[(q[0]-roadGeo.lng)*kx,(q[1]-roadGeo.lat)*111320]);
-        for(let i=1;i<P.length;i++){ if(Math.abs(P[i][0]-ox)>R+80||Math.abs(P[i][1]-oy)>R+80) continue; put(P[i-1],P[i]); SEGS.push([P[i-1],P[i]]); } } }
+        for(let i=1;i<P.length;i++){ if(Math.abs(P[i][0]-ox)>R+80||Math.abs(P[i][1]-oy)>R+80) continue; put(P[i-1],P[i]); } } }
   }catch(e){}
   const fn=(x,y)=>{ for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) for(const [a,b] of FG.get((Math.floor(x/C)+i)+','+(Math.floor(y/C)+j))||[]){
       const dx=b[0]-a[0], dy=b[1]-a[1], L2=dx*dx+dy*dy||1, t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L2));
       if(Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y)<6) return true; } return false; };
-  fn.segs=SEGS; return fn;
+  return fn;
 }
 
 // the map's own sidewalks / footways: the style draws them as a white dashed line (the "spaced out sections of cement");
@@ -214,12 +214,23 @@ function build(){
        sidewalk when it runs alongside a drivable street (within ~25 degrees) between its edge and 9 m out. Those pieces are
        copied as 'mwalk' lines, drawn over the driveway pads (js/enh/buildings.js padLayer); the map's own footway layers,
        front walks included, stay under them. */
-    for(const [a,b] of mw.segs||[]){ const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy); if(len<.8) continue;
-      const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2; if(Math.hypot(mx-ox,my-oy)>R) continue; const ux=dx/len, uy=dy/len;
-      let side=false; for(const s of near){ const cls=s[6]||''; if(/motorway|track|path|service/.test(cls)) continue;
+    /* from the drawn copy (js/enh/smooth.js 'roads-smooth': each footway once, joined across tile edges, the same line rs-fw
+       draws), as continuous runs: built from the raw tiles, the overlapping tile edges gave the same sidewalk twice and every
+       short piece restarted its slab joints, so they showed doubled and skewed (owner 2026-11-30: "double sidewalks again") */
+    const sm=map.getSource('roads-smooth'), smd=sm&&sm._data&&sm._data.features||[];
+    const along=(a,b)=>{ const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy); if(len<.3) return null; const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+      if(Math.hypot(mx-ox,my-oy)>R) return false; const ux=dx/len, uy=dy/len;
+      for(const s of near){ const cls=s[6]||''; if(/motorway|track|path|service/.test(cls)) continue;
         const sx=s[2]-s[0], sy=s[3]-s[1], L2=sx*sx+sy*sy||1, sl=Math.sqrt(L2), t=Math.max(0,Math.min(1,((mx-s[0])*sx+(my-s[1])*sy)/L2)), d=Math.hypot(s[0]+t*sx-mx,s[1]+t*sy-my);
-        if(d>s[4]-1&&d<s[4]+9&&Math.abs((ux*sx+uy*sy)/sl)>.9){ side=true; break; } }
-      if(side) out.push(Line([L(a[0],a[1]),L(b[0],b[1])],{k:'mwalk'})); } });
+        if(d>s[4]-1&&d<s[4]+9&&Math.abs((ux*sx+uy*sy)/sl)>.9) return true; }
+      return false; };
+    for(const f of smd){ const p=f.properties||{}; if(p.class!=='path'||!/^(footway|pedestrian|cycleway)$/.test(p.subclass||'')) continue;
+      const g=f.geometry, lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+      for(const ln of lines){ const P=ln.map(q=>[(q[0]-roadGeo.lng)*kx,(q[1]-roadGeo.lat)*111320]); let run=null;
+        for(let i=1;i<P.length;i++){ const ok=along(P[i-1],P[i]);
+          if(ok===null){ continue; }
+          if(ok){ if(!run) run=[P[i-1]]; run.push(P[i]); } else if(run){ out.push(Line(run.map(q=>L(q[0],q[1])),{k:'mwalk'})); run=null; } }
+        if(run&&run.length>1) out.push(Line(run.map(q=>L(q[0],q[1])),{k:'mwalk'})); } } });
   RS.n=out.length; RS.obs=obs.map(([x,y,r])=>{ const q=L(x,y); return [q[0]*MLNG,q[1]*MLAT,r]; });   // street lights, hydrants and mailboxes, for the parking sensors (m)
   const src=map.getSource('roadside'); if(src) src.setData({type:'FeatureCollection',features:out});
   RS.at=[S.lng,S.lat]; RS.geoT=roadGeo.t; dirty=true;
