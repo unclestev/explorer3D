@@ -27,6 +27,15 @@ function build(){
     for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const a=grid.get((cx+i)+','+(cy+j)); if(a) for(const n of a) if(Math.abs(n.x-x)<.9&&Math.abs(n.y-y)<.9) return n; }
     const n={x,y,out:[],deg:0,sig:null,stop:false,id:nodes.length}; nodes.push(n); const k=cell(x,y); let a=grid.get(k); if(!a) grid.set(k,a=[]); a.push(n); return n; };
   let feats=[]; try{ feats=map.querySourceFeatures(bSrc,{sourceLayer:'transportation'}); }catch(e){ return false; }
+  /* only the most detailed copy of each road (owner 2026-11-30: "cars appear to be driving next to the roads sometimes, especially
+     around curves... and the cars frequently just get smaller and vanish"): the loaded tiles include less detailed parents of
+     the ones in view, where a winding street is a few long straight chords (130-240 m pieces measured 50-70 m off the drawn
+     road). Both copies went into the graph, so cars drove the chords beside the road, and a chord's end that joins nothing
+     looked like the road ending: the car shrank away. A tile is left out wherever one of its children is loaded, as
+     js/enh/smooth.js does for the drawn roads. */
+  { const key=f=>{ const t=f.tile||{z:f._z,x:f._x,y:f._y}; return t&&t.z!=null?t:null; }, kid=new Set();
+    for(const f of feats){ const t=key(f); if(t) for(let z=t.z-1,x=t.x>>1,y=t.y>>1;z>=0;z--,x>>=1,y>>=1) kid.add(z+'/'+x+'/'+y); }
+    if(kid.size) feats=feats.filter(f=>{ const t=key(f); return !t||!kid.has(t.z+'/'+t.x+'/'+t.y); }); }
   const cx=S.lng*MLNG, cy=S.lat*MLAT, R=1600;
   for(const f of feats){
     const p=f.properties||{}, cls=p.class; if(!CLASS_SPEED[cls]) continue;
@@ -44,8 +53,21 @@ function build(){
             if(ow>=0) add(prev,n); if(ow<=0) add(n,prev); } }
         prev=n; } } }
   T.nodes=nodes; T.grid=grid; T.segs=segs; T.builtAt=[S.lng,S.lat]; T.builtT=performance.now(); T.tilesDirty=false;
-  markControls(); return segs.length>0;
+  markControls(); resnap(); return segs.length>0;
 }
+/* after a rebuild every car carries on along the NEW roads (owner 2026-11-30): it kept the old pieces it was given and drove
+   them out, and a piece from a rough tile (a long chord across a bend) took it beside the road for up to ~300 m, then ended
+   where nothing joins it (it shrank away). Each car is moved onto the nearest new piece going its way (lane line within 20 m);
+   the position eases over (drive() softens it), so a car that was off the road slides back onto it. None found: it keeps
+   its old way (rare: a road that really changed). */
+function resnap(){ if(!T.agents.length||!T.segs.length) return;
+  for(const a of T.agents){ if(!a.path||!a.path.length) continue;
+    const hx=Math.sin(a.hd), hy=Math.cos(a.hd), sd=SIDE(); let best=null, bd=20, bt=0;
+    for(const s of T.segs){ if(s.ux*hx+s.uy*hy<.6) continue;
+      const mx=(s.a.x+s.b.x)/2, my=(s.a.y+s.b.y)/2; if(Math.abs(mx-a.px)>s.len/2+25||Math.abs(my-a.py)>s.len/2+25) continue;
+      const o=s.off*sd, lx=s.a.x+s.uy*o, ly=s.a.y-s.ux*o, t=Math.max(0,Math.min(s.len,(a.px-lx)*s.ux+(a.py-ly)*s.uy)), d=Math.hypot(lx+s.ux*t-a.px,ly+s.uy*t-a.py);
+      if(d<bd){ bd=d; best=s; bt=t; } }
+    if(best&&best!==a.path[0]){ a.path=[best]; a.s=bt; a.prev=null; a.stopDone=null; a.yN=null; } } }
 function nearNode(x,y,r){ if(!T.grid) return null; const cx=Math.floor(x), cy=Math.floor(y), k=Math.ceil(r); let best=null, bd=r;
   for(let i=-k;i<=k;i++) for(let j=-k;j<=k;j++){ const a=T.grid.get((cx+i)+','+(cy+j)); if(a) for(const n of a){ const d=Math.hypot(n.x-x,n.y-y); if(d<bd){ bd=d; best=n; } } }
   return best; }
@@ -155,7 +177,9 @@ function nextSeg(seg){
   let n=seg.b; if(n.out===undefined||!T.nodes||T.nodes[n.id]!==n){ n=nearNode(seg.b.x,seg.b.y,1.2); if(!n) return null; }   // graph was rebuilt
   let outs=n.out.filter(o=>Math.hypot(o.b.x-seg.a.x,o.b.y-seg.a.y)>.9);                          // no U-turns...
   if(!outs.length) outs=bridge(n,seg);                                                            // a tile seam the merge missed: carry on along the road just across it
-  if(!outs.length) return null;                                                                   // ...a real dead end / edge of the loaded map ends the trip
+  if(!outs.length){ const back=n.out.find(o=>Math.hypot(o.b.x-seg.a.x,o.b.y-seg.a.y)<=.9);       // a dead end on a two-way road (a cul-de-sac): turn round (owner 2026-11-30: cars shrank away right in front of you)
+    if(back) return back; }
+  if(!outs.length) return null;                                                                   // ...a one-way dead end / edge of the loaded map ends the trip
   const w=outs.map(o=>{ const c=o.ux*seg.ux+o.uy*seg.uy; return c>.87?5:c>-.2?1:.15; });         // mostly straight on
   let r=Math.random()*w.reduce((x,y)=>x+y,0); for(let i=0;i<outs.length;i++){ r-=w[i]; if(r<=0) return outs[i]; } return outs[0];
 }
