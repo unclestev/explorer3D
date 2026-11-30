@@ -733,10 +733,13 @@ function facades(P,kx,ky,res,rich){
         const quad=(q,h,c)=>{ if(q.length<3) return; const ring=q.map(([x,y])=>toLL([x,y])); ring.push(ring[0]); out.push({type:'Feature',properties:{c,b:0,h},geometry:{type:'Polygon',coordinates:[ring]}}); };
         const wl=(x,o)=>[E.a[0]+E.ux*x+E.nx*o,E.a[1]+E.uy*x+E.ny*o];          // wall coordinates -> local metres
         const wd=u=>short?W:u<=A5?W:u>=A5+TT?LW:W+(LW-W)*(u-A5)/TT;            // pad width at u metres out from the doors
+        /* concrete or asphalt from the satellite photo (js/enh/drivesurf.js, ⚙️ Driveway colours from photos): spots along the mapped driveway */
+        const sf=!gr&&window.DSURF&&DSURF.on&&ds&&ds.E===E&&ds.l&&ds.l.length>1?DSURF.get(DSURF.along(ds.l),P.cx.toFixed(6)+','+P.cy.toFixed(6)):null;   /* only a MAPPED driveway: a guessed pad is often not where the real one is */
+        const TOP=sf==='c'?'#b9b6ae':top, KERB=sf==='c'?'#a9a69f':'#9a9a94';
         const build=(grow)=>{
           // the apron in front of the doors: out to where the mapped driveway starts (at least 5 m), full width
           const ae=ds&&ds.E===E?Math.max(A5,Math.min(9,ds.d+1.5)):A5, ex=grow;
-          quad([wl(L-ex,o0),wl(Rr+ex,o0),wl(Rr+ex,ae),wl(L-ex,ae)],.045-(grow?.005:0),grow?'#9a9a94':top);
+          quad([wl(L-ex,o0),wl(Rr+ex,o0),wl(Rr+ex,ae),wl(L-ex,ae)],.045-(grow?.005:0),grow?KERB:TOP);
           // then along the mapped driveway line itself (so it follows a curve): wide, narrowing gradually unless the yard is short
           if(ds&&ds.E===E&&ds.l&&ds.l.length>1){ const l=ds.l.map(toLoc), pts=[l[0]]; let acc=0;
             for(let i=1;i<l.length;i++){ const dx=l[i][0]-l[i-1][0], dy=l[i][1]-l[i-1][1], sg=Math.hypot(dx,dy), n=Math.max(1,Math.ceil(sg/1.5)); for(let k=1;k<=n;k++) pts.push([l[i-1][0]+dx*k/n,l[i-1][1]+dy*k/n]); }
@@ -744,12 +747,12 @@ function facades(P,kx,ky,res,rich){
               if(short?(room!=null&&u>room+1.4):u>A5+TT) break; if(u<ae-1.5&&i<pts.length-1) continue;
               const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], tx=b[0]-a[0], ty=b[1]-a[1], tl=Math.hypot(tx,ty)||1, h=(wd(u)+ex*2)/2;
               Ls.push([pts[i][0]-ty/tl*h,pts[i][1]+tx/tl*h]); Rs.push([pts[i][0]+ty/tl*h,pts[i][1]-tx/tl*h]); }
-            if(Ls.length>1) quad(Ls.concat(Rs.reverse()),.045-(grow?.005:0),grow?'#9a9a94':top); }
+            if(Ls.length>1) quad(Ls.concat(Rs.reverse()),.045-(grow?.005:0),grow?KERB:TOP); }
           /* no mapped line (owner's list 2026-11-29, "a straight pad to nowhere"): when these doors face the nearest street (up
              to 45 m away) the pad runs straight to it, narrowing to a driveway's width on a long yard; otherwise (a side-load
              garage, or no street found) only the apron is drawn rather than a strip that stops in the lawn. */
           else if(room!=null&&room<=45){ const len=Math.max(3,room)+1.4, m=(L+Rr)/2, t=Math.min(A5+TT,len);
-            if(ae<len) quad(short?[wl(L-ex,ae),wl(Rr+ex,ae),wl(Rr+ex,len),wl(L-ex,len)]:[wl(L-ex,ae),wl(Rr+ex,ae),wl(m+LW/2+ex,t),wl(m+LW/2+ex,len),wl(m-LW/2-ex,len),wl(m-LW/2-ex,t)],.045-(grow?.005:0),grow?'#9a9a94':top); } };
+            if(ae<len) quad(short?[wl(L-ex,ae),wl(Rr+ex,ae),wl(Rr+ex,len),wl(L-ex,len)]:[wl(L-ex,ae),wl(Rr+ex,ae),wl(m+LW/2+ex,t),wl(m+LW/2+ex,len),wl(m-LW/2-ex,len),wl(m-LW/2-ex,t)],.045-(grow?.005:0),grow?KERB:TOP); } };
         if(!gr) build(.12); build(0); }
       for(const xx of [st-.42,st+tw+.42]) lamp(E,xx,1.95,1.2,3.2);                                                   // a light on each side of the whole row
       occupy(E,st-.6,st+tw+.6); }
@@ -897,5 +900,7 @@ onTick(700,function roofTick(){
 const prev=window.onPowerChange;
 window.onPowerChange=(on)=>{ if(prev) prev(on); R.at=null; R.last=''; R.parts=null; CACHE.clear(); W.cache.clear(); W.sig=''; glowVis(); };   // also: wall textures off in battery saver   // slice count / unit count change
 // doorsNear: every walk-in building near you, with a store's own way in when it has no door here (js/enh/stores.js)
-window.ROOFS={build,state:R,walls:W,st0:()=>R.reg||[],doorsNear:()=>{ const b=R.reg||[]; const o=window.STORES&&STORES.list.length?b.filter(r=>!STORES.covers(r)).concat(STORES.recs()):b; const T=window.TRJ; return T&&T.recs?o.filter(r=>!(T.covers&&T.covers(r))).concat(T.recs()):o; },openDoor};
+/* js/enh/drivesurf.js: redraw the facades (doors, garages, pads) of these buildings (keys 'cx,cy'), or of every building (null) */
+function redo(keys){ const ks=keys&&new Set(keys); for(const [k,C] of CACHE){ if(!ks||ks.has(k.split(',').slice(0,2).join(','))) C.fac=null; } R.at=null; R.last=''; R.parts=null; }
+window.ROOFS={build,state:R,walls:W,redo,st0:()=>R.reg||[],doorsNear:()=>{ const b=R.reg||[]; const o=window.STORES&&STORES.list.length?b.filter(r=>!STORES.covers(r)).concat(STORES.recs()):b; const T=window.TRJ; return T&&T.recs?o.filter(r=>!(T.covers&&T.covers(r))).concat(T.recs()):o; },openDoor};
 })();

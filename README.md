@@ -41,6 +41,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `walk.js` — 🚶 get out of the car and walk/run as a person; the car stays parked, 🚗 gets back in. Walk into buildings (first-person rooms, light switches, school gym), swim in water, skate on ice
   - `look.js` — drag one finger on the map to look around (orbit / tilt) in every mode; tap the compass to look ahead again
   - `buildings.js` — nearby buildings redrawn one by one (walls with siding / brick / block textures, so they sit right on slopes), roof caps, pitched and winged roofs on houses, doors, garages with driveway pads, porch and garage lights, houses vs shops from land use, rooftop units on stores/offices
+  - `drivesurf.js` — concrete or asphalt driveways read from the satellite photo along mapped driveways (⚙️ Map → Driveway colours from photos, on by default)
   - `garage.js` — garage doors open and close with the opener (K, 🏠, the visor remote, the phone, or by voice)
   - `signals.js` — turn signals and hazards: G29 paddles, `[` `]` `\` keys, ◀ ⚠ ▶ on screen; each car's own tick-tock (Ford, Lincoln, Tesla, 1970s flasher, tractor), self-cancel, lamps on the car and arrows in every cockpit
   - `music.js` — car music: tap the centre screen in cockpit view (or press M), type a song or artist, and the car plays Apple's free 30-second preview (iTunes Search API, no key; explicit songs left out); 📁 My music plays whole songs from your device; what's playing shows on the centre screen
