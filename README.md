@@ -70,6 +70,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `glidelod.js` — while hang gliding: satellite on, 3D detail added back in steps as you come down
   - `ice.js` — water freezes at 32 °F or below (from the real weather) so you can skate on it
   - `rink.js` — ice arenas get a hockey rink inside, with a puck and nets
+  - `names.js` — business names (shops, restaurants, fuel…) on signs over nearby buildings' roofs; ⚙️ View → Business names
   - `boot.js` — starts the modules; must load last
 
 When a JS or CSS file changes, bump the `?v=` number on its tag in `index.html` so phones don't keep an old cached copy.

@@ -414,13 +414,14 @@ function liftToWalls(C,P,kx,ky,TER,Q){
   if(!C.wc){ let x=0,y=0,n=0; for(const q of P.ring){ x+=q[0]; y+=q[1]; n++; } C.wc=[x/n,y/n]; }
   if(!TER){ if(C.lt){ C.lt=false; for(const f of fs){ const p=f.properties; if(p._b!==undefined){ p.b=p._b; p.h=p._h; if(p._gt!=null) p.gt=p._gt; } } } return; }
   const now=performance.now();
-  if(C.we==null){ if(now>Q.t){ Q.more=true; return; } if(C.wt&&now-C.wt<4000) return; const e=map.queryTerrainElevation(C.wc); if(e==null){ C.wt=now; return; } C.we=e; }   /* terrain not in yet: ask again in a few s */
+  const E0=map.transform.elevation||0;                                /* MapLibre's look-ups are relative to the camera's centre height, which moves: kept absolute */
+  if(C.we==null){ if(now>Q.t){ Q.more=true; return; } if(C.wt&&now-C.wt<4000) return; const e=map.queryTerrainElevation(C.wc); if(e==null){ C.wt=now; return; } C.we=e+E0; }   /* terrain not in yet: ask again in a few s */
   C.lt=true;
   for(const f of fs){ const p=f.properties; if(p.pad) continue;
     if(p._b===undefined){ p._b=p.b; p._h=p.h; if(p.gt!=null) p._gt=p.gt; }
     if(p._d===undefined){ if(p._dt&&now-p._dt<4000) continue; if(performance.now()>Q.t){ Q.more=true; break; }   /* one exact look-up per piece, kept: the ground doesn't move */
       const r=f.geometry&&f.geometry.coordinates&&f.geometry.coordinates[0]; let x=0,y=0,n=0; if(r) for(const q of r){ x+=q[0]; y+=q[1]; n++; }
-      const e=n?map.queryTerrainElevation([x/n,y/n]):null; if(e==null){ p._dt=now; continue; } p._d=C.we-e; Q.did++; }   /* terrain not in there yet: not again for a few s */
+      const e=n?map.queryTerrainElevation([x/n,y/n]):null; if(e==null){ p._dt=now; continue; } p._d=C.we-(e+E0); Q.did++; }   /* terrain not in there yet: not again for a few s */
     p.b=p._b+p._d; p.h=p._h+p._d; if(p._gt!=null) p.gt=p._gt+p._d; } }
 function tagId(fs,P){ const bk=P.cx.toFixed(6)+','+P.cy.toFixed(6); for(const f of fs) f.properties.bk=bk; }
 // one building's roof features (cached by position, so each is only worked out once)
