@@ -75,7 +75,20 @@ const R={at:null,t:0,n:-1,tiles:false,last:''};
 function capColour(h){ return ['case',['>',h,12],['match',['%',NID,2],0,FLAT[0],FLAT[1]],
   ['match',NID,0,SHINGLE[0],1,SHINGLE[1],2,SHINGLE[2],3,SHINGLE[3],4,SHINGLE[4],5,SHINGLE[5],6,FLAT[0],FLAT[1]]]; }
 const jsColour=(id,h)=>{ const n=Math.abs(Number(id)||0)%8; return h>12?FLAT[n%2]:n<6?SHINGLE[n]:FLAT[n-6]; };
+/* driveway pads as flat ground paint (owner 2026-11-30: "some of the concrete driveways look like they have a different height than
+   the road... random concrete patches in the middle of the driveways... considerations for terrain on or off"). They were 4.5 cm
+   map extrusions: their sides showed (higher than the road), overlapping pieces flickered against each other and the kerb strip
+   under them showed through, and with 3D terrain each piece was lifted to the ground height at its own middle, so on a slope one
+   end floated and the other sank. A flat fill is draped on the terrain like the roads, and same-colour pieces just merge. It sits
+   right under the first road layer (above the grass textures, parking and sidewalks), so the street's edge line draws over the
+   end. One more ground layer (drawn once per terrain tile with terrain on): cheap, one draw per tile. */
+function padLayer(){
+  if(!map.getSource('drive-pads')) map.addSource('drive-pads',{type:'geojson',data:{type:'FeatureCollection',features:[]},maxzoom:20,tolerance:0,buffer:8});
+  const L=map.getStyle().layers, i=L.findIndex(l=>l.source==='roads-smooth'||(l.type==='line'&&l['source-layer']==='transportation')), road=i>=0?L[i].id:undefined;
+  if(!map.getLayer('drive-pads')) map.addLayer({id:'drive-pads',type:'fill',source:'drive-pads',minzoom:14,layout:{'fill-sort-key':['get','pad']},paint:{'fill-color':['get','c'],'fill-antialias':false}},road);
+  else if(road){ const j=L.findIndex(l=>l.id==='drive-pads'); if(j!==i-1&&j>i) map.moveLayer('drive-pads',road); else if(j<i-1&&L.slice(j+1,i).some(l=>/^(rs-|snow-ground|pk-)/.test(l.id))) map.moveLayer('drive-pads',road); } }
 function addCaps(){
+  safe('drive pads',padLayer);
   const before=map.getLayer('hn-big')?'hn-big':undefined;
   const base=map.getLayer('building-3d'), filt=base?map.getFilter('building-3d'):null;
   if(!map.getLayer('roof-cap')){
@@ -342,7 +355,7 @@ function build(){
   if(CACHE.size>4000) CACHE.clear();
   // new work is limited by time (not count) per tick, so the phone never stalls; results are only sent to the map
   // when the set of buildings shown actually changed, and at most every 2.5 s while still catching up
-  const out=[], sig=[], reg=[], glow=[], wsh=[], t0=performance.now(), tb=POWER?6:10; let nh=0, nb=0, nf=0, budget=1e9, near=0; R.pending=false;
+  const out=[], pads=[], sig=[], reg=[], glow=[], wsh=[], t0=performance.now(), tb=POWER?6:10; let nh=0, nb=0, nf=0, budget=1e9, near=0; R.pending=false;
   // roofs are stacked slices (map extrusions can't slope): the nearest houses get thin slices, so up close the slope reads
   // as a smooth roof rather than a staircase (owner 2026-11-23: "sharpen the roofs so that they don't look like jagged shapes")
   const fine=Q3(14,20,26), nFine=Q3(20,35,50);
@@ -355,12 +368,13 @@ function build(){
     if(!C.fac&&nf<maxFac){ if(performance.now()-t0>tb){ R.pending=true; } else { safe('facades',()=>facades(P,kx,ky,C,sl===fine)); if(!C.fac) C.fac=[]; tagId(C.fac,P); } }
     if(C.house){ if(nh>=maxHouses) continue; nh++; } else if(C.feats.length||C.fac&&C.fac.length){ if(nb>=maxBig) continue; nb++; }
     for(const f of C.feats) out.push(f);
-    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) out.push(f); if(C.bld) reg.push(C.bld); if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
+    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld) reg.push(C.bld); if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
     if(C.feats.length||w) sig.push(key+w);
   }
   const now=performance.now(), key=sig.join(';');
   if(key!==R.last&&!(R.pending&&R.count&&now-(R.setT||0)<2500)){
     const s=map.getSource('roofs'); if(s) s.setData({type:'FeatureCollection',features:out});
+    const dp=map.getSource('drive-pads'); if(dp) safe('drive pads',()=>dp.setData({type:'FeatureCollection',features:pads}));
     const g=map.getSource('porch-glow'); if(g) safe('porch glow',()=>g.setData({type:'FeatureCollection',features:glow}));
     const aw=map.getSource('accent-wash'); if(aw) safe('accent wash',()=>aw.setData({type:'FeatureCollection',features:wsh}));
     safe('lamp glow',()=>lampsSet(glow)); R.last=key; R.setT=now; R.count=out.length; }
@@ -758,7 +772,7 @@ function facades(P,kx,ky,res,rich){
               if(d<bd&&l2.length>1){ bd=d; MD={E,l:l2,d:Math.max(0,(q[0]-E.a[0])*E.nx+(q[1]-E.a[1])*E.ny),sf:D.sf||''}; } } } }
         const mapped=!!MD;
         const gr=mapped&&MD.sf==='unpaved', top=gr?'#a39b8b':'#62656a', o0=.04, W=tw+.7, L=st-.35, Rr=st+tw+.35, A5=5, LW=3.2, FL=.6, FC=1.2, OV=.15;
-        const quad=(q,h,c)=>{ if(q.length<3) return; const ring=q.map(([x,y])=>toLL([x,y])); ring.push(ring[0]); out.push({type:'Feature',properties:{c,b:0,h},geometry:{type:'Polygon',coordinates:[ring]}}); };
+        const quad=(q,h,c)=>{ if(q.length<3) return; const ring=q.map(([x,y])=>toLL([x,y])); ring.push(ring[0]); out.push({type:'Feature',properties:{c,pad:h<.045?1:2},geometry:{type:'Polygon',coordinates:[ring]}}); };   /* flat ground paint (drive-pads), not a 3D block */
         const wl=(x,o)=>[E.a[0]+E.ux*x+E.nx*o,E.a[1]+E.uy*x+E.ny*o];          // wall coordinates -> local metres
         const m=(L+Rr)/2, ctr=wl(m,0), tc=RN?RN.edgeT(ctr[0],ctr[1],E.nx,E.ny,45):null;   // straight out from the doors to the street edge
         const room=tc, short=room!=null&&room<=12, TT=Math.min(9,Math.max(4,(room!=null?room:15)-A5-1));
@@ -774,7 +788,7 @@ function facades(P,kx,ky,res,rich){
             // along the mapped driveway line itself (so it follows a curve): wide, narrowing gradually unless the yard is short, to the street's edge
             const l=MD.l.map(toLoc), pts=[l[0]];
             for(let i=1;i<l.length;i++){ const dx=l[i][0]-l[i-1][0], dy=l[i][1]-l[i-1][1], sg=Math.hypot(dx,dy), n=Math.max(1,Math.ceil(sg/1.5)); for(let k=1;k<=n;k++) pts.push([l[i-1][0]+dx*k/n,l[i-1][1]+dy*k/n]); }
-            const Ls=[wl(Rr+ex,ae)], Rs=[wl(L-ex,ae)]; let u=MD.d, reach=false, lt=null;   /* starts from the apron's front edge, so the two join wherever the line begins */
+            const Ls=[], Rs=[]; let u=MD.d, reach=false, lt=null;
             for(let i=0;i<pts.length;i++){ if(i) u+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
               if(RN&&RN.inR(pts[i][0],pts[i][1])){ reach=true; break; }                 // the street: the curb cut below finishes it
               if(!RN?u>A5+TT:u>60) break; if(u<ae-1.5&&i<pts.length-1) continue;
@@ -782,6 +796,7 @@ function facades(P,kx,ky,res,rich){
               Ls.push([pts[i][0]-ty/tl*h,pts[i][1]+tx/tl*h]); Rs.push([pts[i][0]+ty/tl*h,pts[i][1]-tx/tl*h]); lt=[tx/tl,ty/tl,h,pts[i]]; }
             if(reach&&lt&&Ls.length){ const [tx,ty,h,c]=lt, end=(sx)=>{ const q=[c[0]-ty*sx,c[1]+tx*sx], t=RN.edgeT(q[0],q[1],tx,ty,8); return t==null?null:[q[0]+tx*(t+OV),q[1]+ty*(t+OV)]; };
               const eL=end(h+FL), eR=end(-(h+FL)); if(eL&&eR){ Ls.push(eL); Rs.push(eR); } }   // flared corners on the curb line, each side measured on its own
+            if(Ls.length) quad([wl(L-ex,ae),wl(Rr+ex,ae),Ls[0],Rs[0]],H,C);   /* the apron's front edge to where the line's strip starts: a piece of its own (folding it into the strip's outline could cross itself) */
             if(Ls.length>1) quad(Ls.concat(Rs.reverse()),H,C); }
           /* no mapped line (owner's list 2026-11-29, "a straight pad to nowhere"): when these doors face a street (up to 45 m) the pad
              runs straight to it, narrowing to a driveway's width on a long yard; otherwise only the apron, never a strip that stops in the lawn */
@@ -930,8 +945,8 @@ onReady(function buildings(){
 });
 onTick(700,function roofTick(){
   if(!map.getSource('roofs')) return;
-  if(mode==='glider'){ if(R.count){ safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
-  entLoad();
+  if(mode==='glider'){ if(R.count){ safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
+  entLoad(); if(Math.random()<.2) safe('drive pads',padLayer);
   const moved=R.at?meters(R.at[1],R.at[0],S.lat,S.lng):1e9, age=performance.now()-R.t;
   if(moved>(POWER?160:120)||destroyed.length!==R.n||TRJV()!==R.pin||(R.tiles&&age>(POWER?8000:5000))||R.pending) safe('roofs',build);
 });

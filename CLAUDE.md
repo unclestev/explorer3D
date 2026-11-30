@@ -143,6 +143,7 @@ Load order (index.html): errors.js → update.js → **game.js** → `js/enh/` m
 - With 3D terrain, MapLibre lifts each fill-extrusion feature by the ground height at its centroid → anything stacked on a building must stand on a per-building feature (why walls are redrawn per building). Every ground layer is drawn once per terrain tile: **layer count matters more than triangles**; invisible (opacity ~0) layers still cost full price — use visibility `none`.
 - With terrain on or in the cockpit, avoid `queryRenderedFeatures` (GPU read-back, ~10 ms each): use `QGEO()` / `geoBlocks` / `geoRoads` / `geoLand`. `querySourceFeatures` features decode geometry on every `.geometry` read — read it once.
 - **Road line layers draw from the GeoJSON source `roads-smooth`** (smooth.js), not the vector tiles, and the style's road layers are moved onto it a moment after load — code that finds road layers by `'source-layer'==='transportation'` must also accept `source==='roads-smooth'`, and layers added next to them must wait for `map.getSource(layer.source).type==='geojson'`. Road **data** for physics/traffic/autopilot still comes from the vector tiles.
+- Ground-level paint (driveway pads: layer `drive-pads`, buildings.js `padLayer`) must be a flat `fill` layer, not a low fill-extrusion: extrusions show their sides (look raised), overlapping pieces z-fight, and with terrain each piece is lifted to the ground height at its own middle (floats/sinks on slopes). Fills drape like the roads. Keep it just under the first road layer.
 - Anything asphalt-like follows ⚙️ Asphalt roads (`ROADSIDE.state.asphalt`, `ROADSIDE.setAsphalt`); lots use `TXLOT`.
 - Ground textures are opaque and cover the style's fills (which stop at zoom 13). A new ground class needs a texture in textures.js `LANDUSE`/`LANDCOVER` **and** an entry in game.js `lu-tint`'s exclusion list, or it shows washed out. OpenMapTiles has class `education` for school grounds — easy to miss.
 - **Bright lights can't be map shapes** (the map's night light dims every fill-extrusion): put a glow in the car-layer three.js `scene` like buildings.js `lampGlow`. Night-only shapes go in their own layer shown only at night.
@@ -186,6 +187,7 @@ Plus (2026-11-29/30): black houses after a network drop fixed (images re-added, 
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-11-30 — Driveway pads moved to a flat draped fill layer (drive-pads); pitfall noted in §6.
 - 2026-11-30 — Real sky: js/enh/sky.js + data/stars.json (sun, moon and phase, planets, stars); atmos.js exposes `AT.now`; credits.js lists non-map data.
 - 2026-11-30 — §7 status brought up to date after the push (main ed5f87d); §2 note on how pushes sign in.
 - 2026-11-30 — Real snow on the ground: Open-Meteo `snow_depth` fed into snowcover.js while ⚙️ Weather is Real (atmos.js v28, snowcover.js v10).
