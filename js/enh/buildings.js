@@ -813,11 +813,20 @@ function facades(P,kx,ky,res,rich){
             for(let i=0;i<pts.length;i++){ if(i) u+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
               if(RN&&RN.inR(pts[i][0],pts[i][1])){ reach=true; break; }                 // the street: the curb cut below finishes it
               if(!RN?u>A5+TT:u>60) break; if(u<ae-1.5&&i<pts.length-1) continue;
-              const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], tx=b[0]-a[0], ty=b[1]-a[1], tl=Math.hypot(tx,ty)||1, h=(wd(u)+ex*2)/2;
-              Ls.push([pts[i][0]-ty/tl*h,pts[i][1]+tx/tl*h]); Rs.push([pts[i][0]+ty/tl*h,pts[i][1]-tx/tl*h]); lt=[tx/tl,ty/tl,h,pts[i]]; CS.push(lt); }
-            if(reach&&CS.length){ while(CS.length>1){ const [tx,ty,,c]=CS[CS.length-1], t=RN.edgeT(c[0],c[1],tx,ty,12); if(t!=null&&t>=FC) break; CS.pop(); Ls.pop(); Rs.pop(); }   // room for the curve
-              const [tx,ty,h,c]=CS[CS.length-1], cut=curbCut(RN,c,[tx,ty],[-ty,tx],h,FL,OV); Ls.pop(); Rs.pop(); for(const q of cut) Ls.push(q); }   // the end: Ls then runs round the curb cut to the other side's start
-            if(CS.length){ const [tx,ty,h,c]=CS[0]; quad([wl(L-ex,ae),wl(Rr+ex,ae),[c[0]-ty*h,c[1]+tx*h],[c[0]+ty*h,c[1]-tx*h]],H,C); }   /* the apron's front edge to where the line's strip starts: a piece of its own (folding it into the strip's outline could cross itself) */
+              const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], tl=Math.hypot(b[0]-a[0],b[1]-a[1])||1, tx=(b[0]-a[0])/tl, ty=(b[1]-a[1])/tl, p=pts[i];
+              /* the strip starts on the apron's own edges and blends over the taper to the mapped line's width (owner 2026-11-30: the
+                 strip, centred on a line off to one side of the doors, jutted out past the apron on that side): so the narrowing
+                 happens on whichever side it must and the other side runs straight on, never a step out */
+              const hL=(short?W:LW)/2+ex, dn=(p[0]-E.a[0])*E.nx+(p[1]-E.a[1])*E.ny, AL=wl(Rr+ex,dn), AR=wl(L-ex,dn);
+              const f0=short?0:Math.max(0,Math.min(1,(u-ae)/Math.max(3,TT))), f=f0*f0*(3-2*f0);
+              const Lp=[AL[0]+(p[0]-ty*hL-AL[0])*f,AL[1]+(p[1]+tx*hL-AL[1])*f], Rp=[AR[0]+(p[0]+ty*hL-AR[0])*f,AR[1]+(p[1]-tx*hL-AR[1])*f];
+              Ls.push(Lp); Rs.push(Rp); lt=[tx,ty,Lp,Rp]; CS.push(lt); }
+            const mid=e=>[(e[2][0]+e[3][0])/2,(e[2][1]+e[3][1])/2];
+            if(reach&&CS.length){ while(CS.length>1){ const e=CS[CS.length-1], c=mid(e), t=RN.edgeT(c[0],c[1],e[0],e[1],12); if(t!=null&&t>=FC) break; CS.pop(); Ls.pop(); Rs.pop(); }   // room for the curve
+              const e=CS[CS.length-1], c=mid(e), h=Math.hypot(e[2][0]-e[3][0],e[2][1]-e[3][1])/2||1, v=[(e[2][0]-e[3][0])/(2*h),(e[2][1]-e[3][1])/(2*h)];
+              let d=[v[1],-v[0]]; if(d[0]*e[0]+d[1]*e[1]<0) d=[-d[0],-d[1]];                     // toward the street, square to this cross-section
+              const cut=curbCut(RN,c,d,v,h,FL,OV); Ls.pop(); Rs.pop(); for(const q of cut) Ls.push(q); }   // the end: Ls then runs round the curb cut to the other side's start
+            if(CS.length){ const e=CS[0]; quad([wl(L-ex,ae),wl(Rr+ex,ae),e[2],e[3]],H,C); }   /* the apron's front edge to where the line's strip starts: a piece of its own (folding it into the strip's outline could cross itself) */
             if(Ls.length>1) quad(Ls.concat(Rs.reverse()),H,C); }
           /* no mapped line (owner's list 2026-11-29, "a straight pad to nowhere"): when these doors face a street (up to 45 m) the pad
              runs straight to it, narrowing to a driveway's width on a long yard; otherwise only the apron, never a strip that stops in the lawn */
