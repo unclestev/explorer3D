@@ -52,9 +52,47 @@ function build(){
               const s={a,b,len:L,ux:dx/L,uy:dy/L,off:ow?0:w/4,v:mph2w(mph),mph,est:mph,cls,stop:false,sig:null}; a.out.push(s); segs.push(s); };
             if(ow>=0) add(prev,n); if(ow<=0) add(n,prev); } }
         prev=n; } } }
+  joinDeadEnds(nodes,grid,segs);
   T.nodes=nodes; T.grid=grid; T.segs=segs; T.builtAt=[S.lng,S.lat]; T.builtT=performance.now(); T.tilesDirty=false;
   markControls(); resnap(); return segs.length>0;
 }
+/* side streets that end on another road's line, joined to it (owner 2026-12-01: "they frequently run into an intersection and then
+   just turn around and go back the way they came"): the tiles are simplified, so a side street's last point often lands on the
+   main road's line where the main road has no point of its own. The two never shared a node, the side street looked like a dead
+   end, and cars on it drove to the junction and turned round (nextSeg's cul-de-sac U-turn). Of 147 dead ends round Heartland Dr,
+   80 were within 3 m of another road. A way's dead end that lies within 4 m of another road's piece (not running alongside it)
+   now joins it: within 1 m the main piece is split at the end itself, farther it is split under the end and a short link joins
+   them, in the directions the way allows. Real cul-de-sacs (nothing within 4 m) are left alone. */
+function joinDeadEnds(nodes,grid,segs){
+  const lenOf=(s)=>{ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, L=Math.hypot(dx,dy)||1e-6; s.len=L; s.ux=dx/L; s.uy=dy/L; };
+  const mk=(a,b,t)=>{ const s={a,b,len:0,ux:0,uy:0,off:t.off,v:t.v,mph:t.mph,est:t.est,cls:t.cls,stop:false,sig:null}; lenOf(s); a.out.push(s); segs.push(s); return s; };
+  const drop=(s)=>{ const i=segs.indexOf(s); if(i>=0) segs.splice(i,1); const j=s.a.out.indexOf(s); if(j>=0) s.a.out.splice(j,1); };
+  const nodeAt=(x,y)=>{ const n={x,y,out:[],deg:0,sig:null,stop:false,id:nodes.length}; nodes.push(n); const k=Math.floor(x)+','+Math.floor(y); let a=grid.get(k); if(!a) grid.set(k,a=[]); a.push(n); return n; };
+  const ends=nodes.filter(n=>n.deg===1); let joined=0;
+  for(const n of ends){
+    const own=n.out[0]||segs.find(x=>x.b===n); if(!own) continue;
+    const inc=segs.find(x=>x.b===n), hasOut=n.out.length>0, hasIn=!!inc;
+    const ox=n.out[0]?n.out[0].ux:-inc.ux, oy=n.out[0]?n.out[0].uy:-inc.uy;          // which way the street runs from its end
+    let best=null, bd=4;
+    for(const s of segs){ if(s.a===n||s.b===n) continue;
+      if(Math.abs(s.a.x-n.x)>s.len+6&&Math.abs(s.b.x-n.x)>s.len+6) continue;
+      const dx=n.x-s.a.x, dy=n.y-s.a.y, t=Math.max(0,Math.min(s.len,dx*s.ux+dy*s.uy)), d=Math.hypot(dx-s.ux*t,dy-s.uy*t);
+      if(d>=bd||(Math.abs(ox*s.ux+oy*s.uy)>.9&&d>=1)) continue;                      // not running alongside it (right on it, in line: the same road carrying on)
+      bd=d; best={s,t}; }
+    if(!best) continue;
+    const {s,t}=best, A=s.a, B=s.b; let m=null;
+    if(t<2||s.len-t<2){ m=t<s.len/2?A:B; if(m===n) continue; }                       // at its end: join that node
+    else{
+      const twin=segs.find(x=>x.a===B&&x.b===A), px=A.x+s.ux*t, py=A.y+s.uy*t;
+      m=bd<1?n:nodeAt(px,py);
+      if(bd<1){ n.x=px; n.y=py; for(const x of segs) if(x.a===n||x.b===n) lenOf(x); }   // within a metre: the end sits on the road
+      const pieces=[[s,A,B]]; if(twin) pieces.push([twin,B,A]);
+      for(const [o,from,to] of pieces){ drop(o); mk(from,m,o); mk(m,to,o); }
+      m.deg+=2; }
+    if(m!==n){                                                                       // link the end to the node on the road
+      const tmpl=own; if(hasIn) mk(n,m,tmpl); if(hasOut) mk(m,n,tmpl); m.deg++; n.deg++; }
+    joined++; }
+  return joined; }
 /* after a rebuild every car carries on along the NEW roads (owner 2026-11-30): it kept the old pieces it was given and drove
    them out, and a piece from a rough tile (a long chord across a bend) took it beside the road for up to ~300 m, then ended
    where nothing joins it (it shrank away). Each car is moved onto the nearest new piece going its way (lane line within 20 m);
