@@ -104,5 +104,8 @@ function meter(now,ran,cost,dAny){
 if(fpsOn) onReady(function fpsMeter(){ safe('fps meter',()=>{ const r=map._render;
   if(typeof r==='function') map._render=function(){ const t=performance.now(); try{ return r.apply(this,arguments); } finally{ F.map+=performance.now()-t; F.mapN++; } }; }); });
 
+/* the one-time notice when the graphics chip is an entry-level one (game.js GPU): what it chose and where to change it */
+onReady(function weakNotice(){ try{ if(!(window.GPUINFO&&GPUINFO.weak)||localStorage.getItem('ydWeakTold')) return; localStorage.setItem('ydWeakTold','1');
+  setTimeout(()=>toast('Entry-level graphics chip detected: starting on Low with 3D terrain off. Change it in ⚙️ Graphics.',5200),4000); }catch(e){} });
 window.QUAL={frame:(now,ran,cost)=>{ try{ frame(now,ran,cost); }catch(e){ if(!Q.err){ Q.err=1; console.warn('[quality]',e); } } }, state:Q, paint};
 })();

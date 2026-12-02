@@ -6,8 +6,18 @@
    frame times while driving and moves the level; phones start Low and may go up to Medium, PCs start High.
    POWER stays as "Low level is on" - every module that asks POWER keeps working. Q3(low,med,high) picks a value. */
 const COARSE=(()=>{ try{ return matchMedia('(pointer: coarse)').matches; }catch(e){ return false; } })();
-const QNAMES=['low','med','high'], QMAX_AUTO=COARSE?1:2;
-let QMODE='auto', QL=COARSE?0:2, QAUTO={lvl:COARSE?0:2,cap:QMAX_AUTO};
+/* an entry-level graphics chip (owner's laptop, benchmark 2026-12-02: Intel HD Graphics 400, High 8.7 fps with terrain off, 2.8 with it on):
+   named in WebGL's renderer string. It starts like a phone: Low, Auto may climb to Medium, terrain off unless chosen, and Low draws
+   at pixel ratio 1. ?gpu=weak / ?gpu=ok overrides it for testing. */
+function weakGpu(r){ return /SwiftShader|llvmpipe|Basic Render|\bGMA\b|Mali-4|PowerVR SGX|Intel.*(HD|UHD) Graphics(?! ?\d)|Intel.*(HD|UHD) Graphics (4(00|05)|5(00|05)|6(00|05))\b/i.test(r||''); }
+const GPU=(()=>{ let r='';
+  try{ const c=document.createElement('canvas'), g=c.getContext('webgl')||c.getContext('experimental-webgl');
+    if(g){ const e=g.getExtension('WEBGL_debug_renderer_info'); r=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)||''):''; const x=g.getExtension('WEBGL_lose_context'); if(x) x.loseContext(); } }catch(e){}
+  const q=/[?&]gpu=(weak|ok)\b/.exec(location.search); return {renderer:r, weak:q?q[1]==='weak':weakGpu(r)}; })();
+window.GPUINFO=GPU; window.weakGpu=weakGpu;
+const LOWSTART=COARSE||GPU.weak;                                  // start on Low (Auto may climb to Medium)
+const QNAMES=['low','med','high'], QMAX_AUTO=LOWSTART?1:2;
+let QMODE='auto', QL=LOWSTART?0:2, QAUTO={lvl:LOWSTART?0:2,cap:QMAX_AUTO};
 try{ let m=localStorage.getItem('ydQual');
   if(!m){ const v=localStorage.getItem('ydPower'); m = v==='0' ? 'high' : (v==='1'&&!COARSE) ? 'low' : 'auto'; }   // carry over an old saver choice
   if(m==='auto'||QNAMES.includes(m)) QMODE=m;
@@ -19,7 +29,7 @@ let POWER = QL===0;
 const Q3=(l,m,h)=>QL===0?l:QL===1?m:h;
 const CAP30=()=>QL===0||(QL===1&&COARSE);                          // 30 fps cap
 let PRS=1;                                                        // adaptive sharpness: map resolution scale (quality.js)
-const mapPR=()=>{ const d=devicePixelRatio||1; return Math.max(Math.min(d,1),Math.min(d,Q3(1.25,1.5,2))*PRS); };
+const mapPR=()=>{ const d=devicePixelRatio||1; return Math.max(Math.min(d,1),Math.min(d,Q3(GPU.weak?1:1.25,GPU.weak?1.25:1.5,2))*PRS); };   // a weak chip: pixel ratio 1 on Low (1.25 on a 1.25 screen was 1.6 M pixels, 36% more)
 // First start: on Route 47 just south of Raging Waves waterpark, pointed at it. After that: where you were last
 // (saved by js/enh/savepos.js as localStorage 'ydPos'; ⚙️ Start point goes back to HOME).
 const RAGING_WAVES={lng:-88.44446,lat:41.6989};
@@ -811,7 +821,7 @@ function setQuality(mode){
 // adaptive sharpness: scale the map's resolution (1 = the level's full resolution); quality.js decides when
 // ⚙️ 3D terrain (owner 2026-11-21: "add a setting to turn terrain on and off"): 'off' never; 'chase' (default) on Medium/High
 // in the chase view only — in the cockpit it made the game ~1 s a frame on the owner's laptop; 'all' also in the cockpit
-let TERRMODE=(()=>{ try{ const v=localStorage.getItem('ydTerrain'); return v==='off'||v==='all'?v:'chase'; }catch(e){ return 'chase'; } })();
+let TERRMODE=(()=>{ try{ const v=localStorage.getItem('ydTerrain'); return v==='off'||v==='all'||v==='chase'?v:(GPU.weak?'off':'chase'); }catch(e){ return GPU.weak?'off':'chase'; } })();   // a weak chip: terrain off until chosen (it was 3x slower: 14 M triangles)
 function terrWant(){ return !POWER&&TERRMODE!=='off'&&!(window.COCKPIT&&COCKPIT.on&&TERRMODE!=='all'); }
 function applyTerrain(){ try{ if(!map.getSource('dem')) return; const w=terrWant();
   if(w&&!terrainOn){ map.setTerrain({source:'dem',exaggeration:TERRAIN_X}); terrainOn=true; }
