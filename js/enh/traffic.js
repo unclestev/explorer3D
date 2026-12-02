@@ -109,23 +109,57 @@ function resnap(){ if(!T.agents.length||!T.segs.length) return;
 function nearNode(x,y,r){ if(!T.grid) return null; const cx=Math.floor(x), cy=Math.floor(y), k=Math.ceil(r); let best=null, bd=r;
   for(let i=-k;i<=k;i++) for(let j=-k;j<=k;j++){ const a=T.grid.get((cx+i)+','+(cy+j)); if(a) for(const n of a){ const d=Math.hypot(n.x-x,n.y-y); if(d<bd){ bd=d; best=n; } } }
   return best; }
-// stop signs and traffic lights from signs.js (OpenStreetMap): at an intersection node they apply to every approach;
-// on an approach road they apply only to traffic heading toward that intersection
+/* stop signs and traffic lights, per approach (owner 2026-12-01: "stop signs in weird places and sometimes facing the wrong way... how are
+   you determining where to put them?"). signs.js reads OpenStreetMap's stop / signal points (they sit on the approach road a few metres
+   before a junction, or on the junction itself), and each is matched to the road graph here:
+   - a point on a road piece belongs to the junction it leads to (walking on through bends, up to 45 m, in whichever direction gets there
+     first): that approach gets the control, at its own stop line. A point on a junction node itself: a stop there goes to the minor
+     approaches (or every approach where the roads are alike), a signal to every approach. A signal within 18 m of other junctions
+     (a divided road) lights all of them.
+   - each controlled approach has its own sign, standing 2 m beyond the road's drawn edge on the driver's right, 6 m short of the
+     junction (signals: on the far right corner), facing back along the approach toward the oncoming driver (fx, fy);
+   - lights: the two crossing axes get opposite phases (axis by compass direction, flipped per ~60 m cell like the old icons), and the
+     phase belongs to the approach, not the junction, so cross traffic no longer stops and goes together;
+   - points that match no junction (a stop at a parking-lot exit, a crosswalk signal) go back to signs.js's old placement (T.unmatched).
+   Cars read s.stop / s.sig on the approach piece; signs read T.controls. */
+const RANK={motorway:6,trunk:5,primary:4,secondary:3,tertiary:2,minor:1};
+const HALFLAYER={motorway:'road_motorway',trunk:'road_trunk_primary',primary:'road_trunk_primary',secondary:'road_secondary_tertiary',tertiary:'road_secondary_tertiary',minor:'road_minor'}, HALFC={};
+function halfOf(cls){ if(cls in HALFC) return HALFC[cls]; let h=null;                       // the road as drawn (style width at zoom 24, real metres)
+  try{ const e=map.getPaintProperty(HALFLAYER[cls]||'road_minor','line-width'); if(Array.isArray(e)) for(let i=3;i+1<e.length;i+=2) if(e[i]===24) h=e[i+1]*40075016.7*Math.cos(S.lat*Math.PI/180)/(512*Math.pow(2,24))/2; }catch(_){}
+  if(!(h>1)) h=(CLASS_WIDTH[cls]||8)/2; return HALFC[cls]=h; }
+function toJunction(s,t,max){ let d=s.len-t, cur=s;                                      // on piece s, t m along it: the junction ahead, and the piece that arrives at it
+  for(let hops=0;hops<12;hops++){ const b=cur.b; if(b.deg>=3) return {J:b,last:cur,d}; if(d>max) return null;
+    const nx=b.out.find(o=>Math.hypot(o.b.x-cur.a.x,o.b.y-cur.a.y)>.9); if(!nx) return null; cur=nx; d+=cur.len; }
+  return null; }
 function markControls(){
   const OX=YD.OX; if(!OX||!T.segs.length) return;
   postedLimits(OX);
-  const put=(o,kind)=>{
-    const ph=hash(Math.round(o.x/60),Math.round(o.y/60))<.5?0:1;          // same phase the sign icons use
-    const n=nearNode(o.x,o.y,3.5);
-    if(n&&n.deg>=3){ if(kind==='sig') n.sig={ph}; else n.stop=true; return; }
-    let best=null, bd=5;
-    for(const s of T.segs){ if(Math.abs(s.a.x-o.x)>80||Math.abs(s.a.y-o.y)>80) continue;
-      const dx=o.x-s.a.x, dy=o.y-s.a.y, t=Math.max(0,Math.min(s.len,dx*s.ux+dy*s.uy)), d=Math.hypot(dx-s.ux*t,dy-s.uy*t);
-      if(d<bd&&s.b.deg>=3){ bd=d; best=s; } }
-    if(best){ if(kind==='sig') best.sig={ph}; else best.stop=true; } };
-  for(const o of OX.stops||[]) put(o,'stop');
-  for(const o of OX.sigs||[]) put(o,'sig');
-  T.oxAt=OX.at;
+  const sd=SIDE(), ctl=[], un={stops:[],sigs:[]}, done=new Set(), sigJ=new Map();
+  for(const n of T.nodes){ n.sig=null; n.stop=false; n.inn=[]; } for(const s of T.segs){ s.stop=false; s.sig=null; s.b.inn.push(s); }
+  const J=T.nodes.filter(n=>n.deg>=3);
+  const jNear=(x,y,r)=>J.filter(n=>Math.abs(n.x-x)<=r&&Math.abs(n.y-y)<=r&&Math.hypot(n.x-x,n.y-y)<=r);
+  const onRoad=(x,y)=>{ let best=null, bd=6; for(const s of T.segs){ if(Math.abs((s.a.x+s.b.x)/2-x)>s.len/2+8||Math.abs((s.a.y+s.b.y)/2-y)>s.len/2+8) continue;
+      const dx=x-s.a.x, dy=y-s.a.y, t=Math.max(0,Math.min(s.len,dx*s.ux+dy*s.uy)), d=Math.hypot(dx-s.ux*t,dy-s.uy*t); if(d<bd){ bd=d; best={s,t}; } } return best; };
+  const approach=(x,y)=>{ const r=onRoad(x,y); if(!r) return null; const {s,t}=r, twin=s.b.out.find(o=>o.b===s.a), A=toJunction(s,t,45), B=twin?toJunction(twin,s.len-t,45):null;
+    return A&&B?(A.d<=B.d?A:B):(A||B); };
+  const base=(n)=>hash(Math.round(n.x/60),Math.round(n.y/60))<.5?0:1;
+  const phOf=(last,n)=>{ let th=Math.atan2(last.ux,last.uy)*180/Math.PI; th=((th%180)+180)%180; return (Math.floor((th+45)/90)%2)^base(n); };
+  const add=(k,last,n,ph)=>{ const key=k+last.a.id+'>'+last.b.id; if(done.has(key)) return; done.add(key);
+    const u=[last.ux,last.uy], right=[last.uy*sd,-last.ux*sd], half=halfOf(last.cls); let x,y;
+    if(k==='stop'){ const dl=Math.min(6,last.len*.5); x=last.b.x-u[0]*dl+right[0]*(half+2); y=last.b.y-u[1]*dl+right[1]*(half+2); last.stop=true; }
+    else { let ch=3; for(const o of n.out) ch=Math.max(ch,halfOf(o.cls)); x=n.x+u[0]*(ch+1.5)+right[0]*(half+2); y=n.y+u[1]*(ch+1.5)+right[1]*(half+2); last.sig={ph}; }
+    ctl.push({k,x,y,fx:-u[0],fy:-u[1],ph:k==='sig'?ph:0,seg:last}); };
+  for(const o of OX.stops||[]){
+    const at=jNear(o.x,o.y,3.5)[0];
+    if(at){ const A=at.inn.filter(s=>s.len>2); let mx=0; for(const s of at.out.concat(A)) mx=Math.max(mx,RANK[s.cls]||1);
+      const minor=A.filter(s=>(RANK[s.cls]||1)<mx); for(const s of (minor.length?minor:A)) add('stop',s,at); continue; }
+    const m=approach(o.x,o.y); if(m) add('stop',m.last,m.J); else un.stops.push(o); }
+  for(const o of OX.sigs||[]){
+    const js=new Set(jNear(o.x,o.y,18)), m=approach(o.x,o.y); if(m) js.add(m.J);
+    if(!js.size){ un.sigs.push(o); continue; }
+    for(const n of js) sigJ.set(n.id,n); }
+  for(const n of sigJ.values()) for(const s of n.inn) if(s.len>2) add('sig',s,n,phOf(s,n));
+  T.controls=ctl; T.unmatched=un; T.oxAt=OX.at; if(window.ENH) ENH.signsDirty=true;
 }
 // drive the posted limit (owner 2026-11-21: "make the traffic cars go the speed limit"): each road piece takes the
 // limit of the OpenStreetMap way it lies on (the one your speed sign reads), else the typical limit for its class

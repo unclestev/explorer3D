@@ -23,7 +23,7 @@ async function loadExtras(){
     for(const el of j.elements||[]){ const t=el.tags||{};
       if(el.type==='node'&&el.lat!=null){ const o={id:el.id,x:el.lon*MLNG,y:el.lat*MLAT};
         const k=t.highway==='stop'?'s':t.highway==='traffic_signals'?'g':t.railway==='level_crossing'?'x':''; if(!k) continue;
-        const key=k+Math.round(o.x/12)+','+Math.round(o.y/12); if(seen.has(key)) continue; seen.add(key);   // one per ~12 m
+        const key=k+el.id; if(seen.has(key)) continue; seen.add(key);   // each mapped point once (it was one per ~12 m, which merged a junction's separate approach stops)
         (k==='s'?stops:k==='g'?sigs:xings).push(o); }
       else if(el.type==='way'&&el.geometry){ const mph=parseMph(t.maxspeed); if(!mph) continue;
         const pts=el.geometry.filter(Boolean).map(g=>[g.lon*MLNG,g.lat*MLAT]); if(pts.length<2) continue;
@@ -77,11 +77,19 @@ function buildSigns(){
   const cx=S.lng*MLNG, cy=S.lat*MLAT, R=450, F=[], near=o=>Math.hypot(o.x-cx,o.y-cy)<R;
   // every post is then moved out of the road bands to just behind the curb (game.js offRoad): the map's stop / signal
   // points sit on the road's centre line, and a fixed few metres can still be in the lane on a wide or angled street
-  const pt=(x,y,props)=>{ let c=[x/MLNG,y/MLAT], ang=null; try{ const c0=c; c=null; for(const [dx,dy] of [[0,0],[5,0],[-5,0],[0,5],[0,-5]]){ c=placeClear(c0[0]+dx/MLNG,c0[1]+dy/MLAT,1.1,1.5); if(c) break; } if(!c) return; const r=roadNear(c[0],c[1]); if(r&&r.seg){ const q=r.seg; ang=Math.atan2(q[2]-q[0],q[3]-q[1]); } }catch(e){}
-    F.push({type:'Feature',properties:props,geometry:{type:'Point',coordinates:c}}); PTS.push({k:props.k,ph:props.ph||0,x:c[0]*MLNG,y:c[1]*MLAT,ang}); };   // ang: the road it stands by (for the cockpit's 3D signs)
+  const pt=(x,y,props,face)=>{ let c=[x/MLNG,y/MLAT], ang=null; try{ const c0=c; c=null; for(const [dx,dy] of [[0,0],[5,0],[-5,0],[0,5],[0,-5]]){ c=placeClear(c0[0]+dx/MLNG,c0[1]+dy/MLAT,1.1,1.5); if(c) break; } if(!c) return; const r=roadNear(c[0],c[1]); if(r&&r.seg){ const q=r.seg; ang=Math.atan2(q[2]-q[0],q[3]-q[1]); } }catch(e){}
+    F.push({type:'Feature',properties:props,geometry:{type:'Point',coordinates:c}}); PTS.push({k:props.k,ph:props.ph||0,x:c[0]*MLNG,y:c[1]*MLAT,ang,fx:face?face[0]:null,fy:face?face[1]:null}); };   // ang: the road it stands by (for the cockpit's 3D signs)
   PTS.length=0; CS.dirty=true;
-  for(const o of OX.stops) if(near(o)) pt(o.x+3,o.y-3,{k:'stop'});
-  for(const o of OX.sigs) if(near(o)) pt(o.x-6,o.y-6,{k:'sig',ph:hash(Math.round(o.x/60),Math.round(o.y/60))<.5?0:1});
+  /* stop signs and signals come per approach from the road graph (js/enh/traffic.js markControls): on the driver's right of that
+     approach, short of the junction, facing the oncoming driver. Only mapped points that match no junction, or everything while
+     the traffic graph isn't built (traffic off), keep the old fixed-offset placement. */
+  const TS=window.TRAFFIC&&TRAFFIC.state, CT=TS&&TS.controls&&TS.oxAt===OX.at?TS:null;
+  if(CT){ for(const c of CT.controls) if(near(c)) pt(c.x,c.y,c.k==='stop'?{k:'stop'}:{k:'sig',ph:c.ph},[c.fx,c.fy]);
+    for(const o of CT.unmatched.stops) if(near(o)) pt(o.x+3,o.y-3,{k:'stop'});
+    for(const o of CT.unmatched.sigs) if(near(o)) pt(o.x-6,o.y-6,{k:'sig',ph:hash(Math.round(o.x/60),Math.round(o.y/60))<.5?0:1}); }
+  else{
+    for(const o of OX.stops) if(near(o)) pt(o.x+3,o.y-3,{k:'stop'});
+    for(const o of OX.sigs) if(near(o)) pt(o.x-6,o.y-6,{k:'sig',ph:hash(Math.round(o.x/60),Math.round(o.y/60))<.5?0:1}); }
   for(const o of OX.xings) if(near(o)) pt(o.x+4,o.y+4,{k:'xing'});
   src.setData({type:'FeatureCollection',features:F}); ENH.signsAt=[S.lng,S.lat]; ENH.signsDirty=false;
 }
@@ -270,7 +278,8 @@ function csMake(o){ const M=csMats(), g=new THREE.Group(), cyl=(r,h,mat)=>{ cons
   g.userData.o=o; g.visible=false; CS.g.add(g); return g; }
 function csKill(g){ CS.g.remove(g); g.traverse(m=>{ if(m.geometry&&m.geometry!==CS.plane) m.geometry.dispose(); }); for(const L of g.userData.lamps||[]) L.m.dispose(); }
 function csSync(){ CS.dirty=false; const cx=S.lng*MLNG, cy=S.lat*MLAT, R=POWER?260:380, want=new Map();
-  for(const o of PTS){ if(want.size>=(POWER?24:48)) break; if(Math.hypot(o.x-cx,o.y-cy)<R) want.set(o.k+'@'+Math.round(o.x)+','+Math.round(o.y),o); }
+  const cand=PTS.filter(o=>Math.hypot(o.x-cx,o.y-cy)<R).sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));   // the nearest ones (a head per approach: more of them now)
+  for(const o of cand){ if(want.size>=(POWER?24:48)) break; want.set(o.k+'@'+Math.round(o.x)+','+Math.round(o.y),o); }
   for(const [k,g] of CS.map) if(!want.has(k)){ csKill(g); CS.map.delete(k); }
   for(const [k,o] of want) if(!CS.map.has(k)) CS.map.set(k,csMake(o)); }
 FRAME_HOOKS.push(function cockpitSigns(dt){
@@ -290,7 +299,8 @@ FRAME_HOOKS.push(function cockpitSigns(dt){
     const fw=dx*sb+dy*cb, r=dx*cb-dy*sb; g.position.set(r/m,0,-fw/m); g.scale.setScalar(sc);
     // face along the road it stands by, toward the side the driver is on (seen edge-on from the cross street); no road known: face the driver
     const ex=CE?CE.x:cx, ey=CE?CE.y:cy; let de, dn;                  // world direction the sign's face points (east, north)
-    if(o.ang!=null){ const ux=Math.sin(o.ang), uy=Math.cos(o.ang), sd=(ex-o.x)*ux+(ey-o.y)*uy>=0?1:-1; de=ux*sd; dn=uy*sd; } else { de=ex-o.x; dn=ey-o.y; }
+    if(o.fx!=null){ de=o.fx; dn=o.fy; }                                   // a per-approach control: it faces back along its approach, whoever looks
+    else if(o.ang!=null){ const ux=Math.sin(o.ang), uy=Math.cos(o.ang), sd=(ex-o.x)*ux+(ey-o.y)*uy>=0?1:-1; de=ux*sd; dn=uy*sd; } else { de=ex-o.x; dn=ey-o.y; }
     g.rotation.y=Math.atan2(de*cb-dn*sb,-(de*sb+dn*cb));               // local +z (the face) onto that direction in the car layer
     if(g.userData.lamps){ const on=ph[o.ph?1:0]; for(const L of g.userData.lamps) L.m.color.setHex(M.lamp[L.c][L.c===on?0:1]); } }
   return true;

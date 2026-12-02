@@ -191,6 +191,7 @@ Plus (2026-11-29/30): black houses after a network drop fixed (images re-added, 
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-12-01 — Stop signs and traffic lights per approach (traffic.js markControls, signs.js): each sign stands on the driver's right, short of its junction, facing the oncoming driver; stops apply to the approach they are on (minor approaches at a tagged junction); crossing axes get opposite light phases; unmatched points keep the old placement (T.unmatched).
 - 2026-12-01 — Traffic: side streets that end on another road's line are joined to it (traffic.js joinDeadEnds, v40): cars no longer U-turn at those junctions and the main road's cars give way there; pitfall in §6.
 - 2026-11-30 — Grass under everything (textures.js `tx-base`): no more white bands along road verges and medians; pitfall in §6.
 - 2026-11-30 — Parking clean-up rules for every lot: gaps up to 4.5 m between a lot and the drawn road (or the next piece of the same lot) are paved, straight aisle pieces join into one row, end islands only where a row really ends, stall code reads aisles from roads-smooth (no parent-tile duplicates).
