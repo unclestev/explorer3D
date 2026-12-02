@@ -63,7 +63,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `ignition.js` — engine start / stop: the G29's red-dial Enter button (or one set in ⚙️), the I key or ⏻; starter crank, catch and idle in the engine sound, gas off while stopped
   - `savepos.js` — remembers where you are (`ydPos`) so the game reopens there
   - `quality.js` — ⚙️ Graphics (Auto / Low / Medium / High), Realistic driving switch, `?fps=1` frame meter (entry-level graphics chips start on Low with 3D terrain off)
-  - `cull.js` — hides the map layers of idle GeoJSON data sources (nothing in them, or nothing within 400 m) to cut draw calls; `ydCull=0` turns it off
+  - `cull.js` — cuts draw calls: hides the map layers of idle GeoJSON data sources (nothing in them, or nothing within 400 m), drops far map tiles on Low/Medium, hides the redundant background; `ydCull=0` turns it off
   - `feel.js` — driving feel: surface grip, drag and bumps, solid trees / traffic, impact sounds
   - `roadside.js` — sidewalks, curbs, poles and street lights near the car; ⚙️ Asphalt roads
   - `roadlabels.js` — hides road-name labels and route shields (performance; `ydRoadLabels=1` brings them back)

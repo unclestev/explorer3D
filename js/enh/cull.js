@@ -12,6 +12,14 @@
    remember the last visibility each of them asked for (WANT); a layer one of them already hides is left alone, and a source comes back
    with what they last asked, never over it. The road source, the ground base and any source slow to ask about
    (> 2 ms) are never touched. Off: localStorage ydCull=0. window.CULL.state shows what is hidden. */
+/* Two more map costs for weak machines (owner 2026-12-02, benchmark on an Intel HD Graphics 400: ~2,000 draw calls a frame):
+   - far ground tiles (Low / Medium): the chase camera is pitched, so its tile list runs to the horizon: ~22 tiles per source, 16 of them
+     more than 4 km out and together a few pixels at the top of the screen (at zoom 20 the 5%-from-top line is ~2.5 km away). The big far
+     vector tiles are the costly ones: each is drawn by ~80 style layers. Tiles farther than 1.5 km on Low (3 km on Medium, scaled up
+     as you zoom out; no cap on High) are dropped from map.transform.coveringTiles, as the cockpit already does for its own range, so
+     they aren't fetched, parsed or drawn. 1500 m measured at 1495x704: 2,323 -> 1,678 draw calls with the rest of cull.js (a 3 km cap
+     changed almost nothing: the farthest tile is ~2.3 km). Not in the cockpit (its own range) or the glider.
+   - the style's plain background, drawn under everything, is hidden from zoom 13 while the grass base (textures.js tx-base) covers it. */
 (()=>{
 'use strict';
 const {onTick,safe}=YD;
@@ -45,6 +53,19 @@ function tick(){ if(!C.on||typeof styleReady==='undefined'||!styleReady||!map.st
     if(n<0) continue;                                              // data by URL: unknown
     let why=null; if(n===0) why='data'; else if(n<=6000&&!inView(d,o?250:400)) why='view';
     if(o){ if(!why) show(s); else o.why=why; } else if(why) hide(s,why); } }
+const FAR=()=>Q3(1500,3000,0);                                       // metres at zoom 20; 0 = no cap
+function capTiles(){ const t=map.transform; if(!t||t.__capWrapped) return; t.__capWrapped=true; const orig=t.coveringTiles;
+  t.coveringTiles=function(o){ const r=orig.call(this,o); const f=FAR();
+    if(!f||!C.on||!r||r.length<6||mode==='glider'||(window.COCKPIT&&COCKPIT.on)) return r;
+    const z=map.getZoom(), lim0=Math.max(f,f*Math.pow(2,20-z)), lat=S.lat*Math.PI/180, M=40075016.7*Math.cos(lat), lim=lim0/M,
+      mx=(S.lng+180)/360, my=(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2, out=[];
+    for(const id of r){ const c=id.canonical, n=Math.pow(2,c.z), x0=c.x/n, x1=(c.x+1)/n, y0=c.y/n, y1=(c.y+1)/n;
+      if(Math.hypot(Math.max(x0-mx,0,mx-x1),Math.max(y0-my,0,my-y1))<=lim) out.push(id); }
+    C.cap=[r.length,out.length]; return out.length?out:r.slice(0,1); }; }
+function background(){ if(!SET||!map.getLayer('background')||!map.getLayer('tx-base')) return;
+  const want=C.on&&map.getZoom()>=13.2&&map.getLayoutProperty('tx-base','visibility')!=='none'?'none':'visible';
+  if(map.getLayoutProperty('background','visibility')!==want) SET.call(map,'background','visibility',want); }
+const tick0=tick; tick=function(){ install(); capTiles(); background(); return tick0(); };
 onTick(600,()=>safe('cull',tick));
 window.CULL={state:C.st,off:()=>{ C.on=false; for(const s of [...C.st.keys()]) show(s); },on:()=>{ C.on=true; },big:C.big};
 })();
