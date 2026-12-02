@@ -6,8 +6,12 @@ function boot(){
   if(ENH.booted) return; ENH.booted=true;
   for(const f of inits) safe(f.name||'init',f);
   // background jobs: every job runs 2.5x less often on Low graphics (1.5x on Medium), and nothing runs while the page is hidden
-  const run=()=>{ if(!document.hidden){ const now=performance.now(), f=Q3(2.5,1.5,1);
-      for(const t of ticks){ if(now-t.t>=t.ms*f){ t.t=now; safe(t.fn.name||'tick',t.fn); } } }
+  /* one cycle never spends more than a budget of ms on jobs (Low 8, Medium 16, High unlimited): when a job runs long, the jobs
+     still due wait for the next cycle, and the cycle starts one job further along each time so none starves */
+  let rot=0;
+  const run=()=>{ if(!document.hidden){ const now=performance.now(), f=Q3(2.5,1.5,1), budget=Q3(8,16,1e9), n=ticks.length; rot=(rot+1)%(n||1);
+      for(let i=0;i<n;i++){ const t=ticks[(i+rot)%n];
+        if(now-t.t>=t.ms*f){ t.t=now; safe(t.fn.name||'tick',t.fn); if(performance.now()-now>budget) break; } } }
     setTimeout(run,POWER?250:100); };
   run();
 }
