@@ -299,6 +299,12 @@ const TXM={
     x.fillStyle='rgba(0,0,0,.28)'; x.fillRect(0,h-wh-5,w,5);                                                 // the stripe where the two colours meet
     for(let r=0;r<16;r++){ const Y=r*32, off=r&1?32:0; for(let c=-1;c<5;c++){ x.fillStyle=R()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.06)'; x.fillRect(c*64+off,Y,64,32); }
       x.fillStyle='rgba(0,0,0,.2)'; x.fillRect(0,Y,w,2); for(let c=0;c<5;c++) x.fillRect(c*64+off,Y,2,32); } },1],
+  // painted wall over a darker wainscot (restaurants, banks, childcare): the picture is 3.2 m tall, floor at the bottom; a = upper, b = lower colour
+  wains:[256,512,2,3.2,(x,w,h,R,a,b)=>{ x.fillStyle=a; x.fillRect(0,0,w,h); for(let i=0;i<900;i++){ x.fillStyle=R()<.5?'rgba(0,0,0,.035)':'rgba(255,255,255,.06)'; x.fillRect(R()*w,R()*(h-150),2,2); }
+    const wh=144; x.fillStyle=b; x.fillRect(0,h-wh,w,wh); x.fillStyle='rgba(0,0,0,.18)'; for(let c=0;c<4;c++) x.fillRect(c*64,h-wh,2,wh);   /* panel joints */
+    x.fillStyle='rgba(255,255,255,.12)'; x.fillRect(0,h-wh+6,w,2); x.fillStyle=b; x.fillRect(0,h-wh-8,w,8); x.fillStyle='rgba(0,0,0,.3)'; x.fillRect(0,h-wh-1,w,2); x.fillStyle='rgba(255,255,255,.18)'; x.fillRect(0,h-wh-8,w,2); },1],
+  // rubber gym flooring: dark with coloured flecks
+  rubber:[128,128,1,1,(x,w,h,R)=>{ x.fillStyle='#cfcfcf'; x.fillRect(0,0,w,h); for(let i=0;i<1400;i++){ x.fillStyle=R()<.15?'rgba(255,255,255,.6)':gray(120+R()*90); x.globalAlpha=.5; x.fillRect(R()*w,R()*h,1.6,1.6); } x.globalAlpha=1; }],
   metal:[256,256,1.6,1.6,(x,w,h)=>{ for(let i=0;i<16;i++){ const g=x.createLinearGradient(i*16,0,i*16+16,0); g.addColorStop(0,'#c8c8c8'); g.addColorStop(.35,'#f4f4f4'); g.addColorStop(.7,'#dcdcdc'); g.addColorStop(1,'#a8a8a8'); x.fillStyle=g; x.fillRect(i*16,0,16,h); } }],
   deck:[256,256,1.6,1.6,(x,w,h)=>{ for(let i=0;i<8;i++){ x.fillStyle=i&1?'#bdbdbd':'#e8e8e8'; x.fillRect(i*32,0,32,h); x.fillStyle='rgba(0,0,0,.18)'; x.fillRect(i*32,0,2,h); } }]
 };
@@ -311,7 +317,15 @@ function itexTrim(){ if(Object.keys(ITX).length<=14) return; for(const k in IMT)
 const WALLS_HOUSE=['#f3eee3','#e9dfcc','#d9e2dc','#dfe6ee','#efe3cf','#e6d6d0','#d8dfc9','#f4f1ea'], FLOORS_HOUSE=[['planks','#d8b27f'],['planks','#8a5a36'],['planks','#b9b3a7'],['carpet','#cdbfa8'],['carpet','#9ba1a9'],['planks','#c99a62']];
 function roomKind(r,SH){ if(SH) return 'store'; if(window.RINK&&RINK.arena(r)) return 'arena'; if(r.house) return 'house'; if(r.zone==='school') return 'school'; if(r.zone==='industrial') return 'industrial'; return (r.h||0)>12?'office':'shop'; }
 // the look of one building's room, picked from its key alone: {kind, HC (ceiling height), wallM, floorM, ceilM, trof}
+/* a business (js/enh/interiors.js, owner 2026-12-03): restaurant, bank, gym… from the map's business points in the building; in a
+   strip of shops, the one nearest where you stand (the door you came in by). null = not a business we know: the kinds below */
+function bizLook(r,SH){ if(SH||r.house||r.gym||!window.INTERIOR||!window.ROOFS||!ROOFS.bizOf||(window.RINK&&RINK.arena(r))) return null;
+  r.biz=ROOFS.bizOf(r); if(!r.biz.length) return null; const at=r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null;
+  return INTERIOR.look(r,prng(seedOf(r.key+'|biz')),at); }
 function roomLook(r,SH){
+  const B=safe('biz look',()=>bizLook(r,SH));
+  if(B){ const mk=(e,gl)=>imat(e[0],e[1],e[2]||0,e[3]||0,gl), L={kind:'biz',biz:B,trof:true,HC:B.HC};
+    L.wallM=mk(B.wall); L.floorM=mk(B.floor,.18); L.ceilM=B.ceil[0]==='drop'?storeMat('ceil'):mk(B.ceil); return L; }
   const kind=roomKind(r,SH), R=prng(seedOf(r.key)), H=r.h||3, L={kind,trof:kind!=='house'};
   if(kind==='house'){ const f=pickOf(FLOORS_HOUSE,R); L.HC=Math.max(2.4,Math.min(2.7,H-.3));
     L.wallM=imat('drywall',pickOf(WALLS_HOUSE,R)); L.floorM=imat(f[0],f[1],0,0,.18); L.ceilM=imat('stipple','#f7f6f2'); }

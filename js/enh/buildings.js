@@ -262,7 +262,7 @@ function stitch(parts,kx,ky){
   for(let i=parts.length-1;i>=0;i--) if(done.has(parts[i])) parts.splice(i,1);
   for(const p of add) parts.push(p); }
 /* school / industrial grounds near the car (vector landuse), for otherLook; refreshed with each build */
-let ZONES=[], SCHOOLS=[], POIS=[], ZSIG='';
+let ZONES=[], SCHOOLS=[], POIS=[], BIZ=[], ZSIG='';
 /* map points that sit in a business or institution building (the OpenMapTiles poi classes seen round Yorkville and Joliet; gates, bollards,
    pools, parking, pitches and the like are points too, but not buildings) */
 const BLDCLS=new Set(['shop','grocery','fast_food','restaurant','cafe','bar','pub','bank','pharmacy','dentist','doctors','clinic','hospital','office','car','car_repair','car_wash','fuel','hairdresser','beauty','laundry','library','post','town_hall','fire_station','police','courthouse','music','art_gallery','ice_cream','beer','alcohol_shop','clothing_store','department_store','bakery','butcher','florist','jewelry','furniture','hardware','convenience','lodging','hotel','motel','cinema','theatre','museum','veterinary','place_of_worship','fitness_centre','gym','bicycle','books','electronics','mobile_phone','optician','travel_agent','real_estate','insurance','marketplace','community_centre','social_facility','childcare','castle']);
@@ -273,11 +273,14 @@ function zones(kx,ky,R){ const out=[], sp=[];
   SCHOOLS=sp;
   /* what the buildings are used for, from the same map tiles every region has (owner 2026-11-24: "apply new features as broadly across
      the globe as possible"): shop / restaurant / bank / office points sitting in a footprint, and residential / commercial land use */
-  const pp=[], seenP=new Set();
-  try{ for(const f of map.querySourceFeatures(bSrc,{sourceLayer:'poi'})){ const c=f.geometry&&f.geometry.coordinates, k=f.properties&&f.properties.class;
-      if(!c||typeof c[0]!=='number'||!BLDCLS.has(k)) continue; if(Math.abs(c[0]-S.lng)*kx>R||Math.abs(c[1]-S.lat)*ky>R) continue;
-      const key=c[0].toFixed(6)+','+c[1].toFixed(6); if(seenP.has(key)) continue; seenP.add(key); pp.push([c[0],c[1],k]); } }catch(e){}
-  POIS=pp;
+  const pp=[], seenP=new Set(), bz=[], seenB=new Set();
+  try{ for(const f of map.querySourceFeatures(bSrc,{sourceLayer:'poi'})){ const c=f.geometry&&f.geometry.coordinates, pr=f.properties||{}, k=pr.class;
+      if(!c||typeof c[0]!=='number') continue; if(Math.abs(c[0]-S.lng)*kx>R||Math.abs(c[1]-S.lat)*ky>R) continue;
+      const key=c[0].toFixed(6)+','+c[1].toFixed(6);
+      /* every named point with a class, for the business interiors (js/enh/interiors.js decides which ones mean a room) */
+      const bk=key+'|'+(pr.name||'')+'|'+(pr.subclass||''); if(!seenB.has(bk)){ seenB.add(bk); bz.push([c[0],c[1],k,pr.subclass||'',pr.name||pr['name:latin']||'']); }
+      if(!BLDCLS.has(k)||seenP.has(key)) continue; seenP.add(key); pp.push([c[0],c[1],k]); } }catch(e){}
+  POIS=pp; BIZ=bz;
   try{ for(const f of map.querySourceFeatures(bSrc,{sourceLayer:'landuse',filter:['match',['get','class'],['school','college','university','kindergarten','education','industrial','commercial','retail','residential','suburb','neighbourhood','quarter'],true,false]})){
       const cl=f.properties.class, z=cl==='industrial'?'industrial':(cl==='commercial'||cl==='retail')?'commercial':(cl==='residential'||cl==='suburb'||cl==='neighbourhood'||cl==='quarter')?'residential':'school', g=f.geometry, pls=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
       for(const pl of pls){ const r=pl[0]; if(!r) continue; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of r){ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; }
@@ -313,6 +316,13 @@ function zoneAt(x,y,A,kx,ky){ let z=null;
     if(c){ if(o.z==='school') return 'school'; if(z==null||ZR[o.z]>ZR[z]) z=o.z; } } return z; }
 const ZR={residential:1,commercial:2,industrial:3};
 /* a business or institution point in (or at the door of) this footprint */
+/* the business points standing in this footprint (p: its outline in metres round cx, cy), or on its wall (a point drawn at the
+   door), for the room inside (js/enh/interiors.js): [{cls, sub, name, x, y}] with x, y in metres like p */
+function bizIn(p,cx,cy,A,kx,ky){ const rad=Math.sqrt(A)*.75+4, out=[];
+  for(const q of BIZ){ const x=(q[0]-cx)*kx, y=(q[1]-cy)*ky; if(Math.abs(x)>rad||Math.abs(y)>rad) continue;
+    let ok=inside(p,x,y); if(!ok) for(let i=0;i<p.length&&!ok;i++){ const a=p[i], b=p[(i+1)%p.length], dx=b[0]-a[0], dy=b[1]-a[1], L2=dx*dx+dy*dy||1, t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L2)); ok=Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y)<2.5; }
+    if(ok) out.push({cls:q[2],sub:q[3],name:q[4],x:+x.toFixed(1),y:+y.toFixed(1)}); }
+  return out; }
 function poiAt(x,y,A,kx,ky){ const rad=Math.sqrt(A)*.5+3; for(const q of POIS) if(Math.abs((q[0]-x)*kx)<rad&&Math.abs((q[1]-y)*ky)<rad&&Math.hypot((q[0]-x)*kx,(q[1]-y)*ky)<rad) return true; return false; }
 // a house: up to 12 m, 25-450 m2, or up to 900 m2 where no school/shop/industrial zone covers it (owner 2026-11-24: a 486 m2 house
 // with many wings, 353 Emily Ct, got a flat roof and rooftop units)
@@ -1088,5 +1098,5 @@ window.onPowerChange=(on)=>{ if(prev) prev(on); R.at=null; R.last=''; R.parts=nu
 // doorsNear: every walk-in building near you, with a store's own way in when it has no door here (js/enh/stores.js)
 /* js/enh/drivesurf.js: redraw the facades (doors, garages, pads) of these buildings (keys 'cx,cy'), or of every building (null) */
 function redo(keys){ const ks=keys&&new Set(keys); for(const [k,C] of CACHE){ if(!ks||ks.has(k.split(',').slice(0,2).join(','))) C.fac=null; } R.at=null; R.last=''; R.parts=null; }
-window.ROOFS={build,state:R,walls:W,redo,st0:()=>R.reg||[],doorsNear:()=>{ const b=R.reg||[]; const o=window.STORES&&STORES.list.length?b.filter(r=>!STORES.covers(r)).concat(STORES.recs()):b; const T=window.TRJ; return T&&T.recs?o.filter(r=>!(T.covers&&T.covers(r))).concat(T.recs()):o; },openDoor};
+window.ROOFS={build,state:R,walls:W,redo,bizOf:r=>(!r||r.house||!r.p||!r.kx)?[]:bizIn(r.p,r.cx,r.cy,r.area||Math.abs(area(r.p)),r.kx,r.ky),st0:()=>R.reg||[],doorsNear:()=>{ const b=R.reg||[]; const o=window.STORES&&STORES.list.length?b.filter(r=>!STORES.covers(r)).concat(STORES.recs()):b; const T=window.TRJ; return T&&T.recs?o.filter(r=>!(T.covers&&T.covers(r))).concat(T.recs()):o; },openDoor};
 })();
