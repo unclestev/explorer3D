@@ -1,4 +1,4 @@
-# Business interiors — plan (2026-12-03; phases 1–3 done)
+# Business interiors — plan (2026-12-03; phases 1–4 done)
 
 Goal: when you walk into a building, the room fits what the business is — a restaurant has tables, chairs and a kitchen, a
 grocery has aisles and coolers, a church has pews — instead of today's empty "shop" box. Built from the map's own business
@@ -125,6 +125,15 @@ downtown Yorkville first, and send before/after screenshots.
   245, 1,298 and 7,459 m² rooms without errors. Budget: 2–6 ms at 1,300 m²; a giant supermarket is 17 ms once at the door and
   ~90k triangles (over the 30k guideline, but only 10 draw calls, which is what costs on the phone). Not checked in 3D yet:
   a dealer's cars under the room's light, the florist, the bike shop.
+
+- **Phase 4 done (2026-12-03, local commit):** Service counter family. Checked in 3D in Midland States Bank (teller counter
+  with glass, queue lane) and a salon layout in the barbershop's building (stations with mirrors); clinic and bank checked
+  with top-down plans (exam-room corridor following a jagged back wall; desks and vault behind the counter). Fixed on the way,
+  for every type: wall pieces stood 0.2 m inside the room's wall (mirrors vanished); wall-piece checks failed in 0.5 m-cell
+  rooms; dining tables now spread and capped. Sweep (23 types x 167 / 1,298 / 1,701 / 7,459 m²): no errors, ≤19 ms, ≤18 draw
+  calls; triangles ≤38k up to 1,700 m², up to ~90k only in the 7,459 m² building.
+  Strip malls: the room takes the business nearest the door — in the barbershop's building that's an attorney (an office,
+  phase 5), so the barbershop itself won't show until phase 6 splits units.
 
 ## Business classes round Yorkville / Oswego (count 2026-12-03)
 

@@ -136,7 +136,7 @@ function pick(rec,at){ const L=((rec&&rec.biz)||[]).filter(b=>typeOf(b)); if(!L.
 function type(rec,at){ const b=pick(rec,at); if(!b) return null; const t=typeOf(b); return {type:t,fam:T[t].fam,label:T[t].label,name:b.name||'',cls:b.cls,sub:b.sub}; }
 // the look for walk.js roomLook: one floor, wall and ceiling, picked with the building's own seeded random R
 function look(rec,R,at){ const ty=type(rec,at); if(!ty) return null; const D=T[ty.type], pk=a=>a[Math.floor(R()*a.length)%a.length], H=(rec&&rec.h)||3;
-  return {type:ty.type,fam:ty.fam,label:ty.label,name:ty.name,floor:pk(D.floors),wall:pk(D.walls),ceil:pk(D.ceils),HC:Math.max(D.HC[0],Math.min(D.HC[1],H-D.HC[2]))}; }
+  return {type:ty.type,fam:ty.fam,label:ty.label,name:ty.name,sub:ty.sub,cls:ty.cls,floor:pk(D.floors),wall:pk(D.walls),ceil:pk(D.ceils),HC:Math.max(D.HC[0],Math.min(D.HC[1],H-D.HC[2]))}; }
 
 /* ===================================================================================================================
    Phase 2: furniture (owner 2026-12-03). Everything is laid out in the frame of the door you came in by: u runs across the
@@ -181,7 +181,7 @@ function Plan(rec,at){
       m=Math.min(m,i>0?D[k-1]+d1:c/2, j>0?D[k-nu]+d1:c/2, i>0&&j>0?D[k-nu-1]+d2:c/2, i<nu-1&&j>0?D[k-nu+1]+d2:c/2); if(i===0||j===0) m=Math.min(m,c/2); D[k]=m; }
     for(let j=nv-1;j>=0;j--) for(let i=nu-1;i>=0;i--){ const k=j*nu+i; if(!D[k]) continue; let m=D[k];
       m=Math.min(m,i<nu-1?D[k+1]+d1:c/2, j<nv-1?D[k+nu]+d1:c/2, i<nu-1&&j<nv-1?D[k+nu+1]+d2:c/2, i>0&&j<nv-1?D[k+nu-1]+d2:c/2); D[k]=m; }
-    for(let k=0;k<nu*nv;k++) if(P.st[k]) D[k]=Math.max(0,D[k]-c/2); }
+    for(let k=0;k<nu*nv;k++) if(P.st[k]){ D[k]=Math.max(0,D[k]-c/2); if(D[k]<.18){ P.st[k]=0; D[k]=0; } } }   /* the outer 0.2 m is the room's wall (walk.js TH2) */
   P.cell=(u,v)=>{ const i=Math.floor((u-u0)/c), j=Math.floor((v-v0)/c); return (i<0||j<0||i>=nu||j>=nv)?-1:j*nu+i; };
   // every cell of a rectangle: f(k) for each; false stops
   P.each=(a0,b0,a1,b1,f)=>{ const i0=Math.max(0,Math.floor((a0-u0)/c)), i1=Math.min(nu-1,Math.floor((a1-u0-1e-6)/c)), j0=Math.max(0,Math.floor((b0-v0)/c)), j1=Math.min(nv-1,Math.floor((b1-v0-1e-6)/c));
@@ -194,8 +194,9 @@ function Plan(rec,at){
   P.block=(a0,b0,a1,b1)=>P.obs.push({c:[(a0+a1)/2,(b0+b1)/2],h:[Math.abs(a1-a0)/2,Math.abs(b1-b0)/2],a:0});
   P.blockR=(cu,cv,len,dep,a)=>P.obs.push({c:[cu,cv],h:[len/2,dep/2],a});
   /* a turned rectangle (len along angle a, dep across it): sample points every 0.2 m; free = every point's cell is free */
-  P.pts=(cu,cv,len,dep,a)=>{ const ca=Math.cos(a), sa=Math.sin(a), o=[]; for(let x=-len/2+.05;x<=len/2;x+=.2) for(let y=-dep/2+.05;y<=dep/2;y+=.2) o.push([cu+ca*x-sa*y,cv+sa*x+ca*y]); return o; };
-  P.freeR=(cu,cv,len,dep,a,want)=>P.pts(cu,cv,len,dep,a).every(q=>{ const k=P.cell(q[0],q[1]); return k>=0&&P.st[k]===(want||1); });
+  P.pts=(cu,cv,len,dep,a,ins)=>{ const ca=Math.cos(a), sa=Math.sin(a), o=[], e=ins||.05; for(let x=-len/2+e;x<=len/2-e+.001;x+=.2) for(let y=-dep/2+e;y<=dep/2-e+.001;y+=.2) o.push([cu+ca*x-sa*y,cv+sa*x+ca*y]); if(!o.length) o.push([cu,cv]); return o; };
+  /* inset by half a cell: a piece against a wall shares cells with the wall itself */
+  P.freeR=(cu,cv,len,dep,a,want)=>P.pts(cu,cv,len,dep,a,c/2).every(q=>{ const k=P.cell(q[0],q[1]); return k>=0&&P.st[k]===(want||1); });
   P.markR=(cu,cv,len,dep,a,st)=>{ for(const q of P.pts(cu,cv,len+.3,dep+.3,a)){ const k=P.cell(q[0],q[1]); if(k>=0&&P.st[k]) P.st[k]=st||2; } };
   // does the wall run next to this rectangle on side s ('l','r','f','b')? (for pieces that stand against a wall)
   P.touch=(a0,b0,a1,b1,s,gap)=>{ const g=gap||.3; let hit=false, n=0;
@@ -228,6 +229,10 @@ function Kit(P,R){
   const face=(a,b,y0,y1,s0,s1)=>{ const A=P.xy(a[0],a[1]), B=P.xy(b[0],b[1]); WP.push(A[0],y0,-A[1], B[0],y0,-B[1], B[0],y1,-B[1], A[0],y0,-A[1], B[0],y1,-B[1], A[0],y1,-A[1]); WU.push(s0,y0,s1,y0,s1,y1,s0,y0,s1,y1,s0,y1); };
   K.wall=(u0,u1,v,y0,y1,t)=>{ const h=(t||.12)/2; face([u0,v-h],[u1,v-h],y0,y1,u0,u1); face([u1,v+h],[u0,v+h],y0,y1,u1,u0);
     face([u0,v+h],[u0,v-h],y0,y1,0,t||.12); face([u1,v-h],[u1,v+h],y0,y1,0,t||.12); };
+  // the same between any two points a, b ([u, v]): exam-room dividers and the like
+  K.seg=(a,b,y0,y1,t)=>{ t=t||.12; const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-6, du=(b[0]-a[0])/L, dv=(b[1]-a[1])/L, nu=-dv*t/2, nv=du*t/2;
+    face([a[0]+nu,a[1]+nv],[b[0]+nu,b[1]+nv],y0,y1,0,L); face([b[0]-nu,b[1]-nv],[a[0]-nu,a[1]-nv],y0,y1,L,0);
+    face([a[0]-nu,a[1]-nv],[a[0]+nu,a[1]+nv],y0,y1,0,t); face([b[0]+nu,b[1]+nv],[b[0]-nu,b[1]-nv],y0,y1,0,t); };
   K.build=(g,wallM)=>{ if(WP.length&&wallM){ const wg=new THREE.BufferGeometry(); wg.setAttribute('position',new THREE.Float32BufferAttribute(WP,3)); wg.setAttribute('uv',new THREE.Float32BufferAttribute(WU,2)); wg.computeVertexNormals();
       const wm=new THREE.Mesh(wg,wallM); wm.frustumCulled=false; wm.renderOrder=1; g.add(wm); }
     const G={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,10)}, M=new THREE.Matrix4(), S=new THREE.Vector3(), Pv=new THREE.Vector3(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0);
@@ -307,17 +312,13 @@ function booths(K,S,P,vA,vB,max){ let n=0;
 
 /* free-standing tables with chairs: 4-tops (2.1 x 2.1 m with chairs) and 2-tops, in rows, a walkway between */
 function tables(K,S,P,vA,vB,opt){ if(opt.four!==false){ const n=tables1(K,S,P,vA,vB,Object.assign({},opt,{four:true})); return n+tables1(K,S,P,vA,vB,Object.assign({},opt,{four:false})); } return tables1(K,S,P,vA,vB,opt); }
-function tables1(K,S,P,vA,vB,opt){ let n=0; const big=opt.four!==false, sz=big?2.1:1.9, su=big?2.1:1.1;
-  for(let v=vA;v+sz<=vB;v+=P.c){ let rowHit=false;
-    for(let u=P.u0+.3;u+su<=P.u1-.3;u+=P.c){
-      if(!P.free(u-.25,v-.25,u+su+.25,v+sz+.25,.3)) continue;
-      const cu=u+su/2, cv=v+sz/2;
-      if(big){ table(K,S,cu,cv,.9,.9,opt.h,opt.round); chair(K,S,cu,cv-.72,0); chair(K,S,cu,cv+.72,1); chair(K,S,cu-.72,cv,2); chair(K,S,cu+.72,cv,3); }
-      else { table(K,S,cu,cv,.7,.7,opt.h,opt.round); chair(K,S,cu,cv-.6,0); chair(K,S,cu,cv+.6,1); }
-      if(opt.pend) pendant(K,S,cu,cv,opt.HC);
-      P.mark(u-.2,v-.2,u+su+.2,v+sz+.2,2); P.block(cu-.45,cv-.45,cu+.45,cv+.45); n++; rowHit=true; u+=su+.4; }
-    if(rowHit) v+=sz+.5; }
-  return n; }
+function tables1(K,S,P,vA,vB,opt){ const big=opt.four!==false, sz=big?2.1:1.9, su=big?2.1:1.1;
+  /* spread evenly (spread, below): a huge room gets well-spaced tables, not hundreds of them */
+  return spread(P,vA,vB,su+.5,sz+.5,big?36:24,(cu,cv)=>{ if(!P.free(cu-su/2-.25,cv-sz/2-.25,cu+su/2+.25,cv+sz/2+.25,.3)) return false;
+    if(big){ table(K,S,cu,cv,.9,.9,opt.h,opt.round); chair(K,S,cu,cv-.72,0); chair(K,S,cu,cv+.72,1); chair(K,S,cu-.72,cv,2); chair(K,S,cu+.72,cv,3); }
+    else { table(K,S,cu,cv,.7,.7,opt.h,opt.round); chair(K,S,cu,cv-.6,0); chair(K,S,cu,cv+.6,1); }
+    if(opt.pend) pendant(K,S,cu,cv,opt.HC);
+    P.mark(cu-su/2-.2,cv-sz/2-.2,cu+su/2+.2,cv+sz/2+.2,2); P.block(cu-.45,cv-.45,cu+.45,cv+.45); return true; }); }
 
 /* high-tops with stools (bars, cafés): a tall round table and two or three stools */
 function highTops(K,S,P,vA,vB,max){ let n=0;
@@ -393,14 +394,15 @@ const pc=(R,a)=>a[Math.floor(R()*a.length)%a.length];
 /* every wall of the room, cut into pieces len long and dep deep, standing against it; cb(cu, cv, angle, along) for each free
    spot, where along(t, o) gives the point t along the piece and o in from the wall. which: 'all', 'nofront' (not the wall
    you came in through), 'back' (walls facing you), 'sides'. */
-function alongWalls(P,len,dep,which,cb,max,step){ const q=P.q, n=q.length; let cnt=0;
+function alongWalls(P,len,dep,which,cb,max,step,keep){ const q=P.q, n=q.length; let cnt=0;
   const order=[...Array(n).keys()].sort((x,y)=>Math.hypot(q[(y+1)%n][0]-q[y][0],q[(y+1)%n][1]-q[y][1])-Math.hypot(q[(x+1)%n][0]-q[x][0],q[(x+1)%n][1]-q[x][1]));   /* the longest walls first */
   for(const i of order){ const a=q[i], b=q[(i+1)%n], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<len+.3) continue;
     const eu=(b[0]-a[0])/L, ev=(b[1]-a[1])/L; let nu=-ev, nv=eu; if(!inPoly(q,(a[0]+b[0])/2+nu*.3,(a[1]+b[1])/2+nv*.3)){ nu=-nu; nv=-nv; }
     if(which==='nofront'&&nv>.7) continue; if(which==='back'&&nv>-.7) continue; if(which==='sides'&&Math.abs(nu)<.7) continue;
     let ang=Math.atan2(ev,eu);
-    for(let t=.25+len/2;t<=L-.25-len/2&&(!max||cnt<max);t+=step||len){ const cu=a[0]+eu*t+nu*(dep/2+.05), cv=a[1]+ev*t+nv*(dep/2+.05);
-      if(!P.freeR(cu,cv,len,dep,ang)) continue;
+    /* the room's walls are 0.2 m thick inside the outline (walk.js TH2): pieces stand against their inner face */
+    for(let t=.45+len/2;t<=L-.45-len/2&&(!max||cnt<max);t+=step||len){ const cu=a[0]+eu*t+nu*(dep/2+.22), cv=a[1]+ev*t+nv*(dep/2+.22);
+      if((keep&&!keep(cu,cv))||!P.freeR(cu,cv,len,dep,ang,P.zone||1)) continue;   /* P.zone 4: placing behind a counter or partition */
       const along=(tt,o)=>[cu+eu*tt+nu*(o-dep/2),cv+ev*tt+nv*(o-dep/2)];
       cb(cu,cv,ang,along,{nu,nv}); P.markR(cu,cv,len,dep,ang,2); P.blockR(cu,cv,len,dep,ang); cnt++; } }
   return cnt; }
@@ -474,7 +476,7 @@ function aisles(K,P,R,L,HC){ const ty=L.type, S=storeSet(K,R,ty), A=P.rec.area||
   // the middle: gondolas
   const h=ty==='hardware'?2.6:ty==='books'?1.6:ty==='grocery'&&!small?1.9:1.5;
   if(ty==='hardware'){ S.shelf=S.rack; }
-  let n=gondolas(K,S,P,R,vA,P.D-2.6,{h,pal,w:ty==='hardware'?1.4:1.2,aisle:ty==='hardware'?2.6:small?1.5:2.1,edge:small?1.6:2.4,seg,max:A>4000?90:60});
+  let n=gondolas(K,S,P,R,vA,P.D-2.6,{h,pal,w:ty==='hardware'?1.4:1.2,aisle:ty==='hardware'?2.6:small?1.5:2.1,edge:small?1.6:2.4,seg,max:A>4000?(ty==='hardware'?60:90):60});
   /* open floor left over (a produce section, seasonal tables): low tables heaped with goods */
   if(ty==='grocery'&&!small) for(let v=vA,i=0;v<P.D-3&&i<24;v+=P.c) for(let u=P.u0+2;u+2<P.u1-2&&i<24;u+=P.c){ if(!P.free(u-.9,v-.9,u+2.7,v+2.1,1)) continue;
     K.box(S.wood,u+.9,v+.6,.35,1.8,.7,1.2); for(let t=0;t<6;t++) K.box(S.goods,u+.35+(t%3)*.55,v+.3+Math.floor(t/3)*.6,.78,.5,.16,.55,0,pc(R,[0x6a9a3a,0xc0402a,0xe0b030,0x8a5a2a,0x4a7a3a,0xd8702a]));
@@ -485,7 +487,7 @@ function aisles(K,P,R,L,HC){ const ty=L.type, S=storeSet(K,R,ty), A=P.rec.area||
 /* floor pieces spread evenly over the free floor between vA and vB: a grid du x dv (stretched in a big room so `max` pieces
    cover it all instead of crowding the front), alternate rows staggered; fn(u, v, i, j) places one centred there and says
    whether it did */
-function spread(P,vA,vB,du,dv,max,fn){ let fa=0; for(let k=0;k<P.st.length;k++) if(P.st[k]===1){ const v=P.v0+(Math.floor(k/P.nu)+.5)*P.c; if(v>=vA&&v<=vB) fa+=P.c*P.c; }
+function spread(P,vA,vB,du,dv,max,fn,want){ let fa=0; for(let k=0;k<P.st.length;k++) if(P.st[k]===(want||1)){ const v=P.v0+(Math.floor(k/P.nu)+.5)*P.c; if(v>=vA&&v<=vB) fa+=P.c*P.c; }
   const N=Math.min(max,fa/(du*dv)); if(N<1) return 0; const f=Math.max(1,Math.sqrt(fa/(N*du*dv))), su=du*f, sv=dv*f; let n=0;
   for(let v=vA+dv/2,j=0;v<=vB-dv/2+.01&&n<max;v+=sv,j++) for(let u=P.u0+su/2+(j%2?su/4:0),i=0;u<P.u1-du/2&&n<max;u+=su,i++) if(fn(u,v,i,j)) n++;
   return n; }
@@ -563,15 +565,134 @@ function dealer(K,S,P,R,HC,g){ const V=window.YD&&YD.VEH; let n=0;
 const safe0=f=>{ try{ return f(); }catch(e){ console.warn('[interiors]',e&&e.message||e); return null; } };
 let CUR_CARS=[];
 
+/* ===================================================================================================================
+   Phase 4 (owner 2026-12-03): service counters — banks (and insurance, estate agents, travel agents), post offices, clinics
+   (doctors, dentists, vets), salons (hair, beauty, massage, tattoo) and laundromats / dry cleaners. */
+// the stretches of the room's inside along the line v = const: [[u0, u1], …]
+function lineSegs(P,v){ const q=P.q, xs=[]; for(let i=0;i<q.length;i++){ const a=q[i], b=q[(i+1)%q.length]; if((a[1]>v)!==(b[1]>v)) xs.push(a[0]+(v-a[1])*(b[0]-a[0])/(b[1]-a[1])); }
+  xs.sort((a,b)=>a-b); const o=[]; for(let i=0;i+1<xs.length;i+=2) o.push([xs[i],xs[i+1]]); return o; }
+// how far in the room goes along u = const from v (the first wall met)
+function vSpan(P,u,v){ let w=v; while(true){ const k=P.cell(u,w+P.c); if(k<0||!P.st[k]) return w; w+=P.c; if(w>P.v1) return w; } }
+/* a waiting area: chairs against the walls (not the front), four to a 2.2 m piece, only where keep(cu, cv) */
+function waitChairs(K,S,P,keep,max){ return alongWalls(P,2.2,.62,'nofront',(cu,cv,a,al,nr)=>{ const f=Math.abs(nr.nv)>=Math.abs(nr.nu)?(nr.nv>0?0:1):(nr.nu>0?2:3);
+    for(let t=-.78;t<.8;t+=.52){ const c=al(t,.32); chair(K,S,c[0],c[1],f); } },max,null,keep); }
+/* queue posts with belts: a lane from the counter at v back toward the door, centred on u */
+function queueLane(K,S,P,u,v,len){ for(const du of [-.5,.5]){ for(let t=0;t<=len+.01;t+=1.2){ K.cyl(S.leg,u+du,v-t,.48,.028,.96); K.cyl(S.leg,u+du,v-t,.01,.15,.02); }
+    K.box(S.belt,u+du,v-len/2,.9,.02,.05,len); P.blockR(u+du,v-len/2,len,.1,Math.PI/2); }
+  P.mark(u-.6,v-len-.1,u+.6,v,2); }
+/* a counter across the whole room at v (tellers, post office, dry cleaner): a gap at one end for staff, optional glass above;
+   behind it becomes back of house. Returns the gap. */
+function tellerLine(K,S,P,v,HC,glass,gapSide,R){ let gap=null, st=0;
+  for(const [a,b] of lineSegs(P,v)){ if(b-a<2.5) continue; const g0=gap?null:(gapSide>0?b-1.2:a+.2), g1=g0==null?null:g0+1; if(g0!=null) gap=[g0,g1];
+    for(const [s0,s1] of g0==null?[[a,b]]:[[a,g0],[g1,b]]) if(s1-s0>.1){ const m=(s0+s1)/2, L=s1-s0;
+      K.box(S.front,m,v,.53,L,1.06,.7); K.box(S.top,m,v,1.08,L+.02,.04,.76); P.block(s0,v-.35,s1,v+.35);
+      if(glass){ K.box(S.glass,m,v+.1,1.6,L,.95,.02); for(let u=s0;u<=s1+.01;u+=1.8) K.box(S.leg,Math.min(u,s1-.02),v+.1,1.6,.04,.95,.05); }
+      for(let u=s0+.9;u<s1-.5;u+=1.8){ K.box(S.dark,u,v+.15,1.2,.42,.26,.3); K.box(S.screen,u,v+.05,1.38,.4,.25,.02); st++; } } }
+  for(let j=0;j<P.nv;j++) for(let i=0;i<P.nu;i++){ const k=j*P.nu+i, vv=P.v0+(j+.5)*P.c; if(!P.st[k]) continue; if(vv>v-.4&&vv<v+.4) P.st[k]=2; else if(vv>=v+.4&&P.st[k]===1) P.st[k]=4; }
+  if(gap) P.each(gap[0]-.1,v-1.2,gap[1]+.1,v+1.2,k=>{ if(P.st[k]) P.st[k]=3; });
+  return {gap,st}; }
+/* two desks back to back with a low screen between, a chair at each (open-plan offices behind a counter) */
+function deskPod(K,S,u,v){ for(const sd of [-1,1]){ K.box(S.top,u,v+sd*.38,.74,1.5,.04,.7); K.box(S.front,u,v+sd*.7,.37,1.45,.72,.04); K.box(S.screen,u,v+sd*.15,1.0,.5,.32,.03); chair(K,S,u,v+sd*1.08,sd>0?1:0); }
+  K.box(S.uph,u,v,1.0,1.5,.5,.04); }
+/* a desk against a wall with a monitor, the worker's chair facing it, guest chairs across (banks, offices) */
+function wallDesk(K,S,al,a,nr,guests){ const f=Math.abs(nr.nv)>=Math.abs(nr.nu)?(nr.nv>0?1:0):(nr.nu>0?3:2), g=[1,0,3,2][f];
+  const d=al(0,.4); K.box(S.top,d[0],d[1],.74,1.5,.04,.75,a); K.box(S.front,d[0],d[1],.37,1.45,.72,.05,a); const m=al(0,.18); K.box(S.screen,m[0],m[1],1.0,.5,.32,.03,a);
+  const c=al(0,1.05); chair(K,S,c[0],c[1],f); }
+function serviceSet(K,R,ty){
+  const glass=K.mat(0xcfe0e8,0x2a3a40); glass.transparent=true; glass.opacity=.3; glass.depthWrite=false;
+  const pb=K.mat(0xb89a5a,0x1a160c); pb.map=poboxTex();
+  return {front:K.mat(pc(R,[0x6b4a35,0x3a3a3c,0xd8d4cc,0x2f4a5a,0x8a7a64]),0x121212), top:K.mat(pc(R,[0xe8e4dc,0x2a2a2a,0xb8a888,0x6e4a30]),0x141414),
+    dark:K.mat(0x2a2a2c,0x0a0a0a), leg:K.mat(0x3a3a3a,0x0c0c0c), seat:K.mat(pc(R,[0x2f3f5a,0x5a3a3a,0x3a4a3a,0x2b2b2b,0x6a6e74]),0x141414),
+    screen:K.glowMat(0x2a3a4a), glass, trim:K.mat(0xf2f0ea,0x303030), steel:K.mat(0x8e959c,0x101214), steelD:K.mat(0x60666c,0x0a0b0c),
+    white:K.mat(0xeeeeec,0x2a2a2a), mirror:K.glowMat(0xb8c4cc), uph:K.mat(pc(R,[0x3a5a6a,0x5a6a7a,0x2b2b2b,0x7a3a4a]),0x141414),
+    wood:K.mat(pc(R,[0x6e4a30,0x8a5a36,0xa77d54]),0x141210), belt:K.mat(pc(R,[0x1f2a44,0x7a1b1b,0x2b2b2b]),0x0c0c0c), pobox:pb,
+    door:K.mat(0x1e2226,0x08090a), cloth:K.mat(0xffffff,0x0a0a0a), base:K.mat(0x3a3a3c,0x0c0c0c), goods:K.mat(0xffffff,0x0a0a0a), shelf:K.mat(0xd8d8d4,0x181818)}; }
+/* post-office boxes: rows of small doors with key holes (one texture, the wall piece's own size) */
+let PBT=null;
+function poboxTex(){ if(PBT) return PBT; const c=document.createElement('canvas'); c.width=128; c.height=128; const x=c.getContext('2d');
+  x.fillStyle='#d8c08a'; x.fillRect(0,0,128,128); for(let j=0;j<8;j++) for(let i=0;i<6;i++){ const X=i*21+2, Y=j*16+1; x.fillStyle='#c4a868'; x.fillRect(X,Y,19,14); x.strokeStyle='rgba(0,0,0,.45)'; x.strokeRect(X+.5,Y+.5,18,13); x.fillStyle='#3a2a10'; x.fillRect(X+14,Y+6,2,2); x.fillStyle='rgba(255,255,255,.35)'; x.fillRect(X+2,Y+2,8,3); }
+  PBT=new THREE.CanvasTexture(c); PBT.wrapS=PBT.wrapT=THREE.RepeatWrapping; PBT.repeat.set(3,2); return PBT; }
+
+/* exam / treatment rooms behind a partition: a corridor along it, rooms off the corridor with a door each */
+function examRooms(K,S,P,vp,HC,R,kind){ const vr=vp+1.5; let n=0;
+  for(const [a,b] of lineSegs(P,vr)){ const cnt=Math.floor((b-a)/3.1); if(cnt<1) continue; const W=(b-a)/cnt;
+    for(let i=0;i<cnt;i++){ const ua=a+i*W, ub=ua+W, d0=ua+.35, d1=d0+.9;
+      K.wall(ua,d0,vr,0,HC); K.wall(d1,ub,vr,0,HC); K.wall(d0,d1,vr,2.15,HC); K.box(S.trim,d0-.03,vr,1.07,.06,2.15,.16); K.box(S.trim,d1+.03,vr,1.07,.06,2.15,.16);
+      P.block(ua,vr-.08,d0,vr+.08); P.block(d1,vr-.08,ub,vr+.08);
+      if(i<cnt-1){ const ve=vSpan(P,ub,vr); if(ve-vr>.5){ K.seg([ub,vr],[ub,ve],0,HC); P.blockR(ub,(vr+ve)/2,ve-vr,.12,Math.PI/2); } }
+      const cu=(ua+ub)/2, ve=vSpan(P,cu,vr), dd=ve-vr; if(dd<2.4) continue; n++;
+      // the counter with a sink along the far wall, a stool, a chair by the door
+      K.box(S.white,cu,ve-.33,.45,W-.7,.9,.6); K.box(S.top,cu,ve-.33,.92,W-.66,.04,.64); K.cyl(S.steelD,cu+W*.2,ve-.35,.95,.17,.05); P.block(cu-(W-.7)/2,ve-.63,cu+(W-.7)/2,ve-.03);
+      K.cyl(S.seat,cu-W*.25,vr+dd*.55,.55,.2,.06); K.cyl(S.leg,cu-W*.25,vr+dd*.55,.28,.03,.5);
+      chair(K,S,ub-.45,vr+.5,3);
+      const tu=cu+W*.12, tv=vr+Math.min(dd-1.2,dd*.5);
+      if(kind==='dentist'){ K.cyl(S.leg,tu,tv,.25,.18,.45); K.box(S.uph,tu,tv,.55,.62,.14,1.7); K.box(S.uph,tu,tv-.75,.85,.58,.55,.14); K.cyl(S.leg,tu+.6,tv-.6,1.1,.03,2.1); K.box(S.white,tu+.3,tv-.45,2.05,.6,.08,.08); K.box(S.white,tu,tv-.45,1.95,.3,.12,.2);
+        P.block(tu-.35,tv-.9,tu+.35,tv+.85); }
+      else if(kind==='veterinary'){ K.box(S.steel,tu,tv,.45,.7,.9,1.2); K.box(S.steelD,tu,tv,.92,.74,.03,1.24); P.block(tu-.35,tv-.6,tu+.35,tv+.6); }
+      else { K.box(S.white,tu,tv,.35,.72,.7,1.85); K.box(S.uph,tu,tv,.76,.72,.1,1.85); K.box(S.cloth,tu,tv+.1,.82,.62,.01,1.4,0,0xf4f4f0); K.box(S.uph,tu,tv-.75,.92,.72,.12,.4); P.block(tu-.36,tv-.93,tu+.36,tv+.93); } } }
+  return n; }
+
+function services(K,P,R,L,HC){ const ty=L.type, S=serviceSet(K,R,ty), D=P.D, sub=L.sub||'';
+  if(ty==='bank'||ty==='post'){
+    const vt=D>=9?Math.min(D-3.4,Math.max(4.5,Math.min(D*.6,11))):null; let tl=null;   /* the lobby is at most ~11 m deep */
+    if(vt!=null){ tl=tellerLine(K,S,P,vt,HC,ty==='bank',R()<.5?1:-1,R);
+      // behind the counter: desks along the far wall (and a vault door in a bank)
+      P.zone=4;
+      if(ty==='bank') alongWalls(P,2,.3,'back',(cu,cv,a,al)=>{ const c=al(0,.08); K.disc(S.steel,c[0],c[1],1.1,.95,.18,a); K.disc(S.steelD,c[0],c[1],1.1,.25,.3,a); },1);
+      alongWalls(P,1.6,1.4,'nofront',(cu,cv,a,al,nr)=>wallDesk(K,S,al,a,nr),6,2.4,(cu,cv)=>cv>vt+.8);
+      P.zone=0;
+      if(ty==='bank') spread(P,vt+2.2,D-1.6,3.4,3.6,12,(u,v)=>{ if(!P.free(u-1.1,v-1.5,u+1.1,v+1.5,.8,4)) return false; deskPod(K,S,u,v); P.mark(u-1,v-1.4,u+1,v+1.4,2); P.block(u-.8,v-.75,u+.8,v+.75); return true; },4);
+      const qu=tl.gap?(tl.gap[0]>0?-1.5:1.5):0; if(P.free(qu-.7,vt-4,qu+.7,vt-.5)) queueLane(K,S,P,qu,vt-.5,3.6); }
+    if(ty==='post'){ alongWalls(P,2.4,.3,'sides',(cu,cv,a,al)=>{ const c=al(0,.12); K.box(S.pobox,c[0],c[1],1.25,2.4,1.7,.22,a); },3,null,(cu,cv)=>vt==null||cv<vt-1);
+      spread(P,2,(vt||D)-1.5,3,3,2,(u,v)=>{ if(!P.free(u-.8,v-.6,u+.8,v+.6,.6)) return false; table(K,{top:S.top,leg:S.leg},u,v,1.2,.6,1.05,false); P.mark(u-.8,v-.5,u+.8,v+.5,2); P.block(u-.6,v-.3,u+.6,v+.3); return true; }); }
+    else alongWalls(P,1.6,1.4,'sides',(cu,cv,a,al,nr)=>{ wallDesk(K,S,al,a,nr); },3,3,(cu,cv)=>cv>2.5&&(vt==null||cv<vt-1.6));
+    waitChairs(K,S,P,(cu,cv)=>cv<(vt||D)-1.2,ty==='bank'?2:1);
+    // lobby seating: two armchairs and a low table
+    if(ty==='bank') spread(P,3,(vt||D)-2,4.5,4,3,(u,v)=>{ if(!P.free(u-1.3,v-.9,u+1.3,v+.9,.8)) return false;
+      for(const s2 of [-1,1]){ K.box(S.uph,u+s2*.75,v,.24,.75,.42,.75); K.box(S.uph,u+s2*.75,v+.32,.6,.75,.45,.12); for(const s3 of [-1,1]) K.box(S.uph,u+s2*.75+s3*.33,v,.48,.1,.22,.75); }
+      K.box(S.top,u,v,.42,.6,.04,.6); K.cyl(S.leg,u,v,.2,.04,.4); P.mark(u-1.3,v-.8,u+1.3,v+.8,2); P.block(u-1.15,v-.4,u+1.15,v+.45); return true; });
+    if(vt==null) cashWrap(K,S,P,2.4);
+    return 1; }
+  if(ty==='medical'){
+    cashWrap(K,S,P,2.4);                                                           // the reception desk
+    let vp=null; if(D>=8.4){ vp=Math.max(3.8,Math.min(D-4.6,D*.45)); P.vp=vp; partition(K,S,P,vp,HC,R()<.5?1:-1); examRooms(K,S,P,vp,HC,R,sub); }
+    waitChairs(K,S,P,(cu,cv)=>cv<(vp||D)-.8,8);
+    spread(P,2.2,(vp||D)-1,2.8,1.8,4,(u,v)=>{ if(!P.free(u-1.2,v-.5,u+1.2,v+.5,.8)) return false; for(let t=-.78;t<.8;t+=.52) chair(K,S,u+t,v,1); P.mark(u-1.1,v-.4,u+1.1,v+.4,2); P.block(u-1.05,v-.3,u+1.05,v+.3); return true; });
+    return 1; }
+  if(ty==='salon'){
+    cashWrap(K,S,P,1.8);
+    waitChairs(K,S,P,(cu,cv)=>cv<3.6,1);
+    // styling stations along the side walls: a mirror, a counter, the chair facing them
+    alongWalls(P,1.5,1.7,'sides',(cu,cv,a,al)=>{ const m=al(0,.03); K.box(S.mirror,m[0],m[1],1.5,1.25,1.1,.02,a); const c=al(0,.27); K.box(S.front,c[0],c[1],.42,1.4,.84,.5,a); K.box(S.top,c[0],c[1],.86,1.45,.04,.54,a);
+      const ch=al(0,1.2); K.cyl(S.leg,ch[0],ch[1],.02,.28,.04); K.cyl(S.steelD,ch[0],ch[1],.25,.05,.45); K.box(S.uph,ch[0],ch[1],.52,.52,.12,.52,a); const bk=al(0,1.46); K.box(S.uph,bk[0],bk[1],.85,.52,.56,.09,a);
+      const fr=al(0,.86); K.box(S.steelD,fr[0],fr[1],.18,.4,.03,.18,a); },12,1.75,(cu,cv)=>cv>3);
+    // wash basins along the back: basin cabinet, bowl, a chair reclined back to it
+    alongWalls(P,1.1,1.5,'back',(cu,cv,a,al)=>{ const b=al(0,.3); K.box(S.dark,b[0],b[1],.42,1.05,.84,.6,a); const w=al(0,.36); K.cyl(S.white,w[0],w[1],.86,.24,.06);
+      const s=al(0,1.05); K.box(S.uph,s[0],s[1],.5,.55,.14,.6,a); const bk=al(0,.72); K.box(S.uph,bk[0],bk[1],.78,.55,.45,.12,a); },4);
+    return 1; }
+  if(ty==='laundry'){
+    if(sub==='dry_cleaning'){ const vt=Math.max(3.2,Math.min(D-2.5,D*.4)); tellerLine(K,S,P,vt,HC,false,1,R);
+      let nr=0; for(let v=vt+1.3;v<D-.8&&nr<12;v+=1.4) for(const [a,b] of lineSegs(P,v)) for(let u=a+1;u+1.6<b-.4&&nr<12;u+=2){ if(!P.free(u-.9,v-.3,u+.9,v+.3,.3,4)) continue; nr++; straightRack(K,S,R,u,v,[0xf2f2f0,0xe8eef2,0xdcdcd8]); P.mark(u-.9,v-.3,u+.9,v+.3,2); P.block(u-.8,v-.25,u+.8,v+.25); }
+      return 1; }
+    // dryers stacked two high along the walls, washers back to back in islands, folding tables
+    alongWalls(P,1.5,.8,'nofront',(cu,cv,a,al)=>{ for(const t of [-.37,.37]) for(const y of [.43,1.3]){ const c=al(t,.38); K.box(S.white,c[0],c[1],y,.72,.85,.76,a); const d=al(t,.77); K.disc(S.door,d[0],d[1],y,.24,.04,a); } },14,null,(cu,cv)=>cv>1.8);
+    spread(P,2.2,D-1.4,5,4.4,8,(u,v)=>{ if(!P.free(u-2.4,v-1.6,u+2.4,v+1.6,.9)) return false;
+      for(let t=-1.8;t<=1.81;t+=.72) for(const sd of [-1,1]){ K.box(S.white,u+t,v+sd*.38,.48,.7,.95,.72); K.disc(S.door,u+t,v+sd*.75,.55,.2,.04); K.box(S.dark,u+t,v+sd*.1,1.0,.68,.12,.16); }
+      P.mark(u-2.3,v-1.5,u+2.3,v+1.5,2); P.block(u-2.2,v-.75,u+2.2,v+.75); return true; });
+    spread(P,2.2,D-1.4,3,2.4,3,(u,v)=>{ if(!P.free(u-1,v-.6,u+1,v+.6,.8)) return false; K.box(S.top,u,v,.88,1.8,.05,.8); K.box(S.leg,u,v,.43,1.7,.86,.06); P.mark(u-1,v-.5,u+1,v+.5,2); P.block(u-.9,v-.4,u+.9,v+.4); return true; });
+    waitChairs(K,S,P,(cu,cv)=>cv<4,1);
+    return 1; }
+  return 0; }
+
 /* the room being furnished: kept for the walking test (blocks) and dropped with the room */
 let CUR=null;
 function build(g,rec,o){
   drop(); if(!o||!o.look||!furnishOn()) return null;
   const L=Object.assign({},o.look), w=L.wall||[], R=prng(seedOf(rec.key+'|furn'));
   L.wallHex=new THREE.Color((w[0]==='wains'||w[0]==='block')?w[2]:w[1]||'#e8e4dc').getHex();
-  if(!['dining','aisles','showroom'].includes(L.fam)) return null;
+  if(!['dining','aisles','showroom','counter'].includes(L.fam)) return null;
   const P=Plan(rec,o.at), K=Kit(P,R); CUR_CARS=[];
-  if(L.fam==='dining') dining(K,P,R,L,o.HC); else if(L.fam==='aisles') aisles(K,P,R,L,o.HC); else showroom(K,P,R,L,o.HC,g);
+  if(L.fam==='dining') dining(K,P,R,L,o.HC); else if(L.fam==='aisles') aisles(K,P,R,L,o.HC); else if(L.fam==='counter') services(K,P,R,L,o.HC); else showroom(K,P,R,L,o.HC,g);
   const draws=K.build(g,o.wallM);
   CUR={key:rec.key,P,draws,mats:K.mats.concat(K.glow),cars:CUR_CARS};
   return {mats:K.mats,draws,obs:P.obs.length}; }
