@@ -85,6 +85,9 @@ const T={
     floors:[['ctile','#d8cfc0'],['carpet','#6a5a4a'],['planks','#8a6040']],walls:[WAIN('#efe6d6','#5a4434'),DRY('#e6dccb')],ceils:[DRY('#f6f2ea'),DROP]},
   auto:{fam:'open',label:'Auto service',HC:[4,5.5,.6],
     floors:[['concrete','#c4c2bc'],['concrete','#9a9890']],walls:[['block','#ffffff','#e8e8e4','#9aa0a6'],['metal','#d8d0bf']],ceils:[['deck','#dcdcdc']]},
+  /* a school's classroom wings (only Traughber's, js/enh/traughber.js: real school map points keep the plain school rooms) */
+  schoolrooms:{fam:'open',label:'School',HC:[3,3.4,.4],
+    floors:[['vct','#ffffff','spk'],['vct','#ffffff','chk']],walls:[['block','#ffffff','#efe7cf','#c8b58d'],['block','#ffffff','#e9eef0','#7f9db5']],ceils:[DROP]},
   office:{fam:'open',label:'Office',HC:[2.8,3.2,.5],
     floors:[['ctile','#9aa0a6'],['ctile','#7b8794'],['ctile','#a39d92'],['ctile','#6a6e73']],walls:[DRY('#f4f3f0'),DRY('#e6e8ea'),DRY('#eee9df')],ceils:[DROP]}
 };
@@ -112,7 +115,7 @@ const SUB={
   community_centre:'civic',townhall:'civic',courthouse:'civic',fire_station:'civic',police:'civic',social_facility:'civic',public_building:'civic',museum:'civic',
   hotel:'hotel',motel:'hotel',hostel:'hotel',guest_house:'hotel',
   car_repair:'auto',car_wash:'auto',tyres:'auto',
-  office:'office',company:'office',government:'office'
+  office:'office',company:'office',government:'office',schoolrooms:'schoolrooms'
 };
 const CLS={restaurant:'restaurant',fast_food:'fast_food',cafe:'cafe',ice_cream:'cafe',bakery:'cafe',bar:'bar',beer:'bar',
   grocery:'grocery',alcohol_shop:'grocery',pharmacy:'pharmacy',hardware:'hardware',books:'books',music:'books',electronics:'books',mobile_phone:'books',
@@ -761,6 +764,17 @@ function rowsAndOpen(K,P,R,L,HC,g){ const ty=L.type, S=openSet(K,R,ty), D=P.D, s
       if(V&&V.buildKind&&i%2===0){ const kind=pc(R,['luxury','big','classic']), car=safe0(()=>V.buildKind(kind,pc(R,V.KINDS[kind].colors))); if(car){ const xy=P.xy(u,v); car.position.set(xy[0],1.25,-xy[1]); car.rotation.y=Math.atan2(P.Rt[1],P.Rt[0]); car.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=1; } }); g.add(car); CUR_CARS.push(car); } }
       P.mark(u-1.9,v-3.2,u+1.9,v+3.2,2); P.block(u-1.65,v-.2,u-1.25,v+.2); P.block(u+1.25,v-.2,u+1.65,v+.2); return true; });
     spread(P,2,D-1,2,2,6,(u,v)=>{ if(!P.free(u-.5,v-.5,u+.5,v+.5,.4)) return false; for(let k=0;k<4;k++) K.cyl(S.dark,u,v,.12+k*.23,.33,.22); P.mark(u-.4,v-.4,u+.4,v+.4,2); P.block(u-.35,v-.35,u+.35,v+.35); return true; });
+    return n; }
+  if(ty==='schoolrooms'){
+    /* lockers along the walls (two-tone metal, a door seam each), then classroom groups across the floor: a teacher's desk
+       facing rows of student desks, a whiteboard stand behind it */
+    const lk=K.mat(pc(R,[0x2f5f8a,0x8a2a2a,0x3a6a4a,0x6a6e74]),0x101214);
+    alongWalls(P,2.4,.45,'all',(cu,cv,a,al)=>{ const c=al(0,.22); K.box(lk,c[0],c[1],.95,2.4,1.9,.45,a); for(let t=-1.05;t<1.1;t+=.3){ const sm=al(t,.46); K.box(S.dark,sm[0],sm[1],.95,.02,1.8,.01,a); const v1=al(t+.15,.46); K.box(S.dark,v1[0],v1[1],1.65,.12,.03,.01,a); } },80);
+    n+=spread(P,2.5,D-1.5,9,8,30,(u,v)=>{ if(!P.free(u-3.4,v-3,u+3.4,v+3,.8)) return false;
+      K.box(S.white,u,v+2.6,1.35,3,1.2,.05); K.box(S.leg,u,v+2.6,.4,.05,.8,.05);                              // whiteboard on a stand
+      K.box(S.top,u+1.8,v+1.6,.74,1.5,.04,.75); K.box(S.front,u+1.8,v+1.95,.37,1.45,.72,.04); chair(K,S,u+1.8,v+2.3,1);   // teacher's desk
+      for(let rr=0;rr<3;rr++) for(let cc=0;cc<4;cc++){ const du=-2.4+cc*1.6, dv=-2.2+rr*1.3; K.box(S.top,u+du,v+dv+.25,.72,.6,.03,.45); K.box(S.leg,u+du,v+dv+.25,.36,.04,.7,.04); chair(K,S,u+du,v+dv-.2,0); }
+      P.mark(u-3.3,v-2.9,u+3.3,v+2.9,2); P.block(u-3,v-2.5,u+3,v-2.2+2*1.3+.6); P.block(u+1,v+1.2,u+2.6,v+2); P.block(u-1.5,v+2.5,u+1.5,v+2.7); return true; });
     return n; }
   if(ty==='office'){
     cashWrap(K,S,P,2.4);

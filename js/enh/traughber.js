@@ -174,8 +174,9 @@ function model(F){
    don't flicker against the wall, and only where nothing else stands in front. */
 const BASE='#7a4a38', BAND='#8b3a32', GLASS='#1f2a36', RED='#8a1f26', DARK='#3a1a1a', BRICKC='#c58a5c';
 const PORTALS=[[480,860,'main'],[655,912,'aud']];      // [photo x, y on a south wall, kind]: the nearest outer wall to that spot
-function details(F,M,P,kx,ky){
+function details(F,M,P,kx,ky,DS,WS){
   const feats=[], ll=([x,y])=>[+(P[0]+x/kx).toFixed(7),+(P[1]+y/ky).toFixed(7)];
+  DS=DS||[]; WS=WS||[];                                              // where the school's doors and ground-floor windows are drawn (schoolRec makes them real)
   let curG=0;                                                        // 1 on the gym's own pieces (hidden while you're inside it)
   const put=(a,u,n,s0,s1,o0,o1,b,h,c)=>{ if(s1-s0<.02||h-b<.02) return;           // a flat box on a wall: along s0..s1, out o0..o1, up b..h
     if(o1<.5) o1=o1*2.5+.08; o0=Math.min(o0,0);
@@ -189,15 +190,16 @@ function details(F,M,P,kx,ky){
     if(L<6) continue;
     const cnt=Math.max(1,Math.floor((L-3.6)/3.8)+1), step=cnt>1?(L-3.6)/(cnt-1):0;
     for(let i=0;i<cnt;i++){ const s=cnt>1?1.8+i*step:L/2, q=at(s); if(!q||q.g) continue; curG=0; const H=q.h, rows=H<6?[[1.5,2.6]]:H<9?[[1.4,2.5],[4.6,5.7]]:[[H-3.3,H-2.3]];
-      for(const [wb,wt] of rows) if(wt<H-.4) put(a,u,n,s-.5,s+.5,0,.09,wb,wt,GLASS); }
+      for(const [wb,wt] of rows) if(wt<H-.4){ put(a,u,n,s-.5,s+.5,0,.09,wb,wt,GLASS); if(wb<3) WS.push({A:[a[0]+u[0]*(s-.5),a[1]+u[1]*(s-.5)],B:[a[0]+u[0]*(s+.5),a[1]+u[1]*(s+.5)],b:wb,h:wt}); } }
     if(L>=24) for(const f of [.3,.72]){ const q=at(L*f), q1=at(L*f-1.2), q2=at(L*f+1.2); if(!q||!q1||!q2||q.g||q.h>=9) continue; curG=0; const c=L*f;      // plain doors flush in the brick, along the longer low walls
-      put(a,u,n,c-1.1,c+1.1,0,.07,0,2.65,DARK); for(const z of [-1,1]){ put(a,u,n,z<0?c-1:c+.04,z<0?c-.04:c+1,0,.12,.05,2.55,RED); put(a,u,n,z<0?c-.88:c+.16,z<0?c-.16:c+.88,0,.15,.45,2.35,GLASS); } }
+      const fd={x:a[0]+u[0]*c,y:a[1]+u[1]*c,hw:1,f0:feats.length}; DS.push(fd);
+      put(a,u,n,c-1.1,c+1.1,0,.07,0,2.65,DARK); for(const z of [-1,1]){ put(a,u,n,z<0?c-1:c+.04,z<0?c-.04:c+1,0,.12,.05,2.55,RED); put(a,u,n,z<0?c-.88:c+.16,z<0?c-.16:c+.88,0,.15,.45,2.35,GLASS); } fd.f1=feats.length; }
     if(L>20) for(const f of [.08,.14]){ const q=at(L*f); if(q&&!q.g&&q.h>=10){ curG=0; put(a,u,n,L*f-.2,L*f+.2,0,.09,2.2,7.4,GLASS); } } }    // the tall slit windows at a tall wing's end
   curG=0;
   for(const [px,py,kind] of PORTALS){ const D=planM(F,px,py); let best=null;
     for(const E of edges){ if(E.L<8) continue; const s=Math.max(2.5,Math.min(E.L-2.5,(D[0]-E.a[0])*E.u[0]+(D[1]-E.a[1])*E.u[1])), d=Math.hypot(E.a[0]+E.u[0]*s-D[0],E.a[1]+E.u[1]*s-D[1]), q=E.at(s);
       if(q&&!q.g&&d<30&&(!best||d<best.d)) best={d,s,E}; }
-    if(!best) continue; const {a,u,n}=best.E, s=best.s;
+    if(!best) continue; const {a,u,n}=best.E, s=best.s; DS.push({x:a[0]+u[0]*s,y:a[1]+u[1]*s,hw:1.4});
     const hw=kind==='main'?3.2:2.6, hh=kind==='main'?4.6:4, D2=2.4;
     // a covered entrance like the photo's: two brick piers and a roof slab over open space, the red doors sit in the brick wall itself
     put(a,u,n,s-hw,s-hw+.8,.05,D2,0,hh,BRICKC); put(a,u,n,s+hw-.8,s+hw,.05,D2,0,hh,BRICKC);            // the piers
@@ -226,7 +228,9 @@ function details(F,M,P,kx,ky){
     for(const w of G.win){ const {a,u,n}=edge(w.ei);
       put(a,u,n,w.s0-.1,w.s1+.1,.02,.07,w.b-.1,w.h+.1,DARK); put(a,u,n,w.s0,w.s1,.02,.1,w.b,w.h,GLASS); }
   });
-  return feats; }
+  /* a plain door pair that ended up under a covered entrance: neither drawn nor a way in (the entrance is) */
+  for(const d of DS.slice()) if(d.f1!=null&&DS.some(e=>e.hw>1.2&&Math.hypot(e.x-d.x,e.y-d.y)<4.5)){ for(let k=d.f0;k<d.f1;k++) feats[k]=null; DS.splice(DS.indexOf(d),1); }
+  return feats.filter(Boolean); }
 
 /* the gym is a room you can walk into (js/enh/walk.js furnishes it from the owner's photos): the big block on the left of the plan,
    with a double door at the entrance the plan puts on its south wall */
@@ -264,6 +268,63 @@ function gymRec(F,M,P,kx,ky){
   return {key:'trj-gym',keys:['trj-gym'],id:null,cx:lng,cy:lat,kx,ky,p,h:Gp.h,house:false,zone:'school',gym:true,win,doors,garages:[],
     bb:[lng+Math.min(...xs)/kx,lat+Math.min(...ys)/ky,lng+Math.max(...xs)/kx,lat+Math.max(...ys)/ky]}; }
 
+/* the rest of the school is a room you can walk into too (owner 2026-12-03: "i can't enter through most doors… there should be
+   doors at all walkways that lead to doors"): its blocks joined into one outline (the gym left out: it's its own room), a real
+   doorway at every door drawn on its walls (the covered main and auditorium entrances, the pairs along the long walls) and
+   wherever a footpath runs into a wall (a door is drawn there too), and its ground-floor windows cut through. Inside it is
+   furnished as a school (js/enh/interiors.js 'schoolrooms'). */
+/* the outline minus the gym: the outline's walls one way round, the gym's the other, so the walls they share cancel (keep: don't
+   turn the rings round) */
+const outlinesM=M=>{ const out=[]; for(const A of M.rings){ const a=area2(A)>0?A.slice():A.slice().reverse();
+    if(!M.gym){ const c=cleanRing(a); if(c) out.push(c); continue; } const g=M.gym.ring, gw=area2(g)>0?g.slice().reverse():g.slice();
+    for(const r of unionM([a,gw],true,true)) if(Math.abs(area2(r))>60) out.push(r); }      /* the gym can cut the school in two: each piece its own room */
+  return out; };
+function unionM(rings,keep,all){                         // rings in metres sharing walls -> the outline (as js/enh/stores.js union)
+  const V=[], vid=(x,y)=>{ for(let i=0;i<V.length;i++) if(Math.abs(V[i][0]-x)<.35&&Math.abs(V[i][1]-y)<.35) return i; V.push([x,y]); return V.length-1; };
+  const polys=rings.map(r=>{ let p=r.map(q=>vid(q[0],q[1])); p=p.filter((v,i)=>v!==p[(i+1)%p.length]); let a=0; for(let i=0;i<p.length;i++){ const A=V[p[i]], B=V[p[(i+1)%p.length]]; a+=A[0]*B[1]-B[0]*A[1]; } if(a<0&&!keep) p.reverse(); return {p,a:a/2*(keep?1:Math.sign(a)||1)}; });
+  let E=[]; for(const P of polys) for(let i=0;i<P.p.length;i++) E.push([P.p[i],P.p[(i+1)%P.p.length]]);
+  const split=[]; for(const [a,b] of E){ const A=V[a], B=V[b], dx=B[0]-A[0], dy=B[1]-A[1], L2=dx*dx+dy*dy; if(!L2) continue; const cut=[];
+    for(let k=0;k<V.length;k++){ if(k===a||k===b) continue; const t=((V[k][0]-A[0])*dx+(V[k][1]-A[1])*dy)/L2; if(t<=.001||t>=.999) continue; if(Math.hypot(A[0]+dx*t-V[k][0],A[1]+dy*t-V[k][1])<.3) cut.push([t,k]); }
+    cut.sort((x,y)=>x[0]-y[0]); let s0=a; for(const [,k] of cut){ split.push([s0,k]); s0=k; } split.push([s0,b]); }
+  const key=(a,b)=>a+'>'+b, cnt=new Set(split.map(([a,b])=>key(a,b))), out=new Map();
+  for(const [a,b] of split){ if(cnt.has(key(b,a))) continue; if(!out.has(a)) out.set(a,[]); if(!out.get(a).includes(b)) out.get(a).push(b); }
+  let best=null, ba=0; const used=new Set(), found=[];
+  for(const [s0] of out){ for(const n0 of out.get(s0)){ if(used.has(key(s0,n0))) continue; const ring=[s0]; let a=s0, b=n0, guard=0;
+      while(guard++<8000){ used.add(key(a,b)); ring.push(b); if(b===s0) break; const nx=(out.get(b)||[]).filter(c=>!used.has(key(b,c))); if(!nx.length) break; let pick=nx[0];
+        if(nx.length>1){ const ang=c=>{ const h1=Math.atan2(V[b][1]-V[a][1],V[b][0]-V[a][0]), h2=Math.atan2(V[c][1]-V[b][1],V[c][0]-V[b][0]); let d=h2-h1; while(d<=-Math.PI) d+=2*Math.PI; while(d>Math.PI) d-=2*Math.PI; return d; }; pick=nx.reduce((m,c)=>ang(c)>ang(m)?c:m,nx[0]); }
+        a=b; b=pick; }
+      if(ring[ring.length-1]!==s0||ring.length<4) continue; let ar=0; for(let i=0;i<ring.length-1;i++){ const A=V[ring[i]], B=V[ring[i+1]]; ar+=A[0]*B[1]-B[0]*A[1]; } ar/=2;
+      if(ar>0) found.push({ar,ring}); if(ar>ba){ ba=ar; best=ring; } } }
+  if(all) return found.sort((x,y)=>y.ar-x.ar).map(f=>cleanRing(f.ring.slice(0,-1).map(i=>V[i].slice()))).filter(Boolean);
+  const sum=Math.abs(polys.reduce((t,P)=>t+P.a,0)); if(!best||ba<sum*.6) return null;     /* a courtyard makes the outline bigger than the blocks: fine; most of the school apart: not */
+  const r=best.slice(0,-1).map(i=>V[i].slice()); return cleanRing(r); }
+// footpaths that run into the school's outline (q: outline in metres from P): [{x, y}] where they meet the wall
+function pathEnds(q,P,kx,ky){ const W=(window.ROOFS&&ROOFS.walks)?ROOFS.walks():[], out=[], toM=c=>[(c[0]-P[0])*kx,(c[1]-P[1])*ky], n=q.length;
+  for(const D of W){ const l=D.l||[]; if(l.length<2) continue;
+    for(const [ei,pi] of [[0,1],[l.length-1,l.length-2]]){ const e=toM(l[ei]), pq=toM(l[pi]), vx=e[0]-pq[0], vy=e[1]-pq[1], vl=Math.hypot(vx,vy)||1;
+      for(let i=0;i<n;i++){ const A=q[i], B=q[(i+1)%n], L=Math.hypot(B[0]-A[0],B[1]-A[1]); if(L<3) continue; const ux=(B[0]-A[0])/L, uy=(B[1]-A[1])/L, nx=uy, ny=-ux;
+        const dx=e[0]-A[0], dy=e[1]-A[1], s=dx*ux+dy*uy, o=dx*nx+dy*ny; if(s<1.5||s>L-1.5||o<-1.5||o>7) continue;
+        if((vx*nx+vy*ny)/vl>-.35) continue;                          // heading at this wall
+        out.push({x:A[0]+ux*s,y:A[1]+uy*s,hw:1}); break; } } }
+  return out; }
+function schoolRec(M,P,kx,ky,DS,WS,R,k){
+  if(!R||R.length<4) return null; DS=DS.slice().sort((a,b)=>b.hw-a.hw);   /* the covered entrances first: a plain door next to one gives way */
+  let cx=0,cy=0; for(const q of R){ cx+=q[0]/R.length; cy+=q[1]/R.length; }
+  const p=R.map(q=>[q[0]-cx,q[1]-cy]); if(area2(p)<0) p.reverse(); const n=p.length;
+  const E=p.map((A,i)=>{ const B=p[(i+1)%n], L=Math.hypot(B[0]-A[0],B[1]-A[1]), ux=(B[0]-A[0])/L, uy=(B[1]-A[1])/L; return {i,A,L,ux,uy,nx:uy,ny:-ux}; });
+  const onE=(x,y,hw)=>{ x-=cx; y-=cy; let best=null; for(const e of E){ if(e.L<2*hw+1) continue; const dx=x-e.A[0], dy=y-e.A[1], s=dx*e.ux+dy*e.uy, o=Math.abs(dx*e.nx+dy*e.ny);
+      if(o>1.2||s<hw+.4||s>e.L-hw-.4) continue; if(!best||o<best.o) best={e,s,o}; } return best; };
+  const doors=[]; let dk=0;
+  for(const d of DS){ const b=onE(d.x,d.y,d.hw); if(!b) continue; const {e,s}=b, s0=s-d.hw, s1=s+d.hw; if(doors.some(q=>q.ei===e.i&&s0<q.s1+2&&s1>q.s0-2)) continue;
+    doors.push({ei:e.i,s0,s1,x0:e.A[0]+e.ux*s0,y0:e.A[1]+e.uy*s0,x1:e.A[0]+e.ux*s1,y1:e.A[1]+e.uy*s1,nx:e.nx,ny:e.ny,dk:9.6e8+dk++,path:!!d.path}); }
+  const win=[]; for(const w of WS){ const m=[(w.A[0]+w.B[0])/2,(w.A[1]+w.B[1])/2], b=onE(m[0],m[1],.5); if(!b) continue; if(doors.some(q=>q.ei===b.e.i&&b.s-.5<q.s1+.6&&b.s+.5>q.s0-.6)) continue;
+    win.push({ei:b.e.i,s0:b.s-.5,s1:b.s+.5,b:w.b,h:w.h}); }
+  if(!doors.length) return null;
+  const lng=P[0]+cx/kx, lat=P[1]+cy/ky, xs=p.map(q=>q[0]), ys=p.map(q=>q[1]); let A=0; for(let i=0;i<n;i++){ const a=p[i], b=p[(i+1)%n]; A+=a[0]*b[1]-b[0]*a[1]; }
+  const key='trj-school'+(k?'-'+k:'');
+  return {key,keys:[key],id:null,cx:lng,cy:lat,kx,ky,p,h:6.4,house:false,zone:'school',gym:false,furnish:'schoolrooms',area:Math.abs(A)/2,win,doors,garages:[],
+    bb:[lng+Math.min(...xs)/kx,lat+Math.min(...ys)/ky,lng+Math.max(...xs)/kx,lat+Math.max(...ys)/ky]}; }
+
 function layers(){ if(map.getSource('trj')) return;
   map.addSource('trj',{type:'geojson',data:{type:'FeatureCollection',features:[]},tolerance:0});
   if(typeof blockIds!=='undefined'&&!blockIds.includes('trj-wall')) blockIds.push('trj-wall');           // you can't walk or drive through the school
@@ -287,7 +348,16 @@ function apply(F,P,kx,ky){
   T.keys=F.keys; T.sll=F.sll; T.ll=feats.map(f=>f.geometry.coordinates[0]); let a=1e9,b=1e9,c=-1e9,d=-1e9; for(const r of T.ll) for(const q of r){ a=Math.min(a,q[0]); b=Math.min(b,q[1]); c=Math.max(c,q[0]); d=Math.max(d,q[1]); }
   T.bb=[a,b,c,d]; T.ver++;
   layers(); map.getSource('trj').setData({type:'FeatureCollection',features:feats});
-  safe('trj details',()=>map.getSource('trjd').setData({type:'FeatureCollection',features:details(F,M,P,kx,ky)}));
+  safe('trj details',()=>{ const DS=[], WS=[], feats2=details(F,M,P,kx,ky,DS,WS);
+    // doors where footpaths meet the school (drawn like the plain ones), then the school room itself
+    const RS=outlinesM(M);
+    for(const R0 of RS){ for(const e of pathEnds(R0,P,kx,ky)) if(!DS.some(d=>Math.hypot(d.x-e.x,d.y-e.y)<5)){ DS.push(Object.assign(e,{path:true}));
+        let bi=-1, bo=1e9; for(let i=0;i<R0.length;i++){ const A=R0[i], B=R0[(i+1)%R0.length], L=Math.hypot(B[0]-A[0],B[1]-A[1]); if(L<1) continue; const o=Math.abs((e.x-A[0])*(B[1]-A[1])/L-(e.y-A[1])*(B[0]-A[0])/L); if(o<bo){ bo=o; bi=i; } }
+        if(bi>=0){ const A=R0[bi], B=R0[(bi+1)%R0.length], L=Math.hypot(B[0]-A[0],B[1]-A[1]), u=[(B[0]-A[0])/L,(B[1]-A[1])/L], nn=area2(R0)>0?[u[1],-u[0]]:[-u[1],u[0]], c=(e.x-A[0])*u[0]+(e.y-A[1])*u[1];
+          const ll=([x,y])=>[+(P[0]+x/kx).toFixed(7),+(P[1]+y/ky).toFixed(7)], put=(s0,s1,o0,o1,b0,h0,col)=>{ const P4=[[s0,o0],[s1,o0],[s1,o1],[s0,o1]].map(([s2,o])=>ll([A[0]+u[0]*s2+nn[0]*o,A[1]+u[1]*s2+nn[1]*o])); P4.push(P4[0]); feats2.push({type:'Feature',properties:{c:col,b:b0,h:h0,g:0},geometry:{type:'Polygon',coordinates:[P4]}}); };
+          put(c-1.1,c+1.1,0,.25,0,2.65,DARK); for(const z of [-1,1]){ put(z<0?c-1:c+.04,z<0?c-.04:c+1,0,.3,.05,2.55,RED); put(z<0?c-.88:c+.16,z<0?c-.16:c+.88,0,.33,.45,2.35,GLASS); } } } }
+    T.srecs=RS.map((R,k)=>schoolRec(M,P,kx,ky,DS,WS,R,k)).filter(Boolean); T.DS=DS;
+    map.getSource('trjd').setData({type:'FeatureCollection',features:feats2}); });
   HIDE.pin=F.ids.slice(); applyHides(); if(window.ROOFS&&ROOFS.build) safe('trj rebuild',()=>ROOFS.build()); dirty=true; }
 
 function scan(){
@@ -308,5 +378,5 @@ onTick(3000,function trjTick(){ safe('traughber',scan); });
 function skip(r){ if(!T.sll||off||!r||!r.length) return false; if(T.keys&&T.keys.has(rkey(r))) return true;
   const b=T.sll; for(const q of r) if(q[0]<b[0]||q[0]>b[2]||q[1]<b[1]||q[1]>b[3]) return false;          // the same piece cut differently by another tile:
   return true; }                                                                                         // wholly inside the school's own area
-window.TRJ={skip,ver:()=>T.ver,recs:()=>T.rec?[T.rec]:[],covers:r=>{ const g=T.rec; if(!g||!r||r===g||r.cx==null) return false; const x=(r.cx-g.cx)*g.kx, y=(r.cy-g.cy)*g.ky; let c=false; const P=g.p; for(let i=0,j=P.length-1;i<P.length;j=i++){ if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0]) c=!c; } return c; },hide:on=>{ for(const id of ['trj-wall','trj-roof','trj-det']) if(map.getLayer(id)) map.setFilter(id,on?['!=',['get','g'],1]:null); dirty=true; } /* inside the gym only the gym goes (the room stands in for it); the rest of the school stays outside its windows */,off:()=>{ try{ localStorage.setItem('ydTrjOff','1'); }catch(e){} location.reload(); },on:()=>{ try{ localStorage.removeItem('ydTrjOff'); }catch(e){} location.reload(); },state:T,fit,PLAN};
+window.TRJ={skip,ver:()=>T.ver,recs:()=>[T.rec].concat(T.srecs||[]).filter(Boolean),covers:r=>[T.rec].concat(T.srecs||[]).some(g=>{ if(!g||!r||r===g||r.cx==null) return false; const x=(r.cx-g.cx)*g.kx, y=(r.cy-g.cy)*g.ky; let c=false; const P=g.p; for(let i=0,j=P.length-1;i<P.length;j=i++){ if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0]) c=!c; } return c; }),hide:on=>{ for(const id of ['trj-wall','trj-roof','trj-det']) if(map.getLayer(id)) map.setFilter(id,on?['!=',['get','g'],1]:null); dirty=true; } /* inside the gym only the gym goes (the room stands in for it); the rest of the school stays outside its windows */,off:()=>{ try{ localStorage.setItem('ydTrjOff','1'); }catch(e){} location.reload(); },on:()=>{ try{ localStorage.removeItem('ydTrjOff'); }catch(e){} location.reload(); },state:T,fit,PLAN};
 })();

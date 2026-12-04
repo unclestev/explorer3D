@@ -323,6 +323,7 @@ function roomKind(r,SH){ if(SH) return 'store'; if(window.RINK&&RINK.arena(r)) r
 /* a business (js/enh/interiors.js, owner 2026-12-03): restaurant, bank, gym… from the map's business points in the building; in a
    strip of shops, the one nearest where you stand (the door you came in by). null = not a business we know: the kinds below */
 function bizLook(r,SH){ if(SH||r.house||r.gym||!window.INTERIOR||!window.ROOFS||!ROOFS.bizOf||(window.RINK&&RINK.arena(r))) return null;
+  if(r.furnish) return INTERIOR.look(Object.assign({},r,{biz:[{cls:r.furnish,sub:r.furnish,name:'',x:0,y:0}]}),prng(seedOf(r.key+'|biz')),null);   /* a building that says what it is (Traughber's school: js/enh/traughber.js) */
   r.biz=ROOFS.bizOf(r); if(!r.biz.length) return null; const at=r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null;
   return INTERIOR.look(r,prng(seedOf(r.key+'|biz')),at); }
 function roomLook(r,SH){
