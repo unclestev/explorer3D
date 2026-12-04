@@ -1519,7 +1519,7 @@ function step(now){
   else a-=Math.sign(S.v)*((boat?(.25+.0022*S.v*S.v):(.35+.0032*S.v*S.v))+regen);         // rolling + aero drag
   if(SF){ if(SF.drag||SF.rr) a-=S.v*SF.drag+(Math.abs(S.v)>.3?Math.sign(S.v)*SF.rr:0); }   // each surface drags differently (grass, woods, sand, mud...)
   else if(!onRoad&&!boat&&!tractor&&!sled) a-=S.v*.15;                          // mild grass drag
-  if(S.inWater&&!boat&&!sled){ a-=S.v*1.2; }                             // wading through water in a car or tractor: slow going (~5 mph); a snowmobile skims it like ice (owner 2026-12-03), on the ice surface in js/enh/feel.js
+  if(S.inWater&&!boat&&!sled){ a-=S.v*1.2; }                             /* wading through water in a car or tractor: slow going (~5 mph); a snowmobile skims it like ice (owner 2026-12-03), on the ice surface in js/enh/feel.js */
   if(REAL&&terrainOn&&!boat&&Math.abs(S.v)>.3) a-=5*Math.sin(S.sp);      // hills: slower up, faster down (Medium/High graphics, where the ground has height)
   if(wBrake>.03){ const dec=28*Math.min(1,wBrake*1.15)*mu*bk; braking=Math.abs(S.v)>.5;   // the wheel's brake: slows to a stop and holds there, never reverses
     if(Math.abs(S.v+a*dt)<=dec*dt&&Math.abs(gas)<=wBrake){ S.v=0; a=0; } else a-=Math.sign(S.v||1)*dec*(S.v===0?0:1); }
