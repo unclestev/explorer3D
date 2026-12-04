@@ -310,10 +310,15 @@ const SCHCOL=[{re:/oswego (east |community )?high/i,up:['#ff8a1a','#ff7a00','#f0
 function schoolCols(x,y,kx,ky){ for(const q of SCHOOLS){ if(!q[2]||Math.hypot((q[0]-x)*kx,(q[1]-y)*ky)>300) continue; for(const c of SCHCOL) if(c.re.test(q[2])) return c; } return null; }
 const TRJS=r=>{ const T=window.TRJ; return !!(T&&T.skip&&T.skip(r)); }, TRJV=()=>{ const T=window.TRJ; return (HIDE.pin||[]).length+'|'+(T&&T.ver?T.ver():0); };   // (window.TRJ: this file's own TRJ is the colours)   // Traughber's own pieces (js/enh/traughber.js)
 function isTrj(x,y,kx,ky){ for(const q of SCHOOLS) if(q[2]&&/traughber/i.test(q[2])&&Math.hypot((q[0]-x)*kx,(q[1]-y)*ky)<240) return true; return false; }
-function zoneAt(x,y,A,kx,ky){ let z=null;
+function zoneAt(x,y,A,kx,ky){ let z=null, sch=false;
   if(A>500){ const reach=Math.max(40,Math.sqrt(A)*.8); for(const q of SCHOOLS) if(Math.hypot((q[0]-x)*kx,(q[1]-y)*ky)<reach) return 'school'; } for(const o of ZONES){ if(x<o.bb[0]||x>o.bb[2]||y<o.bb[1]||y>o.bb[3]) continue; let c=false, r=o.r;
     for(let i=0,j=r.length-1;i<r.length;j=i++){ const xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; }
-    if(c){ if(o.z==='school') return 'school'; if(z==null||ZR[o.z]>ZR[z]) z=o.z; } } return z; }
+    if(c){ if(o.z==='school') sch=true; else if(z==null||ZR[o.z]>ZR[z]) z=o.z; } }
+  /* school grounds win — except over a house-sized building that's in a residential area too (owner 2026-12-03: ~34 houses
+     south of Traughber lie under its school-grounds area as the tiles give it, and came out as school rooms: block walls,
+     an exit door, "a trapped hallway"). Real school buildings are far bigger than 450 m². */
+  if(sch) return (A<450&&z==='residential')?'residential':'school';
+  return z; }
 const ZR={residential:1,commercial:2,industrial:3};
 /* a business or institution point in (or at the door of) this footprint */
 /* the business points standing in this footprint (p: its outline in metres round cx, cy), or on its wall (a point drawn at the

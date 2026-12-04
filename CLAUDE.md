@@ -193,6 +193,7 @@ Plus (2026-11-29/30): black houses after a network drop fixed (images re-added, 
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-12-03 — Houses under a school-grounds area stay houses (buildings.js v82 `zoneAt`): a building under 450 m² that is also in residential land use is residential, not school. ~35 houses south of Traughber (sharing its map id and lying under its `education` area as the tiles give it) had come out as school rooms with block walls — the "trapped hallway" the owner found.
 - 2026-12-03 — Doorways: lined up with a door and walking into it, the wall round it no longer stops you (walk.js v57). Traughber's gym door frames stand ~0.6 m in front of the doorway its room uses, so you hit the brick first and only got in when one step jumped the gap (frame-rate dependent; door 4 never worked). All 5 gym doors now enter; plain walls still stop you.
 - 2026-12-03 — Business interiors phases 1–6 pushed to `main` (289262d) and live on GitHub Pages.
 - 2026-12-03 — Business interiors phase 6 (interiors.js v6, buildings.js v81, walk.js v56, traffic.js v42): strip malls are cut into one unit per business with walls between, and every business gets its own entrance in front of it (owner: "make sure there is a door for each business"). Kendall Marketplace: 7 / 8 / 2-business strips -> every unit one door and the right business (Little Caesars and Buffalo Wild Wings checked in 3D side by side). `bizOf` on a unit searches round the whole building's middle.
