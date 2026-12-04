@@ -1,4 +1,4 @@
-# Business interiors — plan (2026-12-03; phases 1–4 done)
+# Business interiors — plan (2026-12-03; phases 1–5 done)
 
 Goal: when you walk into a building, the room fits what the business is — a restaurant has tables, chairs and a kitchen, a
 grocery has aisles and coolers, a church has pews — instead of today's empty "shop" box. Built from the map's own business
@@ -134,6 +134,11 @@ downtown Yorkville first, and send before/after screenshots.
   calls; triangles ≤38k up to 1,700 m², up to ~90k only in the 7,459 m² building.
   Strip malls: the room takes the business nearest the door — in the barbershop's building that's an attorney (an office,
   phase 5), so the barbershop itself won't show until phase 6 splits units.
+
+- **Phase 5 done (2026-12-03, local commit):** Rows + Open floor families. Seen in 3D (dressed into Maciano's room): a church
+  (pews, aisle, platform, cross), an auto repair shop (a car up on a lift, tyre stacks) and a gym (treadmills, bikes, racks).
+  Sweep (11 types x 167 / 457 / 1,701 / 7,459 m²): no errors, ≤21 ms, ≤11 draw calls. Big libraries use longer book blocks.
+  Not seen in 3D: childcare, hotel lobby, museum, cinema lobby, office.
 
 ## Business classes round Yorkville / Oswego (count 2026-12-03)
 
