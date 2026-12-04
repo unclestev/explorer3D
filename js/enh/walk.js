@@ -937,7 +937,12 @@ function walkStep(dt,st,gas,now){
     if(block){
       // walking at a wall right by a door: slide along it into the doorway
       const nd=wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null;
-      if(nd&&Math.abs(nd.off)<1.3&&Math.abs(nd.al)<nd.half+1.4&&Math.abs(nd.al)>.05){
+      /* lined up with a doorway and walking into it (owner 2026-12-03, Traughber's gym: its door frames stand on the real
+         wall, ~0.6 m in front of the doorway the room uses, so you hit the brick before reaching the door and only got in
+         when one step happened to jump the gap): the wall round a doorway doesn't stop you on the way in */
+      const into=nd&&!wall&&!furn&&!boards&&nd.off>-.05&&nd.off<1.6&&Math.abs(nd.al)<nd.half-.05&&(Math.sin(h)*nd.d.nx+Math.cos(h)*nd.d.ny)*Math.sign(dm)<-.5;
+      if(into){ S.lat=n[0]; S.lng=n[1]; safe('inside',()=>updInside(recs)); }
+      else if(nd&&Math.abs(nd.off)<1.3&&Math.abs(nd.al)<nd.half+1.4&&Math.abs(nd.al)>.05){
         const sl=-Math.sign(nd.al)*Math.min(Math.abs(nd.al),1.2*dt*SPEEDUP), ex=nd.ux*sl/nd.r.kx, ey=nd.uy*sl/nd.r.ky;
         S.lng+=ex; S.lat+=ey; W.v*=.9;
       } else {
