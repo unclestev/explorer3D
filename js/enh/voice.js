@@ -63,7 +63,7 @@ const HELP='You can ask me to: start or turn off the car, lock or unlock it, hon
 // settings switches: [what you say, button, name]
 const SW=[[/\breal speed\b/,'rsBtn','Real speed in the cockpit'],[/\brealistic\b|\breal driving\b/,'realBtn','Realistic driving'],[/\btraffic\b/,'trafficBtn','Traffic'],
   [/\b(hud|heads? ?up( display)?)\b/,'hudBtn','The head-up display'],[/\b(info|information|location|speed) panel\b/,'infoBtn','The location panel'],
-  [/\bpop ?-?ups?\b/,'popBtn','Pop-ups'],[/\b(store )?greeter\b/,'greetBtn','Store greeter'],[/\basphalt\b/,'asphaltBtn','Asphalt roads'],[/\bsatellite\b/,'satBtn','Satellite view'],
+  [/\bpop ?-?ups?\b/,'popBtn','Pop-ups'],[/\b(store )?greeter\b/,'greetBtn','Store greeter'],[/\bfurnish(ings?|ed)?\b|\bfurniture\b/,'furnBtn','Furnishings'],[/\basphalt\b/,'asphaltBtn','Asphalt roads'],[/\bsatellite\b/,'satBtn','Satellite view'],
   [/\b(trail|purple line)\b/,'trailBtn','The trail'],[/^(un)?mute\b|\b(game |engine )?(sound|sounds|audio)\b(?!.*start)/,'audioBtn','Sound']];
 const CARN=[[/^(the )?(70'?s |seventies )?muscle( car)?$/,'muscle70','the 70\'s muscle car'],[/^(amc )?javelin( amx)?( ?3 ?d)?( ?(v(ersion)? ?)?2)?$/,'javelin3d2','the Javelin'],
   [/^(lincoln )?navigator$|^lincoln$/,'navigator','the Navigator'],[/^(tesla )?model ?y$|^tesla$/,'modely','the Model Y'],[/^(ford )?expedition$/,'expedition','the Expedition'],

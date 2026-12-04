@@ -1,4 +1,4 @@
-# Business interiors — plan (2026-12-03; phase 1 done)
+# Business interiors — plan (2026-12-03; phases 1–2 done)
 
 Goal: when you walk into a building, the room fits what the business is — a restaurant has tables, chairs and a kitchen, a
 grocery has aisles and coolers, a church has pews — instead of today's empty "shop" box. Built from the map's own business
@@ -113,6 +113,12 @@ downtown Yorkville first, and send before/after screenshots.
   walk.js `bizLook` / `roomLook`, new `wains` (wainscot) and `rubber` textures. Checked inside Maciano's Pizza and Sunfield's
   Restaurant at Kendall Marketplace. In buildings over 2500 m² an anchor (grocery, hardware, clothing, furniture, dealer)
   wins over the counters inside it (the Yorkville Jewel-Osco also holds a sushi bar, ice cream and a dry cleaner).
+
+- **Phase 2 done (2026-12-03, local commit):** layout engine, prop kit, collision, ⚙️ A/V → Furnishings, the Dining family.
+  Checked in Maciano's Pizza (restaurant: 85 pieces that block, kitchen behind a partition), Chipotle (fast food: a wide,
+  shallow room, so booths go under the front windows) and a bar layout tried in the same room. Build 3–10 ms, 12–14 draw
+  calls, 6–18k triangles. Not done yet: pendant lights don't light anything (decoration only); kitchens have no doors to
+  swing; the bar counter has no gap to walk behind it.
 
 ## Business classes round Yorkville / Oswego (count 2026-12-03)
 

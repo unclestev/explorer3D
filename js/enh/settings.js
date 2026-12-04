@@ -59,6 +59,12 @@ mapEl.addEventListener('pointerup',lift); mapEl.addEventListener('pointercancel'
   const b=document.getElementById('greetBtn'), show=()=>{ if(b) b.classList.toggle('on',on); };
   if(b) b.addEventListener('click',e=>{ e.stopPropagation(); on=!on; try{ localStorage.setItem('ydGreeter',on?'on':'off'); }catch(e){} if(!on){ try{ speechSynthesis.cancel(); }catch(e){} } show(); });
   show(); }
+// ⚙️ Furnishings (owner 2026-12-03): furniture inside businesses (js/enh/interiors.js reads ydFurnish when a room is built); on by default.
+// Switching it while you're in a room rebuilds the room at once.
+{ let on=true; try{ on=localStorage.getItem('ydFurnish')!=='off'; }catch(e){}
+  const b=document.getElementById('furnBtn'), show=()=>{ if(b) b.classList.toggle('on',on); };
+  if(b) b.addEventListener('click',e=>{ e.stopPropagation(); on=!on; try{ localStorage.setItem('ydFurnish',on?'on':'off'); }catch(e){} if(window.WALK&&WALK.refreshRoom) WALK.refreshRoom(); show(); });
+  show(); }
 // ⚙️ Driving side: Auto (by country), Right or Left (game.js driveSide)
 { const pk=document.getElementById('sidePick'), st=document.getElementById('sideStat');
   const show=()=>{ let v='auto'; try{ v=localStorage.getItem('ydSide')||'auto'; }catch(e){}
