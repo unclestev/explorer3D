@@ -269,5 +269,5 @@ function detail(g,on){
   u.wheels=on?R.hw:R.lw; u.fronts=on?R.hf:R.lf; u.r=on?T.r:R.lr; u.wb=on?T.wb:R.lwb; u.kind=on?R.key:R.lo&&REAL[R.key].lo;
   return on;
 }
-YD.VEH={build,buildPolice,mats,KINDS,detail,REAL};
+YD.VEH={build,buildKind,buildPolice,mats,KINDS,detail,REAL};   /* buildKind: js/enh/interiors.js puts seeded cars on a dealer's showroom floor */
 })();

@@ -1,4 +1,4 @@
-# Business interiors — plan (2026-12-03; phases 1–2 done)
+# Business interiors — plan (2026-12-03; phases 1–3 done)
 
 Goal: when you walk into a building, the room fits what the business is — a restaurant has tables, chairs and a kitchen, a
 grocery has aisles and coolers, a church has pews — instead of today's empty "shop" box. Built from the map's own business
@@ -119,6 +119,12 @@ downtown Yorkville first, and send before/after screenshots.
   shallow room, so booths go under the front windows) and a bar layout tried in the same room. Build 3–10 ms, 12–14 draw
   calls, 6–18k triangles. Not done yet: pendant lights don't light anything (decoration only); kitchens have no doors to
   swing; the bar counter has no gap to walk behind it.
+
+- **Phase 3 done (2026-12-03, local commit):** Aisles + Showroom families. Checked in the Jewel-Osco (7,459 m²: aisle view in
+  3D, plan view) and with top-down plans for clothing and the dealer in a 1,701 m² building; every type built offscreen in
+  245, 1,298 and 7,459 m² rooms without errors. Budget: 2–6 ms at 1,300 m²; a giant supermarket is 17 ms once at the door and
+  ~90k triangles (over the 30k guideline, but only 10 draw calls, which is what costs on the phone). Not checked in 3D yet:
+  a dealer's cars under the room's light, the florist, the bike shop.
 
 ## Business classes round Yorkville / Oswego (count 2026-12-03)
 

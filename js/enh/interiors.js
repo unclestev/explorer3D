@@ -167,11 +167,21 @@ function Plan(rec,at){
   P.uv=(x,y)=>{ const dx=x-O[0], dy=y-O[1]; return [dx*Rt[0]+dy*Rt[1], dx*F[0]+dy*F[1]]; };
   const q=p.map(a=>P.uv(a[0],a[1])); P.q=q;
   let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9; for(const a of q){ u0=Math.min(u0,a[0]); u1=Math.max(u1,a[0]); v0=Math.min(v0,a[1]); v1=Math.max(v1,a[1]); }
-  const c=((u1-u0)*(v1-v0)>9000)?.5:.25, nu=Math.ceil((u1-u0)/c), nv=Math.ceil((v1-v0)/c);
+  const c=((rec.area||(u1-u0)*(v1-v0))>700)?.5:.25,   /* big rooms: half-metre cells (four times fewer to check) */
+    nu=Math.ceil((u1-u0)/c), nv=Math.ceil((v1-v0)/c);
   Object.assign(P,{u0,u1,v0,v1,c,nu,nv,D:v1});
   P.st=new Uint8Array(nu*nv); P.dw=new Float32Array(nu*nv);   /* st: 0 outside, 1 free, 2 taken, 3 kept clear, 4 back of house */
-  for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const u=u0+(i+.5)*c, v=v0+(j+.5)*c, k=j*nu+i;
-    if(!inPoly(q,u,v)) continue; let m=1e9; for(let e=0;e<q.length;e++){ const dd=segD(u,v,q[e],q[(e+1)%q.length]); if(dd<m) m=dd; } P.st[k]=1; P.dw[k]=m; }
+  /* inside: filled row by row between the outline's crossings; distance to the nearest wall: two sweeps over the cells
+     (a chamfer distance), so the cost doesn't grow with how many corners the outline has */
+  for(let j=0;j<nv;j++){ const v=v0+(j+.5)*c, xs=[];
+    for(let e=0;e<q.length;e++){ const a=q[e], b=q[(e+1)%q.length]; if((a[1]>v)!==(b[1]>v)) xs.push(a[0]+(v-a[1])*(b[0]-a[0])/(b[1]-a[1])); }
+    xs.sort((x,y)=>x-y); for(let t=0;t+1<xs.length;t+=2){ const i0=Math.max(0,Math.ceil((xs[t]-u0)/c-.5)), i1=Math.min(nu-1,Math.floor((xs[t+1]-u0)/c-.5)); for(let i=i0;i<=i1;i++) P.st[j*nu+i]=1; } }
+  { const D=P.dw, d1=c, d2=c*Math.SQRT2; for(let k=0;k<nu*nv;k++) D[k]=P.st[k]?1e9:0;
+    for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const k=j*nu+i; if(!D[k]) continue; let m=D[k];
+      m=Math.min(m,i>0?D[k-1]+d1:c/2, j>0?D[k-nu]+d1:c/2, i>0&&j>0?D[k-nu-1]+d2:c/2, i<nu-1&&j>0?D[k-nu+1]+d2:c/2); if(i===0||j===0) m=Math.min(m,c/2); D[k]=m; }
+    for(let j=nv-1;j>=0;j--) for(let i=nu-1;i>=0;i--){ const k=j*nu+i; if(!D[k]) continue; let m=D[k];
+      m=Math.min(m,i<nu-1?D[k+1]+d1:c/2, j<nv-1?D[k+nu]+d1:c/2, i<nu-1&&j<nv-1?D[k+nu+1]+d2:c/2, i>0&&j<nv-1?D[k+nu-1]+d2:c/2); D[k]=m; }
+    for(let k=0;k<nu*nv;k++) if(P.st[k]) D[k]=Math.max(0,D[k]-c/2); }
   P.cell=(u,v)=>{ const i=Math.floor((u-u0)/c), j=Math.floor((v-v0)/c); return (i<0||j<0||i>=nu||j>=nv)?-1:j*nu+i; };
   // every cell of a rectangle: f(k) for each; false stops
   P.each=(a0,b0,a1,b1,f)=>{ const i0=Math.max(0,Math.floor((a0-u0)/c)), i1=Math.min(nu-1,Math.floor((a1-u0-1e-6)/c)), j0=Math.max(0,Math.floor((b0-v0)/c)), j1=Math.min(nv-1,Math.floor((b1-v0-1e-6)/c));
@@ -180,7 +190,13 @@ function Plan(rec,at){
   // is the rectangle free (state `want`, default 1) and at least `wd` m from every wall?
   P.free=(a0,b0,a1,b1,wd,want)=>P.each(a0,b0,a1,b1,k=>P.st[k]===(want||1)&&P.dw[k]>=(wd||0));
   P.mark=(a0,b0,a1,b1,s)=>{ P.each(a0,b0,a1,b1,k=>{ if(P.st[k]) P.st[k]=s||2; }); };
-  P.block=(a0,b0,a1,b1)=>P.obs.push([Math.min(a0,a1),Math.min(b0,b1),Math.max(a0,a1),Math.max(b0,b1)]);
+  /* things you can't walk through: rectangles {c: centre, h: half sizes along / across, a: angle from u toward v} */
+  P.block=(a0,b0,a1,b1)=>P.obs.push({c:[(a0+a1)/2,(b0+b1)/2],h:[Math.abs(a1-a0)/2,Math.abs(b1-b0)/2],a:0});
+  P.blockR=(cu,cv,len,dep,a)=>P.obs.push({c:[cu,cv],h:[len/2,dep/2],a});
+  /* a turned rectangle (len along angle a, dep across it): sample points every 0.2 m; free = every point's cell is free */
+  P.pts=(cu,cv,len,dep,a)=>{ const ca=Math.cos(a), sa=Math.sin(a), o=[]; for(let x=-len/2+.05;x<=len/2;x+=.2) for(let y=-dep/2+.05;y<=dep/2;y+=.2) o.push([cu+ca*x-sa*y,cv+sa*x+ca*y]); return o; };
+  P.freeR=(cu,cv,len,dep,a,want)=>P.pts(cu,cv,len,dep,a).every(q=>{ const k=P.cell(q[0],q[1]); return k>=0&&P.st[k]===(want||1); });
+  P.markR=(cu,cv,len,dep,a,st)=>{ for(const q of P.pts(cu,cv,len+.3,dep+.3,a)){ const k=P.cell(q[0],q[1]); if(k>=0&&P.st[k]) P.st[k]=st||2; } };
   // does the wall run next to this rectangle on side s ('l','r','f','b')? (for pieces that stand against a wall)
   P.touch=(a0,b0,a1,b1,s,gap)=>{ const g=gap||.3; let hit=false, n=0;
     const test=(u,v)=>{ n++; const k=P.cell(u,v); if(k<0||!P.st[k]) hit=true; };
@@ -200,9 +216,12 @@ function Kit(P,R){
   const yaw=Math.atan2(P.Rt[1],P.Rt[0]), q0=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
   K.mat=(hex,emi)=>{ const m=new THREE.MeshLambertMaterial({color:hex,emissive:emi==null?0x1a1a1a:emi}); K.mats.push(m); return m; };
   K.glowMat=hex=>{ const m=new THREE.MeshBasicMaterial({color:hex}); K.glow.push(m); return m; };
-  const add=(geo,m,u,v,y,su,sy,sv,turn)=>{ const k=geo+'|'+m.uuid; if(!lists.has(k)) lists.set(k,{geo,m,a:[]}); lists.get(k).a.push([u,v,y,su,sy,sv,turn||0]); };
-  K.box=(m,u,v,y,su,sy,sv,turn)=>add('box',m,u,v,y,su,sy,sv,turn);              // centre (u, v, y), size across / up / in
-  K.cyl=(m,u,v,y,r,h)=>add('cyl',m,u,v,y,r*2,h,r*2);
+  const add=(geo,m,u,v,y,su,sy,sv,turn,col,tilt)=>{ const k=geo+'|'+m.uuid; if(!lists.has(k)) lists.set(k,{geo,m,a:[]}); lists.get(k).a.push([u,v,y,su,sy,sv,turn||0,col,tilt||0]); };
+  /* centre (u, v, y), size across / up / in; turn: turned within the floor (radians, from u toward v); col: this one's own colour
+     (all the goods on the shelves are one material with a colour each: one draw call) */
+  K.box=(m,u,v,y,su,sy,sv,turn,col)=>add('box',m,u,v,y,su,sy,sv,turn,col);
+  K.disc=(m,u,v,y,r,t,turn)=>add('cyl',m,u,v,y,r*2,t,r*2,turn,null,Math.PI/2);   // a wheel standing up, its face across the piece
+  K.cyl=(m,u,v,y,r,h,col)=>add('cyl',m,u,v,y,r*2,h,r*2,0,col);
   /* a piece of wall in the room's own wall material (its texture runs in metres, like the outer walls, so a wainscot lines up):
      both faces of a wall t thick along v = const from u0 to u1, y0 to y1, and the end caps */
   const WP=[], WU=[];
@@ -211,11 +230,13 @@ function Kit(P,R){
     face([u0,v+h],[u0,v-h],y0,y1,0,t||.12); face([u1,v-h],[u1,v+h],y0,y1,0,t||.12); };
   K.build=(g,wallM)=>{ if(WP.length&&wallM){ const wg=new THREE.BufferGeometry(); wg.setAttribute('position',new THREE.Float32BufferAttribute(WP,3)); wg.setAttribute('uv',new THREE.Float32BufferAttribute(WU,2)); wg.computeVertexNormals();
       const wm=new THREE.Mesh(wg,wallM); wm.frustumCulled=false; wm.renderOrder=1; g.add(wm); }
-    const G={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,14)}, M=new THREE.Matrix4(), S=new THREE.Vector3(), Pv=new THREE.Vector3(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0);
+    const G={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,10)}, M=new THREE.Matrix4(), S=new THREE.Vector3(), Pv=new THREE.Vector3(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0);
     let n=0;
     for(const L of lists.values()){ const im=new THREE.InstancedMesh(G[L.geo],L.m,L.a.length);
-      L.a.forEach((e,i)=>{ const xy=P.xy(e[0],e[1]); Pv.set(xy[0],e[2],-xy[1]); S.set(e[3],e[4],e[5]); Q.copy(q0); if(e[6]) Q.multiply(new THREE.Quaternion().setFromAxisAngle(Y,e[6])); M.compose(Pv,Q,S); im.setMatrixAt(i,M); });
-      im.instanceMatrix.needsUpdate=true; im.frustumCulled=false; im.renderOrder=1; g.add(im); n++; }
+      const XA=new THREE.Vector3(1,0,0), Cc=new THREE.Color(), hasC=L.a.some(e=>e[7]!=null);
+      L.a.forEach((e,i)=>{ const xy=P.xy(e[0],e[1]); Pv.set(xy[0],e[2],-xy[1]); S.set(e[3],e[4],e[5]); Q.copy(q0); if(e[6]) Q.multiply(new THREE.Quaternion().setFromAxisAngle(Y,e[6])); if(e[8]) Q.multiply(new THREE.Quaternion().setFromAxisAngle(XA,e[8])); M.compose(Pv,Q,S); im.setMatrixAt(i,M);
+        if(hasC){ Cc.setHex(e[7]==null?0xffffff:e[7]); im.setColorAt(i,Cc); } });
+      im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.frustumCulled=false; im.renderOrder=1; g.add(im); n++; }
     return n; };
   return K;
 }
@@ -287,8 +308,8 @@ function booths(K,S,P,vA,vB,max){ let n=0;
 /* free-standing tables with chairs: 4-tops (2.1 x 2.1 m with chairs) and 2-tops, in rows, a walkway between */
 function tables(K,S,P,vA,vB,opt){ if(opt.four!==false){ const n=tables1(K,S,P,vA,vB,Object.assign({},opt,{four:true})); return n+tables1(K,S,P,vA,vB,Object.assign({},opt,{four:false})); } return tables1(K,S,P,vA,vB,opt); }
 function tables1(K,S,P,vA,vB,opt){ let n=0; const big=opt.four!==false, sz=big?2.1:1.9, su=big?2.1:1.1;
-  for(let v=vA;v+sz<=vB;v+=.25){ let rowHit=false;
-    for(let u=P.u0+.3;u+su<=P.u1-.3;u+=.25){
+  for(let v=vA;v+sz<=vB;v+=P.c){ let rowHit=false;
+    for(let u=P.u0+.3;u+su<=P.u1-.3;u+=P.c){
       if(!P.free(u-.25,v-.25,u+su+.25,v+sz+.25,.3)) continue;
       const cu=u+su/2, cv=v+sz/2;
       if(big){ table(K,S,cu,cv,.9,.9,opt.h,opt.round); chair(K,S,cu,cv-.72,0); chair(K,S,cu,cv+.72,1); chair(K,S,cu-.72,cv,2); chair(K,S,cu+.72,cv,3); }
@@ -300,7 +321,7 @@ function tables1(K,S,P,vA,vB,opt){ let n=0; const big=opt.four!==false, sz=big?2
 
 /* high-tops with stools (bars, cafés): a tall round table and two or three stools */
 function highTops(K,S,P,vA,vB,max){ let n=0;
-  for(let v=vA;v+1.5<=vB&&n<max;v+=.25) for(let u=P.u0+.3;u+1.5<=P.u1-.3&&n<max;u+=.25){
+  for(let v=vA;v+1.5<=vB&&n<max;v+=P.c) for(let u=P.u0+.3;u+1.5<=P.u1-.3&&n<max;u+=P.c){
     if(!P.free(u-.3,v-.3,u+1.8,v+1.8,.35)) continue; const cu=u+.75, cv=v+.75;
     table(K,S,cu,cv,.7,.7,1.05,true); stool(K,S,cu-.55,cv,.76); stool(K,S,cu+.55,cv,.76);
     P.mark(u-.15,v-.15,u+1.65,v+1.65,2); P.block(cu-.35,cv-.35,cu+.35,cv+.35); n++; u+=1.9; }
@@ -360,25 +381,208 @@ function dining(K,P,R,L,HC){
   booths(K,S,P,2,front-.4,12);
   return tables(K,S,P,2,front-.4,{four:R()<.7,round:false,h:.75,pend:true,HC}); }
 
+/* ===================================================================================================================
+   Phase 3 (owner 2026-12-03): shops with aisles (grocery, convenience and gas-station shops, pharmacy, hardware, books and
+   electronics) and showrooms (clothing, jewellery and opticians, furniture, florist, bikes, general shops, car dealers).
+   Wall pieces follow every wall at its own angle (alongWalls); the goods on the shelves are coloured blocks, all one material
+   with a colour each, so a whole supermarket's shelves are one draw call. No brand colours, logos or lettering. */
+const GOODS=[0xb0483a,0xd0a850,0x4f7f5a,0x3f5f80,0xe0dace,0x8a6040,0x6a4a70,0xc8804a,0x5a8aa8,0xa8b05a,0xe8e8e2,0x6a6a6a];
+const CLOTH=[0x1f2a44,0x3a3a3a,0xe8e2d6,0x8a2a2a,0x2f5f4a,0xb8a888,0x6a7a8a,0xd8c0a0,0x4a3a5a,0xc8c8c8];
+const FLOWERS=[0xe03a5a,0xf0c030,0xf0f0f0,0xd060a0,0xf08030,0x9060c0,0xe85050];
+const pc=(R,a)=>a[Math.floor(R()*a.length)%a.length];
+/* every wall of the room, cut into pieces len long and dep deep, standing against it; cb(cu, cv, angle, along) for each free
+   spot, where along(t, o) gives the point t along the piece and o in from the wall. which: 'all', 'nofront' (not the wall
+   you came in through), 'back' (walls facing you), 'sides'. */
+function alongWalls(P,len,dep,which,cb,max,step){ const q=P.q, n=q.length; let cnt=0;
+  const order=[...Array(n).keys()].sort((x,y)=>Math.hypot(q[(y+1)%n][0]-q[y][0],q[(y+1)%n][1]-q[y][1])-Math.hypot(q[(x+1)%n][0]-q[x][0],q[(x+1)%n][1]-q[x][1]));   /* the longest walls first */
+  for(const i of order){ const a=q[i], b=q[(i+1)%n], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<len+.3) continue;
+    const eu=(b[0]-a[0])/L, ev=(b[1]-a[1])/L; let nu=-ev, nv=eu; if(!inPoly(q,(a[0]+b[0])/2+nu*.3,(a[1]+b[1])/2+nv*.3)){ nu=-nu; nv=-nv; }
+    if(which==='nofront'&&nv>.7) continue; if(which==='back'&&nv>-.7) continue; if(which==='sides'&&Math.abs(nu)<.7) continue;
+    let ang=Math.atan2(ev,eu);
+    for(let t=.25+len/2;t<=L-.25-len/2&&(!max||cnt<max);t+=step||len){ const cu=a[0]+eu*t+nu*(dep/2+.05), cv=a[1]+ev*t+nv*(dep/2+.05);
+      if(!P.freeR(cu,cv,len,dep,ang)) continue;
+      const along=(tt,o)=>[cu+eu*tt+nu*(o-dep/2),cv+ev*tt+nv*(o-dep/2)];
+      cb(cu,cv,ang,along,{nu,nv}); P.markR(cu,cv,len,dep,ang,2); P.blockR(cu,cv,len,dep,ang); cnt++; } }
+  return cnt; }
+/* wall shelving: a back panel, shelves and goods, len long, dep deep, h high */
+function wallShelf(K,S,R,cu,cv,ang,along,len,dep,h,pal,goodsH){ const lv=[]; for(let y=.12;y<h-.25;y+=h>2?.5:.42) lv.push(y);
+  const bk=along(0,.02); K.box(S.shelf,bk[0],bk[1],h/2,len,h,.04,ang);
+  for(const y of lv){ const sc=along(0,dep/2); K.box(S.shelf,sc[0],sc[1],y,len,.03,dep,ang);
+    for(let t=-len/2+.05;t<len/2-.1;t+=.6){ const l=Math.min(.58,len/2-.05-t), g=along(t+l/2,dep*.45); K.box(S.goods,g[0],g[1],y+.02+(goodsH||.24)/2,l-.02,goodsH||.24,dep*.7,ang,pc(R,pal)); } } }
+/* a gondola down the room (along v): double-sided shelves with goods, end caps */
+function gondola(K,S,R,cu,v0,v1,h,pal,w,seg){ w=w||1.2; seg=seg||.6; const L=v1-v0, cv=(v0+v1)/2;
+  K.box(S.base,cu,cv,.06,w,.12,L); K.box(S.shelf,cu,cv,h/2,.05,h,L);
+  for(let y=.14;y<h-.2;y+=h>2?.55:.42){ K.box(S.shelf,cu,cv,y,w,.03,L);
+    for(const sd of [-1,1]) for(let v=v0+.05;v<v1-.1;v+=seg){ const l=Math.min(seg-.02,v1-.05-v); K.box(S.goods,cu+sd*(w/2-.2),v+l/2,y+.15,.36,.26,l-.02,0,pc(R,pal)); } }
+  for(const v of [v0-.2,v1+.2]) K.box(S.goods,cu,v,.55,w*.8,1,.3,0,pc(R,pal)); }
+/* gondolas in rows across the middle of [vA, vB]: aisle wide aisles between them, cut by a cross aisle every ~12 m */
+function gondolas(K,S,P,R,vA,vB,o){ let n=0; const w=o.w||1.2, aisle=o.aisle||2;
+  const cols=[]; for(let u=P.u0+(o.edge||2.2);u+w<=P.u1-(o.edge||2.2);u+=w+aisle) cols.push(u);
+  cols.sort((a,b)=>Math.abs(a+w/2)-Math.abs(b+w/2));                 /* outward from the way in, so a capped store fills round the door */
+  for(const u of cols){ if(n>=(o.max||99)) break;
+    let run=null; const flush=v1=>{ if(run!=null&&v1-run>=2.4){ gondola(K,S,R,u+w/2,run,v1,o.h,o.pal,w,o.seg); P.mark(u,run-.3,u+w,v1+.3,2); P.block(u,run-.3,u+w,v1+.3); n++; } run=null; };
+    for(let v=vA;v<=vB;v+=P.c){ const ok=v+P.c<=vB&&P.free(u-.6,v,u+w+.6,v+P.c,.5); if(ok&&run==null) run=v; if(run!=null&&(!ok||v-run>=12)){ flush(v); if(ok) v+=2; } } flush(vB); }
+  return n; }
+/* checkout lanes across the front: belt counter, register, a lane light */
+function checkouts(K,S,P,R,v,max){ let n=0;
+  for(let u=P.u0+1;u+2.2<=P.u1-1&&n<max;u+=P.c){ if(!P.free(u,v,u+2.2,v+2.2)) continue;
+    K.box(S.front,u+.45,v+1.1,.45,.8,.9,2.1); K.box(S.dark,u+.45,v+1.1,.91,.6,.02,1.9); K.box(S.dark,u+.45,v+.3,1.1,.35,.3,.3); K.box(S.screen,u+.45,v+.38,1.32,.3,.2,.03);
+    K.cyl(S.leg,u+.1,v+2,1.05,.03,2.1); K.box(S.screen,u+.1,v+2,2.15,.25,.25,.08);
+    P.mark(u,v,u+.9,v+2.2,2); P.mark(u+.9,v,u+2.2,v+2.2,3); P.block(u+.05,v,u+.85,v+2.15); n++; u+=2.2; }
+  return n; }
+/* a sales counter (cash wrap) beside the way in: counter, register */
+function cashWrap(K,S,P,len){ len=len||2.4;
+  for(const side of [1,-1]) for(let du=1.6;du<5;du+=.25){ const u=side*du-(side<0?len:0); for(let v=1.2;v<4;v+=P.c){
+    if(!P.free(u-.3,v-.4,u+len+.3,v+1.2)) continue;
+    K.box(S.front,u+len/2,v+.4,.5,len,1,.75); K.box(S.top,u+len/2,v+.4,1.02,len+.06,.04,.8); K.box(S.dark,u+len*.3,v+.35,1.17,.32,.24,.28); K.box(S.screen,u+len*.3,v+.27,1.4,.3,.2,.03);
+    P.mark(u-.2,v-.2,u+len+.2,v+1.1,2); P.block(u,v+.02,u+len,v+.78); return true; } }
+  return false; }
+function storeSet(K,R,ty){
+  const wood=ty==='books'?pc(R,[0x6e4a30,0x8a5a36,0xa77d54]):null;
+  return {shelf:K.mat(wood||pc(R,[0xd8d8d4,0xe8e6e0,0xbfc3c7]),0x181818), base:K.mat(0x3a3a3c,0x0c0c0c), goods:(()=>{ const m=K.mat(0xd2d2d2,0x080808); m.map=goodsTex(); return m; })(),
+    front:K.mat(pc(R,[0x3a3a3c,0x6e6a64,0xd8d4cc,0x2f4a5a]),0x121212), top:K.mat(pc(R,[0xe8e4dc,0x2a2a2a,0xb8a888]),0x141414),
+    dark:K.mat(0x2a2a2c,0x0a0a0a), leg:K.mat(0x3a3a3a,0x0c0c0c), screen:K.glowMat(0x2a3a4a),
+    cool:K.mat(0xeeeeec,0x2a2a2a), coolIn:K.glowMat(0xe8f4fa), rack:K.mat(hardwareRack(R),0x101010),
+    cloth:K.mat(0xffffff,0x0a0a0a), glass:K.mat(0xbfd8e0,0x40505a), caseIn:K.glowMat(0xf6f2e8), uph:K.mat(pc(R,[0x6a6e74,0x8a7a64,0x3a4a5a,0x7a5a4a,0xb8b0a0]),0x141414),
+    wood:K.mat(pc(R,[0x6e4a30,0x8a5a36,0xa77d54,0x3f2a1c]),0x141210), rug:K.mat(pc(R,[0x8a7a64,0x5a4a6a,0x6a7a6a,0xc8b8a0]),0x101010), shade:K.mat(0xf2ece0,0x3a3630),
+    seat:K.mat(pc(R,[0x2b2b2b,0x5a3a24,0x6a6e74]),0x141414), top2:K.mat(pc(R,[0x6e4a30,0xe8e2d6]),0x141210), bucket:K.mat(0x3a4a3a,0x0c0c0c), flower:K.mat(0xffffff,0x101010),
+    bike:K.mat(0xffffff,0x0c0c0c), tyre:K.mat(0x1a1a1a,0x060606) }; }
+const hardwareRack=R=>pc(R,[0x3a5a8a,0x5a5f66,0x2f6a5a]);
+/* the goods' faces: a row of narrow packages of different shades with label bands, greyscale so each block's own colour tints it
+   (made once, shared by every store) */
+let GTEX=null;
+function goodsTex(){ if(GTEX) return GTEX; const c=document.createElement('canvas'); c.width=128; c.height=64; const x=c.getContext('2d'), R=prng(77);
+  x.fillStyle='#fff'; x.fillRect(0,0,128,64);
+  for(let px=0;px<128;){ const w=8+Math.floor(R()*10), g=150+Math.floor(R()*105); x.fillStyle='rgb('+g+','+g+','+g+')'; x.fillRect(px,0,w,64);
+    const lb=200+Math.floor(R()*55); x.fillStyle='rgb('+lb+','+lb+','+lb+')'; x.fillRect(px+1,18+Math.floor(R()*14),w-2,10+Math.floor(R()*8));
+    x.fillStyle='rgba(0,0,0,.35)'; x.fillRect(px+w-1,0,1,64); px+=w; }
+  x.fillStyle='rgba(0,0,0,.25)'; x.fillRect(0,0,128,3);
+  GTEX=new THREE.CanvasTexture(c); GTEX.anisotropy=4; return GTEX; }
+
+function aisles(K,P,R,L,HC){ const ty=L.type, S=storeSet(K,R,ty), A=P.rec.area||((P.u1-P.u0)*P.D), small=A<450;
+  const pal=ty==='books'?[0x8a2a2a,0x2f4a6a,0xe8e2d6,0x3f5f3a,0x6a5a3a,0x2b2b2b,0xc89a3a]:GOODS, seg=A>4000?1.5:A>800?1.2:.6;
+  let front=small?1:checkouts(K,S,P,R,2.4,Math.max(2,Math.min(12,Math.floor((P.u1-P.u0)/6))));
+  if(small||!front) cashWrap(K,S,P,ty==='pharmacy'?2.4:2);
+  const vA=small?2.2:(front?5.6:3);
+  // back wall: coolers (food and gas-station shops) or tall shelving; pharmacy: shelving and a counter in front of it
+  if(ty==='grocery') alongWalls(P,2.4,.85,'back',(cu,cv,a,al)=>{ const b=al(0,.42); K.box(S.cool,b[0],b[1],1.05,2.4,2.1,.85,a); const g=al(0,.84); K.box(S.coolIn,g[0],g[1],1.05,2.2,1.7,.02,a);
+      for(const y of [.45,.85,1.25,1.65]) for(let t=-1;t<1.05;t+=.5){ const q=al(t+.22,.7); K.box(S.goods,q[0],q[1],y,.42,.26,.25,a,pc(R,pal)); } });
+  else alongWalls(P,2.4,.6,'back',(cu,cv,a,al)=>wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:2,pal));
+  if(ty==='pharmacy'){ const v=P.D-2.6; for(let u=-3;u<=3;u+=P.c){ if(P.free(u-.2,v,u+5,v+.9)){ K.box(S.front,u+2.4,v+.4,.55,4.8,1.1,.75); K.box(S.top,u+2.4,v+.4,1.12,4.86,.04,.8); P.mark(u,v-.1,u+4.8,v+1,2); P.block(u,v,u+4.8,v+.8); break; } } }
+  // side walls: shelving (coolers along one side in a supermarket too)
+  alongWalls(P,2.4,.6,'sides',(cu,cv,a,al)=>wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:ty==='books'?2.1:1.9,pal));
+  // the middle: gondolas
+  const h=ty==='hardware'?2.6:ty==='books'?1.6:ty==='grocery'&&!small?1.9:1.5;
+  if(ty==='hardware'){ S.shelf=S.rack; }
+  let n=gondolas(K,S,P,R,vA,P.D-2.6,{h,pal,w:ty==='hardware'?1.4:1.2,aisle:ty==='hardware'?2.6:small?1.5:2.1,edge:small?1.6:2.4,seg,max:A>4000?90:60});
+  /* open floor left over (a produce section, seasonal tables): low tables heaped with goods */
+  if(ty==='grocery'&&!small) for(let v=vA,i=0;v<P.D-3&&i<24;v+=P.c) for(let u=P.u0+2;u+2<P.u1-2&&i<24;u+=P.c){ if(!P.free(u-.9,v-.9,u+2.7,v+2.1,1)) continue;
+    K.box(S.wood,u+.9,v+.6,.35,1.8,.7,1.2); for(let t=0;t<6;t++) K.box(S.goods,u+.35+(t%3)*.55,v+.3+Math.floor(t/3)*.6,.78,.5,.16,.55,0,pc(R,[0x6a9a3a,0xc0402a,0xe0b030,0x8a5a2a,0x4a7a3a,0xd8702a]));
+    P.mark(u-.6,v-.6,u+2.4,v+1.8,2); P.block(u,v,u+1.8,v+1.2); i++; u+=3; }
+  if(ty==='books'){ for(let i=0,v=vA;i<3&&v<P.D-4;v+=P.c){ const u=-.6; if(P.free(u-.5,v-.5,u+1.7,v+1.4,.8)){ K.box(S.wood,u+.6,v+.45,.4,1.2,.8,.9); for(let t=0;t<6;t++) K.box(S.goods,u+.2+(t%3)*.4,v+.2+Math.floor(t/3)*.45,.84,.3,.08,.38,0,pc(R,pal)); P.mark(u-.3,v-.3,u+1.5,v+1.2,2); P.block(u,v,u+1.2,v+.9); i++; v+=3; } } }
+  return n; }
+
+/* floor pieces spread evenly over the free floor between vA and vB: a grid du x dv (stretched in a big room so `max` pieces
+   cover it all instead of crowding the front), alternate rows staggered; fn(u, v, i, j) places one centred there and says
+   whether it did */
+function spread(P,vA,vB,du,dv,max,fn){ let fa=0; for(let k=0;k<P.st.length;k++) if(P.st[k]===1){ const v=P.v0+(Math.floor(k/P.nu)+.5)*P.c; if(v>=vA&&v<=vB) fa+=P.c*P.c; }
+  const N=Math.min(max,fa/(du*dv)); if(N<1) return 0; const f=Math.max(1,Math.sqrt(fa/(N*du*dv))), su=du*f, sv=dv*f; let n=0;
+  for(let v=vA+dv/2,j=0;v<=vB-dv/2+.01&&n<max;v+=sv,j++) for(let u=P.u0+su/2+(j%2?su/4:0),i=0;u<P.u1-du/2&&n<max;u+=su,i++) if(fn(u,v,i,j)) n++;
+  return n; }
+/* a clothes rack: round (garments all round a ring) or straight (a bar with garments along it) */
+function roundRack(K,S,R,cu,cv,pal){ K.cyl(S.leg,cu,cv,.7,.025,1.35); K.cyl(S.leg,cu,cv,.015,.3,.03); const c0=pc(R,pal), c1=pc(R,pal);
+  for(let i=0;i<12;i++){ const t=i/12*Math.PI*2; K.box(S.cloth,cu+Math.cos(t)*.42,cv+Math.sin(t)*.42,.92,.42,.85,.07,t,i%3?c0:c1); } }
+function straightRack(K,S,R,cu,cv,pal){ for(const du of [-.75,.75]){ K.cyl(S.leg,cu+du,cv,.75,.02,1.5); K.box(S.leg,cu+du,cv,.02,.05,.03,.5); } K.box(S.leg,cu,cv,1.48,1.55,.03,.03);
+  const c0=pc(R,pal), c1=pc(R,pal), c2=pc(R,pal); for(let u=-.68,i=0;u<.7;u+=.09,i++) K.box(S.cloth,cu+u,cv,1.0,.05,.9,.48,0,i<5?c0:i<11?c1:c2); }
+function sofaSet(K,S,cu,cv){ K.box(S.rug,cu,cv,.006,3,.012,2.4); K.box(S.uph,cu,cv-.75,.25,2.1,.42,.9); K.box(S.uph,cu,cv-1.12,.6,2.1,.5,.2); for(const s of [-1,1]) K.box(S.uph,cu+s*1,cv-.75,.42,.15,.4,.9);
+  K.box(S.wood,cu,cv+.2,.4,1.1,.05,.6); for(const a of [-.48,.48]) for(const b of [-.24,.24]) K.box(S.wood,cu+a,cv+.2+b,.2,.04,.38,.04);
+  K.cyl(S.leg,cu+1.35,cv-.9,.8,.015,1.6); K.cyl(S.shade,cu+1.35,cv-.9,1.55,.18,.25); K.cyl(S.leg,cu+1.35,cv-.9,.01,.15,.02); }
+function bedSet(K,S,cu,cv){ K.box(S.wood,cu,cv,.2,1.7,.4,2.15); K.box(S.cloth,cu,cv+.05,.48,1.6,.18,2.0,0,0xe8e4dc); K.box(S.wood,cu,cv-1.1,.65,1.75,1.1,.08); for(const s of [-.4,.4]) K.box(S.cloth,cu+s,cv-.8,.6,.6,.12,.35,0,0xf4f2ee);
+  for(const s of [-1.25,1.25]){ K.box(S.wood,cu+s,cv-.85,.3,.5,.6,.45); K.cyl(S.shade,cu+s,cv-.85,.75,.12,.22); } }
+function diningVignette(K,S,cu,cv){ K.box(S.rug,cu,cv,.006,2.8,.012,2.4); table(K,{top:S.top2,leg:S.leg},cu,cv,1.6,.9,.75,false);
+  const C={seat:S.seat,leg:S.leg}; chair(K,C,cu-.45,cv-.7,0); chair(K,C,cu+.45,cv-.7,0); chair(K,C,cu-.45,cv+.7,1); chair(K,C,cu+.45,cv+.7,1); }
+function bike(K,S,R,cu,cv,col){ for(const du of [-.53,.53]){ K.disc(S.tyre,cu+du,cv,.34,.34,.035); K.disc(S.bike,cu+du,cv,.34,.27,.04,0); }
+  K.box(S.bike,cu,cv,.72,.95,.035,.035,0,col); K.box(S.bike,cu+.12,cv,.52,.035,.42,.035,0,col); K.box(S.bike,cu-.25,cv,.52,.5,.035,.035,0,col);
+  K.box(S.dark,cu-.3,cv,.98,.24,.05,.1); K.box(S.dark,cu+.45,cv,1.0,.04,.04,.5); K.cyl(S.leg,cu+.45,cv,.86,.015,.26); }
+
+function showroom(K,P,R,L,HC,g){ const ty=L.type, S=storeSet(K,R,ty), A=P.rec.area||((P.u1-P.u0)*P.D);
+  if(ty==='car') return dealer(K,S,P,R,HC,g);
+  cashWrap(K,S,P,ty==='jewelry'?1.8:2.4);
+  let n=0;
+  if(ty==='clothing'){
+    // fitting rooms against the back wall: cubicles with side panels and a curtain
+    alongWalls(P,1.25,1.4,'back',(cu,cv,a,al)=>{ for(const t of [-.6,.6]){ const q=al(t,.7); K.box(S.front,q[0],q[1],1.05,.05,2.1,1.4,a); } const c=al(0,1.38); K.box(S.cloth,c[0],c[1],1.08,1.15,1.9,.03,a,pc(R,[0x5a2a3a,0x2f3f5a,0xb8a888,0x3a4a3a])); },4);
+    alongWalls(P,2.4,.5,'sides',(cu,cv,a,al)=>wallShelf(K,S,R,cu,cv,a,al,2.4,.5,2,CLOTH,.16));
+    n=spread(P,2.4,P.D-1.6,2.9,2.7,70,(u,v,i,j)=>{ const round=(i+j)%2===0, su=round?1.2:1.8, sv=round?1.2:.9;
+      if(!P.free(u-su/2-.5,v-sv/2-.5,u+su/2+.5,v+sv/2+.5,.6)) return false;
+      if(round) roundRack(K,S,R,u,v,CLOTH); else straightRack(K,S,R,u,v,CLOTH); P.mark(u-su/2-.3,v-sv/2-.3,u+su/2+.3,v+sv/2+.3,2); P.block(u-su/2,v-sv/2,u+su/2,v+sv/2); return true; });
+    return n; }
+  if(ty==='jewelry'){
+    const caseAt=(cu,cv,a,len)=>{ K.box(S.front,cu,cv,.42,len,.84,.55,a); K.box(S.caseIn,cu,cv,.86,len-.06,.03,.5,a); K.box(S.glass,cu,cv,1.0,len,.26,.56,a); };
+    alongWalls(P,1.8,.56,'nofront',(cu,cv,a)=>caseAt(cu,cv,a,1.8));
+    for(let v=3;v<P.D-2.5;v+=P.c) for(let u=-2.5;u<2;u+=P.c){ if(P.free(u-1,v-1,u+2.8,v+1.6,1)){ caseAt(u+.9,v+.28,0,1.8); P.mark(u-.4,v-.4,u+2.2,v+1,2); P.block(u,v,u+1.8,v+.56); n++; v+=2.6; break; } }
+    return n; }
+  if(ty==='furniture'){
+    const kinds=[sofaSet,bedSet,diningVignette];
+    n=spread(P,2.4,P.D-1,4.4,4.2,20,(u,v)=>{ if(!P.free(u-1.9,v-1.8,u+1.9,v+1.8,.5)) return false;
+      pc(R,kinds)(K,S,u,v); P.mark(u-2,v-1.9,u+2,v+1.9,2); P.block(u-1.3,v-1.3,u+1.3,v+1.3); return true; });
+    return n; }
+  if(ty==='florist'){
+    alongWalls(P,2.2,.8,'back',(cu,cv,a,al)=>{ const b=al(0,.4); K.box(S.cool,b[0],b[1],1.05,2.2,2.1,.8,a); const gl=al(0,.79); K.box(S.coolIn,gl[0],gl[1],1.05,2,1.7,.02,a);
+      for(let t=-.8;t<=.85;t+=.4) for(const y of [.35,.95]){ const q=al(t,.5); K.cyl(S.bucket,q[0],q[1],y,.13,.28); K.cyl(S.flower,q[0],q[1],y+.3,.17,.22,pc(R,FLOWERS)); } });
+    n=spread(P,2.4,P.D-1.8,2.8,2.6,10,(cu,cv)=>{ const u=cu-.7, v=cv-.5; if(!P.free(u-.6,v-.6,u+2,v+1.6,.6)) return false;
+      for(let st=0;st<3;st++){ K.box(S.wood,u+.7,v+.2+st*.35,.15+st*.25,1.4,.3+st*.5,.32); for(let t=0;t<4;t++){ const bu=u+.2+t*.33, bv=v+.2+st*.35, y=.3+st*.5; K.cyl(S.bucket,bu,bv,y+.12,.12,.24); K.cyl(S.flower,bu,bv,y+.36,.15,.2,pc(R,FLOWERS)); } }
+      P.mark(u-.3,v-.3,u+1.7,v+1.3,2); P.block(u,v,u+1.4,v+1); return true; });
+    return n; }
+  if(ty==='bicycle'){
+    const cols=[0xc23a2b,0x2f5f8a,0x2b2b2b,0xe8e2d6,0x3f7f4a,0xd8702a,0x6a7a8a];
+    n=spread(P,2.4,P.D-1.5,2.3,1.0,36,(u,v)=>{ if(!P.free(u-.95,v-.35,u+.95,v+.35,.4)) return false; bike(K,S,R,u,v,pc(R,cols)); P.mark(u-.95,v-.3,u+.95,v+.3,2); P.block(u-.85,v-.15,u+.85,v+.15); return true; });
+    alongWalls(P,2.4,.6,'back',(cu,cv,a,al)=>{ const b=al(0,.3); K.box(S.wood,b[0],b[1],.45,2.4,.9,.6,a); },2);
+    return n; }
+  // a general shop: shelving round the walls, display tables, a gondola or two
+  alongWalls(P,2.4,.5,'nofront',(cu,cv,a,al)=>wallShelf(K,S,R,cu,cv,a,al,2.4,.5,1.9,GOODS));
+  n+=spread(P,2.6,P.D-1.8,3.2,3,8,(cu,cv)=>{ const u=cu-.7, v=cv-.4; if(!P.free(u-.7,v-.7,u+2.1,v+1.5,.8)) return false;
+    K.box(S.wood,u+.7,v+.4,.38,1.4,.76,.8); for(let t=0;t<6;t++) K.box(S.goods,u+.25+(t%3)*.45,v+.2+Math.floor(t/3)*.4,.82,.32,.1+(t%2)*.08,.3,0,pc(R,GOODS));
+    P.mark(u-.4,v-.4,u+1.8,v+1.2,2); P.block(u,v,u+1.4,v+.8); return true; });
+  return n; }
+
+/* a car dealer: the game's own original traffic designs (js/enh/vehicles.js), seeded colours, angled on the showroom floor;
+   sales desks along the side walls, a reception counter by the door */
+function dealer(K,S,P,R,HC,g){ const V=window.YD&&YD.VEH; let n=0;
+  cashWrap(K,S,P,2.4);
+  alongWalls(P,1.6,.8,'sides',(cu,cv,a,al,nr)=>{ const d=al(0,.4); K.box(S.top,d[0],d[1],.74,1.6,.04,.8,a); K.box(S.front,d[0],d[1],.36,1.5,.72,.05,a); const m=al(0,.2); K.box(S.screen,m[0],m[1],1.02,.5,.32,.03,a);
+    const c=al(0,1.25); chair(K,{seat:S.seat,leg:S.leg},c[0],c[1],nr.nu>0?3:2); P.mark(c[0]-.4,c[1]-.4,c[0]+.4,c[1]+.4,2); },6,4.5);
+  if(!V||!V.buildKind) return n;
+  const kinds=['luxury','big','offroad','classic'], cars=CUR_CARS;
+  n+=spread(P,2.6,P.D-.8,4.6,7.2,5,(cu,cv)=>{ if(!P.free(cu-1.8,cv-3.2,cu+1.8,cv+3.2,.6)) return false;
+    const kind=pc(R,kinds), col=pc(R,V.KINDS[kind].colors), turn=(R()-.5)*.9;
+    const car=safe0(()=>V.buildKind(kind,col)); if(!car) return false;
+    const xy=P.xy(cu,cv); car.position.set(xy[0],0,-xy[1]); car.rotation.y=Math.atan2(P.Rt[1],P.Rt[0])+turn; car.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=1; } });
+    g.add(car); cars.push(car); P.mark(cu-1.7,cv-3.1,cu+1.7,cv+3.1,2); P.blockR(cu,cv,5.2,2.2,Math.PI/2+turn); return true; });
+  return n; }
+const safe0=f=>{ try{ return f(); }catch(e){ console.warn('[interiors]',e&&e.message||e); return null; } };
+let CUR_CARS=[];
+
 /* the room being furnished: kept for the walking test (blocks) and dropped with the room */
 let CUR=null;
 function build(g,rec,o){
   drop(); if(!o||!o.look||!furnishOn()) return null;
   const L=Object.assign({},o.look), w=L.wall||[], R=prng(seedOf(rec.key+'|furn'));
   L.wallHex=new THREE.Color((w[0]==='wains'||w[0]==='block')?w[2]:w[1]||'#e8e4dc').getHex();
-  if(L.fam!=='dining') return null;
-  const P=Plan(rec,o.at), K=Kit(P,R);
-  dining(K,P,R,L,o.HC);
+  if(!['dining','aisles','showroom'].includes(L.fam)) return null;
+  const P=Plan(rec,o.at), K=Kit(P,R); CUR_CARS=[];
+  if(L.fam==='dining') dining(K,P,R,L,o.HC); else if(L.fam==='aisles') aisles(K,P,R,L,o.HC); else showroom(K,P,R,L,o.HC,g);
   const draws=K.build(g,o.wallM);
-  CUR={key:rec.key,P,draws,mats:K.mats.concat(K.glow)};
+  CUR={key:rec.key,P,draws,mats:K.mats.concat(K.glow),cars:CUR_CARS};
   return {mats:K.mats,draws,obs:P.obs.length}; }
 // would a step from a to b ([lat, lng]) walk into a counter, a table, a partition…? (walk.js asks, like the rink's boards)
 function blocks(rec,a,b){ if(!CUR||!rec||CUR.key!==rec.key) return false; const P=CUR.P;
   const qa=P.uv((a[1]-rec.cx)*rec.kx,(a[0]-rec.cy)*rec.ky), qb=P.uv((b[1]-rec.cx)*rec.kx,(b[0]-rec.cy)*rec.ky), m=.18;
-  for(const o of P.obs){ const ib=qb[0]>o[0]-m&&qb[0]<o[2]+m&&qb[1]>o[1]-m&&qb[1]<o[3]+m; if(!ib) continue;
-    const ia=qa[0]>o[0]-m&&qa[0]<o[2]+m&&qa[1]>o[1]-m&&qa[1]<o[3]+m; if(!ia) return true; }
+  const inO=(o,q)=>{ const du=q[0]-o.c[0], dv=q[1]-o.c[1], ca=Math.cos(o.a), sa=Math.sin(o.a); return Math.abs(du*ca+dv*sa)<o.h[0]+m&&Math.abs(-du*sa+dv*ca)<o.h[1]+m; };
+  for(const o of P.obs){ if(inO(o,qb)&&!inO(o,qa)) return true; }
   return false; }
-function drop(){ if(CUR) for(const m of CUR.mats) m.dispose(); CUR=null; }
+/* the dealer's cars share the traffic's geometry and materials: taken out before the room's own geometry is thrown away */
+function drop(){ if(CUR){ for(const c of CUR.cars||[]) if(c.parent) c.parent.remove(c); for(const m of CUR.mats) m.dispose(); } CUR=null; }
 
 window.INTERIOR={type,look,pick,build,blocks,drop,furnishOn,TYPES:T,SUB,CLS,cur:()=>CUR};
 })();
