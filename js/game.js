@@ -1519,14 +1519,14 @@ function step(now){
   else a-=Math.sign(S.v)*((boat?(.25+.0022*S.v*S.v):(.35+.0032*S.v*S.v))+regen);         // rolling + aero drag
   if(SF){ if(SF.drag||SF.rr) a-=S.v*SF.drag+(Math.abs(S.v)>.3?Math.sign(S.v)*SF.rr:0); }   // each surface drags differently (grass, woods, sand, mud...)
   else if(!onRoad&&!boat&&!tractor&&!sled) a-=S.v*.15;                          // mild grass drag
-  if(S.inWater&&!boat){ a-=S.v*1.2; }                                    // wading through water in a car or tractor: slow going (~5 mph)
+  if(S.inWater&&!boat&&!sled){ a-=S.v*1.2; }                             // wading through water in a car or tractor: slow going (~5 mph); a snowmobile skims it like ice (owner 2026-12-03), on the ice surface in js/enh/feel.js
   if(REAL&&terrainOn&&!boat&&Math.abs(S.v)>.3) a-=5*Math.sin(S.sp);      // hills: slower up, faster down (Medium/High graphics, where the ground has height)
   if(wBrake>.03){ const dec=28*Math.min(1,wBrake*1.15)*mu*bk; braking=Math.abs(S.v)>.5;   // the wheel's brake: slows to a stop and holds there, never reverses
     if(Math.abs(S.v+a*dt)<=dec*dt&&Math.abs(gas)<=wBrake){ S.v=0; a=0; } else a-=Math.sign(S.v||1)*dec*(S.v===0?0:1); }
   const prevV=S.v; S.v+=a*dt; if(prevV*S.v<0&&(Math.abs(gas)<.05||wBrake>.03)) S.v=0;
   if(WA&&S.v<-7) S.v=Math.min(-7,S.v+12*dt);                          // reverse in an automatic tops out around 15 mph
   if(S.v>cap) S.v=Math.max(cap,S.v-25*dt);                     // ease down to a lower cap instead of snapping
-  if(S.inWater&&!boat) S.v=Math.max(-2,Math.min(2.4,S.v));
+  if(S.inWater&&!boat&&!sled) S.v=Math.max(-2,Math.min(2.4,S.v));
   if(sled&&S.v<-4.5) S.v=Math.min(-4.5,S.v+12*dt);                   // the snowmobile's reverse: a walking-pace crawl (~10 mph at most)
   S.v=Math.max(-REVMAX*pw,Math.min(vtop||MAXV,S.v)); if(Math.abs(S.v)<.05&&Math.abs(gas)<.05)S.v=0;
   if(every('grip',2)){ const wg=wxGrip(), k=wg>=.95?0:wg>=.62?1:2;               // tell the driver once when the road turns wet or slick
@@ -1614,7 +1614,7 @@ function step(now){
     const water=inAny(landCache.water,S.lng,S.lat) && !(QG?onGeoRoad:hit(p.x,p.y,5,bridgeIds).length);
     const farm=!water && inAny(landCache.farm,S.lng,S.lat);
     const realRoad=farm && (QG?onGeoRoad:(hitRoad(p.x,p.y,4)||[]).some(f=>!/^(track|path)$/.test(String(f.properties&&f.properties.class||''))));
-    if(water&&!S.inWater&&!boat&&(mode==='car'||mode==='tractor')) toast('🌊 You\'re in the water: pick 🚤 Boat in ⚙️ Car to go boating, or wade back out',3800);
+    if(water&&!S.inWater&&!boat&&(mode==='car'||mode==='tractor')&&!CARSPEC.sled) toast('🌊 You\'re in the water: pick 🚤 Boat in ⚙️ Car to go boating, or wade back out',3800);
     S.inWater=water;
     const want=BOATPICK?'boat':CARSPEC.tractor?'tractor':'car';    // what's picked in ⚙️ Car — neither fields nor water swap vehicles any more
     const tNow=last/1000, gap=Math.min(.5,tNow-(step.detT||tNow)); step.detT=tNow;

@@ -28,6 +28,10 @@ const SURF={
   powder:{name:'Snow',       mu:.64, drag:.02, rr:.12, cap:0,  rough:.32, dust:0xf6f9fc, hum:.18, grit:.08, lp:[280,3]},
   snowwd:{name:'Snowy woods',mu:.6,  drag:.06, rr:.15, cap:20, rough:.6,  dust:0xf2f5f9, hum:.18, grit:.1,  lp:[280,3]},
   sledice:{name:'Ice',       mu:.5,  drag:.004,rr:.05, cap:0,  rough:.08, dust:0xe8f0f8, hum:.3,  grit:.3,  lp:[420,5]},
+  /* open water under a snowmobile (owner 2026-12-03: "it should glide across it just as fast as on snow or faster… since it would be
+     ice"): treated as frozen — the track's studs bite like they do on packed snow, so it pulls away as hard, and there's even less
+     to slow it, so it's a little faster at the top */
+  sledwater:{name:'Ice (frozen water)',mu:.7,drag:.003,rr:.04,cap:0,rough:.06,dust:0xeaf2f9,hum:.28,grit:.22,lp:[420,5]},
   scrape:{name:'Bare pavement',mu:.38,drag:.32,rr:.9, cap:12, rough:.35, dust:0,        hum:.15, grit:1,   lp:[900,3]},
   bare:  {name:'Bare ground',mu:.45, drag:.22, rr:.5,  cap:16, rough:.55, dust:0x7d8a4e, hum:.2,  grit:.5,  lp:[260,5]}
 };
@@ -50,7 +54,8 @@ function pick(){
 function sledPick(){
   const W=window.YD&&YD.AT&&YD.AT.wx, falling=!!(W&&W.type==='snow'), lvl=window.SNOWCOVER?SNOWCOVER.level:0;
   const off=!onRoad&&!(window.PARKING&&PARKING.at(S.lng,S.lat)), sn=Math.max(lvl,falling?(off?.5:.15):0);
-  if(S.land==='ice'||S.inWater) return SURF.sledice;
+  if(S.inWater) return SURF.sledwater;
+  if(S.land==='ice') return SURF.sledice;
   if(sn<.25) return off?SURF.bare:SURF.scrape;
   if(!off) return SURF.snow;
   return S.land==='wood'?SURF.snowwd:SURF.powder;
