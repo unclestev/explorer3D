@@ -442,7 +442,7 @@ const CARS={
   // should drive like a snowmobile"): an original trail sled built in code (js/enh/sled.js), offered only while it snows or
   // snow lies on the ground (pickSled). 4-stroke triple + CVT, 0-60 in ~4 s on snow, ~95 mph; skis and a track instead of
   // tyres: grips on snow, slides its tail in fast turns, grinds and crawls on bare pavement (js/enh/feel.js snow surfaces)
-  snowmobile:{name:'Snowmobile',sled:true,proc:true,paint:0xc8191f,W:1.22,lamp:.17,front:1.05,sound:'sled',vmax:95/2.237,perf:{t60:4.2,top:95,a0:8.5}}
+  snowmobile:{name:'Snowmobile',sled:true,proc:true,paint:0x6fc10f,W:1.22,lamp:.17,front:1.05,sound:'sled',vmax:95/2.237,perf:{t60:4.2,top:95,a0:8.5}}
 };
 let CARKEY='explorer'; try{ let k=localStorage.getItem('ydCar'); if(k==='javelin'||k==='javelin3d') k='javelin3d2'; if(CARS[k]&&!CARS[k].sled) CARKEY=k; }catch(e){}   /* the snowmobile is never saved: it's picked again in the snow */
 let CARSPEC=CARS[CARKEY];

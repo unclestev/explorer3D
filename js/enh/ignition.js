@@ -17,8 +17,8 @@ const IGN={state:'on',t:0};
 function HOLD(u){ return Math.min(1,u*5)*(u<1?1:Math.exp(-(u-1)*3.2)); }
 window.IGN=IGN;
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1600); };
-const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='modely')?'ev':/^javelin|^muscle70$/.test(CARKEY||'')?'v8':CARKEY==='navigator'?'lux':'gas';
-const CRANK={gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0};                // the Navigator: no starter sound, just the chime
+const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&CARKEY==='modely')?'ev':/^javelin|^muscle70$/.test(CARKEY||'')?'v8':CARKEY==='navigator'?'lux':'gas';
+const CRANK={gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
                                                                   // as the engine comes quietly to life (owner 2026-11-21)                       // seconds of cranking before it catches
 IGN.drive=()=>IGN.state==='on';
 IGN.button=function(){
@@ -43,14 +43,17 @@ IGN.rpm=function(idle){ const k=kind(), c=CRANK[k];
     // Explorer (owner 2026-11-21, a video of a 2022 Explorer starting): a short, quiet crank, then it fires hard, flares to
     // about twice idle within ~0.2 s and settles back over a second and a half to a slightly fast cold idle
     if(k==='gas') return idle*(1.06+.95*HOLD(u));
+    /* snowmobile (owner 2026-12-03: "an authentic snowmobile startup sound"): the electric starter whirrs ~1 s, the triple fires,
+       barks up to about twice idle, holds a beat, and falls back to a fast cold idle that settles over several seconds */
+    if(k==='sled') return idle*(1+.28*Math.exp(-u*.4)+1.0*Math.exp(-Math.max(0,u-.45)*2.6)*Math.min(1,u*10));
     return idle*(1+(c?.7:.2)*Math.exp(-u*2.2)*Math.min(1,u*(c?8:3))); }
   return null; };
 // the throttle the engine sound should use while starting: a little while cranking; the Explorer fires hard (as loud as
 // a good push on the gas) and quietens as it settles, the way it does in the owner's video
 IGN.load=function(){ if(IGN.state!=='crank') return 0; const k=kind(), c=CRANK[k];
-  if(IGN.t<c) return .15; if(k!=='gas') return 0; return .6*HOLD(IGN.t-c); };
+  if(IGN.t<c) return .15; if(k==='sled') return .5*Math.exp(-(IGN.t-c)*3.2); if(k!=='gas') return 0; return .6*HOLD(IGN.t-c); };
 FRAME_HOOKS.push(function ignition(dt){
-  if(IGN.state==='crank'){ IGN.t+=dt; if(IGN.t>CRANK[kind()]+(kind()==='gas'?2.4:1.2)){ IGN.state='on'; show(); } }
+  if(IGN.state==='crank'){ IGN.t+=dt; if(IGN.t>CRANK[kind()]+(kind()==='gas'?2.4:kind()==='sled'?1.8:1.2)){ IGN.state='on'; show(); } }
   else if(IGN.state==='stop'){ IGN.t+=dt; if(IGN.t>.8){ IGN.state='off'; show(); } }
   return false;
 });
@@ -122,12 +125,14 @@ const START_GAIN=4;                                                // set agains
 function starter(len,k){
   const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!A.bus||!SOUND.on||A.ctx.state!=='running') return;
   try{ const sr=A.ctx.sampleRate, n=Math.round(sr*(len+.05)), b=A.ctx.createBuffer(1,n,sr), d=b.getChannelData(0);
-    const f0=k==='diesel'?170:k==='v8'?210:260; let ph=0, ph2=0, s=99, lp=0;
-    for(let i=0;i<n;i++){ const t=i/sr, f=f0*(.55+.45*Math.min(1,t/.25)); ph+=2*Math.PI*f/sr; ph2+=2*Math.PI*f*7.3/sr;
-      s=(s*1664525+1013904223)>>>0; lp+=((s/4294967296-.5)-lp)*.25;
-      const pulse=.75+.25*Math.sin(2*Math.PI*t*(k==='diesel'?4:5));                   // the compression strokes load it
-      const env=Math.min(1,t/.03)*Math.min(1,(len+.05-t)/.05);
-      d[i]=(Math.sin(ph)*.5+Math.sin(ph*2)*.25+Math.sin(ph2)*.12+lp*.6)*pulse*env*.5; }
+    const sl=k==='sled', f0=sl?330:k==='diesel'?170:k==='v8'?210:260; let ph=0, ph2=0, s=99, lp=0, lp2=0;
+    for(let i=0;i<n;i++){ const t=i/sr, f=f0*(sl?(.5+.5*Math.min(1,t/.18)):(.55+.45*Math.min(1,t/.25))); ph+=2*Math.PI*f/sr; ph2+=2*Math.PI*f*(sl?5.1:7.3)/sr;
+      s=(s*1664525+1013904223)>>>0; const nz=s/4294967296-.5; lp+=(nz-lp)*.25; lp2+=(nz-lp2)*.04;
+      /* a snowmobile's starter: a high, whirring electric motor on a small gear — the pinion's clack as it meshes, then a strained
+         whine that slows with each compression stroke (3 cylinders, ~4.5 a second cranking), with a coarse rattle of the engine over */
+      const pulse=sl?(.55+.45*Math.pow(.5+.5*Math.sin(2*Math.PI*t*4.5),1.6)):.75+.25*Math.sin(2*Math.PI*t*(k==='diesel'?4:5));   // the compression strokes load it
+      const env=Math.min(1,t/(sl?.012:.03))*Math.min(1,(len+.05-t)/.05), clack=sl&&t<.05?Math.exp(-t*140)*nz*3:0;
+      d[i]=sl?((Math.sin(ph)*.42+Math.sin(ph*2)*.2+Math.sin(ph2)*.09+lp*.3+lp2*.55*pulse)*pulse*env*.55+clack*.5):(Math.sin(ph)*.5+Math.sin(ph*2)*.25+Math.sin(ph2)*.12+lp*.6)*pulse*env*.5; }
     const src=A.ctx.createBufferSource(); src.buffer=b; const g=A.ctx.createGain(); g.gain.value=(window.COCKPIT&&COCKPIT.on?.8:.45)*(k==='gas'?.5:1);   // the Explorer's starter is barely heard
     src.connect(g); g.connect(A.bus); src.start(); }catch(e){ console.warn('starter',e); } }
 

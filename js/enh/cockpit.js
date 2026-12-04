@@ -97,9 +97,9 @@ SPECS.tractor={style:'tractor', eye:[0,2.46,.9], pitch:76,
     col:{dash:0x1a1b1d,top:0x161718,trim:0x2b2c2f,lower:0x1e1f21,seat:0x1d1e20,head:0x3d3f42,carpet:0x141516},
     eng:'jd68', vmaxG:60, red:2.3, tachMax:3, wipers:[.5]};
 // snowmobile (CARS.snowmobile, js/enh/sled.js): open air — you sit on the seat behind a short windshield, hands on the bars
-SPECS.sled={style:'sled', eye:[0,1.36,.32], pitch:75,
+SPECS.sled={style:'sled', eye:[0,1.36,.32], pitch:66,   /* looking down at the dash and the trail, like the owner's photo (2026-12-03) */
     wheel:{c:[0,1.06,-.2]},
-    gauge:{c:[0,1.065,-.46],w:.15,h:.068},
+    gauge:{c:[0,1.06,-.43],w:.21,h:.108},
     col:{seat:0x18181a,carpet:0x111112},
     eng:'sled', vmaxG:100, red:8.6, tachMax:9};
 const specKey=k=>k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='tractor'?'tractor':k==='modely'?'modely':k==='expedition'||k==='snowplow'?'expedition':'explorer';
@@ -679,10 +679,10 @@ function tractorCab(G,P,parts){
    knees either side of the tank and your boots on the running boards; both skis out front on their spindles and shocks,
    steering, and the front bumper loop. The sled leans into turns around you (update). ---------- */
 function sledCab(G,P,parts){
-  const T=textures(), paint=M({color:CARSPEC.paint||0xc8191f,roughness:.28,metalness:.1,clearcoat:.9,clearcoatRoughness:.08,out:true,env:.55}),
+  const T=textures(), paint=M({color:CARSPEC.paint||0x6fc10f,roughness:.28,metalness:.1,clearcoat:.9,clearcoatRoughness:.08,out:true,env:.55}),
     blk=M({color:0x141516,roughness:.55,normalMap:rep(T.grain,6,6)}), gloss=M({color:0x0b0b0c,roughness:.22,out:true,env:.5}),
     white=M({color:0xeceeee,roughness:.35,out:true,env:.4}), alu=M({color:0xb9bec4,metalness:.85,roughness:.32,out:true}),
-    rubber=M({color:0x121212,roughness:.9}), skiM=M({color:0x1b1c1e,roughness:.45,out:true,env:.4}), yel=M({color:0xd8a419,roughness:.4,metalness:.4,out:true}),
+    rubber=M({color:0x121212,roughness:.9}), skiM=M({color:0x1b1c1e,roughness:.45,out:true,env:.4}), yel=M({color:0xe8851a,roughness:.4,metalness:.45,out:true}),
     suit=M({color:0x22272e,roughness:.88,normalMap:rep(T.fabric,6,6)}), glove=M({color:0x17181a,roughness:.7,normalMap:rep(T.leather,6,6),normalScale:new THREE.Vector2(.5,.5)}),
     seat=M({color:P.col.seat,roughness:.7,normalMap:rep(T.leather,4,6),normalScale:new THREE.Vector2(.35,.35)});
   // hood: an elliptical section from the windshield's foot to the nose, narrowing and dropping forward
@@ -690,27 +690,36 @@ function sledCab(G,P,parts){
     return [Math.sin(th)*hw,base+(top-base)*Math.cos(th),z]; };
   mesh(grid(28,18,hoodP),paint,G);
   for(let i=0;i<4;i++){ const v0=.18+i*.075; mesh(grid(6,1,(a,b)=>{ const q=hoodP(lerp(.37,.63,a),lerp(v0,v0+.028,b)); return [q[0],q[1]+.004,q[2]]; }),gloss,G,false); }   /* vents */
-  for(const [u0,u1] of [[.14,.2],[.8,.86]]) mesh(grid(2,12,(a,b)=>{ const q=hoodP(lerp(u0,u1,a)+(b-.5)*.04*(u0<.5?1:-1),lerp(.08,.72,b)); return [q[0]*1.01,q[1]+.002,q[2]]; }),white,G,false);   /* white flashes */
+  mesh(grid(3,14,(a,b)=>{ const q=hoodP(lerp(.455,.545,a),lerp(.06,.95,b)); return [q[0],q[1]+.003,q[2]]; }),gloss,G,false);   /* the black stripe down the middle of the hood */
+  for(const [u0,u1] of [[.2,.25],[.75,.8]]) mesh(grid(2,12,(a,b)=>{ const q=hoodP(lerp(u0,u1,a)+(b-.5)*.05*(u0<.5?1:-1),lerp(.1,.7,b)); return [q[0]*1.01,q[1]+.002,q[2]]; }),M({color:0x3a3d42,roughness:.4,out:true}),G,false);   /* the grey slashes */
   for(const s of [-1,1]) mesh(rbox(.05,.34,.62,.015,.03),paint,G).position.set(s*.37,.56,-.18);   /* side panels under the hood's edge, down to the running boards */
   mesh(bar([[-.24,.40,-1.08],[-.12,.43,-1.2],[.12,.43,-1.2],[.24,.40,-1.08]],.028,.028,[0,1,0],16,8),alu,G);
   { const nose=mesh(grid(10,4,(u,v)=>{ const q=hoodP(u,1); return [q[0],lerp(q[1],.42,v),q[2]-.02*Math.sin(Math.PI*v)]; }),paint,G); }   /* the nose closing the hood's front */
   for(const s of [-1,1]){ const L=mesh(rbox(.11,.035,.02,.008,.01),M({color:0xe8eef5,emissive:0xfff8ea,emissiveIntensity:.4,roughness:.2}),G,false); L.position.set(s*.12,.74,-1.17); }   /* LED headlights (seen when you look down at the nose) */   /* front bumper loop */
   // the console behind the windshield and the gauge pod on it
   mesh(grid(6,4,(u,v)=>[(u*2-1)*lerp(.35,.17,v),lerp(.945,.92,v),lerp(-.48,-.3,v)]),blk,G);
-  mesh(bar([[0,.93,-.44],[0,.99,-.45],[0,1.04,-.46]],.06,.04,[0,0,1],6,8),blk,G);   /* the pod's stalk */
-  { const h=mesh(rbox(.19,.1,.07,.02,.03),gloss,G); h.position.set(0,1.065,-.46); h.lookAt(new V3(...P.eye)); h.translateZ(-.044); }
+  mesh(bar([[0,.93,-.4],[0,.99,-.42],[0,1.03,-.43]],.1,.05,[0,0,1],6,8),blk,G);   /* the pod's stalk */
+  { const h=mesh(rbox(.27,.15,.07,.02,.03),gloss,G); h.position.set(...P.gauge.c); h.lookAt(new V3(...P.eye)); h.translateZ(-.044); }
   parts.sledG=screenMesh(G,P.gauge.c,P.gauge.w,P.gauge.h,0,512,P.eye);
-  // windshield: short and smoked, bowed forward in the middle, black edge along its top
-  const wsP=(u,v)=>{ const s=u*2-1; return [s*lerp(.37,.32,v),lerp(.95,1.26,v),lerp(-.48,-.36,v)-.06*(1-s*s)]; };
-  { const g1=mesh(grid(16,6,wsP),new THREE.MeshBasicMaterial({color:0x2a3440,transparent:true,opacity:.08,depthWrite:false,side:THREE.DoubleSide}),G,false,false); g1.renderOrder=5;
-    const g2=mesh(grid(16,6,(u,v)=>{ const q=wsP(u,v); return [q[0],q[1],q[2]+.002]; }),M({color:0,metalness:1,roughness:.04,transparent:true,opacity:.045,depthWrite:false,out:true}),G,false,false); g2.renderOrder=6;
-    const top=[]; for(let i=0;i<=8;i++) top.push(wsP(i/8,1)); mesh(bar(top,.007,.007,[0,0,1],24,6),gloss,G,false);
-    const band=mesh(grid(16,2,(u,v)=>{ const q=wsP(u,v*.16); return [q[0],q[1],q[2]+.001]; }),new THREE.MeshBasicMaterial({color:0x07090b,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}),G,false,false); band.renderOrder=6; }   /* the darker tinted band along its foot */
+  // windshield (owner 2026-12-03, photo of a trail sled's cockpit): tall and smoked, bowed forward in the middle, framed in black —
+  // a thick band along its top and a thin one down each side and along the foot
+  const wsP=(u,v)=>{ const s=u*2-1; return [s*lerp(.41,.35,v),lerp(.95,1.4,v),lerp(-.48,-.3,v)-.07*(1-s*s)]; };
+  { const sheet=(c,o,f)=>{ const m=mesh(grid(16,6,f||wsP),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}),G,false,false); m.renderOrder=5; return m; };
+    sheet(0x2a3440,.2); sheet(0x0a0e12,.1);
+    const g2=mesh(grid(16,6,(u,v)=>{ const q=wsP(u,v); return [q[0],q[1],q[2]+.002]; }),M({color:0,metalness:1,roughness:.04,transparent:true,opacity:.05,depthWrite:false,out:true}),G,false,false); g2.renderOrder=6;
+    const frame=(u0,u1,v0,v1,o)=>sheet(0x07090b,o,(u,v)=>{ const q=wsP(lerp(u0,u1,u),lerp(v0,v1,v)); return [q[0],q[1],q[2]+.001]; });
+    frame(0,1,.88,1,.92); frame(0,.03,0,1,.9); frame(.97,1,0,1,.9); frame(0,1,0,.045,.8);     // top band, sides, foot
+    const top=[]; for(let i=0;i<=8;i++) top.push(wsP(i/8,1)); mesh(bar(top,.012,.012,[0,0,1],24,6),gloss,G,false);
+    for(const sd of [0,1]){ const e=[]; for(let i=0;i<=5;i++) e.push(wsP(sd,i/5)); mesh(bar(e,.01,.01,[0,0,1],12,6),gloss,G,false); } }
   // riser and handlebar (turns with the skis), hand guards, switch housings, levers, gloved hands
   mesh(bar([[0,.86,-.3],[0,.96,-.26],[0,1.06,-.2]],.05,.05,[0,0,1],8,10),blk,G);   /* riser */
   const bars=new THREE.Group(); bars.position.set(0,1.06,-.2); G.add(bars); parts.bars=bars;
   mesh(bar([[-.42,.05,.035],[-.22,.03,0],[0,.024,-.01],[.22,.03,0],[.42,.05,.035]],.026,.026,[0,1,0],24,10),gloss,bars);
   mesh(rbox(.09,.04,.05,.012,.015),blk,bars).position.set(0,.03,-.01);   /* bar clamp */
+  mesh(rbox(.1,.034,.04,.012,.015),paint,bars).position.set(0,.04,.012);   /* the green bar pad */
+  { const pts=[], A=[.3,.06,-.02], B=[.15,-.06,-.1], n=70; for(let i=0;i<=n;i++){ const t=i/n, th=t*7*Math.PI*2;
+      pts.push([lerp(A[0],B[0],t)+Math.cos(th)*.014,lerp(A[1],B[1],t)+Math.sin(th)*.014,lerp(A[2],B[2],t)]); }
+    mesh(bar(pts,.007,.007,[0,1,0],n*2,6),M({color:0xc81818,roughness:.5}),bars,false); }   /* the red kill-switch lanyard, coiled */
   for(const s of [-1,1]){
     const gp=mesh(new THREE.CylinderGeometry(.019,.019,.13,14),rubber,bars); gp.rotation.z=Math.PI/2; gp.position.set(s*.355,.046,.025);
     const sw=mesh(rbox(.05,.045,.05,.01,.015),blk,bars); sw.position.set(s*.265,.045,.015);
@@ -744,7 +753,10 @@ function sledCab(G,P,parts){
     mesh(grid(2,32,(u,v)=>{ const q=skiC.getPoint(v); return [(u-.5)*.14,q.y-.03,q.z+.01]; }),skiM,pv,false);
     mesh(rbox(.04,.05,1.15,.01,.015),skiM,pv).position.set(0,.045,-.12);   /* keel */
     mesh(bar([[0,.06,0],[0,.18,0],[0,.3,.02]],.05,.05,[0,0,1],6,8),blk,pv);   /* spindle */
-    mesh(bar([[s*.5,.28,-.62],[s*.38,.45,-.59],[s*.27,.62,-.55]],.06,.06,[0,0,1],8,10),yel,G);   /* shock */
+    mesh(bar([[s*.5,.28,-.62],[s*.38,.45,-.59],[s*.27,.62,-.55]],.035,.035,[0,0,1],8,10),blk,G);   /* shock */
+    { const pts=[], A=[s*.5,.3,-.62], B=[s*.41,.6,-.57], n=60; for(let i=0;i<=n;i++){ const t=i/n, th=t*6*Math.PI*2; pts.push([lerp(A[0],B[0],t)+Math.cos(th)*.04,lerp(A[1],B[1],t),lerp(A[2],B[2],t)+Math.sin(th)*.04]); }
+      mesh(bar(pts,.016,.016,[0,1,0],n*2,6),yel,G); }   /* the orange coil spring */
+    mesh(bar([[0,.25,-.9],[0,.41,-.98],[0,.53,-.87],[0,.49,-.7],[0,.32,-.62]],.025,.025,[1,0,0],18,8),paint,pv);   /* the green ski loop */
     for(const z of [-.72,-.5]) mesh(bar([[s*.52,.22,-.62],[s*.36,.3,lerp(-.62,z,.5)],[s*.22,.36,z]],.022,.022,[0,1,0],6,6),blk,G); }   /* A-arms */
   return {wsP};
 }

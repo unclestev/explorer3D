@@ -136,7 +136,7 @@ function setP(name,param,v,tc){ if(Math.abs((SN.last[name]??-1)-v)<Math.max(.002
 function soundOn(){ return !!(window.SOUND&&SOUND.on)&&!document.hidden&&(mode==='car'||mode==='tractor'); }
 function sound(dt,surf,spd){
   const N=audio(); if(!N) return;
-  const on=soundOn(), u=Math.min(1,spd/40), sk=on&&mode==='car'?(S.skid||0):0, loose=surf.grit>.3;
+  const on=soundOn(), u=Math.min(1,spd/40), sk=on&&mode==='car'?(S.skid||0):0, sledNow=mode==='car'&&!!CARSPEC.sled, loose=surf.grit>.3||sledNow;   /* a snowmobile has no tyres to squeal (owner 2026-12-03): sliding it just scrubs the track and skis */
   let hum=0, grit=0, wind=0, sq=0;
   if(on&&spd>.5){
     hum=LV.hum*surf.hum*Math.pow(u,.8);

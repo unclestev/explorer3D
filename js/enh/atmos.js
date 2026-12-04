@@ -232,6 +232,11 @@ function wxFrame(now){
   if(wxCv.width!==innerWidth||wxCv.height!==innerHeight){ wxCv.width=innerWidth; wxCv.height=innerHeight; }
   const w=wxCv.width, h=wxCv.height, drift=(S.steer||0)*-120-40, night=AT.k;
   x.clearRect(0,0,w,h);
+  /* indoors (owner 2026-12-03: "when it is snowing it should not snow inside the buildings"): in a room on foot, or the car in a garage
+     (js/enh/walk.js), nothing falls; it fades out / in over a moment as you step through the door. Fully indoors the flakes aren't
+     even moved. */
+  { const I=window.WALK&&WALK.inside, ind=!!(I&&I.rec); WX.in=(WX.in||0)+((ind?1:0)-(WX.in||0))*Math.min(1,dt*7);
+    if(WX.in>.985){ if(flashEl.style.opacity!=='0') flashEl.style.opacity='0'; requestAnimationFrame(wxFrame); return; } x.globalAlpha=1-WX.in; }
   if(W.type==='rain'){ x.strokeStyle=night>.5?'rgba(170,190,220,.55)':'rgba(215,225,240,.6)'; x.lineWidth=1.2; x.beginPath();
     for(const p of WX.parts){ p.y+=p.v*dt; p.x+=drift*dt; const s=p.l/p.v; x.moveTo(p.x,p.y); x.lineTo(p.x-drift*s,p.y-p.l);
       if(p.y>h+20) Object.assign(p,newPart(false)); }
