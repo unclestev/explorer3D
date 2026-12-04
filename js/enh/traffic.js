@@ -341,7 +341,7 @@ function* occJob(){
   const ox=S.lng*MLNG, oy=S.lat*MLAT, R=700, pos=[], idx=[], seen=new Set(), e0=terrainOn?(map.transform.elevation||0):0; let n=0;
   const ir=window.WALK&&WALK.inside&&WALK.inside.rec;                                               // the building you're inside (js/enh/walk.js): not a blocker
   const pk=window.WALK&&WALK.peek&&WALK.peek.r, recs=[ir,pk].filter(Boolean);                       /* nor the one you look into through an open door: its room's own shell blocks instead */
-  const mine=ring=>{ if(!recs.length) return false; let x=0,y=0; const n=ring.length-1; for(let i=0;i<n;i++){ x+=ring[i][0]; y+=ring[i][1]; } return recs.some(q=>WALK.inRec(q,y/n,x/n)); };
+  const mine=ring=>{ if(!recs.length) return false; let x=0,y=0; const n=ring.length-1; for(let i=0;i<n;i++){ x+=ring[i][0]; y+=ring[i][1]; } return recs.some(q=>WALK.inRec(q.parent||q,y/n,x/n)); };   /* a shop in a strip (js/enh/interiors.js units): the whole building */
   for(const [f,hk] of occFeatures()){ if(++n%40===0) yield; const g=f.geometry; if(!g) continue; const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
     const pr=f.properties||{}; let h,h0;
     if(hk!=='b'&&recs.some(q=>pr.bk===q.key||(q.keys||[]).includes(pr.bk))) continue;   /* a store's entrance pieces count as the store */

@@ -779,6 +779,62 @@ function rowsAndOpen(K,P,R,L,HC,g){ const ty=L.type, S=openSet(K,R,ty), D=P.D, s
   waitChairs(K,S,P,(cu,cv)=>cv<4,2);
   return n; }
 
+/* ===================================================================================================================
+   Phase 6 (owner 2026-12-03: "make sure there is a door for each business/lot"): strip malls. A building with two or more
+   businesses is cut into units, one per business, by walls straight across the storefront halfway between them; each unit
+   is its own walk-in record (js/enh/walk.js recsNear swaps the building for its units), so going in, the walls that keep you
+   in, the room and its furniture are all that unit's own. js/enh/buildings.js puts an entrance in front of every business.
+   Not split: a big store (over 2500 m²) with an anchor in it — the counters inside a supermarket aren't shops of their own. */
+const UNITS=new Map();                                    // rec.key -> {sig, list}
+/* where a strip's units are: the businesses' places along the storefront axis (origin o, direction u), those closer than
+   3 m taken as one, cuts halfway between. js/enh/buildings.js places the doors with the same rule, so every unit has one.
+   null: not a strip (fewer than two businesses, or a big store with an anchor in it). */
+function unitCuts(biz,area,o,u){ biz=(biz||[]).filter(b=>typeOf(b)); if(biz.length<2||((area||0)>2500&&biz.some(b=>ANCHOR.has(typeOf(b))))) return null;
+  const t=q=>(q[0]-o[0])*u[0]+(q[1]-o[1])*u[1], ts=biz.map(b=>t([b.x,b.y])).sort((x,y)=>x-y), keep=[]; for(const x of ts) if(!keep.length||x-keep[keep.length-1]>3) keep.push(x);
+  if(keep.length<2) return null; const cuts=[]; for(let i=0;i+1<keep.length;i++) cuts.push((keep[i]+keep[i+1])/2); return {ts:keep,cuts,t}; }
+// the polygon p cut to lo <= (q - o)·u <= hi (two half-planes, Sutherland–Hodgman)
+function slab(p,o,u,lo,hi){ const t=q=>(q[0]-o[0])*u[0]+(q[1]-o[1])*u[1];
+  const cut=(poly,keep,lim)=>{ const out=[]; for(let i=0;i<poly.length;i++){ const a=poly[i], b=poly[(i+1)%poly.length], ta=t(a), tb=t(b), ia=keep(ta), ib=keep(tb);
+      if(ia) out.push(a); if(ia!==ib){ const f=(lim-ta)/(tb-ta); out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]); } } return out; };
+  let r=p; if(lo>-1e8) r=cut(r,x=>x>=lo,lo); if(r.length>2&&hi<1e8) r=cut(r,x=>x<=hi,hi);
+  const o2=[]; for(const q of r) if(!o2.length||Math.hypot(q[0]-o2[o2.length-1][0],q[1]-o2[o2.length-1][1])>.02) o2.push(q);
+  if(o2.length>2&&Math.hypot(o2[0][0]-o2[o2.length-1][0],o2[0][1]-o2[o2.length-1][1])<=.02) o2.pop();
+  return o2.length>2?o2:null; }
+// a piece of wall from A to B (local metres) on polygon p: {ei, s0, s1} along that edge, or null when it isn't on one
+function onEdge(p,A,B){ let best=null;
+  for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue; const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L;
+    const d=q=>Math.abs((q[0]-a[0])*uy-(q[1]-a[1])*ux), s=q=>(q[0]-a[0])*ux+(q[1]-a[1])*uy, e=d(A)+d(B);
+    if(e<.3&&(!best||e<best.e)){ const s0=s(A), s1=s(B); if(Math.max(s0,s1)<-.1||Math.min(s0,s1)>L+.1) continue; best={ei:i,s0:Math.max(0,Math.min(s0,s1)),s1:Math.min(L,Math.max(s0,s1)),e}; } }
+  return best; }
+function areaOf(p){ let a=0; for(let i=0;i<p.length;i++){ const q=p[i], r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1]; } return Math.abs(a)/2; }
+function units(rec){
+  if(!rec||rec.house||rec.parent||!rec.p||!rec.kx||!window.ROOFS||!ROOFS.bizOf||(rec.doors||[]).length<2) return null;
+  const biz=ROOFS.bizOf(rec).filter(b=>typeOf(b)), sig=biz.length+'|'+rec.doors.length+'|'+(rec.win||[]).length;
+  const c=UNITS.get(rec.key); if(c&&c.sig===sig) return c.list;
+  let list=null;
+  const p=rec.p; let a, u;
+  if(rec.sf){ a=rec.sf.o; u=rec.sf.u; }                   /* the storefront axis js/enh/buildings.js used for the doors */
+  else { const cnt=new Map(); for(const d of rec.doors) cnt.set(d.ei,(cnt.get(d.ei)||0)+1); let fe=rec.doors[0].ei, fc=0; for(const [e,n] of cnt) if(n>fc){ fc=n; fe=e; }
+    const A0=p[fe], B0=p[(fe+1)%p.length], L=Math.hypot(B0[0]-A0[0],B0[1]-A0[1])||1; a=A0; u=[(B0[0]-A0[0])/L,(B0[1]-A0[1])/L]; }
+  const UC=unitCuts(biz,rec.area,a,u);
+  if(UC){ const t=UC.t, cuts=UC.cuts; {
+      const bounds=[-1e9].concat(cuts,[1e9]); list=[];
+      for(let i=0;i+1<bounds.length;i++){ const lo=bounds[i], hi=bounds[i+1], q=slab(p,a,u,lo,hi); if(!q||areaOf(q)<12) continue;
+        const remap=(arr,xy)=>{ const out=[]; for(const d of arr||[]){ const A=xy(d,0), B=xy(d,1), tm=(t(A)+t(B))/2; if(tm<lo+.3||tm>hi-.3) continue; const e=onEdge(q,A,B); if(e) out.push(Object.assign({},d,{ei:e.ei,s0:+e.s0.toFixed(2),s1:+e.s1.toFixed(2)})); } return out; };
+        const dxy=(d,k)=>k?[d.x1,d.y1]:[d.x0,d.y0];
+        const wxy=(w,k)=>{ const A=p[w.ei], B=p[(w.ei+1)%p.length], LL=Math.hypot(B[0]-A[0],B[1]-A[1])||1, s=k?w.s1:w.s0; return [A[0]+(B[0]-A[0])/LL*s,A[1]+(B[1]-A[1])/LL*s]; };
+        // windows may run across a cut: clip each to the unit first
+        const wins=[]; for(const w of rec.win||[]){ let A=wxy(w,0), B=wxy(w,1); const tA=t(A), tB=t(B); if(Math.max(tA,tB)<lo||Math.min(tA,tB)>hi) continue;
+          const clipT=(P1,P2,tt)=>{ const t1=t(P1), t2=t(P2); if(Math.abs(t2-t1)<1e-6) return P1; const f=(tt-t1)/(t2-t1); return [P1[0]+(P2[0]-P1[0])*f,P1[1]+(P2[1]-P1[1])*f]; };
+          if(tA<lo) A=clipT(A,B,lo+.2); else if(tA>hi) A=clipT(A,B,hi-.2); if(t(B)<lo) B=clipT(A,B,lo+.2); else if(t(B)>hi) B=clipT(A,B,hi-.2);
+          const e=onEdge(q,A,B); if(e&&e.s1-e.s0>.3) wins.push(Object.assign({},w,{ei:e.ei,s0:+e.s0.toFixed(2),s1:+e.s1.toFixed(2)})); }
+        list.push(Object.assign({},rec,{key:rec.key+'#u'+i,p:q,area:areaOf(q),doors:remap(rec.doors,dxy),garages:remap(rec.garages,dxy),win:wins,parent:rec,unit:i,biz:undefined})); }
+      if(list.length<2) list=null; } }
+  UNITS.set(rec.key,{sig,list}); if(UNITS.size>300) UNITS.delete(UNITS.keys().next().value);
+  return list; }
+// is this map point a business we furnish? (js/enh/buildings.js puts an entrance in front of each one in a strip)
+const known=b=>!!typeOf(b);
+
 /* the room being furnished: kept for the walking test (blocks) and dropped with the room */
 let CUR=null;
 function build(g,rec,o){
@@ -800,5 +856,5 @@ function blocks(rec,a,b){ if(!CUR||!rec||CUR.key!==rec.key) return false; const 
 /* the dealer's cars share the traffic's geometry and materials: taken out before the room's own geometry is thrown away */
 function drop(){ if(CUR){ for(const c of CUR.cars||[]) if(c.parent) c.parent.remove(c); for(const m of CUR.mats) m.dispose(); } CUR=null; }
 
-window.INTERIOR={type,look,pick,build,blocks,drop,furnishOn,TYPES:T,SUB,CLS,cur:()=>CUR};
+window.INTERIOR={type,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,TYPES:T,SUB,CLS,cur:()=>CUR};
 })();

@@ -999,12 +999,33 @@ function facades(P,kx,ky,res,rich){
        bare wall to its lot): a shopping strip's front is several walls, each gets glass and an entrance every ~25 m */
     const SF=[front].concat(edges.filter(F=>F!==front&&F.L>=10&&F.nx*front.nx+F.ny*front.ny>.85&&(F.lot!=null?F.lot:0)>=.15));
     const E=front, s0=E.L>40?E.L*.2:1, s1=E.L>40?E.L*.8:E.L-1;
+    /* a door for every business (owner 2026-12-03: "make sure there is a door for each business"): in a building with two or
+       more of them (a strip of shops), each business point's entrance is on the storefront wall right in front of it, and a
+       long stretch with no business (an empty unit) still gets one every ~25 m. js/enh/interiors.js cuts the building into
+       units halfway between the businesses, so each door leads into its own shop. A big store with an anchor in it is one shop. */
+    const BZ=(!industrial&&window.INTERIOR&&INTERIOR.unitCuts)?bizIn(p,P.cx,P.cy,A,kx,ky):[];
+    /* every wall facing the same way as the front can take a business's door, glass or not (a stepped strip front is
+       several short walls, and not all of them read as facing the lot) */
+    const FB=SF.concat(edges.filter(F=>!SF.includes(F)&&F.L>=4&&F.nx*front.nx+F.ny*front.ny>.85));
+    const sfO=front.a, sfU=[front.ux,front.uy], UC=BZ.length>=2?INTERIOR.unitCuts(BZ,A,sfO,sfU):null, perBiz=!!UC, bizS=new Map();
+    if(res.bld&&UC) res.bld.sf={o:sfO,u:sfU};                   // the axis the units are cut along (js/enh/interiors.js units)
+    if(UC){ const bnd=[-1e9].concat(UC.cuts,[1e9]);
+      UC.ts.forEach((tb,k)=>{ const lo=bnd[k]+1.3, hi=bnd[k+1]-1.3; if(hi<lo) return; let best=null;   // the door: on a front wall, inside this unit's stretch, as near the business as it can be
+        for(const F of FB){ const strip=SF.length>1||!SF.includes(F), a0=(strip?.8:(F.L>40?F.L*.2:1))+1, a1=(strip?F.L-.8:(F.L>40?F.L*.8:F.L-1))-1; if(a1<=a0) continue;
+          const tA=UC.t([F.a[0]+F.ux*a0,F.a[1]+F.uy*a0]), tB=UC.t([F.a[0]+F.ux*a1,F.a[1]+F.uy*a1]), t0=Math.max(lo,Math.min(tA,tB)), t1=Math.min(hi,Math.max(tA,tB)); if(t1<t0) continue;
+          const tt=Math.max(t0,Math.min(t1,tb)), sD=a0+(tt-tA)/(tB-tA)*(a1-a0), mid=[F.a[0]+F.ux*sD,F.a[1]+F.uy*sD], sc=Math.abs(tt-tb)*2+Math.abs((mid[0]-front.a[0])*front.nx+(mid[1]-front.a[1])*front.ny);
+          if(!best||sc<best.sc) best={F,s:sD,sc}; }
+        if(best){ const L=bizS.get(best.F)||[]; L.push(best.s); bizS.set(best.F,L); } }); }
     for(const F of SF){ const strip=SF.length>1, a0=strip?.8:(F.L>40?F.L*.2:1), a1=strip?F.L-.8:(F.L>40?F.L*.8:F.L-1); if(a1-a0<=2) continue;
       put(F,a0,a1,-.04,.03,.3,2.9,GLASS,hash(seed+F.ei,5)<.8?1:0); wins.push({ei:F.ei,s0:+(a0+F.off).toFixed(2),s1:+(a1+F.off).toFixed(2),b:.3,h:2.9});
       if(frames) for(let s=a0;s<=a1+.01;s+=1.6) put(F,s-.05,s+.05,.03,.08,.3,2.9,'#b9bec4');
       put(F,a0-.2,a1+.2,.02,.5,2.9,3.2,'#d6d8da');                 // canopy fascia above the glass
-      if(a1-a0>=2.4){ const n=Math.max(1,Math.floor((a1-a0)/25)), w=wkSpots.find(q=>q.E===F&&q.s>a0+1.4&&q.s<a1-1.4);   // the way in: where a path or a mapped entrance reaches the glass, else spread along it
+      if(perBiz&&a1-a0>=2.4){ const L=(bizS.get(F)||[]).slice().sort((x,y)=>x-y), all=L.slice();
+        for(const [g0,g1] of [[a0,L.length?L[0]:a1]].concat(L.map((s,i)=>[s,i+1<L.length?L[i+1]:a1]))){ const n=Math.floor((g1-g0)/25); for(let i=1;i<=n;i++) all.push(g0+i*(g1-g0)/(n+1)); }   // empty units
+        for(const s of all) entrance(F,s); }
+      else if(a1-a0>=2.4){ const n=Math.max(1,Math.floor((a1-a0)/25)), w=wkSpots.find(q=>q.E===F&&q.s>a0+1.4&&q.s<a1-1.4);   // the way in: where a path or a mapped entrance reaches the glass, else spread along it
         if(w&&n===1) entrance(F,w.s); else for(let i=0;i<n;i++) entrance(F,a0+(i+.5)*(a1-a0)/n); } }
+    if(perBiz) for(const F of FB) if(!SF.includes(F)) for(const s of bizS.get(F)||[]) entrance(F,s);   // a business on a front wall without the glass band
     for(const F of edges){ if(SF.includes(F)||F.L<12||hash(seed,F.L|0)<.5) continue;   // a few high windows on some side walls
       const n=Math.min(6,Math.floor(F.L/8)); for(let i=1;i<=n;i++) window1(F,i*F.L/(n+1),1.6,P.h*.55,P.h*.55+1,k++); }
     // accent lights, all on after dark: goosenecks over the sign band, wall packs at the corners and on the long walls
@@ -1098,5 +1119,5 @@ window.onPowerChange=(on)=>{ if(prev) prev(on); R.at=null; R.last=''; R.parts=nu
 // doorsNear: every walk-in building near you, with a store's own way in when it has no door here (js/enh/stores.js)
 /* js/enh/drivesurf.js: redraw the facades (doors, garages, pads) of these buildings (keys 'cx,cy'), or of every building (null) */
 function redo(keys){ const ks=keys&&new Set(keys); for(const [k,C] of CACHE){ if(!ks||ks.has(k.split(',').slice(0,2).join(','))) C.fac=null; } R.at=null; R.last=''; R.parts=null; }
-window.ROOFS={build,state:R,walls:W,redo,bizOf:r=>(!r||r.house||!r.p||!r.kx)?[]:bizIn(r.p,r.cx,r.cy,r.area||Math.abs(area(r.p)),r.kx,r.ky),st0:()=>R.reg||[],doorsNear:()=>{ const b=R.reg||[]; const o=window.STORES&&STORES.list.length?b.filter(r=>!STORES.covers(r)).concat(STORES.recs()):b; const T=window.TRJ; return T&&T.recs?o.filter(r=>!(T.covers&&T.covers(r))).concat(T.recs()):o; },openDoor};
+window.ROOFS={build,state:R,walls:W,redo,bizOf:r=>(!r||r.house||!r.p||!r.kx)?[]:bizIn(r.p,r.cx,r.cy,(r.parent&&r.parent.area)||r.area||Math.abs(area(r.p)),r.kx,r.ky),   /* a unit of a strip: measured round the whole building's middle */st0:()=>R.reg||[],doorsNear:()=>{ const b=R.reg||[]; const o=window.STORES&&STORES.list.length?b.filter(r=>!STORES.covers(r)).concat(STORES.recs()):b; const T=window.TRJ; return T&&T.recs?o.filter(r=>!(T.covers&&T.covers(r))).concat(T.recs()):o; },openDoor};
 })();

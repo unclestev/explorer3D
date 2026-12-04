@@ -163,7 +163,9 @@ const inRec=(r,lat,lng)=>{ const q=loc(r,lat,lng); return inP(r.p,q[0],q[1]); };
 function recsNear(lat,lng){                                       // buildings with walk-in doors around you
   const out=[]; if(!window.ROOFS||!ROOFS.doorsNear) return out;
   const mlat=14/111320, mlng=14/(111320*cosLat());
-  for(const r of ROOFS.doorsNear()){ const b=r.bb; if(lng<b[0]-mlng||lng>b[2]+mlng||lat<b[1]-mlat||lat>b[3]+mlat) continue; out.push(r); }
+  for(const r of ROOFS.doorsNear()){ const b=r.bb; if(lng<b[0]-mlng||lng>b[2]+mlng||lat<b[1]-mlat||lat>b[3]+mlat) continue;
+    /* a strip of shops: its units instead, each with its own doors and room (js/enh/interiors.js, owner 2026-12-03) */
+    const us=window.INTERIOR&&INTERIOR.units?safe('units',()=>INTERIOR.units(r)):null; if(us) out.push(...us); else out.push(r); }
   if(IN.rec&&!out.includes(IN.rec)) out.push(IN.rec);
   return out; }
 // does the step from a to b (lat,lng) pass through one of r's doorways? (a little wider than the frame, for comfort)
@@ -198,6 +200,7 @@ function restLayers(){
   const cp=pp('roof-cap'); if(cp) map.addLayer({id:'inrest-cap',type:'fill-extrusion',source:'inrest',paint:cp},before);
 }
 function hideBuilding(r){
+  if(r&&r.parent) r=r.parent;                                       /* in a shop of a strip: the whole building */
   const id=r?r.id:null;
   if(window.TRJ&&TRJ.hide) safe('trj hide',()=>TRJ.hide(!!(r&&r.key==='trj-gym')));
   HIDE.walk=id; applyHides();                                       // js/game.js: with the smashed ones and the redrawn groups

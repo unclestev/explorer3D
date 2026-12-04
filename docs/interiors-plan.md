@@ -1,4 +1,4 @@
-# Business interiors — plan (2026-12-03; phases 1–5 done)
+# Business interiors — plan (2026-12-03; all phases done)
 
 Goal: when you walk into a building, the room fits what the business is — a restaurant has tables, chairs and a kitchen, a
 grocery has aisles and coolers, a church has pews — instead of today's empty "shop" box. Built from the map's own business
@@ -139,6 +139,15 @@ downtown Yorkville first, and send before/after screenshots.
   (pews, aisle, platform, cross), an auto repair shop (a car up on a lift, tyre stacks) and a gym (treadmills, bikes, racks).
   Sweep (11 types x 167 / 457 / 1,701 / 7,459 m²): no errors, ≤21 ms, ≤11 draw calls. Big libraries use longer book blocks.
   Not seen in 3D: childcare, hotel lobby, museum, cinema lobby, office.
+
+- **Phase 6 done (2026-12-03, local commit):** strip malls. One unit per business (cuts halfway between them along the
+  storefront), one entrance per business on a wall facing the same way as the front, inside its own unit's stretch; empty
+  stretches over ~25 m still get a door. Checked at Kendall Marketplace: strips of 7, 8 and 2 businesses all came out with
+  one door per unit and the right business in each; walked into Little Caesars (fast food, 6 m wide unit) and Buffalo Wild
+  Wings next door (restaurant), out and back in; a dividing wall stops you. Known limits: a big store with an anchor in it
+  stays one shop; while you look into a unit through its open door from outside, the rest of that building has no car-layer
+  blocker (only the unit's own shell), so a passing car's lights could show through the neighbours' walls for that moment;
+  business points the map puts outside the footprint by more than 2.5 m don't count.
 
 ## Business classes round Yorkville / Oswego (count 2026-12-03)
 
