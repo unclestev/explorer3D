@@ -891,7 +891,7 @@ function stairTick(){ if(!IN.rec||mode!=='walk'||!upOf(IN.rec)||!window.INTERIOR
   const d=INTERIOR.stairDist(S.lat,S.lng); if(d==null) return;
   if(d>2.3){ LVLCD=false; return; }
   if(d<.9&&!LVLCD&&!LVLBUSY){ LVLBUSY=true; FADE.style.opacity=1;
-    setTimeout(()=>{ LVL=LVL?0:1; LVLCD=true; safe('level',()=>{ dropRoom(); buildRoom(IN.rec); }); step.cam=null; dirty=true; FADE.style.opacity=0; LVLBUSY=false; toast(LVL?'Upstairs':'Downstairs',1200); },240); } }
+    setTimeout(()=>{ LVL=LVL?0:1; LVLCD=true; safe('level',()=>{ dropRoom(); buildRoom(IN.rec); const c=INTERIOR.cur(), P=c&&c.P, st=P&&P.stair; if(st){ const t=P.xy(st.u,st.v-1.4), r=P.rec; S.lng=r.cx+t[0]/r.kx; S.lat=r.cy+t[1]/r.ky; S.hdg=(Math.atan2(P.F[0],P.F[1])*180/Math.PI+180+360)%360; LOOK.yaw=0; } }); step.cam=null; dirty=true; FADE.style.opacity=0; LVLBUSY=false; toast(LVL?'Upstairs':'Downstairs',1200); },240); } }
 function updInside(recs){
   let r=null; if(IN.rec&&inRec(IN.rec,S.lat,S.lng)) r=IN.rec; else for(const q of recs) if(inRec(q,S.lat,S.lng)&&(mode==='walk'||deepIn(q,S.lat,S.lng,2.4))){ r=q; break; }
   if((r?r.key:null)!==IN.key) setInside(r);
@@ -1087,7 +1087,7 @@ function walkStep(dt,st,gas,now){
   switchNear();
   const dx=(PK.lng-S.lng)*111320*cosLat(), dy=(PK.lat-S.lat)*111320, f=dx*sb+dy*cb, r=dx*cb-dy*sb;
   /* inside a building the parked car isn't (its front is a flat photo drawn over the scene, so it showed on the walls between you and it); on the glide in/out it stays */
-  car.visible=!(IN.rec&&!CAMX.inst&&CAMX.u>=.88&&!inRec(IN.rec,PK.lat,PK.lng)); car.position.set(r/m,0,-f/m); car.scale.setScalar(sc); car.rotation.y=-(rad(PK.hdg)-b);
+  car.visible=!(IN.rec&&!CAMX.inst&&CAMX.u>=.88&&(LVL||!inRec(IN.rec,PK.lat,PK.lng))); car.position.set(r/m,0,-f/m); car.scale.setScalar(sc); car.rotation.y=-(rad(PK.hdg)-b);
   body.rotation.set(0,0,0); tractorG.rotation.set(0,0,0); debris.scale.setScalar(sc);
   tails.forEach(t=>t.material=tailOff);
   placePhoto(false);
