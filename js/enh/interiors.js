@@ -702,6 +702,45 @@ function openSet(K,R,ty){ const S=serviceSet(K,R,ty);
     rubber:K.mat(0x2a2a2c,0x08080a), metal:K.mat(0x9aa0a6,0x141618), mat:K.mat(pc(R,[0x2f4a6a,0x6a2a2a,0x2a5a4a]),0x0c0c0c), toy:K.mat(0xffffff,0x0c0c0c),
     poster:K.glowMat(pc(R,[0xd8c0a0,0xa0b8d0,0xd0a8a8])), red:K.mat(pc(R,[0xb0302a,0x2f4a8a,0x3a3a3a]),0x140808), books:(()=>{ const m=K.mat(0xd2d2d2,0x080808); m.map=goodsTex(); return m; })()}); }
 
+/* Traughber's classrooms and halls (owner 2026-12-04: "finish up Traughber"): classrooms along the outer walls, nearest the way you came in
+   first (up to 70), each 8.4 m wide and 9 m deep (6.5 where the wing is narrower) with its side walls, a corridor wall with a door gap, a
+   whiteboard on one side wall, three rows of four student desks with chairs facing it, and a teacher's desk; lockers along the corridor
+   side of every classroom wall; the floor left between the rooms is the hallway. Only where a corridor of free floor is left behind a room,
+   so a wing is never walled off, and never over the doorways in (the plan keeps them clear). */
+function schoolFloor(K,S,P,R,HC){
+  const hyp=Math.hypot, wb=K.mat(0xf4f4f0,0x30302e);
+  const q=P.q, n=q.length, W=8.4, cand=[], rooms=[], lk=K.mat(pc(R,[0x2f5f8a,0x8a2a2a,0x3a6a4a,0x6a6e74]),0x101214);
+  for(let i=0;i<n;i++){ const a=q[i], b=q[(i+1)%n], Le=hyp(b[0]-a[0],b[1]-a[1]); if(Le<W+1) continue;
+    const eu=(b[0]-a[0])/Le, ev=(b[1]-a[1])/Le; let nu=-ev, nv=eu; if(!inPoly(q,(a[0]+b[0])/2+nu*.3,(a[1]+b[1])/2+nv*.3)){ nu=-nu; nv=-nv; }
+    for(let t=.45+W/2;t<=Le-.45-W/2;t+=W){ const c=[a[0]+eu*t,a[1]+ev*t]; cand.push({a,eu,ev,nu,nv,t,ang:Math.atan2(ev,eu),d:hyp(c[0],c[1])}); } }
+  cand.sort((x,y)=>x.d-y.d);
+  for(const c of cand){ if(rooms.length>=70) break;
+    for(const D of [9,6.5]){ const cu=c.a[0]+c.eu*c.t+c.nu*(D/2+.22), cv=c.a[1]+c.ev*c.t+c.nv*(D/2+.22);
+      if(!P.freeR(cu,cv,W-.1,D,c.ang)) continue;
+      const k=P.cell(cu+c.nu*(D/2+1.5),cv+c.nv*(D/2+1.5)); if(k<0||P.st[k]!==1) continue;                      // 1.5 m of free floor beyond it: a corridor is left
+      P.markR(cu,cv,W-.3,D-.3,c.ang,5); rooms.push(Object.assign({D,cu,cv},c)); break; } }
+  const seen=new Set(), HW=W/2;
+  const wall=(p0,p1)=>{ const key=[p0,p1].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).sort().join('|'); if(seen.has(key)) return; seen.add(key);
+    K.seg(p0,p1,0,HC,.14); const m=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2]; P.blockR(m[0],m[1],hyp(p1[0]-p0[0],p1[1]-p0[1]),.2,Math.atan2(p1[1]-p0[1],p1[0]-p0[0])); };
+  for(const r of rooms){ const Dd=r.D+.22, pt=(s,o)=>[r.a[0]+r.eu*(r.t+s)+r.nu*o,r.a[1]+r.ev*(r.t+s)+r.nv*o], put=(m,s,o,y,su,sy,sv,col,turn)=>{ const p=pt(s,o); K.box(m,p[0],p[1],y,su,sy,sv,r.ang+(turn||0),col); };
+    wall(pt(-HW,.2),pt(-HW,Dd)); wall(pt(HW,.2),pt(HW,Dd));
+    const gc=(R()-.5)*2.4;                                                                                     // the door, a little off the middle
+    wall(pt(-HW,Dd),pt(gc-.55,Dd)); wall(pt(gc+.55,Dd),pt(HW,Dd)); K.seg(pt(gc-.55,Dd),pt(gc+.55,Dd),2.15,HC,.14);
+    for(const sg of [-1,1]) put(S.trim,gc+sg*.57,Dd,1.07,.05,2.15,.18);                                       // the door frame
+    put(wb,-HW+.1,Dd/2,1.5,.05,1.1,3.2,0,Math.PI/2); put(S.front,-HW+1.5,Dd*.3,.37,.8,.74,1.5);         // whiteboard on a side wall, teacher's desk
+    const rowsN=r.D>=9?3:2;
+    for(let rw=0;rw<rowsN;rw++){ const o=2.4+rw*1.9; P.blockR(pt(.6,o)[0],pt(.6,o)[1],4.6,.9,r.ang);
+      for(let j=0;j<4;j++){ const s=-HW+2.7+j*1.5;
+        put(S.top,s,o,.74,.5,.04,.9); put(S.leg,s,o-.38,.37,.05,.72,.05); put(S.leg,s,o+.38,.37,.05,.72,.05);   // a desk
+        put(S.seat,s+.5,o,.44,.4,.05,.4); put(S.seat,s+.7,o,.7,.05,.4,.4); put(S.leg,s+.5,o,.22,.05,.44,.05); } }   // its chair, facing the board
+    // lockers on the corridor side of the wall either side of the door, where the floor there is free
+    for(const [s0,s1] of [[-HW+.3,gc-.9],[gc+.9,HW-.3]]){ const len=s1-s0; if(len<1.2) continue; const sm=(s0+s1)/2, c=pt(sm,Dd+.3);
+      if(!P.freeR(c[0],c[1],len,.5,r.ang)) continue; put(lk,sm,Dd+.3,.95,len,1.9,.45); P.blockR(c[0],c[1],len,.5,r.ang);
+      for(let t2=s0+.45;t2<s1-.1;t2+=.45) put(S.dark,t2,Dd+.54,.95,.02,1.8,.01); } }
+  // lockers along any outer wall that no classroom took
+  alongWalls(P,2.4,.45,'all',(cu,cv,a,al)=>{ const c=al(0,.22); K.box(lk,c[0],c[1],.95,2.4,1.9,.45,a);
+    for(let t=-1.05;t<1.1;t+=.3){ const sm=al(t,.46); K.box(S.dark,sm[0],sm[1],.95,.02,1.8,.01,a); } },40);
+  return rooms.length; }
 function rowsAndOpen(K,P,R,L,HC,g){ const ty=L.type, S=openSet(K,R,ty), D=P.D, sub=L.sub||'', A=P.rec.area||((P.u1-P.u0)*D); let n=0;
   if(ty==='worship'){
     // the front: a platform across the far wall with a lectern and a table (a cross on the wall for a Christian church)
@@ -765,17 +804,7 @@ function rowsAndOpen(K,P,R,L,HC,g){ const ty=L.type, S=openSet(K,R,ty), D=P.D, s
       P.mark(u-1.9,v-3.2,u+1.9,v+3.2,2); P.block(u-1.65,v-.2,u-1.25,v+.2); P.block(u+1.25,v-.2,u+1.65,v+.2); return true; });
     spread(P,2,D-1,2,2,6,(u,v)=>{ if(!P.free(u-.5,v-.5,u+.5,v+.5,.4)) return false; for(let k=0;k<4;k++) K.cyl(S.dark,u,v,.12+k*.23,.33,.22); P.mark(u-.4,v-.4,u+.4,v+.4,2); P.block(u-.35,v-.35,u+.35,v+.35); return true; });
     return n; }
-  if(ty==='schoolrooms'){
-    /* lockers along the walls (two-tone metal, a door seam each), then classroom groups across the floor: a teacher's desk
-       facing rows of student desks, a whiteboard stand behind it */
-    const lk=K.mat(pc(R,[0x2f5f8a,0x8a2a2a,0x3a6a4a,0x6a6e74]),0x101214);
-    alongWalls(P,2.4,.45,'all',(cu,cv,a,al)=>{ const c=al(0,.22); K.box(lk,c[0],c[1],.95,2.4,1.9,.45,a); for(let t=-1.05;t<1.1;t+=.3){ const sm=al(t,.46); K.box(S.dark,sm[0],sm[1],.95,.02,1.8,.01,a); const v1=al(t+.15,.46); K.box(S.dark,v1[0],v1[1],1.65,.12,.03,.01,a); } },80);
-    n+=spread(P,2.5,D-1.5,9,8,30,(u,v)=>{ if(!P.free(u-3.4,v-3,u+3.4,v+3,.8)) return false;
-      K.box(S.white,u,v+2.6,1.35,3,1.2,.05); K.box(S.leg,u,v+2.6,.4,.05,.8,.05);                              // whiteboard on a stand
-      K.box(S.top,u+1.8,v+1.6,.74,1.5,.04,.75); K.box(S.front,u+1.8,v+1.95,.37,1.45,.72,.04); chair(K,S,u+1.8,v+2.3,1);   // teacher's desk
-      for(let rr=0;rr<3;rr++) for(let cc=0;cc<4;cc++){ const du=-2.4+cc*1.6, dv=-2.2+rr*1.3; K.box(S.top,u+du,v+dv+.25,.72,.6,.03,.45); K.box(S.leg,u+du,v+dv+.25,.36,.04,.7,.04); chair(K,S,u+du,v+dv-.2,0); }
-      P.mark(u-3.3,v-2.9,u+3.3,v+2.9,2); P.block(u-3,v-2.5,u+3,v-2.2+2*1.3+.6); P.block(u+1,v+1.2,u+2.6,v+2); P.block(u-1.5,v+2.5,u+1.5,v+2.7); return true; });
-    return n; }
+  if(ty==='schoolrooms') return schoolFloor(K,S,P,R,HC);
   if(ty==='office'){
     cashWrap(K,S,P,2.4);
     let vp=null; if(D>=11&&A>=150){ vp=D-4.6; P.vp=vp; partition(K,S,P,vp,HC,R()<.5?1:-1);
