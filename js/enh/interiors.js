@@ -158,7 +158,7 @@ const segD=(x,y,a,b)=>{ const dx=b[0]-a[0], dy=b[1]-a[1], L2=dx*dx+dy*dy||1e-9, 
 
 /* the plan of one room */
 function Plan(rec,at){
-  const p=rec.p, ds=rec.doors||[];
+  const p=rec.p, ds=rec.planDoors||rec.doors||[];
   let d=null, bd=1e9; for(const q of ds){ const mx=(q.x0+q.x1)/2, my=(q.y0+q.y1)/2, dd=at?Math.hypot(mx-at[0],my-at[1]):0; if(dd<bd){ bd=dd; d=q; } }
   let O, F;
   if(d){ O=[(d.x0+d.x1)/2,(d.y0+d.y1)/2]; F=[-d.nx,-d.ny]; }
@@ -714,6 +714,14 @@ function schoolFloor(K,S,P,R,HC){
     const eu=(b[0]-a[0])/Le, ev=(b[1]-a[1])/Le; let nu=-ev, nv=eu; if(!inPoly(q,(a[0]+b[0])/2+nu*.3,(a[1]+b[1])/2+nv*.3)){ nu=-nu; nv=-nv; }
     for(let t=.45+W/2;t<=Le-.45-W/2;t+=W){ const c=[a[0]+eu*t,a[1]+ev*t]; cand.push({a,eu,ev,nu,nv,t,ang:Math.atan2(ev,eu),d:hyp(c[0],c[1])}); } }
   cand.sort((x,y)=>x.d-y.d);
+  if((P.rec.area||0)>1500){ let bs=null, bd=1e9;                                                             // the stairwell: the same place on both floors (js/enh/walk.js, LVL)
+    for(let u=P.u0+3;u<P.u1-3;u+=2) for(let v=P.v0+3;v<P.v1-3;v+=2){ const d=hyp(u,v-16); if(d<bd&&P.freeR(u,v,3.4,5.2,0)&&P.freeR(u,v-4,3.4,2.4,0)){ bd=d; bs=[u,v]; } }
+    if(bs){ const [cu,cv]=bs, up=P.rec.lvl===1; P.stair={u:cu,v:cv-1.7}; P.markR(cu,cv,3.4,5.2,0,2); P.blockR(cu-1.15,cv,.14,4.8,0); P.blockR(cu+1.15,cv,.14,4.8,0);
+      const yel=K.mat(0xe0b020,0x40340a);
+      if(!up){ for(let i=0;i<9;i++){ const h=(i+1)*.26; K.box(S.top,cu,cv-2.0+i*.5+.25,h/2,2.1,h,.5); K.box(S.steel,cu-1.1,cv-2.0+i*.5+.25,h+.45,.06,.9,.5); K.box(S.steel,cu+1.1,cv-2.0+i*.5+.25,h+.45,.06,.9,.5); }
+        K.box(S.dark,cu,cv+2.3,1.9,2.4,2.0,.4); }                                                   // up to the ceiling: the flight ends in the dark of the floor above
+      else { K.box(S.dark,cu,cv,.02,2.1,.03,4.5); for(const sg of [-1,1]) K.box(S.steel,cu+sg*1.1,cv,.5,.06,1.0,4.5); K.box(S.steel,cu,cv+2.28,.5,2.2,1.0,.06); }   // a rail round the way down
+      K.box(yel,cu,cv-2.55,.016,2.2,.02,.16); } }
   for(const c of cand){ if(rooms.length>=70) break;
     for(const D of [9,6.5]){ const cu=c.a[0]+c.eu*c.t+c.nu*(D/2+.22), cv=c.a[1]+c.ev*c.t+c.nv*(D/2+.22);
       if(!P.freeR(cu,cv,W-.1,D,c.ang)) continue;
@@ -899,5 +907,7 @@ function blocks(rec,a,b){ if(!CUR||!rec||CUR.key!==rec.key) return false; const 
 /* the dealer's cars share the traffic's geometry and materials: taken out before the room's own geometry is thrown away */
 function drop(){ if(CUR){ for(const c of CUR.cars||[]) if(c.parent) c.parent.remove(c); for(const m of CUR.mats) m.dispose(); } CUR=null; }
 
-window.INTERIOR={type,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,TYPES:T,SUB,CLS,cur:()=>CUR};
+/* how far (m) you are from the foot of this floor's stairs (null if there are none): walk.js changes floors when you step on them */
+function stairDist(lat,lng){ if(!CUR||!CUR.P.stair) return null; const P=CUR.P, r=P.rec, q=P.uv((lng-r.cx)*r.kx,(lat-r.cy)*r.ky); return Math.hypot(q[0]-P.stair.u,q[1]-P.stair.v); }
+window.INTERIOR={type,stairDist,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,TYPES:T,SUB,CLS,cur:()=>CUR};
 })();

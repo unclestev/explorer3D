@@ -465,7 +465,14 @@ function gymDecor(g,p,HC,r,TH2){
     for(const o of [body,hook,...lens,...knob,...halo]){ o.instanceMatrix.needsUpdate=true; o.frustumCulled=false; g.add(o); }
     ROOM.glow=[[halo[0]],[halo[1]],[halo[2]]]; ROOM.tro=lms; }
 }
+/* a second floor for the big schools (owner 2026-12-04): the same building built again as its own room, raised FH m (eyes too), no outside doors,
+   a stairwell in the same place on both floors; stepping on it fades to the other floor */
+const FH=4;
+let LVL=0, LVLCD=false, LVLBUSY=false;
+const eyeH=()=>1.62+(LVL&&IN.rec?FH:0);
+const upOf=r=>{ if(!(r&&r.furnish==='schoolrooms'&&(r.area||0)>1500)) return null; return r.up||(r.up=Object.assign({},r,{key:r.key+'|2',base:r.key,src:r,lvl:1,planDoors:r.doors,doors:[],garages:[],up:null})); };
 function buildRoom(r){
+  if(LVL&&IN.rec&&r.key===IN.rec.key&&upOf(r)) r=upOf(r);
   if(ROOM.key===r.key&&ROOM.g) return; dropRoom();
   const SH=window.STORES&&STORES.own?STORES.own(r):null;      // a Meijer (js/enh/stores.js): high dropped ceiling, troffer lights
   itexTrim(); const LK=roomLook(r,SH);                           // floor, wall and ceiling textures for this kind of building, picked from its key
@@ -504,7 +511,7 @@ function buildRoom(r){
   LKEY=r.key; { const sv=LSWS[r.key]; LSW[0]=sv?sv[0]:true; LSW[1]=sv?sv[1]:true; }     // each building keeps its own switch positions
   ROOM.dimM=[wallM,floorM,ceilM]; ROOM.gm=r.gym&&GYMM.list?GYMM.list.concat([rmat('truss',0xeeeeea,0x2a2a28)]):null;
   /* furniture for a business (js/enh/interiors.js phase 2): laid out from the door you're at / came in by; it dims with the switches */
-  if(LK.biz&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const at=r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null, res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
+  if(LK.biz&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
     if(res&&res.mats.length) ROOM.gm=(ROOM.gm||[]).concat(res.mats); });
   if(LK.trof){ troffers(g,p,HC); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
   else { let cx=0,cy=0; for(const q of p){ cx+=q[0]; cy+=q[1]; } cx/=p.length; cy/=p.length;       // a ceiling light in the middle of the room
@@ -757,7 +764,7 @@ function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.op
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; } }
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
 function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat();
-  const inThis=!!(IN.rec&&IN.rec.key===r.key&&(mode!=='walk'||CAMX.inst||HID.key===r.key)), U=ROOM.g.userData;       // on foot: once the camera is through the door (hideSync)
+  const rk=r.base||r.key, inThis=!!(IN.rec&&IN.rec.key===rk&&(mode!=='walk'||CAMX.inst||HID.key===rk)), U=ROOM.g.userData;       // on foot: once the camera is through the door (hideSync)
   /* coming out, the camera backs up through the house (the chase camera sits behind you): looking outward, it would see the room's ceiling
      from above — so the room is left out while the camera is inside the building, and back for the view through the doorway */
   ROOM.g.visible=!(mode==='walk'&&!IN.rec&&CAMX.u>.12&&CAMX.u<.88);
@@ -766,7 +773,7 @@ function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat()
   if(ROOM.gar.length) garUpdate();                                    /* the room's own garage door follows the opener */
   if(U.ce&&mode!=='walk') U.ce.visible=!inThis||!!(window.COCKPIT&&COCKPIT.on);   /* in the car in the garage: no ceiling in chase view (the camera looks in from above), a ceiling from the driver's seat */
   const dx=(r.cx-S.lng)*kx, dy=(r.cy-S.lat)*111320, sb=Math.sin(b), cb=Math.cos(b), f=dx*sb+dy*cb, rr=dx*cb-dy*sb;
-  ROOM.g.position.set(rr/m,0,-f/m); ROOM.g.scale.setScalar(1/m); ROOM.g.rotation.y=b; }
+  ROOM.g.position.set(rr/m,r.lvl?FH/m:0,-f/m); ROOM.g.scale.setScalar(1/m); ROOM.g.rotation.y=b; }
 // doors swing open when you're within ~1.8 m of them, and shut again behind you
 const HOOPO={};
 function hoopPose(){ const h=ROOM.hoops; if(!h) return; const e=h.o*h.o*(3-2*h.o);                    // eased
@@ -795,7 +802,7 @@ function blendCam(dt,tz){
   const cl=Math.cos(S.lat*DEGR), PITc=CAMX.pit0, fovC=36.87, fovF=FPV.fov, fov=lerpN(fovC,fovF,e);
   const mmC=78271.517*cl/Math.pow(2,CAMX.z), DpxC=.5*H/Math.tan(fovC*DEGR/2), prC=PITc*DEGR;
   const hC=DpxC*mmC*Math.cos(prC), dC=DpxC*mmC*Math.sin(prC);                      // the chase camera's eye: height and distance behind you (m)
-  const h=lerpN(hC,1.62,e), d=lerpN(dC,0,e), pit=lerpN(PITc,Math.min(86,85),e), padTop=lerpN(H*.34,0,e);
+  const h=lerpN(hC,eyeH(),e), d=lerpN(dC,0,e), pit=lerpN(PITc,Math.min(86,85),e), padTop=lerpN(H*.34,0,e);
   const Dpx=.5*H/Math.tan(fov*DEGR/2), pr=pit*DEGR, z=Math.min(24,Math.log2(78271.517*cl/(h/(Dpx*Math.cos(pr))))), mm=78271.517*cl/Math.pow(2,z), F=Dpx*mm*Math.sin(pr);
   S.zoom=z; CAMX.d=d;
   const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*(4+10*e)));
@@ -821,7 +828,7 @@ function fpCam(dt){
   const W2=innerWidth, H=innerHeight, fov=FPV.fov, DEGR=Math.PI/180;
   S.camB=((S.hdg+LOOK.yaw)%360+360)%360;
   const want=86+LOOK.pitch*.6, p=Math.max(30,Math.min(160,want)), mp=Math.min(p,85), tilt=Math.min(70,Math.max(0,p-85));
-  const Dpx=.5*H/Math.tan(fov*DEGR/2), pr=mp*DEGR, eh=1.62;
+  const Dpx=.5*H/Math.tan(fov*DEGR/2), pr=mp*DEGR, eh=eyeH();
   const z=Math.min(24,Math.log2(78271.517*Math.cos(S.lat*DEGR)/(eh/(Dpx*Math.cos(pr))))), mm=78271.517*Math.cos(S.lat*DEGR)/Math.pow(2,z);
   S.zoom=z; const b=S.camB*DEGR, camH=Dpx*mm*Math.cos(pr), F=Dpx*mm*Math.sin(pr);
   try{ if(Math.abs(map.transform.fov-fov)>.01) map.transform.fov=fov; }catch(e){}
@@ -838,7 +845,7 @@ function fpOff(keep){ FPV.on=false; FPV.drop=0; map.getCanvas().style.transform=
 const PERF={log:[]};                                               /* how long each part of going in or out took (ms), newest last: WALK.perf */
 const tm=(name,f)=>{ const t=performance.now(); try{ return f(); } finally{ PERF.log.push([name,+(performance.now()-t).toFixed(1),Math.round(performance.now())]); if(PERF.log.length>60) PERF.log.shift(); } };
 function setInside(r){
-  IN.rec=r; IN.key=r?r.key:null; if(r) PEEK.r=null;
+  LVL=0; LVLCD=false; IN.rec=r; IN.key=r?r.key:null; if(r) PEEK.r=null;
   hideSync();                                                                                  // the map's own shape: now in a car, when the camera reaches the door on foot
   safe('inside draw',()=>tm('draw',()=>drawInterior(r)));
   tm('person',()=>person.traverse(o=>{ if(o.isMesh&&o.material!==shadow.material) o.material.depthTest=!r; }));   // never hidden by the walls round you
@@ -879,6 +886,12 @@ function roomTick(dt){ peekTick(null); if(!ROOM.g) return false;
 const deepIn=(r,lat,lng,m)=>{ const q=loc(r,lat,lng); if(!inP(r.p,q[0],q[1])) return false; const p=r.p;
   for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], dx=b[0]-a[0], dy=b[1]-a[1], L2=dx*dx+dy*dy||1, t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L2));
     if(Math.hypot(a[0]+t*dx-q[0],a[1]+t*dy-q[1])<m) return false; } return true; };
+const FADE=document.createElement('div'); FADE.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity .22s'; document.body.appendChild(FADE);
+function stairTick(){ if(!IN.rec||mode!=='walk'||!upOf(IN.rec)||!window.INTERIOR||!INTERIOR.stairDist) return;
+  const d=INTERIOR.stairDist(S.lat,S.lng); if(d==null) return;
+  if(d>2.3){ LVLCD=false; return; }
+  if(d<.9&&!LVLCD&&!LVLBUSY){ LVLBUSY=true; FADE.style.opacity=1;
+    setTimeout(()=>{ LVL=LVL?0:1; LVLCD=true; safe('level',()=>{ dropRoom(); buildRoom(IN.rec); }); step.cam=null; dirty=true; FADE.style.opacity=0; LVLBUSY=false; toast(LVL?'Upstairs':'Downstairs',1200); },240); } }
 function updInside(recs){
   let r=null; if(IN.rec&&inRec(IN.rec,S.lat,S.lng)) r=IN.rec; else for(const q of recs) if(inRec(q,S.lat,S.lng)&&(mode==='walk'||deepIn(q,S.lat,S.lng,2.4))){ r=q; break; }
   if((r?r.key:null)!==IN.key) setInside(r);
@@ -984,18 +997,18 @@ function walkStep(dt,st,gas,now){
   else W.push=0;
   // move; buildings stop you (unless you're already inside one, e.g. got out in a building); water doesn't any more: you swim or skate
   const recs=safe('doors',()=>recsNear(S.lat,S.lng))||[];
-  safe('inside',()=>updInside(recs)); peekTick(recs);
+  safe('inside',()=>updInside(recs)); peekTick(recs); safe('stairs',stairTick);
   if(dm){
     const n=offsetPt(S.lat,S.lng,h,0,dm), probe=offsetPt(n[0],n[1],h,0,Math.sign(dm)*.3);
     if(!landCache.at||every('landcache',3)||meters(landCache.at[1],landCache.at[0],S.lat,S.lng)>400) safe('land',rebuildLandCache);
-    let thru=null; for(const r of recs){ if(doorCross(r,[S.lat,S.lng],probe)){ thru=r; break; } }   // through a doorway: in or out
+    let thru=null; if(!LVL) for(const r of recs){ if(doorCross(r,[S.lat,S.lng],probe)){ thru=r; break; } }   // through a doorway: in or out
     const wall=!thru&&IN.rec&&!inRec(IN.rec,probe[0],probe[1]);                                     // inside: its walls keep you in
     const boards=!thru&&!wall&&IN.rec&&window.RINK&&RINK.arena(IN.rec)&&safe('boards',()=>RINK.blocks(IN.rec,[S.lat,S.lng],probe));      // the boards of a rink: use the gate
     const furn=!thru&&!wall&&!boards&&IN.rec&&window.INTERIOR&&INTERIOR.blocks&&safe('furn',()=>INTERIOR.blocks(IN.rec,[S.lat,S.lng],probe));   // counters, tables, kitchen walls (js/enh/interiors.js)
     const block=!thru&&(wall||boards||furn||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
     if(block){
       // walking at a wall right by a door: slide along it into the doorway
-      const nd=wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null;
+      const nd=LVL?null:(wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null);
       /* lined up with a doorway and walking into it (owner 2026-12-03, Traughber's gym: its door frames stand on the real
          wall, ~0.6 m in front of the doorway the room uses, so you hit the brick before reaching the door and only got in
          when one step happened to jump the gap): the wall round a doorway doesn't stop you on the way in */
