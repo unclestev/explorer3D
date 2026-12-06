@@ -1463,6 +1463,7 @@ const xnextEl=document.getElementById('xnext');
 function every(k,sec){ const t=last/1000; if(tick[k]===undefined||t-tick[k]>=sec){ tick[k]=t; return true; } return false; }
 let lastStep=0;
 function loop(now){
+  if(window.PORTAL&&PORTAL.open){ last=now; requestAnimationFrame(loop); return; }   /* another experience is open on top (js/enh/portals.js): this game rests */
   if(CAP30() && now-lastStep<30){ if(window.QUAL) QUAL.frame(now,false,0); requestAnimationFrame(loop); return; }   // ~30 fps (Low; Medium on touch devices)
   lastStep=now; const t0=performance.now();
   try{ step(now); }catch(e){ if(!loop.err){loop.err=1; const d=document.createElement('pre'); d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#7f1d1d;color:#fff;font:12px monospace;padding:10px;white-space:pre-wrap;border-radius:8px'; d.textContent='LOOP ERROR: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,4).join('\n'); document.body.appendChild(d);} }

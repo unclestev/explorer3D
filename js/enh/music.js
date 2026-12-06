@@ -240,6 +240,6 @@ MU.prev=()=>{ const n=MU.now; if(n&&n.radio){ const P=presets(); if(!P.length) r
   if(n&&!au.paused&&au.currentTime>3){ au.currentTime=0; return; }                       // like a car stereo: first back to the start of the song
   if(MU.qi>0){ MU.qi--; play(MU.queue[MU.qi]); } else if(n){ au.currentTime=0; } };
 MU.volStep=d=>{ vol=Math.round(Math.max(0,Math.min(1,vol+d*.05))*100)/100; au.volume=vol*duckF; $('musicVol').value=vol; LSs('ydMusicVol',vol); announce(); say('🔊 Volume '+Math.round(vol*100),900); };
-MU.duck=duck; MU.ytVol=ytVol; MU.vol=()=>vol; MU.open=open; MU.close=close; MU.pause=()=>{ if(!au.paused) au.pause(); }; MU.toggle=toggle; MU.presets=presets; MU.playStation=playStation;
+MU.duck=duck; MU.ytVol=ytVol; MU.vol=()=>vol; MU.open=open; MU.close=close; MU.pause=()=>{ if(!au.paused) au.pause(); }; MU.playing=()=>!!MU.now&&!au.paused; MU.toggle=toggle; MU.presets=presets; MU.playStation=playStation;
 window.MUSIC=MU;
 })();

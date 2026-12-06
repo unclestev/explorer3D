@@ -57,6 +57,7 @@ const A=[
   {id:'walk',    g:'Getting around', label:'Get out and walk / back in', t:'press', run:()=>window.WALK&&WALK.toggle&&WALK.toggle()},
   {id:'shoot',   g:'Getting around', label:'Shoot the puck (hold for a slap shot)', t:'hold', note:'On a hockey rink; shares its button with the handbrake'},
   {id:'glider',  g:'Getting around', label:'Hang glider',   t:'press', run:()=>typeof toggleGlider==='function'&&toggleGlider()},
+  {id:'portal',  g:'Getting around', label:'Go into a place (other experiences)', t:'press', run:()=>window.PORTAL&&PORTAL.press(), note:'At Raging Waves: opens the Splash Bay water park (⚙️ Places → Other experiences)'},
   {id:'park',    g:'Car', label:'Park Assist (Explorer / Expedition): tap to scan, hold to park', t:'hold'},
   {id:'plowL',   g:'Snow plow', label:'Turn the blade left (hold)',  t:'hold'},
   {id:'plowR',   g:'Snow plow', label:'Turn the blade right (hold)', t:'hold'},
@@ -80,7 +81,7 @@ const DEFAULTS={
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
     view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
     music:['KeyM'], next:['Period'], prev:['Comma'], volUp:['Equal'], volDn:['Minus'], voice:['KeyV'],
-    walk:['KeyF'], glider:['KeyG'], phone:['KeyT'], plowL:['KeyZ'], plowR:['KeyX'], plowStraight:['KeyN'], plowLift:['KeyU'], plowWing:['KeyJ'], plowSalt:['KeyY'], park:['Digit0'], controls:['Slash'] },
+    walk:['KeyF'], glider:['KeyG'], portal:['Enter'], phone:['KeyT'], plowL:['KeyZ'], plowR:['KeyX'], plowStraight:['KeyN'], plowLift:['KeyU'], plowWing:['KeyJ'], plowSalt:['KeyY'], park:['Digit0'], controls:['Slash'] },
   wheel:{
     steer:[{axis:0}], gas:[{pedal:'gas'}], brake:[{pedal:'brake'}],
     gearD:[{shift:12}], gearR:[{shift:13},{shift:18}], gearN:[{shift:14},{shift:15},{shift:16},{shift:17}], gearToggle:[{b:[4,5]}],
