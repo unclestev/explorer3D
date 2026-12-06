@@ -2308,7 +2308,7 @@ function labels(show){ try{
     if(q.includes('traffic')&&window.TRAFFIC&&TRAFFIC.state) TRAFFIC.state.on=false; /* this visit only, not saved */ toast('Hidden for testing: '+q.join(', '),4000); }); }
 function onReadyHide(fn){ if(YD&&YD.onReady) YD.onReady(()=>setTimeout(fn,1500)); }
 function refreshNear(){ try{ decorAt=null; }catch(e){} try{ if(window.ROOFS) ROOFS.state.pending=true; }catch(e){} }   // rebuild trees / windows at the new density
-CK.active=function(){ const a=CK.want&&(mode==='car'||mode==='tractor')&&!boat; if(a&&!CK.on) enter(); else if(!a&&CK.on) leave(); return a; };
+CK.active=function(){ const a=(CK.want||CK.indoor)&&(mode==='car'||mode==='tractor')&&!boat;   /* CK.indoor: inside a building or garage (js/enh/indoorcam.js) */ if(a&&!CK.on) enter(); else if(!a&&CK.on) leave(); return a; };
 CK.view=function(dt){
   const c=CK.cab; if(!c||CK.built!==CARKEY+'|'+(CARSPEC.paint||0)) build(CARKEY);
   const P=CK.cab.P, W=innerWidth, H=innerHeight;

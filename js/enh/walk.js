@@ -1059,7 +1059,7 @@ function walkStep(dt,st,gas,now){
   const chaseIn=!!(IN.rec&&W.medium==='ice'&&window.RINK&&RINK.chase(IN.rec));      // first person in the building; the chase camera only once you're on the ice
   if(ROOM.g&&ROOM.g.userData.ce) ROOM.g.userData.ce.visible=!chaseIn;               // roof off while skating so the camera can see in; the walls stay up
   let camMoved=true;
-  const wantFP=!!(IN.rec&&!chaseIn), tzc=Math.min(22.4,(chaseIn?21.9:21.2)+zoomOff);
+  const wantFP=!!((IN.rec&&!chaseIn)||(!IN.rec&&window.INDOORCAM&&INDOORCAM.walkFP)), tzc=Math.min(22.4,(chaseIn?21.9:21.2)+zoomOff);
   CAMX.inst=chaseIn&&!!IN.rec;
   if(CAMX.u===0&&wantFP) CAMX.pit0=viewPitch(68);                                  // the chase pitch it glides from
   CAMX.u=Math.max(0,Math.min(1,CAMX.hold!=null?CAMX.hold:CAMX.u+(wantFP?dt/.9:-dt/.75)));   /* CAMX.hold: a test can freeze the glide at any point */
@@ -1099,7 +1099,8 @@ function walkStep(dt,st,gas,now){
   W.lastAnim=anim; dirty=false;
   const mph=Math.round(Math.abs(W.v)*2.237); if(mph!==step.mph){ step.mph=mph; mphEl.textContent=mph; }
 }
-window.WALK={inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now)=>{ try{ walkStep(dt,st,gas,now); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
+window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (portals.js: back from another game) */
+  inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now)=>{ try{ walkStep(dt,st,gas,now); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
   parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
   insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),
   perf:PERF, camx:CAMX,

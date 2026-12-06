@@ -40,7 +40,10 @@ setInterval(()=>{ try{
   const WP=window.WATERPARKS, now=[S.lat,S.lng,S.hdg];
   if(enabled()&&WP&&gMode()==='walk'&&prev){
     const p=WP.passed(prev[0],prev[1],now[0],now[1]);
-    if(p){ enter(p.name,prev); prev=null; return; }
+    if(p){ /* where Leave puts you: 2 m back out along the way you actually came (owner 2026-12-06: walking in backwards,
+              the old "behind where you face" put you back inside), facing out */
+      const k=111320*Math.cos(now[0]*Math.PI/180), e=(prev[1]-now[1])*k, n=(prev[0]-now[0])*111320, d=Math.hypot(e,n)||1;
+      enter(p.name,[prev[0]+n/d*2/111320,prev[1]+e/d*2/k,Math.atan2(e,n)*180/Math.PI]); prev=null; return; }
     const g=WP.gateAt(S.lat,S.lng,12);
     if(g&&hinted!==g.park.id){ hinted=g.park.id; say('🌊 '+g.name+': walk in through the gate to play '+GAME.game,3400); }
     else if(!g&&hinted&&!WP.gateAt(S.lat,S.lng,60)) hinted=null; }
@@ -58,7 +61,7 @@ function resumeGame(){ if(window.CTRL){ CTRL.paused=false; if(CTRL.keys) CTRL.ke
   try{ if(typeof map!=='undefined'&&map.triggerRepaint) map.triggerRepaint(); }catch(e){} }
 
 /* ---------- open / close ---------- */
-/* back: [lat, lng, heading] just outside the gate, where Leave puts you (turned round, facing out) */
+/* back: [lat, lng, heading] just outside the gate, facing out: where Leave puts you */
 function enter(place,back){ if(cur||!enabled()) return;
   if(!navigator.onLine){ say('📶 '+GAME.game+' needs an internet connection',2800); return; }
   const shell=document.createElement('div'); shell.id='xpShell';
@@ -77,8 +80,7 @@ function enter(place,back){ if(cur||!enabled()) return;
 function leave(){ if(!cur) return; const c=cur; cur=null; clearTimeout(c.slow);
   try{ c.fr.src='about:blank'; }catch(e){}           /* free the other game's 3D view and sound right away */
   c.shell.remove(); c.msg.remove(); c.leaveB.remove();
-  if(c.back&&typeof S!=='undefined'){ const h=((c.back[2]||0)+180)%360, r=h*Math.PI/180;          /* 2 m back out from the gate, facing out */
-    S.lat=c.back[0]+Math.cos(r)*2/111320; S.lng=c.back[1]+Math.sin(r)*2/(111320*Math.cos(c.back[0]*Math.PI/180)); S.hdg=h; S.v=0; }
+  if(c.back&&typeof S!=='undefined'){ S.lat=c.back[0]; S.lng=c.back[1]; S.hdg=(c.back[2]+360)%360; S.v=0; if(window.WALK&&WALK.stop) WALK.stop(); }   /* outside the gate, facing out */
   prev=null; resumeGame(); say('Back from '+(c.place||GAME.game),1800); }
 
 addEventListener('message',e=>{ if(!cur||e.source!==cur.fr.contentWindow||e.origin!==cur.origin) return;

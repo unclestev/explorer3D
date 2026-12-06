@@ -54,19 +54,19 @@ function parse(j){
     const F=frame(c[1],c[0]), R=p.r.map(q=>F.m(q[1],q[0])), A=area(R); if(A<1500) continue;
     const inside=(lng,lat)=>{ const m=F.m(lat,lng); return inRing(R,m[0],m[1]); };
     const near=(lng,lat,d)=>{ const m=F.m(lat,lng); return inRing(R,m[0],m[1])||ringDist(R,m[0],m[1])<d; };
-    const slides=[], pools=[], lots=[], fences=[], gates=[]; let covered=false;
+    const slides=[], pools=[], lots=[], fences=[], gates=[], blds=[]; let covered=false;
     for(const e of items){ const t2=e.tags||{}, g=geomOf(e), pt=g?g[0]:[e.lon,e.lat]; if(pt[0]==null) continue;
       if(t2.attraction==='water_slide'&&g&&inside(pt[0],pt[1])) slides.push({name:t2.name||'',layer:Math.max(0,Math.min(4,parseInt(t2.layer)||0)),g});
       else if(t2.leisure==='swimming_pool'&&g&&inside(pt[0],pt[1])) pools.push(g);
       else if(t2.amenity==='parking'&&g&&near(pt[0],pt[1],120)) lots.push(g);
-      else if(t2.building&&g&&g.length>3){ const B=g.map(q=>F.m(q[1],q[0])); if(area(B)>A*.5&&inRing(B,0,0)) covered=true; }
+      else if(t2.building&&g&&g.length>3){ const B=g.map(q=>F.m(q[1],q[0])); if(area(B)>A*.5&&inRing(B,0,0)) covered=true; else if(area(B)>=60) blds.push(g); }
       else if(t2.barrier&&(g?g.some(q=>near(q[0],q[1],30)):near(pt[0],pt[1],30))){
         const closed=t2.access==='private'||t2.access==='no';
         if(/^(gate|turnstile|entrance|lift_gate|swing_gate|sliding_gate)$/.test(t2.barrier)) gates.push({g:g||[pt],closed});
         else if(/^(fence|wall|hedge|retaining_wall)$/.test(t2.barrier)&&g) fences.push({g,wall:t2.barrier!=='fence'&&t2.barrier!=='hedge'}); } }
     if(covered) continue;
     if(t.tourism==='theme_park'&&t.leisure!=='water_park'&&!(WATERY.test(t.name||'')||slides.length>=5)) continue;
-    out.push({id:p.id,theme:t.leisure!=='water_park',name:t.name||'Water park',ring:p.r,c,slides,pools,lots,fences,gates}); }
+    out.push({id:p.id,theme:t.leisure!=='water_park',name:t.name||'Water park',ring:p.r,c,slides,pools,lots,fences,gates,blds}); }
   /* a theme park with its own water-park area inside: only the water park counts */
   return out.filter(p=>!(p.theme&&out.some(q=>q!==p&&!q.theme&&inRingLL(p.ring,q.c))));
 }
@@ -106,8 +106,17 @@ function build(){
     const gateway=(g0,g1)=>{ arch(g0,g1,gcol); p.entries.push(F.g((g0[0]+g1[0])/2,(g0[1]+g1[1])/2)); p.glines.push([F.g(g0[0],g0[1]),F.g(g1[0],g1[1])]); };
     if(fl>=.4*len(R)){
       const FL=p.fences.map(f=>({P:M(f.g),wall:f.wall}));
+      /* one way in (owner 2026-12-06: "there should only be one entry gate near the building next to the parking lot"):
+         the open gate beside the biggest building on the fence (the ticket building) that has parking within 60 m; with
+         no such building, the open gate nearest a parking lot. Every other gate is shut (drawn and solid as fence). */
+      const BL=(p.blds||[]).map(M).map(b=>({b,A:area(b)})), LT=p.lots.map(M);
+      const near=(P,list)=>{ let d=1e9; for(const L of list) for(const q of P) d=Math.min(d,inRing(L,q[0],q[1])?0:ringDist(L,q[0],q[1])); return d; };
+      let main=null, ms=-1e9;
+      for(const g of p.gates){ if(g.closed) continue; const P=M(g.g), dl=near(P,LT);
+        let ba=0; for(const o of BL) if(near(P,[o.b])<4&&near(o.b,LT)<60) ba=Math.max(ba,o.A);
+        const sc=ba>0?1e4+ba:-dl; if(sc>ms){ ms=sc; main=g; } }
       for(const g of p.gates){ const P=M(g.g);
-        if(g.closed){ if(P.length>1) FL.push({P,wall:false}); continue; }
+        if(g!==main){ if(P.length>1) FL.push({P,wall:false}); continue; }   /* a gate mapped as a point sits on a fence line: shut already */
         if(P.length>1) gateway(P[0],P[P.length-1]); else { p.entries.push(F.g(P[0][0],P[0][1])); p.gpts.push(F.g(P[0][0],P[0][1])); } }
       /* mapped fences but no open gate mapped: cut one where the fence faces the parking lot */
       if(!p.entries.length){ let best=null, bk=-1; FL.forEach((f,k)=>{ if(f.wall||len(f.P)<12) return; const c=cut(f.P,false); if(!best||c.d<best.d){ best=c; bk=k; } });
@@ -160,7 +169,7 @@ function layers(){ safe('waterparks layers',()=>{
 /* ---------- loading (Overpass, ~5 km round the car; the last answer per area is kept for when the servers are down) ---------- */
 function load(){ if(busy||typeof ovFetch!=='function'||typeof S==='undefined'||Date.now()<retryT) return;
   const lat=S.lat, lng=S.lng; busy=true;
-  const ck='ydWp2:'+(Math.round(lat*20)/20).toFixed(2)+','+(Math.round(lng*20)/20).toFixed(2);
+  const ck='ydWp3:'+(Math.round(lat*20)/20).toFixed(2)+','+(Math.round(lng*20)/20).toFixed(2);
   const ar=`(around:5000,${lat.toFixed(5)},${lng.toFixed(5)})`;
   const q=`[out:json][timeout:30];(way["leisure"="water_park"]${ar};relation["leisure"="water_park"]${ar};way["tourism"="theme_park"]${ar};relation["tourism"="theme_park"]${ar};)->.p;.p out geom tags;`+
     `.p map_to_area->.a;(way["attraction"="water_slide"](area.a);way["leisure"="swimming_pool"](area.a);way["building"](area.a);way["amenity"="parking"](area.a);way["barrier"](area.a);node["barrier"~"gate|turnstile|entrance"](area.a););out geom tags;`+
