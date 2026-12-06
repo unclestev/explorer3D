@@ -1005,10 +1005,11 @@ function walkStep(dt,st,gas,now){
     const wall=!thru&&IN.rec&&!inRec(IN.rec,probe[0],probe[1]);                                     // inside: its walls keep you in
     const boards=!thru&&!wall&&IN.rec&&window.RINK&&RINK.arena(IN.rec)&&safe('boards',()=>RINK.blocks(IN.rec,[S.lat,S.lng],probe));      // the boards of a rink: use the gate
     const furn=!thru&&!wall&&!boards&&IN.rec&&window.INTERIOR&&INTERIOR.blocks&&safe('furn',()=>INTERIOR.blocks(IN.rec,[S.lat,S.lng],probe));   // counters, tables, kitchen walls (js/enh/interiors.js)
-    const block=!thru&&(wall||boards||furn||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
+    const fence=!thru&&!wall&&!boards&&!furn&&!IN.rec&&!!(window.WATERPARKS&&safe('fence',()=>WATERPARKS.cross(S.lat,S.lng,probe[0],probe[1])));   /* water-park fences (js/enh/waterparks.js): use a gate */
+    const block=!thru&&(wall||boards||furn||fence||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
     if(block){
       // walking at a wall right by a door: slide along it into the doorway
-      const nd=LVL?null:(wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null);
+      const nd=LVL||fence?null:(wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null);
       /* lined up with a doorway and walking into it (owner 2026-12-03, Traughber's gym: its door frames stand on the real
          wall, ~0.6 m in front of the doorway the room uses, so you hit the brick before reaching the door and only got in
          when one step happened to jump the gap): the wall round a doorway doesn't stop you on the way in */
@@ -1018,7 +1019,7 @@ function walkStep(dt,st,gas,now){
         const sl=-Math.sign(nd.al)*Math.min(Math.abs(nd.al),1.2*dt*SPEEDUP), ex=nd.ux*sl/nd.r.kx, ey=nd.uy*sl/nd.r.ky;
         S.lng+=ex; S.lat+=ey; W.v*=.9;
       } else {
-        W.v=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
+        W.v=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(fence?'A fence: walk round to a gate':boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
     }
     else { S.lat=n[0]; S.lng=n[1]; safe('inside',()=>updInside(recs)); }
   }

@@ -15,7 +15,10 @@
 try{
 const XP=[
   {id:'splashbay', place:'Raging Waves', game:'Splash Bay', icon:'🌊', by:'jjcodesnow',
-   url:'https://jjcodesnow.github.io/splashbay/', lng:-88.44446, lat:41.6989, r:230, area:{layer:'landuse',cls:'theme_park'}},
+   url:'https://jjcodesnow.github.io/splashbay/', lng:-88.44446, lat:41.6989, r:230, area:{layer:'landuse',cls:'theme_park'}, fallback:true},
+  /* any outdoor water park's open gate (js/enh/waterparks.js), on foot: place, lat, lng filled in when you stand there */
+  {id:'splashbay', place:'the water park', game:'Splash Bay', icon:'🌊', by:'jjcodesnow',
+   url:'https://jjcodesnow.github.io/splashbay/', lng:0, lat:0, r:15, gate:true},
 ];
 const KEY='ydXp';
 const enabled=()=>{ try{ return localStorage.getItem(KEY)!=='off'; }catch(e){ return true; } };
@@ -43,7 +46,12 @@ function inside(x){ const d=dist(x); if(d>1500) return false; const pg=outline(x
 function here(){ if(!enabled()||typeof S==='undefined') return -1; const m=gMode();
   if(m==='glider'||m==='boat') return -1;
   if(m!=='walk'&&Math.abs(S.v||0)>1.2) return -1;
-  for(let i=0;i<XP.length;i++) if(inside(XP[i])) return i;
+  const WP=window.WATERPARKS;
+  for(let i=0;i<XP.length;i++){ const x=XP[i];
+    if(x.gate){ if(m!=='walk'||!WP) continue; const g=WP.gateAt(S.lat,S.lng,8); if(g){ x.place=g.name; x.lat=S.lat; x.lng=S.lng; return i; } continue; }
+    /* the Raging Waves fallback: only until the water-park data (with its real fence and gates) has loaded there */
+    if(x.fallback&&WP&&WP.covers(x.lat,x.lng)) continue;
+    if(inside(x)) return i; }
   return -1; }
 
 /* ---------- the button (with the 🚶 / 🪂 buttons) ---------- */
@@ -65,7 +73,8 @@ btn.id='xpBtn'; btn.style.display='none';
 btn.addEventListener('click',e=>{ e.stopPropagation(); press(); });
 
 let at=-1, told=-1, cur=null;
-function showBtn(i){ if(i===at) return; at=i;
+let atName='';
+function showBtn(i){ const nm=i>=0?XP[i].place:''; if(i===at&&nm===atName) return; at=i; atName=nm;
   if(i<0){ btn.style.display='none'; btn.classList.remove('on'); return; }
   const x=XP[i]; btn.textContent=x.icon; btn.title='Go into '+x.place+': '+x.game+' (Enter)';
   btn.style.display=''; btn.classList.add('on');

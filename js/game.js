@@ -1581,6 +1581,8 @@ function step(now){
     else if(smashCool<=0){ spawn(5,2,dir); smashCool=.06; shake=Math.max(shake,.35); }
     S.v*=Math.exp(-dt*1.6);                                    // buildings slow you, but you plow through
   }
+  if(!blocked&&SOLID&&window.WATERPARKS&&Math.abs(S.v)>.05){ const sg=Math.sign(S.v), k=111320*Math.cos(rad(S.lat));   /* water-park fences (js/enh/waterparks.js) */
+    if(WATERPARKS.cross(S.lat,S.lng,nLat+Math.cos(h)*NOSE*sg/111320,nLng+Math.sin(h)*NOSE*sg/k)) blocked=true; }
   step.crashT=(step.crashT||0)-dt;
   if(blocked){ const sp=Math.abs(S.v);                             // thud, a little debris, bounce back off the wall
     if(sp>1.5&&smashCool<=0){ spawn(Math.min(24,4+Math.floor(sp*1.2)),Math.min(10,2+Math.floor(sp*.4)),S.v>=0?-1:1); smashCool=.35;
