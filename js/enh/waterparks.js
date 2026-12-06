@@ -11,10 +11,10 @@
    - The slides: every `attraction=water_slide` line as an open flume at height, from its `layer` (pieces of one slide meet
      at shared points: the higher layer is upstream), a tower at each top with platforms and a canopy, posts underneath.
      Seeded colours per slide name, so a slide always has the same colour.
-   - The game: on foot at an open gate, the 🌊 doorway (js/enh/portals.js) offers Splash Bay.
+   - The game: walking in through an open gate opens Splash Bay (js/enh/portals.js, `passed`).
    Drawn as two fill-extrusion layers (`wp-solid`, and `wp-mesh` see-through for chain-link) so the map hides them behind
    buildings and trees and lifts them onto terrain like everything else.
-   window.WATERPARKS = {parks, cross(lat0,lng0,lat1,lng1), gateAt(lat,lng,r), covers(lat,lng), reload()} */
+   window.WATERPARKS = {parks, cross(lat0,lng0,lat1,lng1), passed(lat0,lng0,lat1,lng1), gateAt(lat,lng,r), covers(lat,lng), reload()} */
 (()=>{
 'use strict';
 const {safe,onReady,onTick}=YD;
@@ -102,12 +102,13 @@ function build(){
       const a=P[bi-1],b=P[bi],dx=b[0]-a[0],dy=b[1]-a[1],gw=5/Math.hypot(dx,dy);
       const g0=[a[0]+dx*(bt-gw/2),a[1]+dy*(bt-gw/2)], g1=[a[0]+dx*(bt+gw/2),a[1]+dy*(bt+gw/2)];
       return {d:bd,g0,g1,parts:closed?[[g1,...P.slice(bi),...P.slice(1,bi),g0]]:[[...P.slice(0,bi),g0],[g1,...P.slice(bi)]]}; };
-    const gateway=(g0,g1)=>{ arch(g0,g1,gcol); p.entries.push(F.g((g0[0]+g1[0])/2,(g0[1]+g1[1])/2)); };
+    p.glines=[]; p.gpts=[];
+    const gateway=(g0,g1)=>{ arch(g0,g1,gcol); p.entries.push(F.g((g0[0]+g1[0])/2,(g0[1]+g1[1])/2)); p.glines.push([F.g(g0[0],g0[1]),F.g(g1[0],g1[1])]); };
     if(fl>=.4*len(R)){
       const FL=p.fences.map(f=>({P:M(f.g),wall:f.wall}));
       for(const g of p.gates){ const P=M(g.g);
         if(g.closed){ if(P.length>1) FL.push({P,wall:false}); continue; }
-        if(P.length>1) gateway(P[0],P[P.length-1]); else p.entries.push(F.g(P[0][0],P[0][1])); }
+        if(P.length>1) gateway(P[0],P[P.length-1]); else { p.entries.push(F.g(P[0][0],P[0][1])); p.gpts.push(F.g(P[0][0],P[0][1])); } }
       /* mapped fences but no open gate mapped: cut one where the fence faces the parking lot */
       if(!p.entries.length){ let best=null, bk=-1; FL.forEach((f,k)=>{ if(f.wall||len(f.P)<12) return; const c=cut(f.P,false); if(!best||c.d<best.d){ best=c; bk=k; } });
         if(best){ FL.splice(bk,1,...best.parts.map(P=>({P,wall:false}))); gateway(best.g0,best.g1); } }
@@ -186,6 +187,15 @@ function cross(lat0,lng0,lat1,lng1){ if(!segs.length) return false;
 function gateAt(lat,lng,r){ const k=111320*Math.cos(lat*Math.PI/180);
   for(const p of parks) for(const e of p.entries||[]) if(Math.hypot((e[0]-lng)*k,(e[1]-lat)*111320)<r) return {park:p,name:p.name};
   return null; }
+/* did the step from (lat0,lng0) to (lat1,lng1) go in through an open gate (through the gateway, or past a gate mapped as
+   a single point within 2.5 m, ending nearer the park's middle)? -> the park */
+function passed(lat0,lng0,lat1,lng1){ const k=111320*Math.cos(lat0*Math.PI/180), m=(lng,lat)=>[(lng-lng0)*k,(lat-lat0)*111320];
+  const A=[0,0], B=m(lng1,lat1); if(Math.hypot(B[0],B[1])>40) return null;          /* a jump (teleport), not a step */
+  for(const p of parks){ const c=m(p.c[0],p.c[1]); if(Math.hypot(c[0],c[1])>3000) continue;
+    if(Math.hypot(B[0]-c[0],B[1]-c[1])>=Math.hypot(c[0],c[1])) continue;              /* not heading in */
+    for(const g of p.glines||[]){ const a=m(g[0][0],g[0][1]), b=m(g[1][0],g[1][1]); if(cross2(A,B,a,b)) return p; }
+    for(const q of p.gpts||[]){ const a=m(q[0],q[1]); if(segDist(a[0],a[1],0,0,B[0],B[1])<2.5&&Math.hypot(a[0],a[1])>.3) return p; } }
+  return null; }
 function covers(lat,lng){ for(const p of parks) if(inRing(p.ring,lng,lat)) return true; return false; }
-window.WATERPARKS={get parks(){ return parks; },cross,gateAt,covers,parse,use:list=>{ parks=list; build(); },reload:()=>{ at=null; retryT=0; }};
+window.WATERPARKS={get parks(){ return parks; },cross,gateAt,passed,covers,parse,use:list=>{ parks=list; build(); },reload:()=>{ at=null; retryT=0; }};
 })();
