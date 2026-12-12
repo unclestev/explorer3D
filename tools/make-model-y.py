@@ -467,17 +467,43 @@ if PHOTOS:
                     ids.append(maps[(key, vi)])
                 dst.tri(LAMPMAT[name] if lamp else 'Photo'+name.capitalize(), *ids)
                 ImageDraw.Draw(COV[name]).polygon([(float(u[vi]), float(v[vi])) for vi in t], fill=255)
+    # tail lights as flat decals of the photo's own lamps (2026-12-12): the body under them is too different from the real car for the
+    # usual projection, so each lamp is a small grid laid on the body's rear surface and textured straight from the photo's pixels
+    # (photo x -> model x, photo y -> model height, both by a fixed scale), cut out by the lamp polygons (`lamps`, `decal` in the json)
+    if 'rear' in PHOTOS and PHOTOS['rear'].get('decal'):
+        ph = PHOTOS['rear']; dm = pm['lamp_rear']; dm.P = []; dm.prims = {}; dm.UV = []; dm.N = []
+        BP = np.array(body.P); BT = np.array(body.prims['Paint']).reshape(-1, 3)
+        TA, TB, TC = BP[BT[:, 0]], BP[BT[:, 1]], BP[BT[:, 2]]; keep = np.minimum(np.minimum(TA[:, 2], TB[:, 2]), TC[:, 2]) < -1.9
+        TA, TB, TC = TA[keep], TB[keep], TC[keep]
+        SX, SY, Y0, PX0, PY0 = .0027, .0030, 1.0, 427., 279.
+        def rear_z(x, y):                                  # the rearmost point of the body's skin at (x, y): a ray cast along +z from behind
+            d1, d2 = TB-TA, TC-TA; den = d1[:, 0]*d2[:, 1]-d1[:, 1]*d2[:, 0]; den = np.where(abs(den) < 1e-12, 1e-12, den)
+            px, py = x-TA[:, 0], y-TA[:, 1]; a = (px*d2[:, 1]-py*d2[:, 0])/den; b = (d1[:, 0]*py-d1[:, 1]*px)/den
+            ok = (a >= -.002)&(b >= -.002)&(a+b <= 1.002)
+            return float((TA[:, 2]+a*d1[:, 2]+b*d2[:, 2])[ok].min()) if ok.any() else -2.34
+        for poly in ph['lamps']:
+            pa = np.array(poly, float); u0, v0 = pa.min(0)-2; u1, v1 = pa.max(0)+2; nu, nv = 28, 8; idx = []
+            for i in range(nu+1):
+                row = []
+                for j in range(nv+1):
+                    px = u0+(u1-u0)*i/nu; py = v0+(v1-v0)*j/nv; x = (PX0-px)*SX; y = Y0-(py-PY0)*SY; z = rear_z(x, y)
+                    row.append(dm.v((x, y, z-.012))); dm.UV.append((px/ph['size'][0], py/ph['size'][1])); dm.N.append((0, .15, -.99))
+                idx.append(row)
+            for i in range(nu):
+                for j in range(nv):
+                    a, b, c, d = idx[i][j], idx[i+1][j], idx[i][j+1], idx[i+1][j+1]
+                    dm.tri('PhotoTaillight', a, b, c); dm.tri('PhotoTaillight', b, d, c)
     pmeshes = [m for m in pm.values() if m.prims]
     # the visible edge of each photo: where its faces landed, pulled in ~10 px and smoothed into a soft curve (no
     # triangle zig-zag), within its region; the texture's alpha cuts the picture there and the plain paint shows beyond
     for n in names:
         ph = PHOTOS[n]; W_, H_ = ph['size']; sm = COV[n].resize((W_//4, H_//4), Image.BILINEAR)
         sm = sm.filter(ImageFilter.MinFilter(max(3, int(7*W_/1932)|1))).filter(ImageFilter.GaussianBlur(max(2, 6*W_/1932))).resize((W_, H_), Image.BILINEAR)
-        ph['ALPHA'] = (np.array(sm) > 150)&(ph['REGION']|ph['LMASK'])
+        ph['ALPHA'] = ((np.array(sm) > 150)&(ph['REGION']|ph['LMASK']))|(ph['LMASK'] if ph.get('decal') else False)
     if os.environ.get('MY_DEBUG'):
         for n in names: Image.fromarray(PHOTOS[n]['ALPHA'].astype(np.uint8)*255).save('/tmp/alpha_%s.png' % n); COV[n].save('/tmp/cov_%s.png' % n)
     print('photo faces', {m.name: len(next(iter(m.prims.values())))//3 for m in pmeshes})
-for m in ((body, gh, *(() if 'front' in PHOTOS else (heads, hous)), *((tails,) if 'rear' in PHOTOS else ()), trim, plate, mir, *pmeshes) if PHOTOS else (body, gh, heads, hous, tails, trim, plate, mir)):
+for m in ((body, gh, *(() if 'front' in PHOTOS else (heads, hous)), *((tails,) if ('rear' in PHOTOS and not PHOTOS['rear'].get('decal')) else ()), trim, plate, mir, *pmeshes) if PHOTOS else (body, gh, heads, hous, tails, trim, plate, mir)):
     if m.prims: put(m)
 if PHOTOS:
     J['images'] = []; J['textures'] = []; J['samplers'] = [dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)]
