@@ -340,8 +340,9 @@ function bizLook(r,SH){ if(SH||r.house||r.gym||!window.INTERIOR||!window.ROOFS||
   r.biz=ROOFS.bizOf(r); if(!r.biz.length) return null; const at=r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null;
   return INTERIOR.look(r,prng(seedOf(r.key+'|biz')),at); }
 function roomLook(r,SH){
-  const B=safe('biz look',()=>bizLook(r,SH));
-  if(B){ const mk=(e,gl)=>imat(e[0],e[1],e[2]||0,e[3]||0,gl), L={kind:'biz',biz:B,trof:true,HC:B.HC};
+  const HM=(r.house&&window.HOMES&&window.INTERIOR&&INTERIOR.homeLook&&r.kx)?safe('home',()=>HOMES.spec(r.cx,r.cy,r.area||0,r.kx,r.ky)):null;
+  const B=(HM&&HM.n==='315')?INTERIOR.homeLook():safe('biz look',()=>bizLook(r,SH));
+  if(B){ const mk=(e,gl)=>imat(e[0],e[1],e[2]||0,e[3]||0,gl), L={kind:'biz',biz:B,trof:!B.fam||B.fam!=='home315',HC:B.HC};
     L.wallM=mk(B.wall); L.floorM=mk(B.floor,.18); L.ceilM=B.ceil[0]==='drop'?storeMat('ceil'):mk(B.ceil); return L; }
   const kind=roomKind(r,SH), R=prng(seedOf(r.key)), H=r.h||3, L={kind,trof:kind!=='house'};
   if(kind==='house'){ const f=pickOf(FLOORS_HOUSE,R); L.HC=Math.max(2.4,Math.min(2.7,H-.3));
