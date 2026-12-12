@@ -408,7 +408,7 @@ if PHOTOS:
             np.minimum.at(ZB, ((v[ok]/Q).astype(int), (u[ok]/Q).astype(int)), z[ok])
     for name, ph in PHOTOS.items():                         # masks and depth for each photo
         W_, H_ = ph['size']; mk = Image.new('L', (W_, H_), 0); ImageDraw.Draw(mk).polygon([tuple(p) for p in ph['outline']], fill=255)
-        ph['MASK'] = np.array(mk.filter(ImageFilter.MinFilter(25))) > 128          # ~12 px inside the outline
+        ph['MASK'] = np.array(mk.filter(ImageFilter.MinFilter(max(3, int(25*W_/1932)|1)))) > 128          # ~12 px (at 1932 px wide) inside the outline
         ph['OMASK'] = np.array(mk) > 128
         lk = Image.new('L', (W_, H_), 0)
         for L in ph['lamps']: ImageDraw.Draw(lk).polygon([tuple(p) for p in L], fill=255)
@@ -437,9 +437,9 @@ if PHOTOS:
             if ph['mirror']: sg = np.where(V[:, 0] < 0, -1, 1); Vm[:, 0] *= sg; Nm[:, 0] *= sg   # the right side seen as the left
             u, v, z = cam_proj(Vm, ph['camera'], ph['size']); iu, iv = np.clip(u, 0, W_-1).astype(int), np.clip(v, 0, H_-1).astype(int)
             camp = np.array(ph['camera'][:3]); face = ((camp-Vm)/np.linalg.norm(camp-Vm, axis=1, keepdims=True)*Nm).sum(1)
-            ok = (z > .1)&(u >= 0)&(u < W_)&(v >= 0)&(v < H_)&(face > ph.get('minface', .18))
+            ok = (z > .1)&(u >= 0)&(u < W_)&(v >= 0)&(v < H_)&(face > float(os.environ.get('MY_MINFACE', ph.get('minface', .18))))
             ok &= np.maximum(chase, 0) < 4*face                           # not where the chase camera would see the photo badly stretched
-            ok &= z <= ph['ZB'][np.clip(iv//4, 0, H_//4), np.clip(iu//4, 0, W_//4)]+.025   # not hidden (e.g. under the glass)
+            if not os.environ.get('MY_NOZB'): ok &= z <= ph['ZB'][np.clip(iv//4, 0, H_//4), np.clip(iu//4, 0, W_//4)]+ph.get('zslack', .025)   # not hidden (e.g. under the glass)
             if src is body:                                            # never on body hidden under the glasshouse (it would show through)
                 ok &= ~((V[:, 2] > ZG0)&(V[:, 2] < ZG1)&(V[:, 1] > np.array([float(belt(zz)) for zz in V[:, 2]])-.015))
             S_[name] = (u, v, face, ok)
@@ -469,8 +469,10 @@ if PHOTOS:
     # triangle zig-zag), within its region; the texture's alpha cuts the picture there and the plain paint shows beyond
     for n in names:
         ph = PHOTOS[n]; W_, H_ = ph['size']; sm = COV[n].resize((W_//4, H_//4), Image.BILINEAR)
-        sm = sm.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(6)).resize((W_, H_), Image.BILINEAR)
+        sm = sm.filter(ImageFilter.MinFilter(max(3, int(7*W_/1932)|1))).filter(ImageFilter.GaussianBlur(max(2, 6*W_/1932))).resize((W_, H_), Image.BILINEAR)
         ph['ALPHA'] = (np.array(sm) > 150)&(ph['REGION']|ph['LMASK'])
+    if os.environ.get('MY_DEBUG'):
+        for n in names: Image.fromarray(PHOTOS[n]['ALPHA'].astype(np.uint8)*255).save('/tmp/alpha_%s.png' % n); COV[n].save('/tmp/cov_%s.png' % n)
     print('photo faces', {m.name: len(next(iter(m.prims.values())))//3 for m in pmeshes})
 for m in ((body, gh, *(() if 'front' in PHOTOS else (heads, hous)), trim, plate, mir, *pmeshes) if PHOTOS else (body, gh, heads, hous, tails, trim, plate, mir)):
     if m.prims: put(m)
@@ -479,7 +481,7 @@ if PHOTOS:
     for i, (name, ph) in enumerate(PHOTOS.items()):
         while len(BIN) % 4: BIN.append(0)
         im = Image.open(os.path.join(PDIR, ph['image'])).convert('RGB'); C_ = ph['crop']
-        al = Image.fromarray(ph['ALPHA'].astype(np.uint8)*255).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.GaussianBlur(9)).crop(C_).resize(im.size, Image.BILINEAR)   # soft edge: fades into the paint
+        al = Image.fromarray(ph['ALPHA'].astype(np.uint8)*255).filter(ImageFilter.MinFilter(max(3, int(9*ph['size'][0]/1932)|1))).filter(ImageFilter.GaussianBlur(max(2, 9*ph['size'][0]/1932))).crop(C_).resize(im.size, Image.BILINEAR)   # soft edge: fades into the paint
         im = im.convert('RGBA'); im.putalpha(al); import io; bio = io.BytesIO(); im.save(bio, 'WEBP', quality=84, method=6); jb = bio.getvalue()   # WebP: colour + the alpha edge, small
         off = len(BIN); BIN += jb; J['bufferViews'].append(dict(buffer=0, byteOffset=off, byteLength=len(jb)))
         J['images'].append(dict(bufferView=len(J['bufferViews'])-1, mimeType='image/webp')); J['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=i))))
