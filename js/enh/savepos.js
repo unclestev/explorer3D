@@ -8,6 +8,14 @@
 'use strict';
 const KEY='ydPos';
 let last=null, off=false;
+/* Saved map lookups pile up until the browser's storage is full, and then every write fails silently (2026-12-12: ⚡ teleport
+   put you back where you were). put() throws those lookups away when a write fails and tries again; they're fetched again as needed. */
+const CACHE=/^yd(Park\d?|Tw|Wp\d?|Cw\d|Fuel\d|Apt\d|Ent|RinkList|Drv)(:|$)/;
+function put(k,v){
+  try{ localStorage.setItem(k,v); return true; }catch(e){}
+  try{ Object.keys(localStorage).filter(x=>CACHE.test(x)).forEach(x=>localStorage.removeItem(x)); localStorage.setItem(k,v); return true; }
+  catch(e){ console.warn('storage',k,e); return false; }
+}
 function where(){
   if(typeof S==='undefined') return null;
   const P=window.WALK&&WALK.parkedAt;
@@ -18,7 +26,7 @@ function save(force){
   if(off) return;
   const p=where(); if(!p||!isFinite(p.lat)||!isFinite(p.lng)||!isFinite(p.hdg)) return;
   if(!force&&last&&Math.abs(p.lat-last.lat)<2e-5&&Math.abs(p.lng-last.lng)<2e-5&&Math.abs(p.hdg-last.hdg)<5) return;
-  p.t=Date.now(); try{ localStorage.setItem(KEY,JSON.stringify(p)); last=p; }catch(e){}
+  p.t=Date.now(); if(put(KEY,JSON.stringify(p))) last=p;
 }
 setInterval(()=>save(false),3000);
 addEventListener('pagehide',()=>save(true));
@@ -27,7 +35,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) save(true
 const b=document.getElementById('homeBtn');
 if(b) b.addEventListener('click',e=>{ e.stopPropagation();
   if(!confirm('Go back to the start by Raging Waves? (Where you are now won\'t be kept.)')) return;
-  off=true; try{ localStorage.removeItem(KEY); localStorage.setItem('ydStartOnce','home'); }catch(_){} location.reload(); });
+  off=true; try{ localStorage.removeItem(KEY); }catch(_){} put('ydStartOnce','home'); location.reload(); });
 // ⚙️ Start at: Last spot / Random place (saved as 'ydStart'; takes effect next time the game opens)
 const pick=document.getElementById('startPick');
 function showPick(){ let v='last'; try{ v=localStorage.getItem('ydStart')||'last'; }catch(e){}
@@ -39,7 +47,7 @@ showPick();
 const rb=document.getElementById('randomBtn');            // try a random place now
 if(rb) rb.addEventListener('click',e=>{ e.stopPropagation();
   if(!confirm('Jump to a random place now? (Where you are now won\'t be kept.)')) return;
-  off=true; try{ localStorage.setItem('ydStartOnce','random'); }catch(_){} location.reload(); });
+  off=true; put('ydStartOnce','random'); location.reload(); });
 
 /* Random start: the car begins at the landmark itself; once the map's road data there has loaded, move it onto the
    nearest real road (not motorways, ramps, paths or tunnels) within 1.5 km, 40 m back along that road, pointing along
@@ -80,5 +88,5 @@ if(typeof START!=='undefined'&&START.place){
   };
   setTimeout(tryIt,800);
 }
-window.SAVEPOS={save,where,snapToRoad,stop:()=>{ off=true; }};
+window.SAVEPOS={save,put,where,snapToRoad,stop:()=>{ off=true; }};
 })();

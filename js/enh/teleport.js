@@ -77,7 +77,9 @@ async function teleport(p){
   let to={lat:p.lat,lng:p.lng,name:p.name,back:6};                   // an address: right in front of it
   if(p.area&&p.bbox) to=await spotIn(p);
   fx.classList.remove('msg'); whoosh(true);
-  try{ if(window.SAVEPOS) SAVEPOS.save(true); localStorage.setItem('ydTp',JSON.stringify(to)); localStorage.setItem('ydStartOnce','tp'); }catch(e){}
+  let ok=false;
+  try{ SAVEPOS.save(true); ok=SAVEPOS.put('ydTp',JSON.stringify(to))&&SAVEPOS.put('ydStartOnce','tp'); }catch(e){ console.warn('teleport save',e); }
+  if(!ok){ busy=false; fx.classList.remove('on','dim','msg'); toast('Can\'t teleport: this browser won\'t let the game save',3500); return; }   /* never reload back to the same spot */
   if(window.SAVEPOS&&SAVEPOS.stop) SAVEPOS.stop();                  // don't let the old spot be saved over the trip
   W.Qt=1; W.rate=1/1.2; W.onPeak=()=>location.reload(); warpRun(); }
 YD.teleport=teleport;

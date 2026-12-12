@@ -143,11 +143,12 @@ function sound(dt,surf,spd){
   const N=audio(); if(!N) return;
   const on=soundOn(), u=Math.min(1,spd/40), sk=on&&mode==='car'?(S.skid||0):0, sledNow=mode==='car'&&!!CARSPEC.sled, loose=surf.grit>.3||sledNow;   /* a snowmobile has no tyres to squeal (owner 2026-12-03): sliding it just scrubs the track and skis */
   let hum=0, grit=0, wind=0, sq=0;
+  const sqk=on&&mode==='car'?(S.squeal||0):0;                       // the squeal has its own, much higher threshold (game.js)
   if(on&&spd>.5){
     hum=LV.hum*surf.hum*Math.pow(u,.8);
     grit=LV.grit*surf.grit*Math.min(1,spd/14)*(.75+.5*Math.random())+(loose?LV.grit*.9*sk:0);   // crunch flickers; sliding on loose ground scrubs
     wind=LV.wind*u*u;
-    sq=loose?0:LV.sq*sk*(wxGrip()<.95?.35:1);                      // wet tyres hiss more than they squeal
+    sq=loose?0:LV.sq*sqk*(wxGrip()<.95?.35:1);                      // wet tyres hiss more than they squeal
   }
   setP('hf',N.hum.f,surf.lp[0]+spd*surf.lp[1],.15); setP('hg',N.hum.g,hum); setP('gg',N.grit.g,grit,.04); setP('wg',N.wind.g,wind,.2);
   setP('wf',N.wind.f,420+spd*7,.3);
@@ -156,7 +157,7 @@ function sound(dt,surf,spd){
   setP('s1',N.sq1.g,sq,.05); setP('s2',N.sq2.g,sq*.45,.05);
 }
 // output levels (set against the engine's level in an offline render; see the workflow notes)
-const LV={hum:.4,grit:.2,wind:.2,sq:1.3,thump:.7,crunch:.6};
+const LV={hum:.4,grit:.2,wind:.2,sq:1,thump:.7,crunch:.6};
 function thump(k,kind){
   const N=audio(); if(!N||!soundOn()) return;
   try{

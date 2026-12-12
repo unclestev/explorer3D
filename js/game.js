@@ -1553,6 +1553,13 @@ function step(now){
     if(braking&&av>5&&(hand||-gas>.85*Math.min(1,mu+.15))) skid=Math.max(skid,Math.min(1,av/15));   // stamping on the brake
     if(skid>0) S.v*=1-(sled?.22:.5)*skid*dt; }
   S.skid=skid;
+  /* tyre SQUEAL is rarer than the skid itself (owner 2026-12-12: "too much"): only a very sharp turn or a full stop at highway speed. 0 below ~54 mph */
+  let sq=0;
+  if(skid>0){ const av=Math.abs(S.v), fast=Math.max(0,Math.min(1,(av-24)/8)), latA=av*av*Math.abs(Math.tan(S.steer))/WB;
+    sq=Math.max(0,Math.min(1,(latA-13)/4));
+    if(braking&&(hand||-gas>.85||wBrake>.85)) sq=1;
+    sq*=fast; }
+  S.squeal=sq;
   const yrT=(boat?S.v/7:S.v*SPEEDUP/WB)*Math.tan(S.steer)*(sled?1+.3*skid:1-.35*skid);   // turn at the speed the world actually moves (a sliding sled's tail swings it round further)
   S.yr=REAL&&!boat?(S.yr||0)+(yrT-(S.yr||0))*Math.min(1,dt/(sled?.2:.13)):yrT;  // realistic: the turn builds over ~0.1 s (tyres, weight), not instantly; skis on snow a little slower
   S.hdg+=S.yr*dt*180/Math.PI;
