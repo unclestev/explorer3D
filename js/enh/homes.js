@@ -12,7 +12,7 @@ const AX=(()=>{ const kx=111320*Math.cos(41.6635*Math.PI/180), dx=(-88.356014603
 const LIST=[
  { n:'315', lng:-88.356079439, lat:41.663383725, side:'west',
    wall:'#cdc6ba', brick:true, roof:'#85796a', trim:'#9d968a', frame:'#5c5a57', door:'#26272b', pad:'#bcb9b1',
-   gar:{ws:[2.7,4.9],col:'#a39c8e',side:'left'}, entry:'arch', shrubs:[['#4a2a33',-3.4,-1.5,1.7],['#3f2a31',1.7,4.0,2.0],['#3d4a35',-5.3,-3.6,.9]] },
+   gar:{ws:[2.7,4.9],col:'#a39c8e',side:'left'}, entry:'arch', shrubs:[['#3d4a35',-5.3,-3.6,.9]] },
  { n:'317', lng:-88.356014603, lat:41.663613482, side:'west',
    wall:'#d3b88e', upper:'#e0d9c0', brick:true, roof:'#7e786f', trim:'#f3f1ec', frame:'#f3f1ec', door:'#7a3b2e', pad:'#3b3e43',
    gar:{ws:[4.9,2.7],col:'#f1efe9',side:'right'}, entry:'arch2', shrubs:[['#34553a',-6.4,-4.4,1.2],['#3b5d3e',1.7,3.2,1.2],['#b9b4a6',-6.6,-4.3,.55]] }
