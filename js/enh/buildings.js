@@ -169,6 +169,8 @@ function hash(a,b){ let h=(a*374761393+b*668265263)>>>0; h=Math.imul(h^(h>>>13),
 const DORS=seed=>DOORS[seed%DOORS.length];
 function shade(hex,k){ const n=parseInt(hex.slice(1),16), f=c=>Math.max(0,Math.min(255,Math.round(c+(k>0?(255-c)*k:c*k)))).toString(16).padStart(2,'0');
   return '#'+f(n>>16)+f((n>>8)&255)+f(n&255); }
+const shadeG=shade;                                  /* facades() has its own multiplying shade (schools' light fans): houses use this lighten (k>0) / darken (k<0) one */
+const CHIM=['#9b5a46','#8a4f3d','#a9674f','#7a4a3c','#8f8a82','#b3aa9a'];   /* chimney brick / stone */
 const area=p=>{ let s=0; for(let i=0,j=p.length-1;i<p.length;j=i++) s+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]); return -s/2; };   // >0 = counter-clockwise
 function clean(ring){                                             // drop the closing point, duplicates and straight-through vertices
   let p=ring.slice(0,ring.length-1).filter((q,i,a)=>{ const r=a[(i+a.length-1)%a.length]; return Math.hypot(q[0]-r[0],q[1]-r[1])>.05; });
@@ -542,6 +544,14 @@ function roofParts(P,kx,ky,slices){
           if(hv<.15) break;
           const ring=boxRing(B,um-hu,um+hu,vm-hv,vm+hv).map(toLL); ring.push(ring[0]);
           out.push({type:'Feature',properties:{c:shade(c,-.1+.2*t),rf:1,b:top+rise*t,h:top+rise*(k+1)/slices},geometry:{type:'Polygon',coordinates:[ring]}}); }
+        /* a chimney on about half the houses (owner 2026-12-12, "make the houses look real"): up through the ridge, a little in from
+           one end (a hip roof's ridge is shorter), brick or stone, a cap and a flue pot. Seeded from the house, so it never moves. */
+        const rh=gable?L/2:L/2-half;
+        if(hash(seed,81)<.55&&(gable||rh>=.5)){
+          const uc=um+(hash(seed,82)<.5?-1:1)*Math.max(0,rh-1.3), cc=CHIM[Math.floor(hash(seed,83)*CHIM.length)], ct=top+rise+.95, ch=(u0,u1,v0,v1,b,h,col)=>{ const ring=boxRing(B,u0,u1,v0,v1).map(toLL); ring.push(ring[0]); out.push({type:'Feature',properties:{c:col,b:+b.toFixed(2),h:+h.toFixed(2)},geometry:{type:'Polygon',coordinates:[ring]}}); };
+          ch(uc-.34,uc+.34,vm-.55,vm+.55,top,ct,cc);                                    /* shaft */
+          ch(uc-.42,uc+.42,vm-.63,vm+.63,ct-.04,ct+.1,shadeG(cc,-.3));                  /* cap */
+          ch(uc-.16,uc+.16,vm-.16,vm+.16,ct+.1,ct+.38,'#2f2f31'); }                      /* flue pot */
       } else {                                                    // a house with wings: a roof for each wing, or a hip roof following the real outline
         const wr=wingRoof(p,B,slices,pitch,seed,c,top,toLL); if(wr){ for(const f of wr) out.push(f); return res; }
         follow();
@@ -871,7 +881,7 @@ function facades(P,kx,ky,res,rich){
         // four sectional panels with a thin dark joint between them; some doors have a row of windows in the top panel
         const ph=GT/4, wins=gWins, rp=(f)=>Object.assign(out[out.length-1].properties,{gk,gr:1.95,gt:GT});
         for(let q=0;q<4;q++){ put(E,s0,s0+gw,-.04,.06,q*ph+(q?.012:0),(q+1)*ph-.012,gcol); rp();
-          if(fine&&!(wins&&q===3)) for(const z of [q*ph+ph*.22,q*ph+ph*.78-.04]){ put(E,s0+.12,s0+gw-.12,.06,.072,z,z+.04,shade(gcol,-.12)); rp(); } }   // raised panel edges
+          if(fine&&!(wins&&q===3)) for(const z of [q*ph+ph*.22,q*ph+ph*.78-.04]){ put(E,s0+.12,s0+gw-.12,.06,.072,z,z+.04,shadeG(gcol,-.12)); rp(); } }   // raised panel edges
         if(wins){ const n=gw>4?8:4, ww=(gw-.5)/n; for(let q=0;q<n;q++){ const xx=s0+.25+q*ww; put(E,xx+.06,xx+ww-.06,.06,.075,3*ph+.14,3*ph+.4,GLASS); rp(); } }
         if(fine){ put(E,s0-.14,s0,-.04,.06,0,GT+.12,trim); put(E,s0+gw,s0+gw+.14,-.04,.06,0,GT+.12,trim); put(E,s0-.14,s0+gw+.14,-.04,.06,GT,GT+.12,trim); } }   // trim round each opening
       /* the pad in front of the doors (owner 2026-11-24: "continuous asphalt, if it is asphalt"; "gradually widen to the width of the
@@ -952,6 +962,12 @@ function facades(P,kx,ky,res,rich){
         build(0); }   /* no pale kerb strip round the pad any more (owner 2026-11-30: "a weird sliver between the driveway and the sidewalk") */
       for(const xx of [st-.42,st+tw+.42]) lamp(E,xx,1.95,1.2,3.2);                                                   // a light on each side of the whole row
       occupy(E,st-.6,st+tw+.6); }
+    /* a concrete foundation band round the house, and white corner boards on siding houses (owner 2026-12-12, "make the houses
+       look real"): the house sits on something and its walls end in edges. Brick houses get a darker brick plinth. */
+    const HL=houseLook(seed);
+    if(frames){ const fnd=HL.brick?shadeG(HL.wall,-.3):['#aaa7a0','#9b9892','#bdb9b0','#a3a09a'][seed&3];
+      for(const E of edges) put(E,0,E.L,-.03,.035,0,.45,fnd);
+      if(fine&&!HL.brick) for(const E of edges){ if(E.off||E.L<3) continue; for(const s0 of [0,E.L-.13]) put(E,s0,s0+.13,-.02,.07,.45,P.h-.05,trim); } }
     // front door on the street side, in the free part of the wall
     { let E=front, s=null;
       for(const w of wkSpots){ if(w.E.L<2.6) continue; const cs=Math.max(1.2,Math.min(w.E.L-1.2,w.s)); if(free(w.E,cs-1,cs+1.15)){ E=w.E; s=cs; break; } }   // where the front walk reaches the house
@@ -959,13 +975,21 @@ function facades(P,kx,ky,res,rich){
         if(span[1]-span[0]>=1.6) s=(span[0]+span[1])/2+(fr?0:(hash(seed,41)-.5)*E.L*.3); }
       if(s!=null){
         const dk=door(E,s-.6,s+.6), dc=DORS(seed);
+        const porch=fine&&hash(seed,85)<.6;                                                                                  // porch roof and posts (below)
         if(frames){ put(E,s-.62,s+.62,-.04,.06,0,2.32,trim); put(E,s-.74,s+.74,-.04,.08,2.32,2.44,trim); }       // casing and head trim
         putD(E,s-.48,s+.48,-.04,.05,0,2.1,dc,dk);
-        if(fine){ for(const z of [[.25,.95],[1.15,1.85]]) for(const x of [[-.38,-.06],[.06,.38]]) put(E,s+x[0],s+x[1],.05,.065,z[0],z[1],shade(dc,.14));   // four raised panels
+        if(fine){ for(const z of [[.25,.95],[1.15,1.85]]) for(const x of [[-.38,-.06],[.06,.38]]) put(E,s+x[0],s+x[1],.05,.065,z[0],z[1],shadeG(dc,-.14));   // four raised panels
           put(E,s+.3,s+.36,.05,.11,.98,1.04,'#c9a64a');                                                                      // brass knob
           put(E,s-.9,s+.9,.0,1.15,0,.17,'#c4c1ba'); }                                                                        // concrete stoop
+        /* a porch roof with two posts over the door on about 6 houses in 10 (owner 2026-12-12), in the house's roof colour, on a
+           wider, deeper step; the other houses keep the plain stoop */
+        if(porch){ const pc=HL.roof, pw=1.55;
+          put(E,s-pw+.1,s+pw-.1,0,1.75,0,.2,'#c4c1ba');                                                                     // step
+          for(const z of [-1,1]) put(E,s+z*(pw-.22)-.075,s+z*(pw-.22)+.075,1.5,1.65,.2,2.55,'#f1efe9');                       // posts
+          put(E,s-pw,s+pw,-.04,1.8,2.55,2.68,shadeG(pc,.08));                                                                // roof slab
+          put(E,s-pw+.35,s+pw-.35,-.04,1.5,2.68,2.84,shadeG(pc,.2)); }                                                       // raised middle
         lamp(E,s+.9,1.9,1.4,3.6);                                                                                          // porch light, matching the garage ones
-        occupy(E,s-1,s+1.15); } }
+        occupy(E,porch?s-1.75:s-1,porch?s+1.75:s+1.15); } }
     for(const E of edges) for(let f=0;f<floors;f++){
       const n=Math.floor((E.L-1.2)/2.9); if(n<1) continue; const step=(E.L)/(n+1), big=E===front&&f===0;
       for(let i=1;i<=n;i++){ const s=i*step, w=big?1.4:.95, b=f*fh+.9, h=b+(big?1.4:1.25);
