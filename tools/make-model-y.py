@@ -474,7 +474,7 @@ if PHOTOS:
     if os.environ.get('MY_DEBUG'):
         for n in names: Image.fromarray(PHOTOS[n]['ALPHA'].astype(np.uint8)*255).save('/tmp/alpha_%s.png' % n); COV[n].save('/tmp/cov_%s.png' % n)
     print('photo faces', {m.name: len(next(iter(m.prims.values())))//3 for m in pmeshes})
-for m in ((body, gh, *(() if 'front' in PHOTOS else (heads, hous)), trim, plate, mir, *pmeshes) if PHOTOS else (body, gh, heads, hous, tails, trim, plate, mir)):
+for m in ((body, gh, *(() if 'front' in PHOTOS else (heads, hous)), *((tails,) if 'rear' in PHOTOS else ()), trim, plate, mir, *pmeshes) if PHOTOS else (body, gh, heads, hous, tails, trim, plate, mir)):
     if m.prims: put(m)
 if PHOTOS:
     J['images'] = []; J['textures'] = []; J['samplers'] = [dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)]
