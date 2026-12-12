@@ -271,31 +271,31 @@ const near=t=>meters(t.lat,t.lng,S.lat,S.lng)<(POWER?2000:3000);
 /* ---------- the new Yorkville south standpipe (owner 2026-12-12, city rendering): a plain white tube with a shallow dome, two thin red
    vertical stripes with "YORKVILLE" running down between them, 138 ft (42 m). One extra tower, added to the list at the site the city bought
    east of Wing Road on IL 126 (a best guess from addresses, not surveyed); the other towers are untouched. ---------- */
-const STD={lng:-88.4152,lat:41.6232,r:5.2,h:42,rot:200*DEG};
+const STD={lng:-88.4152,lat:41.6232,r:9.5,h:42,rot:200*DEG};            // 42 m tall and about 19 m across, as stocky as the rendering
 const GLY={Y:['10001','10001','01010','00100','00100','00100','00100'],O:['01110','10001','10001','10001','10001','10001','01110'],R:['11110','10001','10001','11110','10100','10010','10001'],
   K:['10001','10010','10100','11000','10100','10010','10001'],V:['10001','10001','10001','10001','10001','01010','00100'],I:['11111','00100','00100','00100','00100','00100','11111'],
   L:['10000','10000','10000','10000','10000','10000','11111'],E:['11111','10000','10000','11110','10000','10000','11111']};
-const WORD='YORKVILLE', CELL=.28, ZB=15.5;
+const WORD='YORKVILLE', CH=.26, CV=.38, ZB=15.5;       // letter cell: .26 m across, .38 m down
 function stdColour(z,a,detail){                          // colour of the tank wall at height z, angle a
   for(const f of [STD.rot,STD.rot+Math.PI]){ let d=a-f; d=Math.atan2(Math.sin(d),Math.cos(d)); const x=d*STD.r;     // metres to the right of this face's centre line
-    if(z>2&&z<STD.h-.8&&Math.abs(Math.abs(x)-2.05)<.2) return '#c8202a';                                          // the two red stripes
-    if(detail&&Math.abs(x)<1.05&&z>=ZB&&z<ZB+61*CELL){ const i=Math.floor((z-ZB)/CELL), li=8-Math.floor(i/7), j=i%7;
-      if(j<5){ const g=GLY[WORD[li]], c=4-j, xi=Math.floor(x/CELL+3.5), r=6-xi;                                       // the letter, turned a quarter turn clockwise
+    if(z>2&&z<STD.h-.8&&Math.abs(Math.abs(x)-3.1)<.5) return '#c8202a';                                          // the two red stripes
+    if(detail&&Math.abs(x)<1.0&&z>=ZB&&z<ZB+61*CV){ const i=Math.floor((z-ZB)/CV), li=8-Math.floor(i/7), j=i%7;
+      if(j<5){ const g=GLY[WORD[li]], c=4-j, xi=Math.floor(x/CH+3.5), r=6-xi;                                       // the letter, turned a quarter turn clockwise
         if(xi>=0&&xi<7&&g[r]&&g[r][c]==='1') return '#26262a'; } } }
   return WHITE; }
 function standpipe(t){
-  const f=[], r=STD.r, detail=near(t), N=Math.ceil(2*Math.PI*r/CELL), dA=2*Math.PI/N;
+  const f=[], r=STD.r, detail=near(t), N=Math.ceil(2*Math.PI*r/CH), dA=2*Math.PI/N;
   const row=(z0,z1,rr,fine)=>{ if(!detail&&!fine){ f.push(F([circle(t,rr,48)],z0,z1,WHITE)); return; }
     let run=0, col=stdColour((z0+z1)/2,.5*dA,detail);
     for(let c=1;c<=N;c++){ const cc=c<N?stdColour((z0+z1)/2,(c+.5)*dA,detail):null; if(cc===col) continue;
       if(col===WHITE&&run===0&&c===N) f.push(F([circle(t,rr,48)],z0,z1,WHITE)); else f.push(F(wedge(t,rr,run*dA,c*dA),z0,z1,col)); col=cc; run=c; } };
   f.push(F([circle(t,r+.5,48)],0,1.2,'#b9bfc6')); f.push(F([circle(t,r+.25,48)],1.2,2,WHITE));                          // foundation and the slight flare at the foot
   for(let z=2;z<ZB-1e-6;z+=1.4) row(z,Math.min(ZB,z+1.4),r,false);
-  if(detail) for(let i=0;i<61;i++) row(ZB+i*CELL,ZB+(i+1)*CELL,r,true);
-  for(let z=ZB+61*CELL;z<STD.h-.6;z+=1.4) row(z,Math.min(STD.h-.6,z+1.4),r,false);
+  if(detail) for(let i=0;i<61;i++) row(ZB+i*CV,ZB+(i+1)*CV,r,true);
+  for(let z=ZB+61*CV;z<STD.h-.6;z+=1.4) row(z,Math.min(STD.h-.6,z+1.4),r,false);
   f.push(F([circle(t,r+.3,48)],STD.h-.6,STD.h,'#c4cad1'));                                                            // the rim under the dome
-  for(let k=0;k<5;k++){ const z0=STD.h+k*.5, rr=(r+.1)*Math.sqrt(Math.max(.02,1-Math.pow((k+.5)*.5/2.6,2))); f.push(F([circle(t,rr,40)],z0,z0+.5,'#e9ecef')); }   // shallow dome
-  f.push(F([circle(t,.5,8)],STD.h+2.5,STD.h+3.4,'#9aa3ad'));                                                          // roof vent
+  for(let k=0;k<6;k++){ const z0=STD.h+k*.55, rr=(r+.1)*Math.sqrt(Math.max(.02,1-Math.pow((k+.5)*.55/3.4,2))); f.push(F([circle(t,rr,48)],z0,z0+.55,'#e9ecef')); }   // shallow dome
+  f.push(F([circle(t,.7,8)],STD.h+3.3,STD.h+4.2,'#9aa3ad'));                                                          // roof vent
   return f; }
 
 function shape(t){
@@ -317,7 +317,7 @@ function shape(t){
 }
 
 window.TOWER_SHAPE=t=>safe('tower shape',()=>shape(t))||null;
-const lightAt=t=>{ if(t.std) return STD.h+3.6; const k=kind(t); return k?D[k].light:52.7; };     // generic tower (game.js): finial top at 52.5 m
+const lightAt=t=>{ if(t.std) return STD.h+4.4; const k=kind(t); return k?D[k].light:52.7; };     // generic tower (game.js): finial top at 52.5 m
 
 let shown='';
 function addStd(){ if(typeof towers==='undefined'||towers.some(q=>q.std)) return; towers.push({lng:STD.lng,lat:STD.lat,name:'Yorkville water tower (new)',cls:'water tower',id:'yvl-south-std',op:'City of Yorkville',raw:'Yorkville',city:'Yorkville',std:true}); if(typeof drawTowers==='function') drawTowers(); }
