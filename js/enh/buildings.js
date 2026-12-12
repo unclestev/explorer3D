@@ -66,6 +66,7 @@ function wallImages(){
   const brickPaint=x=>{ const r=(a,b)=>{ let h=(a*73856093^b*19349663)>>>0; return (h%1000)/1000; };
     for(let y=0;y<32;y+=4) for(let v=-8;v<32;v+=8){ const o=(y/4)%2?4:0; x.fillStyle=`rgba(${r(y,v)<.5?0:255},${r(y,v)<.5?0:220},${r(y,v)<.5?0:200},${.05+.08*r(v,y)})`; x.fillRect(v+o,y,8,4); }
     x.fillStyle='rgba(225,220,210,.55)'; for(let y=0;y<32;y+=4){ x.fillRect(0,y+3,32,1); for(let v=0;v<32;v+=8) x.fillRect(v+((y/4)%2?4:0),y,1,3); } };
+  for(const h of (window.HOMES&&HOMES.list)||[]){ mk('hw-hm'+h.n,h.wall,brickPaint); if(h.upper) mk('hw-hm'+h.n+'u',h.upper,x=>{ for(let y=0;y<32;y+=4){ x.fillStyle='rgba(0,0,0,.2)'; x.fillRect(0,y+3,32,1); x.fillStyle='rgba(255,255,255,.16)'; x.fillRect(0,y,32,1); } }); }   /* photo-matched houses (js/enh/homes.js) */
   BRICK.forEach((c,i)=>mk('hw-br'+i,c,brickPaint)); mk('hw-trj',TRJ.wall,brickPaint);   // Traughber's tan-orange brick
 }
 const NID=['%',['abs',['to-number',['id'],0]],8];
@@ -357,17 +358,18 @@ function buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: f
     for(const pl of pls){ const r=pl[0]; if(!r||r.length<4) continue;
       const sk=tk+':'+r.length+':'+r[0][0]+','+r[0][1]+':'+h; if(seen.has(sk)) continue; seen.add(sk);
       if(TRJS(r)) continue;                                            // a piece of Traughber: js/enh/traughber.js draws its own
-      const old=W.cache.get(sk); if(old!==undefined){ if(old){ old.id=f.id; feats.push(old); } continue; }
+      const old=W.cache.get(sk); if(old!==undefined){ if(old){ old.id=f.id; feats.push(old); if(old.up){ old.up.id=f.id; feats.push(old.up); } } continue; }
       const outer=clipRing(r,box); if(!outer){ W.cache.set(sk,null); continue; }
       let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of r){ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; }
       const cx=(x0+x1)/2, cy=(y0+y1)/2, A=Math.abs(area(r.slice(0,-1).map(q=>[(q[0]-cx)*kx,(q[1]-cy)*ky]))), seed=seedOf(cx,cy), hS=schoolH(cx,cy,A,h,b0,kx,ky);
-      const house=isHouseA(h,b0,A,cx,cy,kx,ky), L=house?houseLook(seed):null;
+      const house=isHouseA(h,b0,A,cx,cy,kx,ky), L=house?houseLook(seed):null, HM=house&&window.HOMES?HOMES.spec(cx,cy,A,kx,ky):null;
       const c=house?L.wall:h<=12?LOWC[Math.floor(hash(seed,59)*LOWC.length)]:h<=30?['#c8c4bc','#b3b8be','#d2c8b5','#bdb7ad','#a89f93'][seed%5]:['#9fb3c6','#8b9fb2','#a7b4bf'][seed%3];
       const rings=[outer]; for(const hr of pl.slice(1)){ const c2=clipRing(hr,box); if(c2) rings.push(c2); }
       const trj=!house&&A>=60&&isTrj(cx,cy,kx,ky);
-      const pr2={c:trj?TRJ.wall:c,cc:house?L.roof:trj?TRJ.roof:FLAT[seed%2],b:b0,h:hS}; if(!POWER) pr2.pat=house?L.pat:trj?'hw-trj':otherLook(seed,h,zoneAt(cx,cy,A,kx,ky));
+      const pr2={c:HM?HM.wall:trj?TRJ.wall:c,cc:HM?HM.roof:house?L.roof:trj?TRJ.roof:FLAT[seed%2],b:b0,h:hS}; if(!POWER) pr2.pat=HM?'hw-hm'+HM.n:house?L.pat:trj?'hw-trj':otherLook(seed,h,zoneAt(cx,cy,A,kx,ky));
       const ft={type:'Feature',id:f.id,properties:pr2,geometry:{type:'Polygon',coordinates:rings}};
-      W.cache.set(sk,ft); feats.push(ft); } }
+      if(HM&&HM.upper&&hS>5){ pr2.h=b0+3.2; const p3={c:HM.upper,cc:HM.roof,b:b0+3.2,h:hS}; if(!POWER) p3.pat='hw-hm'+HM.n+'u'; ft.up={type:'Feature',id:f.id,properties:p3,geometry:{type:'Polygon',coordinates:rings}}; }   /* brick below, siding above (js/enh/homes.js) */
+      W.cache.set(sk,ft); feats.push(ft); if(ft.up) feats.push(ft.up); } }
   if(W.cache.size>20000) W.cache.clear();
   const sig=[...hid].sort().join(',')+'|'+[...tiles].sort().join(',')+'|'+TRJV();
   if(sig!==W.sig){ W.sig=sig; W.hid=hid; W.n=feats.length;
@@ -520,7 +522,7 @@ function roofParts(P,kx,ky,slices){
     if(house){
       if(p.length>80) return res;
       res.house=true;
-      const c=houseLook(seedOf(P.cx,P.cy)).roof;
+      const HMr=window.HOMES?HOMES.spec(P.cx,P.cy,A,kx,ky):null, c=HMr?HMr.roof:houseLook(seedOf(P.cx,P.cy)).roof;
       const B=obb(p), L=B.u1-B.u0, Wd=B.v1-B.v0, rect=A/((L*Wd)||1), pitch=.5+.14*hash(seed,7);
       const half=Wd/2, rise=Math.min(4.2,half*pitch), um=(B.u0+B.u1)/2, vm=(B.v0+B.v1)/2;
       /* an outline 85-97% of its box has a notch (a set-back corner, a jutting porch): the box roof hung out over the missing corner,
@@ -836,7 +838,8 @@ function facades(P,kx,ky,res,rich){
       put(E,s-.035,s+.035,.1,.135,z+.15,z+.21,fx);                  // finial
       if(on){ const x=E.a[0]+E.ux*s+E.nx*o, y=E.a[1]+E.uy*s+E.ny*o, L=toLL([E.a[0]+E.ux*s+E.nx*.34,E.a[1]+E.uy*s+E.ny*.34]);
         res.glow.push({type:'Feature',properties:{r:+(r/cl).toFixed(2),lx:L[0],ly:L[1],z},geometry:{type:'Point',coordinates:toLL([x,y])}}); } };
-    const trim=hash(seed,61)<.18?'#3b3f44':FRAME, shut=hash(seed,67)<.38?SHUTTER[Math.floor(hash(seed,71)*SHUTTER.length)]:null;
+    const HM=window.HOMES?HOMES.spec(P.cx,P.cy,A,kx,ky):null;                                                              /* a photo-matched house (js/enh/homes.js) */
+    const trim=HM?HM.trim:hash(seed,61)<.18?'#3b3f44':FRAME, shut=HM?null:hash(seed,67)<.38?SHUTTER[Math.floor(hash(seed,71)*SHUTTER.length)]:null;
     /* garage (owner 2026-11-24: "based on the size of the garage and the pad that leads up to it, estimate the number of garage
        doors"): where the driveway meets the house, else (most houses) at one end of the street side. The number of bays comes from
        the garage wall's width (a wing that juts out is the garage: its whole face), the width of the paved pad in front of it
@@ -844,7 +847,7 @@ function facades(P,kx,ky,res,rich){
     const ds=driveSpot(P,edges,q=>[(q[0]-P.cx)*kx,(q[1]-P.cy)*ky]);
     let gE=null, gC=0, wingG=false;
     if(ds&&ds.E.L>=3.4){ gE=ds.E; gC=ds.s; }
-    else if(front.L>=9&&hash(seed,31)<.75){ gE=front; gC=hash(seed,37)<.5?-1:-2; }          // -1: at the left end, -2: at the right
+    else if(front.L>=9&&(HM&&HM.gar||hash(seed,31)<.75)){ gE=front; gC=HM&&HM.gar?(HM.gar.side==='left'?-1:-2):hash(seed,37)<.5?-1:-2; }          // -1: at the left end, -2: at the right
     if(gE){ const E=gE; { const n=p.length, a0=p[(E.ei+n-1)%n], b0=p[(E.ei+2)%n];
         wingG=E.off===0&&Math.abs(E.L-Math.hypot(p[(E.ei+1)%n][0]-p[E.ei][0],p[(E.ei+1)%n][1]-p[E.ei][1]))<.1&&((a0[0]-E.a[0])*E.nx+(a0[1]-E.a[1])*E.ny)<-1.2&&((b0[0]-E.a[0])*E.nx+(b0[1]-E.a[1])*E.ny)<-1.2&&E.L<=14; }
       let pw=0;                                                                                    // width of the paved pad in front of the wall
@@ -864,14 +867,15 @@ function facades(P,kx,ky,res,rich){
       const nB=wingG?nFace:face?Math.min(nFace,nArea):Math.min(nWall,nPad||nArea), r43=hash(seed,43), r44=hash(seed,44), S1=2.7, D1=4.9;
       let ws=nB===1?[S1]:nB===2?(r43<.55?[D1]:[S1,S1]):nB===3?(r43<.5?[S1,S1,S1]:r44<.5?[D1,S1]:[S1,D1]):(r43<.4?[D1,D1]:r43<.7?(r44<.5?[D1,S1,S1]:[S1,S1,D1]):[S1,S1,S1,S1]);
       let tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1);
+      if(HM&&HM.gar&&E.L>=ws.reduce((x,y)=>x+y,0)+2){ ws=HM.gar.ws.slice(); tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1); }   /* the photo's doors, left to right */
       /* 3-car garages: three singles or a double and a single, half and half (owner 2026-11-29). Three singles are paired
          only when even 2.4 m (8 ft) singles don't fit; otherwise they're narrowed below (most 8.6-10 m faces were paired). */
       const narrowOK=ws.length===3&&ws.every(x=>x<3)&&3*2.4+1<=E.L-.8;
       while(tw>E.L-.8&&!narrowOK){ const k=ws.findIndex((x,i)=>x<3&&ws[i+1]<3); if(k<0) break; ws.splice(k,2,D1); tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1); }   // too wide for singles: pair them into doubles
       if((wingG||face)&&tw<(E.L-.8)*.85){ const f=Math.min(1.3,(E.L-.8)/tw); ws=ws.map(x=>x*f); tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1); }   // a wing wider than its doors: fill it
       if(tw>E.L-.8){ const f=(E.L-.8)/tw; ws=ws.map(x=>Math.max(narrowOK?2.4:2.2,x*f)); tw=ws.reduce((x,y)=>x+y,0)+.5*(ws.length-1); }
-      let st=(wingG||face)?(E.L-tw)/2:gC>=0?gC-tw/2:gC===-1?.7:E.L-.7-tw; st=Math.max(.4,Math.min(E.L-.4-tw,st));
-      const gcol=GARAGE[seed&3], GT=2.15, GKS=[1,2,3,0], gWins=fine&&hash(seed,73)<.35; let x=st;   // one colour, one panel style and one window choice for every door of the garage (owner 2026-11-24)
+      let st=(wingG||face)?(E.L-tw)/2:HM&&HM.gar?(HM.gar.side==='left'?.7:E.L-.7-tw):gC>=0?gC-tw/2:gC===-1?.7:E.L-.7-tw; st=Math.max(.4,Math.min(E.L-.4-tw,st));
+      const gcol=HM&&HM.gar?HM.gar.col:GARAGE[seed&3], GT=2.15, GKS=[1,2,3,0], gWins=!HM&&fine&&hash(seed,73)<.35; let x=st;   // one colour, one panel style and one window choice for every door of the garage (owner 2026-11-24)
       for(let k=0;k<ws.length;k++){ const gw=ws[k], s0=x; x+=gw+.5;
         // a garage you can open (js/enh/garage.js): the dark inside shows behind the panels as they roll up
         const gk=seed*4+GKS[k], a=[E.a[0]+E.ux*s0,E.a[1]+E.uy*s0], mx=a[0]+E.ux*gw/2, my=a[1]+E.uy*gw/2;
@@ -911,7 +915,7 @@ function facades(P,kx,ky,res,rich){
         const wd=u=>short?W:u<=A5?W:u>=A5+TT?LW:W+(LW-W)*(u-A5)/TT;            // pad width at u metres out from the doors
         /* concrete or asphalt from the satellite photo (js/enh/drivesurf.js, ⚙️ Driveway colours from photos): spots along the mapped driveway */
         const sf=!gr&&window.DSURF&&DSURF.on&&mapped?DSURF.get(DSURF.along(MD.l),P.cx.toFixed(6)+','+P.cy.toFixed(6)):null;   /* only a MAPPED driveway: a guessed pad is often not where the real one is */
-        const TOP=sf==='c'?'#b9b6ae':top, KERB=sf==='c'?'#a9a69f':'#9a9a94';
+        const TOP=HM&&HM.pad?HM.pad:sf==='c'?'#b9b6ae':top, KERB=sf==='c'?'#a9a69f':'#9a9a94';
         /* how big the curb cut is: about 0.85 m each side over 1.5 m on residential streets, 1.2 m over 2 m on busier roads (wider
            turns, faster traffic); asphalt driveways a little wider than concrete ones (they're rolled out, not formed) */
         const ccl=RN&&tc!=null?RN.clsAt(...wl(m,tc+.5)):(RN&&mapped?RN.clsAt(...toLoc(MD.l[MD.l.length-1])):''), busy=/primary|secondary|tertiary|trunk/.test(ccl||'');
@@ -964,7 +968,7 @@ function facades(P,kx,ky,res,rich){
       occupy(E,st-.6,st+tw+.6); }
     /* a concrete foundation band round the house, and white corner boards on siding houses (owner 2026-12-12, "make the houses
        look real"): the house sits on something and its walls end in edges. Brick houses get a darker brick plinth. */
-    const HL=houseLook(seed);
+    const HL=houseLook(seed); if(HM){ HL.roof=HM.roof; HL.brick=!!HM.brick; HL.wall=HM.wall; }
     if(frames){ const fnd=HL.brick?shadeG(HL.wall,-.3):['#aaa7a0','#9b9892','#bdb9b0','#a3a09a'][seed&3];
       for(const E of edges) put(E,0,E.L,-.03,.035,0,.45,fnd);
       if(fine&&!HL.brick) for(const E of edges){ if(E.off||E.L<3) continue; for(const s0 of [0,E.L-.13]) put(E,s0,s0+.13,-.02,.07,.45,P.h-.05,trim); } }
@@ -974,8 +978,8 @@ function facades(P,kx,ky,res,rich){
       if(s==null){ const fr=(busy.get(E)||[])[0], span=fr?(fr[0]>E.L/2?[.8,fr[0]-.3]:[fr[1]+.3,E.L-.8]):[.8,E.L-.8];
         if(span[1]-span[0]>=1.6) s=(span[0]+span[1])/2+(fr?0:(hash(seed,41)-.5)*E.L*.3); }
       if(s!=null){
-        const dk=door(E,s-.6,s+.6), dc=DORS(seed);
-        const porch=fine&&hash(seed,85)<.6;                                                                                  // porch roof and posts (below)
+        const dk=door(E,s-.6,s+.6), dc=HM&&HM.door?HM.door:DORS(seed);
+        const porch=fine&&!HM&&hash(seed,85)<.6;                                                                                  // porch roof and posts (below)
         if(frames){ put(E,s-.62,s+.62,-.04,.06,0,2.32,trim); put(E,s-.74,s+.74,-.04,.08,2.32,2.44,trim); }       // casing and head trim
         putD(E,s-.48,s+.48,-.04,.05,0,2.1,dc,dk);
         if(fine){ for(const z of [[.25,.95],[1.15,1.85]]) for(const x of [[-.38,-.06],[.06,.38]]) put(E,s+x[0],s+x[1],.05,.065,z[0],z[1],shadeG(dc,-.14));   // four raised panels
@@ -989,10 +993,24 @@ function facades(P,kx,ky,res,rich){
           put(E,s-pw,s+pw,-.04,1.8,2.55,2.68,shadeG(pc,.08));                                                                // roof slab
           put(E,s-pw+.35,s+pw-.35,-.04,1.5,2.68,2.84,shadeG(pc,.2)); }                                                       // raised middle
         lamp(E,s+.9,1.9,1.4,3.6);                                                                                          // porch light, matching the garage ones
+        /* photo-matched entries and shrubs (js/enh/homes.js): 315 a two-storey brick surround with an arched window over the door, 317 an
+           arched transom; each with the shrubs that stand in front of the walls in the photos */
+        if(HM&&frames){ const top=P.h-.1, br=shadeG(HM.wall,.14), arch=(zs,w0,col,o0,o1)=>{ for(const [z0,z1,w] of zs) put(E,s-w/2-w0,s+w/2+w0,o0,o1,z0,z1,col); };
+          if(HM.entry==='arch'&&P.h>=6.2){
+            for(const z of [-1,1]) put(E,Math.min(s+z*1.35,s+z*2.45),Math.max(s+z*1.35,s+z*2.45),-.03,.42,0,top,br);                   /* brick piers either side */
+            const zs=[[2.95,3.9,2.5],[3.9,4.3,2.4],[4.3,4.6,2.2],[4.6,4.85,1.9],[4.85,5.05,1.5],[5.05,5.2,.9]];
+            arch(zs,.2,br,-.04,.03); arch(zs,0,'#3d5266',-.05,.05); put(E,s-1.25,s+1.25,-.05,.06,2.95,3.9,'#4a627a',1);                                                                  /* arched window: brick ring, glass */
+            put(E,s-1.0,s-.72,-.03,.05,.2,2.15,GLASS,1); put(E,s+.72,s+1.0,-.03,.05,.2,2.15,GLASS,1); }                          /* sidelights */
+          if(HM.entry==='arch2'){
+            const zs=[[2.35,3.0,1.5],[3.0,3.25,1.3],[3.25,3.45,.95],[3.45,3.58,.5]];
+            arch(zs,.1,HM.trim,-.04,.04); arch(zs,0,GLASS,-.05,.06);
+            put(E,s-1.0,s-.72,-.03,.05,.2,2.15,GLASS,1); put(E,s+.72,s+1.0,-.03,.05,.2,2.15,GLASS,1); }
+          for(const [col,a0,a1,hh] of HM.shrubs){ const x0=s+a0, x1=s+a1; if(x0<.3||x1>E.L-.3||!free(E,x0,x1)) continue;
+            put(E,x0,x1,.55,1.9,0,hh*.65,col); put(E,x0+.18,x1-.18,.75,1.7,hh*.65,hh,shadeG(col,.12)); } }                        /* a shrub: two steps, so it reads round */
         occupy(E,porch?s-1.75:s-1,porch?s+1.75:s+1.15); } }
     for(const E of edges) for(let f=0;f<floors;f++){
       const n=Math.floor((E.L-1.2)/2.9); if(n<1) continue; const step=(E.L)/(n+1), big=E===front&&f===0;
-      for(let i=1;i<=n;i++){ const s=i*step, w=big?1.4:.95, b=f*fh+.9, h=b+(big?1.4:1.25);
+      for(let i=1;i<=n;i++){ const s=i*step, w=HM?(big?1.5:1.25):big?1.4:.95, b=f*fh+.9, h=b+(HM?1.55:big?1.4:1.25);
         if(f===0&&!free(E,s-w/2-(shut?.55:0),s+w/2+(shut?.55:0))) continue;
         window1(E,s,w,b,h,k++,trim);
         if(fine){ put(E,s-.02,s+.02,.03,.05,b,h,trim); put(E,s-w/2,s+w/2,.03,.05,(b+h)/2-.02,(b+h)/2+.02,trim);          // muntins
