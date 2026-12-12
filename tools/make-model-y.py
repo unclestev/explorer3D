@@ -191,7 +191,10 @@ tails = Mesh('Taillights')
 def tailf(u, v):                                   # owner's rear photo: top edge level under the lip, pointed inboard tip,
     yt = 1.085-.012*u; yb = 1.062-.135*u**1.1; y = yb+(yt-yb)*v   # ~14 cm deep at the outboard corner, wrapping onto the side
     return (.47+.515*u)*wmax(y, -1.75), y
-patch(tails, 'Taillight', tailf, 26, 5, push=.004, zfn=zrear, sgn=-1, shift=.035)
+# 2026-12-12 photo: each lamp is two parts: a dark smoked inner section (toward the middle) and a red outer section with the wrap
+UT = .40
+patch(tails, 'Glass', lambda u, v: tailf(UT*u, v), 12, 5, push=.004, zfn=zrear, sgn=-1, shift=.0)
+patch(tails, 'Taillight', lambda u, v: tailf(UT+(1-UT)*u, v), 16, 5, push=.004, zfn=zrear, sgn=-1, shift=.035)
 # seams and black details drawn on the surface (Trim)
 trim = Mesh('Details')
 def strip_front(pts, w, push=.003):
