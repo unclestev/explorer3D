@@ -1094,7 +1094,7 @@ function home315(K,P,R,L,HC){
   rect(S.carpet,KU1,DF,uR,v1,.013,.012);                                                  /* great room: white berber */
   rect(S.tile,uL,BV,KU0,v1,.013,.012);                                                    /* half bath tile */
   rect(S.brown,uL,DF,KU0,LV,.013,.012);
-  rect(S.rug,-.95,1.9,-.15,4.3,.016,.012);                                                /* foyer runners, doormat */
+  rect(S.rug,-.15,1.9,.65,4.3,.016,.012);                                                /* foyer runners, doormat */
   rect(S.rug,-.8,.35,.2,1.0,.016,.012);
   /* ---- soffits (the ceiling over the small rooms; the foyer and great room go up two storeys) ---- */
   const soff=(a0,b0,a1,b1)=>rect(S.ceil,a0,b0,a1,b1,EH+.02,.04);
@@ -1114,13 +1114,13 @@ function home315(K,P,R,L,HC){
   skin(DF,v1,'u',uL,S.taupe,EH); skin(KU0,KU1,'v',v1,S.taupe,EH);                        /* kitchen */
   skin(KU1,uR,'v',v1,S.cream,HC); skin(DF,v1,'u',uR,S.cream,HC);
   /* ---- foyer: console with two lamps, a stair with oak rail up to the loft ---- */
-  { const cu=FL+.3, cv=3.2; K.box(S.oakD,cu,cv,.46,.5,.92,1.5); K.box(S.black,cu,cv,.93,.52,.04,1.52); blk(cu-.3,cv-.78,cu+.3,cv+.78);
+  { const cu=FR-.3, cv=3.2; K.box(S.oakD,cu,cv,.46,.5,.92,1.5); K.box(S.black,cu,cv,.93,.52,.04,1.52); blk(cu-.3,cv-.78,cu+.3,cv+.78);
     for(const dv of [-.55,.55]){ K.cyl(S.black,cu,cv+dv,1.15,.03,.46); K.cyl(S.shade,cu,cv+dv,1.5,.17,.32); K.cyl(S.bulb,cu,cv+dv,1.5,.1,.2); }
     const steps=14, rise=2.7/steps, run=(DF-1.6)/steps;
-    for(let i=0;i<steps;i++){ const h=(i+1)*rise, v=1.6+i*run+run/2; K.box(S.oak,FR-.5,v,h/2,.9,h,run); }
-    blk(FR-.95,1.55,FR,DF); const lo=1.6, hi=DF;
-    for(let i=0;i<steps;i+=1){ const v=1.6+i*run+run/2, h=(i+1)*rise; K.box(S.oak,FR-.97,v,h+.45,.035,.9,.035); }
-    K.box(S.rail,FR-.97,(lo+hi)/2,1.95,.07,.07,hi-lo+.2,0,0); }
+    for(let i=0;i<steps;i++){ const h=(i+1)*rise, v=1.6+i*run+run/2; K.box(S.oak,FL+.5,v,h/2,.9,h,run); }
+    blk(FL,1.55,FL+.95,DF); const lo=1.6, hi=DF;
+    for(let i=0;i<steps;i+=1){ const v=1.6+i*run+run/2, h=(i+1)*rise; K.box(S.oak,FL+.97,v,h+.45,.035,.9,.035); }
+    K.box(S.rail,FL+.97,(lo+hi)/2,1.95,.07,.07,hi-lo+.2,0,0); }
   /* ---- loft over the front of the great room: a floor strip, oak balusters and handrail ---- */
   { const lu0=KU1+.1, lu1=uR, lv0=DF, lv1=DF+1.9; rect(S.white,lu0,lv0,lu1,lv1,2.68,.06); rect(S.oak,lu0,lv1-.02,lu1,lv1+.03,2.64,.14);
     for(let u=lu0+.12;u<lu1;u+=.14) K.box(S.oak,u,lv1,3.17,.035,.95,.035);
@@ -1165,10 +1165,16 @@ function home315(K,P,R,L,HC){
   /* ---- sitting room, dining: just the room (olive walls, chair rail), no furniture. wainscot in the dining room ---- */
   { for(const [ax,c,a,b,sg] of [['v',vF+.19,FR+.05,uR-.05,1],['u',uR-.19,vF+.05,DF-.05,-1],['v',DF-.19,FR+.05,FR+.5,-1],['v',DF-.19,FR+1.7,uR-.05,-1]]){
       if(ax==='v'){ K.box(S.wain,(a+b)/2,c,.55,b-a,1.1,.03); K.box(S.oak,(a+b)/2,c,1.12,b-a,.06,.06); } else { K.box(S.wain,c,(a+b)/2,.55,.03,1.1,b-a); K.box(S.oak,c,(a+b)/2,1.12,.06,.06,b-a); } } }
-  /* ---- the front door seen from inside: two sidelights and a fan transom over it (glass that glows) ---- */
-  for(const e of [-.82,.82]){ K.box(S.glass,e,vF+.02,1.35,.3,1.9,.03); K.box(S.oak,e-.2,vF+.03,1.35,.05,2.0,.05); K.box(S.oak,e+.2,vF+.03,1.35,.05,2.0,.05); }
-  K.box(S.glass,0,vF+.02,2.7,1.9,.55,.03); K.box(S.oak,0,vF+.03,3.0,2.0,.06,.05); K.box(S.oak,0,vF+.03,2.42,2.0,.06,.05); K.box(S.oak,0,vF+.03,2.7,.05,.55,.05);
-  K.box(S.glass,-.3,vF+.02,3.6,1.1,.9,.03); K.box(S.oak,-.3,vF+.03,4.06,1.2,.06,.05);                                                 /* the window above, over the stair landing side */
+  /* ---- the front door seen from inside (owner's photo): a near-black door with a half-round fan window in its top, a tall sidelight each side in cream frames, a big window over it, the stair rising on its left ---- */
+  { const dw=P.door?Math.min(1.3,Math.max(.8,hyp(P.door.x1-P.door.x0,P.door.y1-P.door.y0))):.95, hw=dw/2, z=vF+.02, cr=M('#e9e3d2');
+    K.box(S.black,0,z,1.05,dw,2.1,.04);                                                                                         /* the door */
+    for(const dx of [-.28,0,.28]) K.box(S.oakD,dx*.6,z+.025,1.68,.02,.2,.01);
+    K.box(S.glass,0,z+.02,1.72,.5,.22,.012); K.box(S.black,0,z+.03,1.6,.58,.03,.02);                                              /* fan window: glass, with dark spokes and a base bar */
+    for(const a of [-.7,-.35,0,.35,.7]) K.box(S.black,Math.sin(a)*.2,z+.032,1.74,.014,.17,.012);
+    K.box(S.black,0,z+.03,1.85,.5,.02,.02);
+    for(const e of [-1,1]){ const x=e*(hw+.3); K.box(S.glass,x,z,1.25,.3,1.7,.03); K.box(cr,x-.17,z+.005,1.25,.05,1.85,.05); K.box(cr,x+.17,z+.005,1.25,.05,1.85,.05); K.box(cr,x,z+.005,2.15,.4,.06,.05); K.box(cr,x,z+.005,.35,.4,.06,.05); }
+    K.box(cr,0,z+.005,2.2,dw+1.2,.08,.06);
+    K.box(S.glass,0,z+.02,3.3,1.7,1.0,.03); K.box(cr,0,z+.03,3.82,1.82,.08,.05); K.box(cr,0,z+.03,2.78,1.82,.08,.05); for(const e of [-.89,.89]) K.box(cr,e,z+.03,3.3,.06,1.08,.05); K.box(cr,0,z+.03,3.3,.04,1.0,.04); }
   return 1; }
 
 /* the room being furnished: kept for the walking test (blocks) and dropped with the room */
