@@ -63,6 +63,11 @@ function yardBuild(r){
   add(rectP(uc-1.1,D-.1,uc+1.1,D+.95),'#c9bfa6',0,10.4); add(rectP(uc-1.2,D+.7,uc+1.2,D+1.0),'#b4a98f',9.6,10.4);                       /* chimney: tall beige column and a cap */
   add(rectP(uc-.25,D+.35,uc+.25,D+.8),'#5d5a55',10.4,11.0);                                                                              /* flue */
   const du0=uc-5.4, du1=uc-.9, dv=3.2;
+  if((r.h||0)>=6.5){ const win=(a0,a1,y0,y1,c)=>add(rectP(a0,D-.02,a1,D+.05),c||'#46586a',y0,y1), frm=(a0,a1,y0,y1)=>add(rectP(a0,D+.03,a1,D+.08),'#f1efe8',y0,y1);   /* rear windows */
+    for(const cu of [uc-1.9,uc-3.3]){ frm(cu-.4,cu+.4,3.1,6.4); win(cu-.34,cu+.34,3.15,6.15); frm(cu-.3,cu+.3,6.4,6.75); win(cu-.2,cu+.2,6.2,6.65); }          /* two tall arched windows right of the chimney */
+    win(uc-6.4,uc-4.6,5.6,6.8); frm(uc-6.5,uc-6.4,5.55,6.85); frm(uc-4.6,uc-4.5,5.55,6.85); frm(uc-6.5,uc-4.5,6.8,6.9);                                             /* upstairs three-pane */
+    win(uc-8.4,uc-7.5,5.6,6.7); win(uc-2.0,uc-1.0,1.4,2.2,'#3b4a58'); win(du0+.6,du0+1.9,.95,2.9);                                                              /* more windows, the sliding door onto the deck */
+    frm(uc+1.4,uc+2.2,.4,1.1); }
   add(rectP(du0,D,du1,D+dv),'#a99274',0,.85);                                                                                            /* deck */
   for(const [a0,v0,a1,v1] of [[du0,D+dv-.07,du1,D+dv],[du0,D,du0+.07,D+dv],[du1-.07,D+1.4,du1,D+dv]]){ add(rectP(a0,v0,a1,v1),'#b6a083',.85,1.0); }   /* rail top */
   for(let uu=du0+.2;uu<du1;uu+=.45) add(rectP(uu,D+dv-.06,uu+.05,D+dv),'#cfc4ae',.85,1.8);

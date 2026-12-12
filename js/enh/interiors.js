@@ -1130,7 +1130,7 @@ function home315(K,P,R,L,HC){
   { const cu=(KU1+uR)/2+.4, bv=v1;
     K.box(S.white,cu,bv-.12,.55,1.9,1.1,.24); K.box(S.fire,cu,bv-.2,.5,1.35,.8,.08); K.box(S.black,cu,bv-.25,.5,1.3,.74,.03);                     /* surround, firebox, screen */
     K.box(S.oak,cu,bv-.16,1.18,2.2,.1,.32); for(const e of [-1.05,1.05]) K.box(S.oak,cu+e,bv-.14,.55,.12,1.1,.28);                                  /* mantel */
-    K.disc(S.oakD,cu,bv-.05,2.1,.48,.05,Math.PI/2); K.disc(S.mirror,cu,bv-.075,2.1,.4,.02,Math.PI/2);
+    K.disc(S.oakD,cu,bv-.05,2.1,.48,.05); K.disc(S.mirror,cu,bv-.075,2.1,.4,.02);
     winP('v',bv-.03,cu-2.1,.95,2.9,1.2,-1,.6); winP('v',bv-.03,cu+2.1,.95,2.9,1.2,-1,.6);
     for(const d of [-.8,.8]) K.cyl(S.black,cu+d*1.1,bv-.3,1.4,.02,.5); }
   /* ---- kitchen ---- */
@@ -1165,6 +1165,10 @@ function home315(K,P,R,L,HC){
   /* ---- sitting room, dining: just the room (olive walls, chair rail), no furniture. wainscot in the dining room ---- */
   { for(const [ax,c,a,b,sg] of [['v',vF+.19,FR+.05,uR-.05,1],['u',uR-.19,vF+.05,DF-.05,-1],['v',DF-.19,FR+.05,FR+.5,-1],['v',DF-.19,FR+1.7,uR-.05,-1]]){
       if(ax==='v'){ K.box(S.wain,(a+b)/2,c,.55,b-a,1.1,.03); K.box(S.oak,(a+b)/2,c,1.12,b-a,.06,.06); } else { K.box(S.wain,c,(a+b)/2,.55,.03,1.1,b-a); K.box(S.oak,c,(a+b)/2,1.12,.06,.06,b-a); } } }
+  /* ---- the front door seen from inside: two sidelights and a fan transom over it (glass that glows) ---- */
+  for(const e of [-.82,.82]){ K.box(S.glass,e,vF+.02,1.35,.3,1.9,.03); K.box(S.oak,e-.2,vF+.03,1.35,.05,2.0,.05); K.box(S.oak,e+.2,vF+.03,1.35,.05,2.0,.05); }
+  K.box(S.glass,0,vF+.02,2.7,1.9,.55,.03); K.box(S.oak,0,vF+.03,3.0,2.0,.06,.05); K.box(S.oak,0,vF+.03,2.42,2.0,.06,.05); K.box(S.oak,0,vF+.03,2.7,.05,.55,.05);
+  K.box(S.glass,-.3,vF+.02,3.6,1.1,.9,.03); K.box(S.oak,-.3,vF+.03,4.06,1.2,.06,.05);                                                 /* the window above, over the stair landing side */
   return 1; }
 
 /* the room being furnished: kept for the walking test (blocks) and dropped with the room */
