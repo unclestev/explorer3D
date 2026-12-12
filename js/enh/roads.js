@@ -19,17 +19,28 @@ onReady(function realRoadWidths(){
   }
 });
 
+const SHALLOW_SIDE=1;      // which side of a shoreline line is "inside the water" (+1 / -1): checked by eye in the game
 onReady(function roadsAndWater(){
   const src=srcName(), all=map.getStyle().layers, ids=all.map(l=>l.id);
   const after=id=>{ const i=ids.indexOf(id); return i>=0&&i+1<ids.length?ids[i+1]:undefined; };
   // water: deeper blue, visible creeks, a light shoreline
-  const RIV='#3b8de0';
-  safe('water',()=>{ if(map.getLayer('water')) map.setPaintProperty('water','fill-color','#69acec'); });
-  safe('rivers',()=>{ if(map.getLayer('waterway_river')){ map.setPaintProperty('waterway_river','line-color',RIV); map.setPaintProperty('waterway_river','line-width',mz(14,1.5)); } });
-  safe('creeks',()=>{ if(map.getLayer('waterway_other')){ map.setPaintProperty('waterway_other','line-color',RIV);
+  /* water by kind (owner 2026-12-11: "make all ice and water look more realistic based on the type of body of water"): the tiles'
+     `class` says ocean / lake / pond / river / swimming_pool / dock and waterway lines say river / stream /
+     canal / drain / ditch. Each kind gets its own colour: the sea deep blue, lakes clear blue, rivers a murkier green-grey, pools
+     bright cyan, ditches and drains muddy. A blurred lighter band inside the shoreline fakes the shallows. Rippled textures: textures.js. */
+  const WATER_COL=['case',['==',['coalesce',['get','intermittent'],0],1],'#7fa6a4',
+    ['match',['get','class'],'ocean','#2b6a98','lake','#3f86b9','pond','#4a8c8a','river','#5a93a6','swimming_pool','#2fc4e0','dock','#5f8da3','#3f86b9']];
+  const SHALLOW_COL=['match',['get','class'],'ocean','#4fa0c0','lake','#62aec6','pond','#7fb59a','river','#8bb69a','swimming_pool','#8fe6f2','dock','#85b0b8','#62aec6'];
+  const WAY_COL=['match',['get','class'],'river','#4f8ba6','canal','#477f99','stream','#5a9bc2',['ditch','drain'],'#6d8f84','#5a9bc2'];
+  safe('water',()=>{ if(map.getLayer('water')) map.setPaintProperty('water','fill-color',WATER_COL); });
+  safe('rivers',()=>{ if(map.getLayer('waterway_river')){ map.setPaintProperty('waterway_river','line-color',WAY_COL); map.setPaintProperty('waterway_river','line-width',mz(14,1.5)); } });
+  safe('creeks',()=>{ if(map.getLayer('waterway_other')){ map.setPaintProperty('waterway_other','line-color',WAY_COL);
     map.setPaintProperty('waterway_other','line-width',mzE(['match',['get','class'],'canal',8,'stream',3.5,['ditch','drain'],1.5,2.5])); } });
   safe('shore',()=>{ if(map.getLayer('water')&&!map.getLayer('water-shore')) map.addLayer({id:'water-shore',type:'line',source:src,'source-layer':'water',
     paint:{'line-color':'#e0f2fe','line-opacity':.85,'line-width':['interpolate',['linear'],['zoom'],12,.5,18,2.5]}},after('water')); });
+  safe('shallows',()=>{ if(map.getLayer('water')&&!map.getLayer('water-shallow')) map.addLayer({id:'water-shallow',type:'line',source:src,'source-layer':'water',minzoom:13,
+    layout:{'line-join':'round'},filter:['!=',['get','brunnel'],'tunnel'],
+    paint:{'line-color':SHALLOW_COL,'line-opacity':.55,'line-blur':mz(4,2),'line-width':mz(9,3),'line-offset':mz(SHALLOW_SIDE*4.5,1.5)}},map.getLayer('water-shore')?'water-shore':after('water')); });
 
   // lane and centre lines (US style): double yellow on two-way major roads, dashed yellow on two-way
   // collectors, dashed white lane lines on one-way carriageways. Residential streets stay unmarked, like the real ones.

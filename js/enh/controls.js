@@ -40,7 +40,7 @@ const A=[
   {id:'sigL',    g:'Lights & signals', label:'Left turn signal',  t:'press', run:()=>window.SIG&&SIG.press(-1), undo:()=>window.SIG&&SIG.press(-1)},
   {id:'sigR',    g:'Lights & signals', label:'Right turn signal', t:'press', run:()=>window.SIG&&SIG.press(1),  undo:()=>window.SIG&&SIG.press(1)},
   {id:'hazard',  g:'Lights & signals', label:'Hazard lights',     t:'press', run:()=>window.SIG&&SIG.hazard()},
-  {id:'garage',  g:'Car',     label:'Garage door opener',   t:'press', run:()=>{ if(window.GARAGE) GARAGE.press('key'); if(window.COCKPIT&&COCKPIT.on&&COCKPIT.hlFlash) COCKPIT.hlFlash(); }, note:'In the driveway in front of a garage, or inside it; in a car or on foot'},
+  {id:'garage',  g:'Car',     label:'Garage door opener / car wash',   t:'press', run:()=>{ if(window.WASH&&WASH.press('key')) return; if(window.GARAGE) GARAGE.press('key'); if(window.COCKPIT&&COCKPIT.on&&COCKPIT.hlFlash) COCKPIT.hlFlash(); }, note:'In the driveway in front of a garage, or inside it; in a car or on foot'},
   {id:'view',    g:'View',    label:'Chase / cockpit view', t:'press', run:()=>window.COCKPIT&&COCKPIT.toggle()},
   {id:'hud',     g:'View',    label:'Head-up display',      t:'press', run:()=>window.COCKPIT&&COCKPIT.hudToggle&&COCKPIT.hudToggle()},
   {id:'lookL',   g:'View',    label:'Glance left',          t:'hold', note:'Cockpit view'},

@@ -35,7 +35,7 @@ function inBay(r,g,lat,lng){ const f=frame(r,g,lat,lng); return f.dep>0&&f.dep<g
 function inDrive(r,g,lat,lng){ const f=frame(r,g,lat,lng); return f.dep<=0&&f.dep>-12&&Math.abs(f.al)<f.half+1.5; }
 // the garage the opener reaches from where you are (you, or the car you're in): inside one first, then the nearest driveway
 function target(){ let best=null, bd=1e9;
-  for(const r of near(S.lat,S.lng,20)) for(const g of r.garages){
+  for(const r of near(S.lat,S.lng,20)) for(const g of r.garages){ if(g.fixed) continue;
     if(inBay(r,g,S.lat,S.lng)) return {r,g,inside:true};
     if(inDrive(r,g,S.lat,S.lng)){ const f=frame(r,g,S.lat,S.lng), d=Math.hypot(f.al,f.dep); if(d<bd){ bd=d; best={r,g}; } } }
   return best; }
@@ -65,7 +65,7 @@ function press(from,want){
    middle by up to the door's half width plus a metre (the car turns as it backs out). */
 function gate(lat,lng,nLat,nLng,ahead){
   let inG=null, inF=null, inA=null, apG=null, apF=null, apA=null;
-  for(const r of near(nLat,nLng,12)) for(const g of r.garages){
+  for(const r of near(nLat,nLng,12)) for(const g of r.garages){ if(g.fixed) continue;
     const c=frame(r,g,nLat,nLng), a=frame(r,g,ahead[1],ahead[0]);
     const cIn=c.dep>0&&(Math.abs(c.al)<c.bay||inP(r.p,...loc(r,nLat,nLng)))&&c.dep<g.D+2, aIn=a.dep>0&&Math.abs(a.al)<a.bay+.5;
     if(cIn&&(!inG||Math.abs(c.al)<Math.abs(inF.al))){ inG=g; inF=c; inA=a; }

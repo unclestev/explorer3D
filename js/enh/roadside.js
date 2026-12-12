@@ -56,6 +56,24 @@ const Line=(pts,props)=>({type:'Feature',properties:props,geometry:{type:'LineSt
    gaps at bends or between segments), with a slab joint every SLAB metres and a slightly different tone on some slabs.
    Joints and tones are keyed to the distance along the street, so they stay put when the strip is rebuilt as you drive. */
 const SLAB=1.6, WALKW=1.6;
+/* Round the corners of a sidewalk strip the way smooth.js rounds the road it runs beside (owner 2026-12-11: "where sidewalks follow a curved
+   road the sidewalk should follow the curve"): the tile data stores a bend as a few straight pieces, so the strip was a run of
+   straight pieces with mitred corners while the road beside it was drawn as a smooth curve. Each inner corner becomes a quadratic bend
+   from at most half-way along the piece before to half-way along the piece after, and no more than DEV m inside the corner (the
+   same rule and the same DEV as smooth.js). P is [[x,y]...] in metres; the two ends stay where they are. */
+function roundWalk(P){
+  if(P.length<3) return P;
+  const DEV=1.8, out=[P[0]];
+  for(let i=1;i<P.length-1;i++){
+    const ax=P[i][0]-P[i-1][0], ay=P[i][1]-P[i-1][1], bx=P[i+1][0]-P[i][0], by=P[i+1][1]-P[i][1], la=Math.hypot(ax,ay), lb=Math.hypot(bx,by);
+    if(la<1e-3||lb<1e-3){ out.push(P[i]); continue; }
+    const turn=Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by)/(la*lb))));
+    if(turn<.01||turn>Math.PI*.97){ out.push(P[i]); continue; }
+    const d=Math.min(.5*la,.5*lb,2*DEV/Math.max(1e-6,Math.sin(turn/2)));
+    const x0=P[i][0]-ax/la*d, y0=P[i][1]-ay/la*d, x2=P[i][0]+bx/lb*d, y2=P[i][1]+by/lb*d, n=Math.max(2,Math.min(10,Math.ceil(turn/(6*Math.PI/180))+1));
+    for(let k=0;k<=n;k++){ const t=k/n, u=1-t; out.push([u*u*x0+2*u*t*P[i][0]+t*t*x2, u*u*y0+2*u*t*P[i][1]+t*t*y2]); } }
+  out.push(P[P.length-1]); return out;
+}
 function sidewalks(WK,L,ox,oy,out,mapped){
   const by=new Map(); for(const w of WK){ let a=by.get(w.lid); if(!a) by.set(w.lid,a=[]); a.push(w); }
   const jointR=Q3(120,170,220), slabR=Q3(60,90,120);
@@ -75,15 +93,20 @@ function sidewalks(WK,L,ox,oy,out,mapped){
       pts.push(vtx(ch[0],ch[0].x1,ch[0].y1));
       for(let i=1;i<n;i++) pts.push(vtx(ch[i],ch[i].x1,ch[i].y1,ch[i-1].nx,ch[i-1].ny));
       pts.push(vtx(ch[n-1],ch[n-1].x2,ch[n-1].y2));
-      out.push(Line(pts.map(q=>L(q[0],q[1])),{k:'walk'}));
-      // slabs: joint lines across the strip, and tone variation on some slabs
-      const joints=[], lighter=[], darker=[];
-      for(const w of ch){ const hw=WALKW/2+.05;
-        for(let d=Math.ceil(w.along/SLAB)*SLAB; d<w.along+w.len; d+=SLAB){ const t=d-w.along, cx=w.x1+w.ux*t+w.nx*sd*w.o, cy=w.y1+w.uy*t+w.ny*sd*w.o;
-          const dd=Math.hypot(cx-ox,cy-oy); if(dd>jointR) continue;
-          joints.push([L(cx-w.nx*hw,cy-w.ny*hw),L(cx+w.nx*hw,cy+w.ny*hw)]);
-          if(dd<slabR){ const idx=Math.round(d/SLAB), h=hash(idx,lid*7+sd), x0=cx-w.ux*SLAB, y0=cy-w.uy*SLAB;   // the slab behind this joint
-            if(h<.28) lighter.push([L(x0,y0),L(cx,cy)]); else if(h>.78) darker.push([L(x0,y0),L(cx,cy)]); } } }
+      const rp=roundWalk(pts);
+      out.push(Line(rp.map(q=>L(q[0],q[1])),{k:'walk'}));
+      /* slabs: joint lines across the strip, and tone variation on some slabs. Measured along the rounded strip, from the start of the
+         chain (its `along` is stable), so joints still stay put when the strip is rebuilt as you drive */
+      const joints=[], lighter=[], darker=[], hw=WALKW/2+.05, cum=[0];
+      for(let i=1;i<rp.length;i++) cum.push(cum[i-1]+Math.hypot(rp[i][0]-rp[i-1][0],rp[i][1]-rp[i-1][1]));
+      const total=cum[cum.length-1], a0=ch[0].along; let sg=1;
+      const at=t=>{ t=Math.max(0,Math.min(total,t)); while(sg<cum.length-1&&cum[sg]<t) sg++; while(sg>1&&cum[sg-1]>=t) sg--;
+        const A=rp[sg-1], B=rp[sg], dx=B[0]-A[0], dy=B[1]-A[1], dl=Math.hypot(dx,dy)||1, f=(t-cum[sg-1])/((cum[sg]-cum[sg-1])||1); return [A[0]+dx*f,A[1]+dy*f,dx/dl,dy/dl]; };
+      for(let d=Math.ceil(a0/SLAB)*SLAB; d<a0+total; d+=SLAB){ const [cx,cy,ux,uy]=at(d-a0), nx=uy, ny=-ux;
+        const dd=Math.hypot(cx-ox,cy-oy); if(dd>jointR) continue;
+        joints.push([L(cx-nx*hw,cy-ny*hw),L(cx+nx*hw,cy+ny*hw)]);
+        if(dd<slabR){ const idx=Math.round(d/SLAB), h=hash(idx,lid*7+sd), q=at(d-a0-SLAB);   // the slab behind this joint
+          if(h<.28) lighter.push([L(q[0],q[1]),L(cx,cy)]); else if(h>.78) darker.push([L(q[0],q[1]),L(cx,cy)]); } }
       if(joints.length) out.push({type:'Feature',properties:{k:'wjoint'},geometry:{type:'MultiLineString',coordinates:joints}});
       if(lighter.length) out.push({type:'Feature',properties:{k:'wslab',t:1},geometry:{type:'MultiLineString',coordinates:lighter}});
       if(darker.length) out.push({type:'Feature',properties:{k:'wslab',t:2},geometry:{type:'MultiLineString',coordinates:darker}});

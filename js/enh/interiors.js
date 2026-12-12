@@ -26,6 +26,13 @@ const T={
     floors:[['planks','#b98a5c'],['planks','#7a5236'],['ctile','#d8d2c6'],['concrete','#bdb8ae']],
     walls:[DRY('#efe6d6'),DRY('#d9cbb4'),WAIN('#f3ede2','#5b4636'),DRY('#c9d3c2'),['block','#ffffff','#e8e2d6','#e8e2d6']],
     ceils:[DROP,['deck','#2f2d2b'],DRY('#f4efe6')]},
+  /* ice cream parlour (owner 2026-12-11): pastel walls with a pink or mint wainscot, a checkerboard or soft floor, a dipping cabinet of
+     flavour tubs under glass with cones, a register and menu boards, a striped awning over the counter, small round tables and
+     pastel booths. No brand colours or lettering. */
+  icecream:{fam:'dining',label:'Ice cream shop',HC:[2.8,3.4,.5],
+    floors:[['vct','#ffffff','chk'],['ctile','#f6e9ee'],['planks','#d9c3a0'],['vct','#f4f0e6','chk']],
+    walls:[WAIN('#fdeef2','#f0a8bf'),WAIN('#eefaf6','#8fd0bf'),WAIN('#fff6dc','#e8a3b8'),WAIN('#f1f6fd','#9cc3ea'),DRY('#fde6ee')],
+    ceils:[DROP,DRY('#fff8f2')]},
   bar:{fam:'dining',label:'Bar',HC:[2.8,3.6,.4],
     floors:[['planks','#5a3a24'],['planks','#3f2a1c'],['concrete','#8c8680']],
     walls:[WAIN('#8a3a2c','#3a2417'),WAIN('#2f4a3a','#3a2417'),DRY('#6b4a35'),DRY('#4a4f57')],
@@ -65,6 +72,12 @@ const T={
     floors:[['vct','#ffffff','spk'],['vct','#e8eef2','spk'],['planks','#c4ad8c']],walls:[DRY('#f2f4f5'),DRY('#e4eef0'),DRY('#eef0e6')],ceils:[DROP]},
   salon:{fam:'counter',label:'Salon',HC:[2.7,3.4,.5],
     floors:[['ctile','#2f2f31'],['ctile','#e8e4de'],['planks','#b89c7c']],walls:[DRY('#f4efea'),DRY('#e9dfe4'),DRY('#dfe7e4')],ceils:[DROP,DRY('#f7f6f2')]},
+  barber:{fam:'counter',label:'Barber shop',HC:[2.7,3.3,.5],
+    floors:[['vct','#ffffff','chk'],['ctile','#2f2f31'],['planks','#6e4a30']],walls:[WAIN('#efe7d6','#2f4a3a'),WAIN('#e9e4da','#6b2a2a'),WAIN('#ece4d2','#27384f'),DRY('#e6dccb')],ceils:[DROP]},
+  gas:{fam:'aisles',label:'Gas station',HC:[2.8,3.2,.5],
+    floors:[['vct','#ffffff','chk'],['vct','#e6e6e2','spk'],['ctile','#b9b6ae']],walls:[WAIN('#f3efe4','#8a2f2f'),WAIN('#eef0f2','#2f4f7a'),DRY('#f4f3ec')],ceils:[DROP]},
+  carwash:{fam:'carwash',label:'Car wash',HC:[4.2,5.2,.5],
+    floors:[['concrete','#a9aaa8'],['concrete','#9ea1a3']],walls:[['block','#ffffff','#dfe6ea','#7f9db5'],['block','#ffffff','#e6ece8','#6a8f84']],ceils:[['deck','#cfd3d6']]},
   laundry:{fam:'counter',label:'Laundromat',HC:[2.7,3.4,.5],
     floors:[['vct','#ffffff','spk'],['ctile','#c9c6bf']],walls:[DRY('#eaf1f6'),DRY('#f3efe2')],ceils:[DROP]},
   /* Rows */
@@ -94,7 +107,7 @@ const T={
 
 /* OpenMapTiles poi class and subclass -> type. Subclass is checked first (it's the more exact one), then class. */
 const SUB={
-  restaurant:'restaurant',food_court:'restaurant',fast_food:'fast_food',cafe:'cafe',coffee:'cafe',ice_cream:'cafe',bakery:'cafe',confectionery:'cafe',pastry:'cafe',
+  carwash:'carwash',restaurant:'restaurant',food_court:'restaurant',fast_food:'fast_food',cafe:'cafe',coffee:'cafe',ice_cream:'icecream',gelato:'icecream',frozen_yogurt:'icecream',bakery:'cafe',confectionery:'cafe',pastry:'cafe',
   bar:'bar',pub:'bar',biergarten:'bar',nightclub:'bar',
   supermarket:'grocery',grocery:'grocery',convenience:'grocery',greengrocer:'grocery',butcher:'grocery',deli:'grocery',alcohol:'grocery',beverages:'grocery',wine:'grocery',variety_store:'grocery',general:'grocery',fuel:'grocery',pet:'grocery',wholesale:'grocery',marketplace:'grocery',
   pharmacy:'pharmacy',chemist:'pharmacy',
@@ -117,7 +130,7 @@ const SUB={
   car_repair:'auto',car_wash:'auto',tyres:'auto',
   office:'office',company:'office',government:'office',schoolrooms:'schoolrooms'
 };
-const CLS={restaurant:'restaurant',fast_food:'fast_food',cafe:'cafe',ice_cream:'cafe',bakery:'cafe',bar:'bar',beer:'bar',
+const CLS={carwash:'carwash',barber:'barber',restaurant:'restaurant',fast_food:'fast_food',cafe:'cafe',ice_cream:'icecream',bakery:'cafe',bar:'bar',beer:'bar',
   grocery:'grocery',alcohol_shop:'grocery',pharmacy:'pharmacy',hardware:'hardware',books:'books',music:'books',electronics:'books',mobile_phone:'books',
   clothing_store:'clothing',department_store:'clothing',shoe_shop:'clothing',jewelry:'jewelry',optician:'jewelry',furniture:'furniture',florist:'florist',
   bicycle:'bicycle',car:'car',bank:'bank',insurance:'bank',real_estate:'bank',travel_agent:'bank',post:'post',
@@ -127,7 +140,11 @@ const CLS={restaurant:'restaurant',fast_food:'fast_food',cafe:'cafe',ice_cream:'
   lodging:'hotel',hotel:'hotel',motel:'hotel',fuel:'grocery',yoga:'gym',museum:'civic',car_repair:'auto',car_wash:'auto',office:'office',shop:'shop'};
 /* points that stand in or by a building but aren't what it is */
 const NOT=new Set(['charging_station','atm','vending_machine','parking','bicycle_parking','post_box','telephone','artwork','board','information','bench','shelter','toilets','fountain']);
-const typeOf=b=>!b||NOT.has(b.sub)?null:(SUB[b.sub]||CLS[b.cls]||null);
+/* the shop's own name or kind refines the type: a barber is a salon of its own look, a fuel point is a gas station (not a grocery) */
+const typeOf=b=>{ if(!b||NOT.has(b.sub)) return null; const t=SUB[b.sub]||CLS[b.cls]||null;
+  if(t==='salon'&&/barber/i.test(b.name||'')) return 'barber';
+  if(t==='grocery'&&(b.sub==='fuel'||b.cls==='fuel')) return 'gas';
+  return t; };
 
 /* the business a walk-in record is: of the points in it, the one nearest the door you came in by (or are standing at)
    — except in a big building (over 2500 m2), where a supermarket, hardware, department or furniture store is the building and
@@ -363,6 +380,41 @@ function diningSet(K,R,ty,wallHex){
     menu:[K.glowMat(pk([0xfff3e0,0x1e1e1e,0x2a3a4a],R)),K.glowMat(pk([0xf4d9a0,0xe6efe8,0xf0e0e0],R))],
     b1:K.glowMat(0x6a8a3a), b2:K.glowMat(0x8a5a2a), b3:K.glowMat(0xc8c0a8)}; }
 
+/* ---- ice cream parlour ---- */
+const SCOOPS=[0xf4b6c8,0xf6ecd2,0x6b4429,0x9fdcc4,0xf2a65a,0xb596d8,0xf7e07a,0xe86a6a,0xffffff,0x8c5a3a,0xa8d8f0,0x7fbf6a];
+/* one palette per room (so repeated parts match): pastel seats, booths, counter front and lamp shades */
+function iceSet(K,S,R){
+  const seat=pk([0xf2a0b8,0x9fd8c8,0x9cc8f0,0xf6d98a],R), uph=pk([0xe88aa4,0x8fcfc0,0xf0c060,0x9cc0ea],R), front=pk([0xf6b4c6,0xa8dccf,0xf2e6c8,0xb4d2f2],R);
+  S.pink=K.mat(front,0x1a1214); S.whiteM=K.mat(0xf8f4ee,0x2a2a2a);
+  S.seat=K.mat(seat,0x151515); S.uph=K.mat(uph,0x140c0c); S.front=S.pink; S.top=K.mat(0xf6f1e8,0x202020); S.shade=K.mat(front,0x1a1214);
+  S.awnP=K.mat(front,0x70606a); S.awnW=K.mat(0xf8f4ee,0x8a8a8a); S.menu=[K.glowMat(0xfff3e0),K.glowMat(0xf8d4e0)];   /* the awning's underside and the menu boards stay bright */
+  S.tub=K.mat(0xffffff,0x2a2a2a); S.cone=K.mat(0xd9a85a,0x1a1408);
+  S.glassT=K.mat(0xd8f0f6,0x203038); S.glassT.transparent=true; S.glassT.opacity=.28; S.glassT.depthWrite=false; }
+/* the scooping counter: customer side has the dipping cabinet (flavour tubs under glass), the service side a counter at 1 m with
+   the register, a stand of cones and the striped awning above; behind it, the soft-serve machines and a freezer on a steel counter */
+function iceCounter(K,S,P,a,b,v,front,HC,R){
+  const mid=(a+b)/2, w=b-a;
+  K.box(S.front,mid,v+.225,.4,w,.8,.45); K.box(S.front,mid,v+.575,.5,w,1,.25); K.box(S.top,mid,v+.575,1.015,w+.04,.04,.29); K.box(S.steel,mid,v+.225,.82,w-.1,.04,.4);
+  const n=Math.max(2,Math.floor((w-.5)/.42)), u0=mid-(n-1)*.21;
+  for(let i=0;i<n;i++){ const u=u0+i*.42, col=SCOOPS[Math.floor(R()*SCOOPS.length)];
+    K.cyl(S.tub,u,v+.225,.92,.17,.2,col); K.cyl(S.tub,u,v+.225,1.05,.13,.1,col); }
+  K.box(S.glassT,mid,v+.01,1.07,w-.1,.5,.015); K.box(S.glassT,mid,v+.225,1.32,w-.1,.015,.45);
+  for(const e of [a+.05,b-.05]) for(const vv of [v+.01,v+.44]) K.box(S.steel,e,vv,1.07,.03,.5,.03);
+  const ru=b-.7; K.box(S.dark,ru,v+.58,1.18,.34,.26,.26); K.box(S.screen,ru,v+.5,1.4,.3,.2,.03);
+  const cu=a+.45; K.box(S.steel,cu,v+.58,1.07,.3,.08,.2); for(let i=0;i<3;i++) for(let j=0;j<2;j++) K.cyl(S.cone,cu+(i-1)*.1,v+.58+(j-.5)*.09,1.18,.04,.2);
+  // the striped awning over the counter: slats and a valance, alternating
+  const step=.36, k=Math.max(2,Math.floor(w/step)), au=mid-(k-1)*step/2, y=Math.min(HC-.45,2.4);
+  for(let i=0;i<k;i++){ const m=i%2?S.awnW:S.awnP, u=au+i*step; K.box(m,u,v+.05,y,step,.05,1.3); K.box(m,u,v-.6,y-.13,step,.28,.04); }
+  P.block(a,v,b,v+.7); P.mark(a,v,b,v+.7,2);
+  // back of house: a steel counter on the far wall with two soft-serve machines, and a glass-door freezer at one end
+  const bv=front-.45; if(front-(v+.7)>=1.2){
+    K.box(S.steel,mid,bv,.45,w,.9,.6); K.box(S.steelD,mid,bv,.92,w,.04,.62);
+    for(const mu of [mid+w*.18,mid+w*.18+.7]){ if(mu>b-.3) continue; K.box(S.steel,mu,bv,1.3,.5,.75,.5); K.cyl(S.tub,mu,bv-.1,1.78,.08,.18,0xf6ecd2); }
+    K.box(S.steel,a+.5,bv,1,.9,2,.6); K.box(S.case,a+.5,bv-.31,1.05,.7,1.6,.02);
+    P.mark(a,v+.7,b,front-.05,4); }
+  P.mark(a-.3,v-1.2,b+.3,v,3);
+}
+
 /* the dining layouts: restaurant, fast food, café, bar */
 function dining(K,P,R,L,HC){
   const ty=L.type, S=diningSet(K,R,ty,L.wallHex), A=P.rec.area||((P.u1-P.u0)*P.D), D=P.D;
@@ -370,6 +422,16 @@ function dining(K,P,R,L,HC){
   const k=Math.max(3.5,Math.min(7,D*(ty==='fast_food'?.38:.3))); let vp=null, gap=null;
   if(wantKitchen&&D-k>=6){ vp=D-k; P.vp=vp; gap=partition(K,S,P,vp,HC,R()<.5?1:-1); kitchen(K,S,P,vp,R); }
   const front=vp==null?D:vp;
+  if(ty==='icecream'){
+    iceSet(K,S,R);
+    let a=P.u0+.6, b=P.u1-.6; const mid=(a+b)/2, w=Math.min(b-a,6.5); a=mid-w/2; b=mid+w/2;
+    /* where the back wall really is behind the counter: a slanted or stepped room is shallower than its deepest point (D) */
+    const backAt=u=>{ for(let v=P.v1-.1;v>0;v-=P.c){ const k=P.cell(u,v); if(k>=0&&P.st[k]) return v+P.c/2; } return 0; };
+    let bk=P.v1; for(let u=a;u<=b+.01;u+=.5) bk=Math.min(bk,backAt(u)); const frontI=Math.min(front,bk), cv=frontI-2.15;
+    if(w>2.4&&cv>2.4){ P.vp=frontI; iceCounter(K,S,P,a,b,cv,frontI,HC,R);
+      { const y=Math.min(HC-.35,2.45), mw=Math.min(1.5,(b-a-.4)/3); for(let i=0;i<3;i++){ const u=mid+(i-1)*(mw+.15); K.box(S.menu[i%S.menu.length],u,frontI-.08,y,mw,.7,.02); } } }
+    const nb=booths(K,S,P,.05,cv-1.2,4), n=tables(K,S,P,1.2,cv-1.2,{four:false,round:true,h:.72,pend:true,HC});
+    return n+nb+highTops(K,S,P,1.2,cv-1.2,1); }
   if(ty==='fast_food'||ty==='cafe'){
     // the order counter in front of the kitchen (or along the back wall), a queue space in front of it
     const cv=front-1.65; let a=P.u0+.6, b=P.u1-.6; if(gap){ if(gap[0]-P.u0>P.u1-gap[1]) b=Math.min(b,gap[0]-.4); else a=Math.max(a,gap[1]+.4); }
@@ -464,16 +526,33 @@ function goodsTex(){ if(GTEX) return GTEX; const c=document.createElement('canva
   x.fillStyle='rgba(0,0,0,.25)'; x.fillRect(0,0,128,3);
   GTEX=new THREE.CanvasTexture(c); GTEX.anisotropy=4; return GTEX; }
 
+/* a gas station shop: a coffee bar, a roller grill, a slush machine and a lottery / tobacco case along the side walls */
+function gasBar(K,S,P,R){
+  const cup=K.mat(0xf4f2ec,0x2a2a2a), brown=K.mat(0x8a4a2a,0x1a0e08), bun=K.mat(0xe0b878,0x201810), steel=K.mat(0x8e959c,0x101214), glassC=[K.mat(0xd8283a,0x300a10),K.mat(0x2a7ad8,0x0a1830),K.mat(0x3ab04a,0x0a2010)], redM=K.mat(0xb02a2a,0x180808);
+  const keepSide=(cu,cv)=>cv>2.6;
+  alongWalls(P,2.4,.7,'sides',(cu,cv,a,al)=>{ const c=al(0,.35); K.box(S.front,c[0],c[1],.42,2.4,.84,.6,a); K.box(S.top,c[0],c[1],.86,2.44,.04,.64,a);
+      for(const t of [-.8,-.2,.4]){ const d=al(t,.3); K.box(S.dark,d[0],d[1],1.12,.3,.5,.32,a); K.box(steel,d[0],d[1],.9,.3,.04,.32,a); const n=al(t,.46); K.cyl(S.screen?S.glass:S.glass,n[0],n[1],.95,.012,.04); }
+      for(const t of [.85,1.0]){ const q=al(t,.3); K.cyl(cup,q[0],q[1],.99,.04,.2); K.cyl(cup,q[0],q[1],1.12,.045,.06); }
+      const u=al(-1.05,.3); K.box(S.dark,u[0],u[1],.98,.32,.2,.4,a); },1,null,keepSide);
+  alongWalls(P,1.2,.6,'sides',(cu,cv,a,al)=>{ const c=al(0,.3); K.box(steel,c[0],c[1],.42,1.1,.84,.5,a); K.box(S.dark,c[0],c[1],.88,1.14,.06,.54,a);
+      for(let i=0;i<5;i++){ const d=al(-.45+i*.22,.3); K.box(i%2?brown:redM,d[0],d[1],.95,.14,.05,.34,a); K.box(bun,d[0],d[1],.99,.16,.04,.36,a); }
+      const g=al(0,.3); K.box(S.glass,g[0],g[1],1.12,1.1,.3,.02,a); },1,null,keepSide);
+  alongWalls(P,1.2,.6,'sides',(cu,cv,a,al)=>{ const c=al(0,.3); K.box(S.dark,c[0],c[1],.5,1.1,1,.55,a);
+      for(let i=0;i<3;i++){ const d=al(-.36+i*.36,.32); K.cyl(glassC[i],d[0],d[1],1.22,.15,.45); K.cyl(S.dark,d[0],d[1],1.5,.16,.05); } },1,null,keepSide);
+  alongWalls(P,1.8,.5,'sides',(cu,cv,a,al)=>{ const b=al(0,.25); K.box(S.dark,b[0],b[1],1.0,1.8,2.0,.4,a);
+      for(let y=.55;y<1.9;y+=.38) for(let t=-.82;t<.85;t+=.2){ const d=al(t,.45); K.box(S.goods,d[0],d[1],y,.17,.3,.03,a,pc(R,[0xd8283a,0xf0f0f0,0x2a5aa8,0xe8c030,0x3a3a3a,0x3ab04a])); } },1,null,(cu,cv)=>cv>2.6);
+}
 function aisles(K,P,R,L,HC){ const ty=L.type, S=storeSet(K,R,ty), A=P.rec.area||((P.u1-P.u0)*P.D), small=A<450;
   const pal=ty==='books'?[0x8a2a2a,0x2f4a6a,0xe8e2d6,0x3f5f3a,0x6a5a3a,0x2b2b2b,0xc89a3a]:GOODS, seg=A>4000?1.5:A>800?1.2:.6;
   let front=small?1:checkouts(K,S,P,R,2.4,Math.max(2,Math.min(12,Math.floor((P.u1-P.u0)/6))));
   if(small||!front) cashWrap(K,S,P,ty==='pharmacy'?2.4:2);
   const vA=small?2.2:(front?5.6:3);
   // back wall: coolers (food and gas-station shops) or tall shelving; pharmacy: shelving and a counter in front of it
-  if(ty==='grocery') alongWalls(P,2.4,.85,'back',(cu,cv,a,al)=>{ const b=al(0,.42); K.box(S.cool,b[0],b[1],1.05,2.4,2.1,.85,a); const g=al(0,.84); K.box(S.coolIn,g[0],g[1],1.05,2.2,1.7,.02,a);
+  if(ty==='grocery'||ty==='gas') alongWalls(P,2.4,.85,'back',(cu,cv,a,al)=>{ const b=al(0,.42); K.box(S.cool,b[0],b[1],1.05,2.4,2.1,.85,a); const g=al(0,.84); K.box(S.coolIn,g[0],g[1],1.05,2.2,1.7,.02,a);
       for(const y of [.45,.85,1.25,1.65]) for(let t=-1;t<1.05;t+=.5){ const q=al(t+.22,.7); K.box(S.goods,q[0],q[1],y,.42,.26,.25,a,pc(R,pal)); } });
   else alongWalls(P,2.4,.6,'back',(cu,cv,a,al)=>wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:2,pal));
   if(ty==='pharmacy'){ const v=P.D-2.6; for(let u=-3;u<=3;u+=P.c){ if(P.free(u-.2,v,u+5,v+.9)){ K.box(S.front,u+2.4,v+.4,.55,4.8,1.1,.75); K.box(S.top,u+2.4,v+.4,1.12,4.86,.04,.8); P.mark(u,v-.1,u+4.8,v+1,2); P.block(u,v,u+4.8,v+.8); break; } } }
+  if(ty==='gas') gasBar(K,S,P,R);
   // side walls: shelving (coolers along one side in a supermarket too)
   alongWalls(P,2.4,.6,'sides',(cu,cv,a,al)=>wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:ty==='books'?2.1:1.9,pal));
   // the middle: gondolas
@@ -635,6 +714,40 @@ function examRooms(K,S,P,vp,HC,R,kind){ const vr=vp+1.5; let n=0;
       else { K.box(S.white,tu,tv,.35,.72,.7,1.85); K.box(S.uph,tu,tv,.76,.72,.1,1.85); K.box(S.cloth,tu,tv+.1,.82,.62,.01,1.4,0,0xf4f4f0); K.box(S.uph,tu,tv-.75,.92,.72,.12,.4); P.block(tu-.36,tv-.93,tu+.36,tv+.93); } } }
   return n; }
 
+/* a car wash tunnel (js/enh/carwash.js decides where the lane runs): a conveyor in the floor, then arches and brushes in the order the
+   ride plays them — pre-soak, foam, top and wrap brushes, rinse, triple foam, dryers — with coloured light bars over each, and the
+   entrance and exit signals. The stage positions match WASH.STAGES (fractions of the ride from just inside the door to the exit). */
+function carwashRoom(K,P,R,L,HC){ const site=P.rec&&P.rec.wash; if(!site||site.kind!=='tunnel') return 0;
+  const o=site.o, e=site.e0||1, ux=o.ux*e, uy=o.uy*e, T0=2, SP=Math.max(8,o.L-5.2);
+  const at=(t,w)=>P.uv(o.cx+(t-o.L/2)*ux+w*(-uy), o.cy+(t-o.L/2)*uy+w*ux), fr=f=>T0+f*SP;
+  const a0=at(0,0), a1=at(1,0), ang=Math.atan2(a1[1]-a0[1],a1[0]-a0[0]), angX=ang+Math.PI/2;
+  const steel=K.mat(0x8e959c,0x101214), steelD=K.mat(0x60666c,0x0a0b0c), dark=K.mat(0x2a2a2c,0x0a0a0a), grate=K.mat(0x3a3d40,0x0a0a0a), cloth=K.mat(0xffffff,0x1a1a1a);
+  const gl={blue:K.glowMat(0x5aa8ff),pink:K.glowMat(0xff6ac0),yellow:K.glowMat(0xffd23a),teal:K.glowMat(0x4ad8e8),violet:K.glowMat(0xb48aff),white:K.glowMat(0xf2f6ff),green:K.glowMat(0x3cff7a),red:K.glowMat(0xff3a3a)};
+  const hh=Math.min(HC-.5,3.3);
+  /* the conveyor: two rails, the roller between them, and a drain trench */
+  for(const w of [-.82,.82]){ const c=at(o.L/2,w); K.box(steel,c[0],c[1],.07,o.L-1.2,.14,.28,ang); }
+  { const c=at(o.L/2,0); K.box(grate,c[0],c[1],.015,o.L-1.2,.03,1.2,ang); K.box(dark,c[0],c[1],.02,o.L-1.2,.04,.2,ang); }
+  const arch=(t,m,w,h)=>{ w=w||1.95; h=h||hh-.3; for(const sd of [-1,1]){ const p=at(t,sd*w); K.box(steel,p[0],p[1],h/2,.24,h,.24,ang); } const c=at(t,0); K.box(m,c[0],c[1],h,2*w+.24,.3,.3,angX); return c; };
+  const bar=(t,m)=>{ for(const sd of [-1,1]){ const p=at(t,sd*2.4); K.box(m,p[0],p[1],hh+.55,.14,.1,2.4,ang); } };
+  /* 1 pre-soak: blue nozzle arch, low side sprayers */
+  { const t=fr(.04); arch(t,steelD,1.95); for(let w=-1.6;w<=1.61;w+=.4){ const p=at(t,w); K.box(gl.blue,p[0],p[1],hh-.45,.1,.12,.1,0); } for(const sd of [-1,1]){ const p=at(t,sd*1.55); K.cyl(steelD,p[0],p[1],.4,.05,.8); } bar(t,gl.blue); }
+  /* 2 foam arch */
+  { const t=fr(.17); const c=arch(t,K.mat(0xd8d8e0,0x303038),2.0); const p=at(t,0); K.box(gl.pink,p[0],p[1],hh-.2,3.6,.1,.4,angX); bar(t,gl.pink); }
+  /* 3 brushes: the top curtain, then pairs of wrap brushes and low wheel brushes */
+  { const t=fr(.31); arch(t,steelD,1.95); const cols=[0x3a7ad8,0xf0c030,0x3a7ad8,0xf0c030]; for(let w=-1.6,i=0;w<=1.61;w+=.2,i++){ const p=at(t,w); K.box(cloth,p[0],p[1],hh-.95,.16,1.3,.2,0,cols[i%4]); } bar(t,gl.yellow); }
+  for(const [f,col] of [[.40,0xe8a02a],[.47,0x3a8ae0]]){ const t=fr(f); for(const sd of [-1,1]){ const p=at(t,sd*1.45); K.cyl(steel,p[0],p[1],1.0,.06,2.0); K.cyl(cloth,p[0],p[1],1.0,.38,1.9,col); K.cyl(cloth,p[0],p[1],.3,.42,.55,0x2a2a2c); } bar(t,gl.yellow); }
+  /* 4 rinse */
+  { const t=fr(.58); arch(t,steel,1.95); for(let w=-1.7;w<=1.71;w+=.34){ const p=at(t,w); K.box(gl.teal,p[0],p[1],hh-.4,.08,.14,.08,0); } bar(t,gl.teal); }
+  /* 5 triple foam shine: three coloured glowing tubes */
+  { const t=fr(.72); arch(t,steelD,2.0); for(const [d,m] of [[-.4,gl.pink],[0,gl.blue],[.4,gl.yellow]]){ const p=at(t+d,0); K.box(m,p[0],p[1],hh-.18,3.7,.14,.14,angX); } bar(t,gl.violet); }
+  /* 6 dryers: a side blower each side and one overhead */
+  { const t=fr(.85); for(const sd of [-1,1]){ const p=at(t,sd*1.8); K.box(steelD,p[0],p[1],1.1,1.0,2.2,1.4,ang); const q=at(t-.62,sd*1.45); K.box(dark,q[0],q[1],1.0,.1,1.5,.9,ang); }
+    const c=at(t+1.2,0); K.box(steelD,c[0],c[1],hh-.15,3.4,.7,1.2,angX); const v=at(t+1.2,0); K.box(dark,v[0],v[1],hh-.52,3.0,.05,.9,angX); bar(t,gl.white); }
+  /* signals: a red stop lamp at the entrance, a green go lamp at the exit */
+  { const p=at(.6,-2.3); K.box(steelD,p[0],p[1],1.5,.2,3,.2,ang); K.box(gl.red,p[0],p[1],2.7,.3,.5,.3,ang); const q=at(o.L-1.4,-2.3); K.box(steelD,q[0],q[1],1.5,.2,3,.2,ang); K.box(gl.green,q[0],q[1],2.7,.3,.5,.3,ang); }
+  /* a service rail along one wall: pipes and a control cabinet */
+  { const c=at(fr(.5),-2.9); K.box(steelD,c[0],c[1],1.0,.5,2.0,1.0,ang); K.box(gl.blue,c[0],c[1]+0,1.9,.1,.1,.1,0); const pp=at(o.L/2,-3.15); K.box(steel,pp[0],pp[1],2.2,o.L-4,.12,.12,ang); }
+  return 1; }
 function services(K,P,R,L,HC){ const ty=L.type, S=serviceSet(K,R,ty), D=P.D, sub=L.sub||'';
   if(ty==='bank'||ty==='post'){
     const vt=D>=9?Math.min(D-3.4,Math.max(4.5,Math.min(D*.6,11))):null; let tl=null;   /* the lobby is at most ~11 m deep */
@@ -662,16 +775,61 @@ function services(K,P,R,L,HC){ const ty=L.type, S=serviceSet(K,R,ty), D=P.D, sub
     waitChairs(K,S,P,(cu,cv)=>cv<(vp||D)-.8,8);
     spread(P,2.2,(vp||D)-1,2.8,1.8,4,(u,v)=>{ if(!P.free(u-1.2,v-.5,u+1.2,v+.5,.8)) return false; for(let t=-.78;t<.8;t+=.52) chair(K,S,u+t,v,1); P.mark(u-1.1,v-.4,u+1.1,v+.4,2); P.block(u-1.05,v-.3,u+1.05,v+.3); return true; });
     return 1; }
-  if(ty==='salon'){
+  if(ty==='barber'||ty==='salon'){
+    const nm=L.name||'', barber=ty==='barber', nails=!barber&&(sub==='beauty'||/nail|beauty|spa|lash|wax|skin|brow|tan/i.test(nm)), massage=sub==='massage', tattoo=sub==='tattoo';
+    const lea=K.mat(0xffffff,0x161616), leaC=pc(R,barber?[0x1a1a1c,0x5a1a1a,0x2a2018,0x1f3a2a]:[0x2a2a2c,0xe8b8c8,0xf4f0ea,0x7a6a8a,0x3a3a3c]);
+    const red=K.mat(0xc8242a,0x300808), blue=K.mat(0x2a46a8,0x0a1030), wht=K.mat(0xf6f4f0,0x2a2a2a), bulb=K.glowMat(0xfff0d0), gold=K.mat(0xc8a050,0x2a2008), pink=K.mat(0xf0c8d4,0x2a1a20), tray=K.mat(0xffffff,0x161616);
+    const bottle=()=>pc(R,[0xd8283a,0x2a7ad8,0xf4f0ea,0x3a9a5a,0xe8c040,0x3a3a3c]);
     cashWrap(K,S,P,1.8);
-    waitChairs(K,S,P,(cu,cv)=>cv<3.6,1);
-    // styling stations along the side walls: a mirror, a counter, the chair facing them
-    alongWalls(P,1.5,1.7,'sides',(cu,cv,a,al)=>{ const m=al(0,.03); K.box(S.mirror,m[0],m[1],1.5,1.25,1.1,.02,a); const c=al(0,.27); K.box(S.front,c[0],c[1],.42,1.4,.84,.5,a); K.box(S.top,c[0],c[1],.86,1.45,.04,.54,a);
-      const ch=al(0,1.2); K.cyl(S.leg,ch[0],ch[1],.02,.28,.04); K.cyl(S.steelD,ch[0],ch[1],.25,.05,.45); K.box(S.uph,ch[0],ch[1],.52,.52,.12,.52,a); const bk=al(0,1.46); K.box(S.uph,bk[0],bk[1],.85,.52,.56,.09,a);
-      const fr=al(0,.86); K.box(S.steelD,fr[0],fr[1],.18,.4,.03,.18,a); },12,1.75,(cu,cv)=>cv>3);
-    // wash basins along the back: basin cabinet, bowl, a chair reclined back to it
-    alongWalls(P,1.1,1.5,'back',(cu,cv,a,al)=>{ const b=al(0,.3); K.box(S.dark,b[0],b[1],.42,1.05,.84,.6,a); const w=al(0,.36); K.cyl(S.white,w[0],w[1],.86,.24,.06);
-      const s=al(0,1.05); K.box(S.uph,s[0],s[1],.5,.55,.14,.6,a); const bk=al(0,.72); K.box(S.uph,bk[0],bk[1],.78,.55,.45,.12,a); },4);
+    waitChairs(K,S,P,(cu,cv)=>cv<3.6,barber?2:1);
+    if(massage||tattoo){   /* a treatment bed or two behind a curtain-less partition: bed, a stool, a counter with supplies */
+      spread(P,3.4,D-1.2,3,2.6,4,(u,v)=>{ if(!P.free(u-1,v-1.1,u+1,v+1.1,.8)) return false; K.box(S.white,u,v,.34,.72,.68,1.85); K.box(tattoo?S.dark:S.uph,u,v,.72,.72,.1,1.85); if(!tattoo) K.box(S.cloth,u,v+.1,.78,.62,.01,1.4,0,0xf4f4f0); stool(K,S,u+.8,v,.5);
+        P.mark(u-.9,v-1.1,u+.9,v+1.1,2); P.block(u-.4,v-.95,u+.4,v+.95); return true; });
+      alongWalls(P,1.6,.6,'sides',(cu,cv,a,al)=>{ const c=al(0,.3); K.box(S.front,c[0],c[1],.45,1.6,.9,.55,a); K.box(S.top,c[0],c[1],.92,1.64,.04,.58,a); for(const t of [-.5,0,.5]){ const b=al(t,.3); K.cyl(S.cloth,b[0],b[1],1.02,.04,.14,bottle()); } },3,1.7,(cu,cv)=>cv>3);
+      return 1; }
+    if(barber){
+      /* chairs facing long mirrors along the side walls: a wood counter with clippers and bottles, a leather hydraulic chair, a foot rest */
+      alongWalls(P,1.6,1.9,'sides',(cu,cv,a,al)=>{
+        const f=al(0,.03); K.box(S.wood,f[0],f[1],1.45,1.55,1.35,.05,a); const m=al(0,.06); K.box(S.mirror,m[0],m[1],1.45,1.4,1.2,.02,a);
+        const c=al(0,.3); K.box(S.wood,c[0],c[1],.43,1.5,.86,.5,a); K.box(S.top,c[0],c[1],.88,1.56,.04,.56,a);
+        for(const t of [-.55,-.3,.55]){ const b=al(t,.3); K.cyl(S.cloth,b[0],b[1],1.0,.035,.18,bottle()); }
+        const j=al(.15,.3); K.cyl(S.glass,j[0],j[1],.99,.07,.16); const cl=al(.35,.3); K.box(S.dark,cl[0],cl[1],.91,.18,.04,.08,a);
+        const ch=al(0,1.25); K.cyl(S.steelD,ch[0],ch[1],.03,.32,.06); K.cyl(S.steel,ch[0],ch[1],.26,.06,.4);
+        K.box(lea,ch[0],ch[1],.52,.6,.14,.6,a,leaC); const bk=al(0,1.55); K.box(lea,bk[0],bk[1],.88,.58,.62,.12,a,leaC); const hd=al(0,1.58); K.box(lea,hd[0],hd[1],1.28,.28,.2,.1,a,leaC);
+        for(const t of [-.35,.35]){ const ar=al(t,1.28); K.box(lea,ar[0],ar[1],.7,.08,.08,.5,a,leaC); }
+        const fr=al(0,.72); K.box(S.steelD,fr[0],fr[1],.14,.42,.04,.22,a); const fs=al(0,.84); K.box(S.steel,fs[0],fs[1],.07,.36,.14,.06,a); },10,1.75,(cu,cv)=>cv>3.2);
+      /* the barber pole by the window: red, white and blue bands in a glass tube on a chrome cap and base */
+      alongWalls(P,.7,.5,'sides',(cu,cv,a,al)=>{ const c=al(0,.25); K.cyl(S.steel,c[0],c[1],1.2,.05,.04); K.cyl(S.steel,c[0],c[1],2.0,.05,.04); const cs=[red,wht,blue,wht];
+        for(let i=0;i<8;i++) K.cyl(cs[i%4],c[0],c[1],1.2+.1*i+.05,.085,.1); K.cyl(S.glass,c[0],c[1],1.6,.1,.8); },1,null,(cu,cv)=>cv<3&&cv>1.2);
+      /* the back: a sink with a leather shave chair, towel shelf, and a shelf of tonics */
+      alongWalls(P,1.4,1.5,'back',(cu,cv,a,al)=>{ const b=al(0,.3); K.box(S.wood,b[0],b[1],.45,1.3,.9,.55,a); K.box(S.top,b[0],b[1],.92,1.34,.04,.58,a); const w=al(0,.36); K.cyl(S.white,w[0],w[1],.95,.22,.06);
+        const sc=al(0,1.1); K.box(lea,sc[0],sc[1],.5,.6,.14,.7,a,leaC); const bk=al(0,.8); K.box(lea,bk[0],bk[1],.82,.58,.5,.12,a,leaC); },2);
+      alongWalls(P,2,.4,'back',(cu,cv,a,al)=>{ const b=al(0,.05); K.box(S.wood,b[0],b[1],1.7,2,.04,.4,a); for(let y of [1.4,1.8,2.2]) { const sh=al(0,.2); K.box(S.wood,sh[0],sh[1],y,1.9,.03,.3,a); for(let t=-.85;t<.9;t+=.17){ const g=al(t,.2); K.cyl(S.cloth,g[0],g[1],y+.1,.035,.17,bottle()); } } },1);
+      return 1; }
+    /* hair and beauty salons: lit vanity mirrors with chairs (nail salons: manicure tables and a row of spa pedicure chairs instead of shampoo bowls) */
+    alongWalls(P,1.5,1.7,'sides',(cu,cv,a,al)=>{
+      const f=al(0,.03); K.box(S.wood,f[0],f[1],1.5,1.35,1.2,.03,a); const m=al(0,.06); K.box(S.mirror,m[0],m[1],1.5,1.2,1.05,.02,a);
+      for(const t of [-.58,-.29,0,.29,.58]){ const b=al(t,.08); K.box(bulb,b[0],b[1],2.05,.07,.07,.04,a); }
+      for(const t of [-.58,.58]){ const b=al(t,.08); for(const y of [1.2,1.5,1.8]) K.box(bulb,b[0],b[1],y,.05,.07,.04,a); }
+      const c=al(0,.27); K.box(S.front,c[0],c[1],.42,1.4,.84,.5,a); K.box(S.top,c[0],c[1],.86,1.45,.04,.54,a);
+      for(const t of [-.4,-.1,.4]){ const b=al(t,.3); K.cyl(S.cloth,b[0],b[1],.98,.035,.15,bottle()); }
+      const ch=al(0,1.2); K.cyl(S.steelD,ch[0],ch[1],.03,.28,.06); K.cyl(S.steel,ch[0],ch[1],.25,.05,.4); K.box(lea,ch[0],ch[1],.52,.56,.12,.56,a,leaC); const bk=al(0,1.5); K.box(lea,bk[0],bk[1],.86,.52,.6,.09,a,leaC);
+      const fr=al(0,.86); K.box(S.steelD,fr[0],fr[1],.14,.4,.03,.18,a); },nails?4:10,1.75,(cu,cv)=>cv>3);
+    if(nails){
+      alongWalls(P,1.3,1.7,'back',(cu,cv,a,al)=>{ const c=al(0,.28); K.box(lea,c[0],c[1],.5,.62,.16,.6,a,leaC); const bk=al(0,.14); K.box(lea,bk[0],bk[1],.9,.6,.8,.14,a,leaC);
+        const bs=al(0,1.2); K.cyl(S.white,bs[0],bs[1],.15,.28,.2); K.cyl(S.glass,bs[0],bs[1],.28,.24,.06); const st=al(0,1.55); K.box(S.steelD,st[0],st[1],.08,.3,.16,.18,a); },5);
+      spread(P,4,D-1.6,2.6,2.2,6,(u,v)=>{ if(!P.free(u-.9,v-1,u+.9,v+1,.8)) return false; K.box(tray,u,v,.74,1.1,.04,.6); for(const dx of [-.5,.5]) K.box(S.white,u+dx,v,.37,.04,.72,.56); K.box(S.white,u,v,.4,1.0,.03,.04);
+        K.cyl(S.steelD,u+.4,v+.1,.8,.015,.12); K.cyl(S.steelD,u+.4,v+.1,.9,.08,.1); chair(K,S,u,v-.7,0); chair(K,S,u,v+.7,1); P.mark(u-.8,v-.9,u+.8,v+.9,2); P.block(u-.6,v-.35,u+.6,v+.35); return true; });
+    } else {
+      /* wash basins along the back: basin cabinet, bowl, a chair reclined back to it */
+      alongWalls(P,1.1,1.5,'back',(cu,cv,a,al)=>{ const b=al(0,.3); K.box(S.dark,b[0],b[1],.42,1.05,.84,.6,a); const w=al(0,.36); K.cyl(S.white,w[0],w[1],.86,.24,.06); K.cyl(S.steel,w[0],w[1]+.0,1.0,.015,.25);
+        const s2=al(0,1.05); K.box(lea,s2[0],s2[1],.5,.55,.14,.6,a,leaC); const bk=al(0,.72); K.box(lea,bk[0],bk[1],.78,.55,.45,.12,a,leaC); },4);
+      /* a pair of hood dryers and a colour cart */
+      spread(P,4,D-1.6,3,2.4,2,(u,v)=>{ if(!P.free(u-.8,v-.8,u+.8,v+.8,.8)) return false; K.cyl(S.steelD,u,v,.04,.3,.08); K.cyl(S.steel,u,v,.35,.05,.6); K.box(lea,u,v,.55,.55,.12,.55,0,leaC); K.box(lea,u,v+.3,.9,.55,.6,.1,0,leaC); K.cyl(S.white,u,v-.05,1.55,.3,.3);
+        P.mark(u-.7,v-.7,u+.7,v+.7,2); P.block(u-.4,v-.4,u+.4,v+.4); return true; });
+    }
+    /* products for sale: shelves of bottles along a side wall */
+    alongWalls(P,2,.4,'sides',(cu,cv,a,al)=>{ const b=al(0,.05); K.box(S.white,b[0],b[1],1.0,2,2,.04,a); for(const y of [.5,.9,1.3,1.7]){ const sh=al(0,.2); K.box(S.white,sh[0],sh[1],y,1.9,.03,.3,a); for(let t=-.85;t<.9;t+=.16){ const g=al(t,.2); K.cyl(S.cloth,g[0],g[1],y+.1,.035,.16,bottle()); } } },1,null,(cu,cv)=>cv<D-2);
     return 1; }
   if(ty==='laundry'){
     if(sub==='dry_cleaning'){ const vt=Math.max(3.2,Math.min(D-2.5,D*.4)); tellerLine(K,S,P,vt,HC,false,1,R);
@@ -892,9 +1050,9 @@ function build(g,rec,o){
   drop(); if(!o||!o.look||!furnishOn()) return null;
   const L=Object.assign({},o.look), w=L.wall||[], R=prng(seedOf(rec.key+'|furn'));
   L.wallHex=new THREE.Color((w[0]==='wains'||w[0]==='block')?w[2]:w[1]||'#e8e4dc').getHex();
-  if(!['dining','aisles','showroom','counter','rows','open'].includes(L.fam)) return null;
+  if(!['dining','aisles','showroom','counter','rows','open','carwash'].includes(L.fam)) return null;
   const P=Plan(rec,o.at), K=Kit(P,R); CUR_CARS=[];
-  if(L.fam==='dining') dining(K,P,R,L,o.HC); else if(L.fam==='aisles') aisles(K,P,R,L,o.HC); else if(L.fam==='counter') services(K,P,R,L,o.HC); else if(L.fam==='rows'||L.fam==='open') rowsAndOpen(K,P,R,L,o.HC,g); else showroom(K,P,R,L,o.HC,g);
+  if(L.fam==='dining') dining(K,P,R,L,o.HC); else if(L.fam==='aisles') aisles(K,P,R,L,o.HC); else if(L.fam==='counter') services(K,P,R,L,o.HC); else if(L.fam==='carwash') carwashRoom(K,P,R,L,o.HC); else if(L.fam==='rows'||L.fam==='open') rowsAndOpen(K,P,R,L,o.HC,g); else showroom(K,P,R,L,o.HC,g);
   const draws=K.build(g,o.wallM);
   CUR={key:rec.key,P,draws,mats:K.mats.concat(K.glow),cars:CUR_CARS};
   return {mats:K.mats,draws,obs:P.obs.length}; }

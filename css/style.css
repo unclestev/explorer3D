@@ -146,6 +146,7 @@ button{font-family:inherit;cursor:pointer}
 .setHead b{font-size:16px;color:#fff}
 #setX{border:0;background:rgba(255,255,255,.14);color:#fff;width:32px;height:32px;border-radius:9px;font-size:15px}
 .setRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:15px;color:#fff}
+.vol{display:flex;align-items:center;gap:8px;flex:none}.vol input{width:130px;accent-color:#34c759}.vol b{min-width:20px;text-align:right}
 .setRow small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 .switch{position:relative;flex:none;width:52px;height:30px;border:0;border-radius:15px;background:#475569;transition:background .2s;padding:0}
 .switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s}
@@ -203,7 +204,7 @@ button{font-family:inherit;cursor:pointer}
 .seg button.on{background:#1d4ed8;color:#fff}
 .carRow{flex-wrap:wrap;gap:8px 12px}.carRow .seg{flex:1 1 100%;flex-wrap:wrap}.carRow .seg button{flex:1 1 auto;padding:7px 4px}   /* car picker on its own line(s): wraps to a second row when the cars don't fit the 330 px panel */
 /* on foot (js/enh/walk.js): the 🚶/🚗 button lights up when you're close enough to get back in */
-#walkBtn.on,#garBtn.on,#shootBtn.on{background:#15803d;box-shadow:0 0 0 2px #86efac inset}
+#walkBtn.on,#garBtn.on,#washBtn.on,#shootBtn.on{background:#15803d;box-shadow:0 0 0 2px #86efac inset}
 /* look around (js/enh/look.js): while the view is panned the compass becomes a "look ahead again" button */
 #compass.look{pointer-events:auto;cursor:pointer;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.55),0 4px 14px rgba(0,0,0,.4)}
 #compass.look::after{content:'↺';position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;background:#0284c7;border:2px solid #fff;

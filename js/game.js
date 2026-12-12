@@ -1137,6 +1137,10 @@ function buildDecor(){
   const t0=performance.now(), cx=S.lng, cy=S.lat, R=CKV?Q3(250,340,430):Q3(350,500,650), TMAX=Q3(300,1200,2500), feats=[], seenT=new Set();
   const wx0=cx-R/MLNG, wx1=cx+R/MLNG, wy0=cy-R/MLAT, wy1=cy+R/MLAT;
   let trees=0; const tp=[];
+  /* a tree stands where the water polygons say land; within ~4 m of a shore it may stay (crowns overhang the bank and the two outlines never match exactly) */
+  if(!landCache.at||meters(landCache.at[1],landCache.at[0],cy,cx)>250) rebuildLandCache();      /* a teleport or a long drive: the water list may be for somewhere else */
+  const WL=landCache.water, dLng=4/MLNG, dLat=4/MLAT;
+  const inWet=(lng,lat)=>WL.length&&inAny(WL,lng,lat)&&inAny(WL,lng+dLng,lat)&&inAny(WL,lng-dLng,lat)&&inAny(WL,lng,lat+dLat)&&inAny(WL,lng,lat-dLat);
   // building footprints near the car (local metres, 20 m grid) so no tree is planted in or against a building
   const BG=new Map(), C=20, bx0=cx*MLNG, by0=cy*MLAT;
   try{
@@ -1173,6 +1177,7 @@ function buildDecor(){
           const lng=(ix+hash(iy+11,ix))*step/MLNG, lat=(iy+hash(ix+7,iy+3))*step/MLAT;   // same spot every time
           if(!inPoly(lng,lat,pl)) continue;
           seenT.add(key);
+          if(inWet(lng,lat)) continue;                                           // landcover/park polygons run out over lakes and ponds: no trees in open water (islands have holes in the water polygon, so they keep theirs)
           const cr=2.2+hash(ix+1,iy)*1.8; if(!clear(lng,lat,cr)) continue;
           if(roadClear(lng,lat)<Math.max(1.6,cr*.6)) continue;                // never on a street, and the crown barely over the curb
           const dn=Math.hypot((lng-cx)*MLNG,(lat-cy)*MLAT)<TREE_NEAR();
@@ -1485,6 +1490,8 @@ function step(now){
   // Park Assist (js/enh/park.js, Explorer / Expedition): while you hold the park button it steers, drives and brakes itself
   if(window.PARK&&PARK.active){ const pc=PARK.control(dt,{st:Math.max(Math.abs(kS),Math.abs(tSteer))>.05?(Math.abs(kS)>.05?kS:tSteer):0,gas:Math.max(0,WA?(WH.pedal||0):gas),brake:Math.max(wBrake,WA?0:-Math.min(0,gas))});
     if(pc){ st=pc.st; gas=pc.gas; wBrake=pc.brake||0; if(WA) S.sel=gas<-.01?'R':gas>.01?'D':S.sel; if(window.FFB) FFB.cmd=pc.st; } }
+  // a car wash tunnel (js/enh/carwash.js) steers and pulls the car through
+  if(window.WASH&&WASH.ride){ const wc=WASH.control(dt); if(wc){ st=wc.st; gas=wc.gas; wBrake=wc.brake||0; if(window.AUTO&&AUTO.on) AUTO.takeover(); } }
   // autopilot (js/enh/autopilot.js) drives until you touch the steering, gas or handbrake
   // with the wheel motor (js/enh/ffb.js) the wheel turns itself, so only the keys / touch steering count here; holding
   // the wheel away from where autopilot is steering hands over in ffb.js
@@ -1562,7 +1569,8 @@ function step(now){
   if(Math.abs(S.v)>(SOLID?.05:.5) && styleReady && blockIds.length){
     const ahead=[nLng+Math.sin(h)*NOSE/(111320*Math.cos(rad(S.lat)))*Math.sign(S.v), nLat+Math.cos(h)*NOSE/111320*Math.sign(S.v)];
     // garages (js/enh/garage.js): through an open door and around inside one, its walls rule instead of the house's
-    const gg=mode==='car'&&window.GARAGE?GARAGE.gate(S.lat,S.lng,nLat,nLng,ahead):null;
+    let gg=mode==='car'&&window.WASH?WASH.gate(S.lat,S.lng,nLat,nLng,ahead):null;           // car washes (js/enh/carwash.js): the lane through a tunnel
+    if(!gg&&mode==='car'&&window.GARAGE) gg=GARAGE.gate(S.lat,S.lng,nLat,nLng,ahead);
     const p=gg?null:map.project(ahead);
     // tall extrusions overlap the car on screen, so candidates are filtered by real footprint under the car's nose.
     // A small box is enough: fill-extrusion queries hit the whole projected prism, including its base footprint.

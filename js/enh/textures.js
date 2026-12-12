@@ -58,9 +58,45 @@ function makeTextures(){
     blades(x,s,r,w,200,['#5f9c3d','#95cb6d'],3); });
   tex('tx-cemetery',128,18,(x,s,r,w)=>{ x.fillStyle='#93bd66'; x.fillRect(0,0,s,s); blades(x,s,r,w,220,['#7fac55','#a8cf7c'],3.5);
     for(let row=0;row<4;row++) for(let col=0;col<5;col++){ const px=10+col*25+(row%2)*8, py=14+row*32; x.fillStyle='#8d9199'; x.fillRect(px,py,7,4); x.fillStyle='#b8bcc3'; x.fillRect(px,py,7,1.5); } });
-  tex('tx-water',128,19,(x,s,r,w)=>{ x.clearRect(0,0,s,s); x.lineCap='round';
-    for(let i=0;i<22;i++){ const px=r()*s, py=r()*s, l=8+r()*18; w(()=>{ x.globalAlpha=.55; x.strokeStyle=r()<.5?'#ffffff':'#cfe8fb'; x.lineWidth=1.3;
-      x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px+l/2,py-2.5,px+l,py); x.stroke(); }); } x.globalAlpha=1; });
+  /* water surfaces (owner 2026-12-11), one tile per kind of water, see WATERTX below. All are transparent so the class colour
+     (roads.js WATER_COL) shows through: dark troughs and bright crests for the wave pattern, a few sky glints. */
+  const crest=(x,w,px,py,l,col,a,lw,bend)=>w(()=>{ x.globalAlpha=a; x.strokeStyle=col; x.lineWidth=lw; x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px+l/2,py-bend,px+l,py); x.stroke(); });
+  tex('tx-water',128,19,(x,s,r,w)=>{ x.clearRect(0,0,s,s); x.lineCap='round';                       // lakes and ponds: small ripples, a trough under each crest
+    for(let i=0;i<34;i++){ const px=r()*s, py=r()*s, l=8+r()*20; crest(x,w,px,py+2.2,l,'#0b3a66',.20,2.2,2); crest(x,w,px,py,l,r()<.5?'#ffffff':'#cfe8fb',.5,1.2,2.5); }
+    speckle(x,s,r,w,26,['#ffffff'],.5,1,.65); x.globalAlpha=1; });
+  tex('tx-water-pond',128,29,(x,s,r,w)=>{ x.clearRect(0,0,s,s); x.lineCap='round';                  // ponds: nearly still, duckweed and algae patches, a few glints
+    speckle(x,s,r,w,14,['#5f7f2f','#476d2a','#8a8a3a'],4,12,.13);
+    for(let i=0;i<9;i++){ const px=r()*s, py=r()*s, l=6+r()*10; crest(x,w,px,py,l,'#ffffff',.4,1,1.2); }
+    speckle(x,s,r,w,10,['#ffffff'],.5,1,.55); x.globalAlpha=1; });
+  tex('tx-water-sea',128,23,(x,s,r,w)=>{ x.clearRect(0,0,s,s); x.lineCap='round';                  // sea: long swells with dark troughs, a few whitecaps
+    for(let i=0;i<9;i++){ const py=(i+r()*.6)*s/9, ph=r()*6.3; for(let k=0;k<2;k++){ x.globalAlpha=k?.35:.16; x.strokeStyle=k?'#d9eefc':'#06294a'; x.lineWidth=k?2:4.5; x.beginPath();
+        for(let px=-8;px<=s+8;px+=8){ const yy=py+(k?0:3)+Math.sin(px/s*6.283*2+ph)*4; px<=-8?x.moveTo(px,yy):x.lineTo(px,yy); } x.stroke(); } }
+    for(let i=0;i<10;i++){ const px=r()*s, py=r()*s, l=5+r()*9; crest(x,w,px,py,l,'#ffffff',.7,1.8,1.5); }
+    x.globalAlpha=1; });
+  tex('tx-water-river',128,24,(x,s,r,w)=>{ x.clearRect(0,0,s,s); x.lineCap='round';               // rivers: streaks of current, silt patches
+    speckle(x,s,r,w,16,['#6b6a3c','#8a8556','#3d5a4a'],5,13,.16);
+    for(let i=0;i<30;i++){ const px=r()*s, py=r()*s, l=14+r()*30; crest(x,w,px,py,l,r()<.6?'#e8f4ee':'#2e4b42',.3,1.3,.8); }
+    x.globalAlpha=1; });
+  tex('tx-water-pool',64,25,(x,s,r,w)=>{ x.clearRect(0,0,s,s); x.lineCap='round';                  // swimming pools: bright caustic net
+    for(let i=0;i<9;i++){ const px=r()*s, py=r()*s, rad=7+r()*8; w(()=>{ x.globalAlpha=.55; x.strokeStyle='#e9fdff'; x.lineWidth=1.5; x.beginPath();
+      for(let a=0;a<=6.3;a+=.5){ const rr=rad*(.8+.25*Math.sin(a*3+i)); a?x.lineTo(px+Math.cos(a)*rr,py+Math.sin(a)*rr):x.moveTo(px+rr,py); } x.stroke(); }); }
+    x.globalAlpha=1; });
+  /* ice: cracks, trapped bubbles and frost over a pale base (colour per kind: ice.js). Lake ice is clearer and cracks in long
+     straight fractures; sea ice breaks into plates with ridges; river ice is rough and grey-white. */
+  const crack=(x,w,r,px,py,ang,len,col,a,lw,jit)=>w(()=>{ x.globalAlpha=a; x.strokeStyle=col; x.lineWidth=lw; x.beginPath(); x.moveTo(px,py); let cx=px, cy=py, g=ang;
+    for(let d=0;d<len;d+=6){ g+=(r()-.5)*jit; cx+=Math.cos(g)*6; cy+=Math.sin(g)*6; x.lineTo(cx,cy); } x.stroke(); });
+  tex('tx-ice',128,26,(x,s,r,w)=>{ x.clearRect(0,0,s,s); x.lineCap='round';                          // lakes, ponds, pools
+    speckle(x,s,r,w,10,['#ffffff'],6,16,.14); speckle(x,s,r,w,10,['#5d8aa8'],6,16,.12);
+    for(let i=0;i<7;i++){ const px=r()*s, py=r()*s, g=r()*6.3; crack(x,w,r,px,py,g,40+r()*60,'#ffffff',.75,1.1,.7); crack(x,w,r,px,py+1,g,40+r()*40,'#486b86',.25,1,.7); }
+    speckle(x,s,r,w,70,['#ffffff'],.5,1.5,.6); x.globalAlpha=1; });
+  tex('tx-ice-sea',128,27,(x,s,r,w)=>{ x.clearRect(0,0,s,s); x.lineCap='round';                      // sea ice: plates with dark seams and snowy ridges
+    speckle(x,s,r,w,14,['#ffffff'],8,22,.22); speckle(x,s,r,w,8,['#8fb2c8'],8,20,.16);
+    for(let i=0;i<8;i++){ const px=r()*s, py=r()*s, g=r()*6.3; crack(x,w,r,px,py,g,50+r()*70,'#3f6580',.55,2.2,.5); crack(x,w,r,px,py,g+.04,50+r()*50,'#ffffff',.6,1.4,.5); }
+    x.globalAlpha=1; });
+  tex('tx-ice-river',128,28,(x,s,r,w)=>{ x.clearRect(0,0,s,s); x.lineCap='round';                    // river ice: rough, broken slabs
+    speckle(x,s,r,w,18,['#ffffff','#9db3bf'],5,14,.2);
+    for(let i=0;i<12;i++){ const px=r()*s, py=r()*s, g=r()*6.3; crack(x,w,r,px,py,g,20+r()*30,'#56707f',.45,1.4,1.8); }
+    speckle(x,s,r,w,90,['#ffffff','#7d95a3'],.5,1.6,.5); x.globalAlpha=1; });
   tex('tx-asphalt',64,20,(x,s,r,w)=>{ x.fillStyle='#6b6e73'; x.fillRect(0,0,s,s);
     speckle(x,s,r,w,420,['#5a5d62','#7d8085','#4c4f54','#8a8d91'],.4,1,.7); speckle(x,s,r,w,3,['#50535a'],3,7,.25); });
 }
@@ -97,7 +133,8 @@ function addTextureLayers(){
   // ripples just above the water fill, under the shoreline
   safe('tx-water',()=>{ if(!map.getLayer('water')) return;
     const i=ids.indexOf('water'), next=map.getLayer('water-shore')?'water-shore':(ids[i+1]&&map.getLayer(ids[i+1])?ids[i+1]:undefined);
-    add({id:'tx-water',type:'fill',source:src,'source-layer':'water',minzoom:13,paint:{'fill-pattern':'tx-water','fill-opacity':.5}},next); });
+    add({id:'tx-water',type:'fill',source:src,'source-layer':'water',minzoom:13,filter:['!=',['get','brunnel'],'tunnel'],
+      paint:{'fill-pattern':['match',['get','class'],'ocean','tx-water-sea','river','tx-water-river','pond','tx-water-pond','swimming_pool','tx-water-pool','tx-water'],'fill-opacity':.6}},next); });
   // asphalt grain on every drivable road, matching the style's own width, drawn right above each road
   safe('tx-asphalt',()=>{
     const cur=map.getStyle().layers.map(l=>l.id);

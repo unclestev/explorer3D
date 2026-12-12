@@ -35,6 +35,11 @@ const ENG={
   tesla:{ev:true, ratio:9.04, tyre:.737*Math.PI, gain:.42},       // Model Y: 9.04:1 single speed, 255/45R20 tyres (no idle, no gears)
   sled:{cvt:true, idle:1700, engage:3800, clutch:7900, redline:8600, top:95/2.237, gain:.24}   // snowmobile: 4-stroke triple, CVT (engages ~3,800, pulls at ~7,900)
 };
+/* engine volume (owner 2026-12-11: "a setting for the engine volume, 0 to 10, default where you think is appropriate"): a multiplier on every
+   engine's own gain (ENG[..].gain), saved as ydEngVol. 10 is a little louder than the engines have been so far (1.4x), 6 the default
+   (0.65x, about 4 dB quieter than before), 0 silent. It only scales the engine; the horn, tyres, wind and music keep their own levels. */
+let engVol=6; try{ const v=localStorage.getItem('ydEngVol'); if(v!=null&&isFinite(+v)) engVol=Math.max(0,Math.min(10,Math.round(+v))); }catch(e){}
+const volMul=()=>1.4*Math.pow(engVol/10,1.5);
 const A={ctx:null,nodes:{},ready:false,failed:false,rpm:700,gear:0,shiftT:0,boost:0,gainNow:{},key:null};
 const engKey=()=>mode==='tractor'?'jd68':typeof CARSPEC!=='undefined'?CARSPEC.sound:null;
 function wanted(){ return on&&!document.hidden&&!!ENG[engKey()]&&(mode==='car'||mode==='tractor')&&!(window.IGN&&IGN.state==='off'); }   // js/enh/ignition.js: engine switched off
@@ -133,7 +138,7 @@ FRAME_HOOKS.push(function engineSound(dt){
   // starting / stopping the engine (js/enh/ignition.js): cranking, catching and winding down override the revs
   if(e&&window.IGN&&!ENG[key].ev){ const r=IGN.rpm(ENG[key].idle||700); if(r!==null){ A.rpm=e.rpm=r; e.load=IGN.load?IGN.load():IGN.state==='crank'?.15:0; e.boost=0; A.boost=0; } }
   for(const k of Object.keys(A.nodes)){
-    const P=A.nodes[k].parameters, g=(want&&k===key)?ENG[k].gain:0;
+    const P=A.nodes[k].parameters, g=(want&&k===key)?ENG[k].gain*volMul():0;
     if(g>0&&e){ P.get('rpm').setTargetAtTime(e.rpm,t,.03); P.get('load').setTargetAtTime(e.load,t,.05);
       const b=P.get('boost'); if(b) b.setTargetAtTime(e.boost,t,.05);
       const sp=P.get('speed'); if(sp) sp.setTargetAtTime(e.speed||0,t,.05); }
@@ -148,6 +153,10 @@ document.addEventListener('visibilitychange',()=>{ if(!A.ctx) return; if(documen
 
 function setOn(v){ on=v; try{ localStorage.setItem('ydAudio',v?'1':'0'); }catch(e){} if(btn) btn.classList.toggle('on',on); if(on) unlock(); }
 if(btn){ btn.classList.toggle('on',on); btn.addEventListener('click',e=>{ e.stopPropagation(); setOn(!on); }); }
+function setVol(v){ engVol=Math.max(0,Math.min(10,Math.round(+v)||0)); try{ localStorage.setItem('ydEngVol',String(engVol)); }catch(e){}
+  const r=document.getElementById('engVol'), n=document.getElementById('engVolN'); if(r&&+r.value!==engVol) r.value=engVol; if(n) n.textContent=engVol; if(on) unlock(); }
+{ const r=document.getElementById('engVol'); if(r){ r.value=engVol; const n=document.getElementById('engVolN'); if(n) n.textContent=engVol;
+    r.addEventListener('input',e=>{ e.stopPropagation(); setVol(r.value); }); r.addEventListener('click',e=>e.stopPropagation()); } }
 const prev=window.onCarChange;
 window.onCarChange=(k)=>{ if(prev) prev(k); if(wanted()) unlock(); };
 function cabin(inside,tractor){ if(!A.bus) return; const t=A.ctx.currentTime;
@@ -178,5 +187,5 @@ function squirt(){ if(!on) return; start(); const c=A.ctx; if(!c) return; if(c.s
   src.connect(bp); bp.connect(g); m.connect(mg); const out=A.bus||c.destination; g.connect(out); mg.connect(out); src.start(t); m.start(t); src.stop(t+.9); m.stop(t+.75); }
 // a timer (not a frame hook), so it works parked and in every view
 setInterval(()=>horn((window.CTRL&&CTRL.held('horn'))||(window.PHONE&&PHONE.horn)),30);   // the phone's Car app has a horn too
-window.SOUND={duck:on=>{ try{ if(A.duck) A.duck.gain.setTargetAtTime(on?.25:1,A.ctx.currentTime,.12); }catch(e){} },setOn,get on(){ return on; },state:A,ENG,cabin,horn,squirt,get honking(){ return H.on; }};
+window.SOUND={setVol,get vol(){ return engVol; },duck:on=>{ try{ if(A.duck) A.duck.gain.setTargetAtTime(on?.25:1,A.ctx.currentTime,.12); }catch(e){} },setOn,get on(){ return on; },state:A,ENG,cabin,horn,squirt,get honking(){ return H.on; }};
 })();

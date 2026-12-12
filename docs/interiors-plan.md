@@ -29,7 +29,7 @@ Grouped by layout family — each family is one layout routine; the types in it 
 |---|---|---|
 | **Dining** | restaurant | host stand at the door; 2- and 4-top tables + chairs, booths along walls; kitchen behind a partition at the back (steel counters, range + hood, walk-in door, dish sink); warm palette (wood-look floor, darker walls), pendant lights |
 | | fast_food | order counter across the room with registers and blank lit menu panels; kitchen line behind it; small tables + fixed seats; bright tile, troffers |
-| | cafe, ice_cream, bakery | glass display case counter, espresso/back counter, few small tables, soft chairs; light palette |
+| | cafe, bakery | glass display case counter, espresso/back counter, few small tables, soft chairs; light palette |
 | | bar, pub, beer (bar) | long bar counter along a wall with stools, back bar shelves with bottles (coloured glow, no labels), high-tops; dim warm light |
 | **Aisles** | grocery, supermarket, convenience, alcohol_shop, butcher | gondola shelf rows with coloured product blocks, wall coolers with glow at the back, checkout lanes at the front; deli/meat counter for butcher |
 | | pharmacy, chemist | short aisles + pharmacy counter at the back |

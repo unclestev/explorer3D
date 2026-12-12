@@ -20,7 +20,7 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/3.6.2/maplibre-gl.css" rel="stylesheet">
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE||document.write('<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
-<link href="css/style.css?v=41" rel="stylesheet">
+<link href="css/style.css?v=43" rel="stylesheet">
 </head>
 <body>
 <div id="load">Loading map…</div>
@@ -36,7 +36,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <div id="findPanel"><form id="findForm"><input id="findQ" type="search" placeholder="Address or place, e.g. Main St, Yorkville" autocomplete="off" enterkeyhint="search"><button type="submit">Go</button><button type="button" id="findX" aria-label="Close search">✕</button></form><div id="findList"></div></div>
 <div id="nav"><div id="navArrow">↑</div><div id="navTxt"><b id="navDist"></b><span id="navStreet"></span><span id="navEta"></span></div><button id="navAuto" title="Autopilot: drive this route for me">AUTO</button><button id="navX" aria-label="Clear route">✕</button></div>
 <div id="chal"><span id="chalTxt"></span><button id="chalX" aria-label="Stop challenge">✕</button></div>
-<div id="zoom"><button id="find" title="Search for a destination">🔍</button><button id="glide" title="Hang glider: take off / land">🪂</button><button id="walkBtn" title="Get out of the car / get back in">🚶</button><button id="garBtn" title="Garage door opener (K)" style="display:none">🏠</button><button id="shootBtn" title="Shoot the puck: tap, or hold for a slap shot (Space)" style="display:none">🏒</button><button id="prog" title="Progress and challenges">🏆</button><button id="gear" title="Settings">⚙️</button></div>
+<div id="zoom"><button id="find" title="Search for a destination">🔍</button><button id="glide" title="Hang glider: take off / land">🪂</button><button id="walkBtn" title="Get out of the car / get back in">🚶</button><button id="washBtn" title="Car wash: roll in (K)" style="display:none">🧼</button><button id="garBtn" title="Garage door opener (K)" style="display:none">🏠</button><button id="shootBtn" title="Shoot the puck: tap, or hold for a slap shot (Space)" style="display:none">🏒</button><button id="prog" title="Progress and challenges">🏆</button><button id="gear" title="Settings">⚙️</button></div>
 <div id="progPanel" class="sheet" role="dialog" aria-label="Progress and challenges">
   <div class="setHead"><b>Progress</b><button id="progX" aria-label="Close">✕</button></div>
   <div class="pgTabs"><button data-t="stats" class="on">Stats</button><button data-t="play">Challenges</button><button data-t="rec">Records</button></div>
@@ -78,6 +78,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow carRow"><span>Graphics<small id="qualStat">Auto picks what this device runs smoothly</small></span><div class="seg" id="qualPick"><button data-q="auto">Auto</button><button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button></div></div>
     <div class="setRow carRow"><span>3D terrain<small>Real hills on Medium and High graphics · costly in the cockpit view</small></span><div class="seg" id="terrPick"><button data-t="off">Off</button><button data-t="chase">Chase view only</button><button data-t="all">Always</button></div></div>
     <div class="setRow"><span>Sound<small>Engine, tyres, wind and bumps · starts on your first tap</small></span><button id="audioBtn" class="switch" aria-label="Sound"></button></div>
+    <div class="setRow"><span>Engine volume<small>0 is silent, 10 is a little louder than before · the engine only (not the horn, tyres or music)</small></span><span class="vol"><input id="engVol" type="range" min="0" max="10" step="1" value="6" aria-label="Engine volume"><b id="engVolN">6</b></span></div>
     <div class="setRow"><span>Store greeter<small>The greeter inside Meijer and Walmart doors says welcome when you walk in · off keeps them quiet</small></span><button id="greetBtn" class="switch" aria-label="Store greeter"></button></div>
     <div class="setRow"><span>Furnishings<small>Tables, counters and kitchens inside restaurants and shops · off gives plain rooms (lighter on slow devices)</small></span><button id="furnBtn" class="switch" aria-label="Furnishings"></button></div>
   </div>
@@ -99,14 +100,15 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 </div>
 <script src="js/errors.js?v=3"></script>
 <script src="js/update.js?v=4"></script>
-<script src="js/game.js?v=109"></script>
+<script src="js/game.js?v=112"></script>
 <script src="js/enh/core.js?v=4"></script>
-<script src="js/enh/controls.js?v=11"></script>
-<script src="js/enh/roads.js?v=10"></script>
+<script src="js/enh/controls.js?v=12"></script>
+<script src="js/enh/roads.js?v=11"></script>
 <script src="js/enh/signs.js?v=20"></script>
 <script src="js/enh/nav.js?v=12"></script>
 <script src="js/enh/atmos.js?v=30"></script>
-<script src="js/enh/textures.js?v=15"></script>
+<script src="js/enh/textures.js?v=16"></script>
+<script src="js/enh/lakes.js?v=1"></script>
 <script src="js/enh/parking.js?v=16"></script>
 <script src="js/enh/stores.js?v=17"></script>
 <script src="js/enh/snowcover.js?v=10"></script>
@@ -119,11 +121,11 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/enh/progress.js?v=18"></script>
 <script src="js/enh/challenges.js?v=17"></script>
 <script src="js/enh/police.js?v=17"></script>
-<script src="js/enh/satellite.js?v=4"></script>
+<script src="js/enh/satellite.js?v=5"></script>
 <script src="js/enh/credits.js?v=2"></script>
 <script src="js/enh/towers.js?v=13"></script>
-<script src="js/enh/sound.js?v=13"></script>
-<script src="js/enh/interiors.js?v=9"></script>
+<script src="js/enh/sound.js?v=14"></script>
+<script src="js/enh/interiors.js?v=16"></script>
 <script src="js/enh/walk.js?v=64"></script>
 <script src="js/enh/look.js?v=7"></script>
 <script src="js/enh/wheel.js?v=12"></script>
@@ -133,12 +135,13 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/enh/bldcap.js?v=1"></script>
 <script src="js/enh/traughber.js?v=21"></script>
 <script src="js/enh/snowmen.js?v=1"></script>
-<script src="js/enh/garage.js?v=4"></script>
+<script src="js/enh/garage.js?v=5"></script>
+<script src="js/enh/carwash.js?v=5"></script>
 <script src="js/enh/savepos.js?v=3"></script>
 <script src="js/enh/quality.js?v=2"></script>
 <script src="js/enh/feel.js?v=6"></script>
 <script src="js/enh/cockpit.js?v=114"></script>
-<script src="js/enh/roadside.js?v=14"></script>
+<script src="js/enh/roadside.js?v=15"></script>
 <script src="js/enh/music.js?v=13"></script>
 <script src="js/enh/tube.js?v=8"></script>
 <script src="js/enh/phone.js?v=8"></script>
@@ -152,14 +155,15 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/enh/controls-view.js?v=1"></script>
 <script src="js/enh/smooth.js?v=1"></script>
 <script src="js/enh/glidelod.js?v=1"></script>
-<script src="js/enh/ice.js?v=1"></script>
+<script src="js/enh/ice.js?v=3"></script>
 <script src="js/enh/rink.js?v=5"></script>
 <script src="js/enh/airports.js?v=2"></script>
 <script src="js/enh/sky.js?v=1"></script>
 <script src="js/enh/names.js?v=4"></script>
-<script src="js/enh/cull.js?v=3"></script>
+<script src="js/enh/cull.js?v=4"></script>
 <script src="js/enh/indoorcam.js?v=1"></script>
 <script src="js/enh/waterparks.js?v=3"></script>
+<script src="js/enh/gasstation.js?v=6"></script>
 <script src="js/enh/portals.js?v=4"></script>
 <script src="js/enh/boot.js?v=7"></script>
 </body>

@@ -55,6 +55,8 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `sled.js` — the snowmobile: offered in ⚙️ Vehicle only while it snows or snow lies on the ground; its model (built in code), skis that steer, a turning track, leaning into turns and a rooster tail of snow (driving: game.js + feel.js snow surfaces; cockpit: cockpit.js `sled`; engine: sound.js `sled`)
   - `portals.js` — other experiences: walking in through an outdoor water park's open gate (waterparks.js) opens jjcodesnow's Splash Bay water park full screen on top of the game, which pauses until you tap Leave (back just outside the gate); no button; ⚙️ Places → Other experiences turns it off
   - `waterparks.js` — outdoor water parks anywhere, from OpenStreetMap: the park's mapped fences, walls and gates with only one open entrance gate — the one beside the ticket building by the parking lot; the rest are shut (or a chain-link fence along its outline with a gate facing the main parking lot, or a gate cut into mapped fences that have none), solid on foot and to a car with Realistic driving; every water slide as a raised flume at a height from its map layer, with posts, towers and canopies; indoor water parks are left out
+  - `gasstation.js` — gas pump canopies (the mapped ones where OSM has them) and EV chargers, Tesla told apart from others.
+- `js/enh/carwash.js` — drive-through car wash tunnels from OSM `amenity=car_wash`: guides the car into the lane and pulls it through (K / 🧼).
   - `indoorcam.js` — first person while walls would block the chase camera: the seat view in a vehicle inside a building or garage, your own eyes on foot with a building right behind you; back to chase ~1.2 s after it's clear
   - `snowcover.js` — snow settles on the ground and roads while it snows and melts after; with ⚙️ Weather on Real, the real snow depth where you are (Open-Meteo) lies on the ground too; the snow plow clears a lane
   - `snowmen.js` — once the snow is deeper than 3 in, snowmen stand in about one front yard in four near the car
@@ -73,6 +75,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `roadside.js` — sidewalks, curbs, poles and street lights near the car; ⚙️ Asphalt roads
   - `roadlabels.js` — hides road-name labels and route shields (performance; `ydRoadLabels=1` brings them back)
   - `smooth.js` — rounds off the corners of road curves (roads draw from the `roads-smooth` source)
+  - `lakes.js` — rounds off the corners of lake, pond and river outlines (water draws from the `water-smooth` source; off with `ydLakes=0`)
   - `glidelod.js` — while hang gliding: satellite on, 3D detail added back in steps as you come down
   - `ice.js` — water freezes at 32 °F or below (from the real weather) so you can skate on it
   - `rink.js` — ice arenas get a hockey rink inside, with a puck and nets
