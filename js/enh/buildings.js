@@ -965,6 +965,9 @@ function facades(P,kx,ky,res,rich){
             if(tc>ae) quad(q,H,C); } };
         build(0); }   /* no pale kerb strip round the pad any more (owner 2026-11-30: "a weird sliver between the driveway and the sidewalk") */
       for(const xx of [st-.42,st+tw+.42]) lamp(E,xx,1.95,1.2,3.2);                                                   // a light on each side of the whole row
+      if(HM&&HM.entry==='arch'&&frames){ const c=st+tw/2, W=tw+1.2;                                                          /* 315: a front gable over the garage, with its round vent */
+        for(let k=0;k<6;k++){ const w=W-k*(W/6.3); if(w<.6) break; put(E,c-w/2,c+w/2,-.02,.4,P.h-.05+k*.34,P.h-.05+(k+1)*.34,shadeG(HM.wall,.05)); }
+        put(E,c-.4,c+.4,.38,.46,P.h+.55,P.h+1.0,'#77736d'); }
       occupy(E,st-.6,st+tw+.6); }
     /* a concrete foundation band round the house, and white corner boards on siding houses (owner 2026-12-12, "make the houses
        look real"): the house sits on something and its walls end in edges. Brick houses get a darker brick plinth. */
@@ -1005,6 +1008,10 @@ function facades(P,kx,ky,res,rich){
             const zs=[[2.35,3.0,1.5],[3.0,3.25,1.3],[3.25,3.45,.95],[3.45,3.58,.5]];
             arch(zs,.1,HM.trim,-.04,.04); arch(zs,0,GLASS,-.05,.06);
             put(E,s-1.0,s-.72,-.03,.05,.2,2.15,GLASS,1); put(E,s+.72,s+1.0,-.03,.05,.2,2.15,GLASS,1); }
+          if(HM.entry==='arch'&&P.h>=6.2) for(let k=0;k<9;k++){ const w=4.6-k*.5; if(w<.5) break; put(E,s-w/2,s+w/2,-.02,.4,P.h-.05+k*.34,P.h-.05+(k+1)*.34,br); }   /* 315: the tall front gable over the entry */
+          if(HM.entry==='arch2'&&free(E,s-4.3,s-1.4)&&s-4.3>.3){ const x0=s-4.1, x1=s-1.6;                                      /* 317: the bay window left of the door */
+            put(E,x0,x1,0,.75,0,2.7,HM.wall); put(E,x0+.2,x1-.2,.7,.82,.85,2.3,GLASS,1); for(const q of [.33,.66]) put(E,x0+.2+q*(x1-x0-.4)-.03,x0+.2+q*(x1-x0-.4)+.03,.7,.85,.85,2.3,HM.trim);
+            put(E,x0-.12,x1+.12,-.02,.9,2.7,2.86,HM.roof); put(E,x0-.1,x1+.1,.6,.88,.78,.88,HM.trim); }
           for(const [col,a0,a1,hh] of HM.shrubs){ const x0=s+a0, x1=s+a1; if(x0<.3||x1>E.L-.3||!free(E,x0,x1)) continue;
             put(E,x0,x1,.55,1.9,0,hh*.65,col); put(E,x0+.18,x1-.18,.75,1.7,hh*.65,hh,shadeG(col,.12)); } }                        /* a shrub: two steps, so it reads round */
         occupy(E,porch?s-1.75:s-1,porch?s+1.75:s+1.15); } }
