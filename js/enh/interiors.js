@@ -39,7 +39,7 @@ const T={
     ceils:[['deck','#2a2826'],DRY('#3a3632')]},
   /* Aisles */
   grocery:{fam:'aisles',label:'Grocery',HC:[3.4,5,1],
-    floors:[['vct','#ffffff','spk'],['vct','#efe4cc','spk'],['concrete','#d0d0cc']],
+    floors:[['vct','#ffffff','spk']],   /* white tile (owner 2026-12-12) */
     walls:[DRY('#eef0ea'),DRY('#e6e8e2'),DRY('#f2eee2')],ceils:[DROP,['deck','#dcdcdc']]},
   pharmacy:{fam:'aisles',label:'Pharmacy',HC:[3,4.2,.8],
     floors:[['vct','#ffffff','spk'],['vct','#e8eef2','spk']],walls:[DRY('#f4f5f6'),DRY('#e6eef4')],ceils:[DROP]},
@@ -1017,7 +1017,7 @@ function onEdge(p,A,B){ let best=null;
   return best; }
 function areaOf(p){ let a=0; for(let i=0;i<p.length;i++){ const q=p[i], r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1]; } return Math.abs(a)/2; }
 function units(rec){
-  if(!rec||rec.house||rec.parent||!rec.p||!rec.kx||!window.ROOFS||!ROOFS.bizOf||(rec.doors||[]).length<2) return null;
+  if(!rec||rec.store||rec.house||rec.parent||!rec.p||!rec.kx||!window.ROOFS||!ROOFS.bizOf||(rec.doors||[]).length<2) return null;
   const biz=ROOFS.bizOf(rec).filter(b=>typeOf(b)), sig=biz.length+'|'+rec.doors.length+'|'+(rec.win||[]).length;
   const c=UNITS.get(rec.key); if(c&&c.sig===sig) return c.list;
   let list=null;
@@ -1201,5 +1201,5 @@ function drop(){ if(CUR){ for(const c of CUR.cars||[]) if(c.parent) c.parent.rem
 
 /* how far (m) you are from the foot of this floor's stairs (null if there are none): walk.js changes floors when you step on them */
 function stairDist(lat,lng){ if(!CUR||!CUR.P.stair) return null; const P=CUR.P, r=P.rec, q=P.uv((lng-r.cx)*r.kx,(lat-r.cy)*r.ky); return Math.hypot(q[0]-P.stair.u,q[1]-P.stair.v); }
-window.INTERIOR={homeLook:()=>({type:'home315',fam:'home315',label:'House',name:'',floor:['planks','#b98a52'],wall:['drywall','#e6dcc0'],ceil:['stipple','#f7f6f2'],HC:4.6}),type,stairDist,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,TYPES:T,SUB,CLS,cur:()=>CUR};
+window.INTERIOR={storeLook:()=>({type:'grocery',fam:'aisles',label:'Grocery',name:'',floor:T.grocery.floors[0],wall:['drywall','#ddd5c0'],ceil:T.grocery.ceils[0]}),homeLook:()=>({type:'home315',fam:'home315',label:'House',name:'',floor:['planks','#b98a52'],wall:['drywall','#e6dcc0'],ceil:['stipple','#f7f6f2'],HC:4.6}),type,stairDist,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,TYPES:T,SUB,CLS,cur:()=>CUR};
 })();
