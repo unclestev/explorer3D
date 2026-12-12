@@ -275,11 +275,11 @@ const STD={lng:-88.4152,lat:41.6232,r:9.5,h:42,rot:200*DEG};            // 42 m 
 const GLY={Y:['10001','10001','01010','00100','00100','00100','00100'],O:['01110','10001','10001','10001','10001','10001','01110'],R:['11110','10001','10001','11110','10100','10010','10001'],
   K:['10001','10010','10100','11000','10100','10010','10001'],V:['10001','10001','10001','10001','10001','01010','00100'],I:['11111','00100','00100','00100','00100','00100','11111'],
   L:['10000','10000','10000','10000','10000','10000','11111'],E:['11111','10000','10000','11110','10000','10000','11111']};
-const WORD='YORKVILLE', CH=.26, CV=.38, ZB=15.5;       // letter cell: .26 m across, .38 m down
+const WORD='YORKVILLE', CH=.34, CV=.42, ZB=14;       // letter cell: .26 m across, .38 m down
 function stdColour(z,a,detail){                          // colour of the tank wall at height z, angle a
   for(const f of [STD.rot,STD.rot+Math.PI]){ let d=a-f; d=Math.atan2(Math.sin(d),Math.cos(d)); const x=d*STD.r;     // metres to the right of this face's centre line
     if(z>2&&z<STD.h-.8&&Math.abs(Math.abs(x)-3.1)<.5) return '#c8202a';                                          // the two red stripes
-    if(detail&&Math.abs(x)<1.0&&z>=ZB&&z<ZB+61*CV){ const i=Math.floor((z-ZB)/CV), li=8-Math.floor(i/7), j=i%7;
+    if(detail&&Math.abs(x)<1.3&&z>=ZB&&z<ZB+61*CV){ const i=Math.floor((z-ZB)/CV), li=8-Math.floor(i/7), j=i%7;
       if(j<5){ const g=GLY[WORD[li]], c=4-j, xi=Math.floor(x/CH+3.5), r=6-xi;                                       // the letter, turned a quarter turn clockwise
         if(xi>=0&&xi<7&&g[r]&&g[r][c]==='1') return '#26262a'; } } }
   return WHITE; }
