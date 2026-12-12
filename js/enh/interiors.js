@@ -1168,10 +1168,10 @@ function home315(K,P,R,L,HC){
   /* ---- the front door seen from inside (owner's photo): a near-black door with a half-round fan window in its top, a tall sidelight each side in cream frames, a big window over it, the stair rising on its left ---- */
   { const dw=P.door?Math.min(1.3,Math.max(.8,hyp(P.door.x1-P.door.x0,P.door.y1-P.door.y0))):.95, hw=dw/2, z=vF+.02, cr=M('#e9e3d2');
     K.box(S.black,0,z,1.05,dw,2.1,.04);                                                                                         /* the door */
-    for(const dx of [-.28,0,.28]) K.box(S.oakD,dx*.6,z+.025,1.68,.02,.2,.01);
-    K.box(S.glass,0,z+.02,1.72,.5,.22,.012); K.box(S.black,0,z+.03,1.6,.58,.03,.02);                                              /* fan window: glass, with dark spokes and a base bar */
-    for(const a of [-.7,-.35,0,.35,.7]) K.box(S.black,Math.sin(a)*.2,z+.032,1.74,.014,.17,.012);
-    K.box(S.black,0,z+.03,1.85,.5,.02,.02);
+    { const fr=.3, y0=1.62; K.box(S.black,0,z+.015,y0-.03,fr*2+.08,.05,.02);                                                      /* fan window: a half disc of glass in thin slices, dark spokes fanning out */
+      for(let i=0;i<8;i++){ const t=(i+.5)/8, hw2=fr*Math.sqrt(1-t*t); K.box(S.glass,0,z+.02,y0+t*fr,hw2*2,fr/8+.004,.012); }
+      for(const a of [-1.0,-.5,0,.5,1.0]){ const x=Math.sin(a)*fr*.78, h=Math.cos(a)*fr*.92; K.box(S.black,x,z+.03,y0+h/2,.012,h,.012); }
+      K.box(S.black,0,z+.03,y0+fr*.55,fr*1.3,.014,.012); }
     for(const e of [-1,1]){ const x=e*(hw+.3); K.box(S.glass,x,z,1.25,.3,1.7,.03); K.box(cr,x-.17,z+.005,1.25,.05,1.85,.05); K.box(cr,x+.17,z+.005,1.25,.05,1.85,.05); K.box(cr,x,z+.005,2.15,.4,.06,.05); K.box(cr,x,z+.005,.35,.4,.06,.05); }
     K.box(cr,0,z+.005,2.2,dw+1.2,.08,.06);
     K.box(S.glass,0,z+.02,3.3,1.7,1.0,.03); K.box(cr,0,z+.03,3.82,1.82,.08,.05); K.box(cr,0,z+.03,2.78,1.82,.08,.05); for(const e of [-.89,.89]) K.box(cr,e,z+.03,3.3,.06,1.08,.05); K.box(cr,0,z+.03,3.3,.04,1.0,.04); }
