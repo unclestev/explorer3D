@@ -243,6 +243,27 @@ if not PHOTO_REAR: side_patch(trim, 'Reflector', lambda u, v: (-2.24+.13*u, (.96
 for zc in (() if PHOTO_REAR else (-.02, -1.08)):                       # flush handles (black, like the owner's)
     side_patch(trim, 'Trim', lambda u, v, zc=zc: (zc-.11*u+.012*math.sin(math.pi*u)*0, .905+.022*(v-.5)*2*(1 if u > .25 else .7)), 8, 1, push=.004)
 
+# ---------- rear spoiler: the black lip across the top of the tailgate (2026-12-12 photos: ~68% of the body width, a thin wing
+# that kicks up a little at its back edge and curves forward at its ends). Hand-modelled; no photo is used for it. ----------
+def spoiler(m, mat, hx=.655, N=18):
+    prof = [(-2.255, 1.118), (-2.352, 1.146), (-2.366, 1.126), (-2.352, 1.098), (-2.30, 1.086), (-2.255, 1.094)]   # (z, y) section, going round
+    def at(i, k):                                       # ring i (x from -hx to hx), profile point k
+        x = -hx+2*hx*i/N; q = abs(x)/hx; z, y = prof[k]
+        th = (1-q**5)**.5                               # thinner and shorter toward the tips
+        zc = (-2.30, 1.108)
+        return (x, zc[1]+(y-zc[1])*(.35+.65*th), zc[0]+(z-zc[0])*(.55+.45*th)+.075*q**2.2)   # tips swing forward with the hatch's curve
+    for i in range(N):
+        for k in range(len(prof)):
+            k2 = (k+1) % len(prof)
+            q4 = [at(i, k), at(i+1, k), at(i+1, k2), at(i, k2)]
+            ids = [m.v(p) for p in q4]; m.tri(mat, ids[0], ids[1], ids[2]); m.tri(mat, ids[0], ids[2], ids[3])
+    for i, flip in ((0, 1), (N, -1)):                   # end caps
+        ring = [m.v(at(i, k)) for k in range(len(prof))]
+        for k in range(1, len(prof)-1):
+            if flip > 0: m.tri(mat, ring[0], ring[k+1], ring[k])
+            else: m.tri(mat, ring[0], ring[k], ring[k+1])
+spoiler(trim, 'Trim')
+
 # ---------- door mirrors: painted caps on black arms at the base of the A pillar ----------
 mir = Mesh('Mirrors')
 def ellipsoid(m, mat, c, r, nu=14, nv=10, cut=None):
