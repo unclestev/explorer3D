@@ -89,7 +89,7 @@ SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,
     screen:{c:[.02,1.085,-.60],w:.335,h:.205,tilt:6},
     col:{dash:0x1c1c1e,top:0x18181a,trim:0x222224,lower:0x1d1d1f,seat:0xe7e4dd,head:0x2a2a2c,stitch:0,accent:'ash',carpet:0x111112},
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
-const SEATS={white:0xf7f4ee,black:0x161618};
+const SEATS={white:0xf2efe8,black:0x161618};
 CK.seats=LSg('ydSeatsY','white')==='black'?'black':'white';
 SPECS.tractor={style:'tractor', eye:[0,2.46,.9], pitch:76,
     wheel:{c:[0,2.03,.56],r:.205,tilt:52,rim:.017,flat:false},
@@ -1646,7 +1646,8 @@ function cabinEV(G,P,doorM,sillM){
   const doorFace=M({color:0x32343a,roughness:.58,normalMap:rep(T.leather,8,6),normalScale:new THREE.Vector2(.4,.4)});
   const pocketM=M({color:0x0e0f12,roughness:.85});
   const spkM=M({map:rep(T.perf,3,3),roughness:.45,metalness:.55,color:0x8d8880});
-  const trimM=M({map:rep(T.alu,4,1),color:0xf4f6f8,metalness:.88,roughness:.22,env:1.5,emissive:0x3a4048,emissiveIntensity:.55});
+  const trimM=M({map:rep(T.alu,3,1),color:0xffffff,metalness:.55,roughness:.34,env:1.15,emissive:0x9aa3ac,emissiveIntensity:.72});
+  const doorArm=M({color:0x2c2e32,roughness:.62,normalMap:rep(T.leather,3,2),normalScale:new THREE.Vector2(.3,.3)});
   const bulkM=M({color:0x101113,roughness:.86,normalMap:rep(T.grain,4,3),normalScale:new THREE.Vector2(.3,.3)});
   function mergeGeos(list){
     let nv=0, ni=0;
@@ -1698,6 +1699,19 @@ function cabinEV(G,P,doorM,sillM){
     gl.position.set(0,1.24,1.72); gl.renderOrder=4;
     mesh(grid(q(4,8,12),2,(u,v)=>{ const x=lerp(-.72,.72,u); return [x, lerp(top(x)-.02,top(x)+.04,v), 1.69]; }),bulkM,G,false);
   }
+  /* light headliner and visors (the glass roof stays above them) */
+  { const lin=M({color:0xe6e4de,roughness:.94,normalMap:rep(T.fabric,10,8),normalScale:new THREE.Vector2(.35,.35)});
+    const R=P.roof, ws=P.ws;
+    mesh(grid(q(8,12,16),q(6,10,12),(u,v)=>{
+      const s=u*2-1, z=lerp(ws.zT+.04, R.zR-.2, v);
+      return [s*(R.hw-.06), R.y-.045-.02*s*s, z];
+    }),lin,G,false);
+    for(const s of [-1,1]){
+      const vis=mesh(rbox(.34,.15,.018,.006,.02),lin,G,false);
+      vis.position.set(s<0?P.eye[0]:-P.eye[0], R.y-.055, ws.zT+.18);
+      vis.rotation.x=-Math.PI/2+.12;
+    }
+  }
   /* ---------- front sport seats ---------- */
   function frontSeat(side){
     const driver=side<0, cx=side*.42, zF=-.10, zH=.34;
@@ -1708,6 +1722,8 @@ function cabinEV(G,P,doorM,sillM){
       y+=Math.pow(sstep(.38,.78,ax),1.2)*.075;
       y-=Math.pow(sstep(.82,1,ax),1.35)*.055;
       y-=Math.exp(-Math.pow((ax-.64)/.045,2))*.009;
+      y-=Math.exp(-Math.pow((v-.38)/.02,2))*.007;
+      y-=Math.exp(-Math.pow((v-.62)/.02,2))*.007;
       y-=(1-ax*ax)*.014;
       if(v<.2) y-=Math.pow(1-v/.2,2)*.075;
       const narrow=1-.08*sstep(0,.16,v)-.06*sstep(.82,1,ax);
@@ -1728,6 +1744,11 @@ function cabinEV(G,P,doorM,sillM){
       const bolt=Math.pow(sstep(.34,.76,ax),1.15)*.055*Math.sin(Math.min(1,v*1.35)*Math.PI)*(1-sstep(.62,.88,v));
       z-=bolt;
       z-=Math.exp(-Math.pow((ax-.62)/.05,2))*.01*(v<.75?1:.3);
+      /* waist between the backrest and the headrest, plus two horizontal seams */
+      const waist=Math.exp(-Math.pow((v-.66)/.028,2));
+      z+=waist*.04; y-=waist*.045;
+      y-=Math.exp(-Math.pow((v-.32)/.016,2))*.006;
+      y-=Math.exp(-Math.pow((v-.5)/.016,2))*.006;
       if(v>.84){ const top=(v-.84)/.16; z+=top*top*.045; y-=Math.pow(ax,2)*top*.03; }
       return [cx+s*hw, y, z];
     };
@@ -1747,6 +1768,8 @@ function cabinEV(G,P,doorM,sillM){
         const x=lerp(x0,x1,u), ax=Math.abs(u*2-1), z=lerp(.90,1.36,v);
         let y=lerp(.45,.50,v);
         y+=Math.pow(sstep(.7,.98,ax),1.2)*.03;
+        y-=Math.exp(-Math.pow((v-.4)/.02,2))*.006;
+        y-=Math.exp(-Math.pow((v-.7)/.02,2))*.006;
         if(v<.14) y-=Math.pow(1-v/.14,2)*.04;
         return [x,y,z];
       };
@@ -1755,14 +1778,23 @@ function cabinEV(G,P,doorM,sillM){
         const x=lerp(x0+.015,x1-.015,u), y=lerp(.48,1.02,v);
         let z=lerp(1.30,1.54,Math.pow(v,.88));
         z-=Math.sin(v*Math.PI)*.018;
+        z+=Math.exp(-Math.pow((v-.45)/.018,2))*.008;
         return [x,y,z];
       }),seatM,G);
+      /* quilt inset: a slightly recessed panel so the border reads as stitching */
+      mesh(grid(q(4,6,8),q(4,6,8),(u,v)=>{
+        const x=lerp(x0+.08,x1-.08,u), vv=lerp(.24,.7,v), y=lerp(.54,.94,vv);
+        const z=lerp(1.33,1.48,Math.pow(vv,.9))+.012;
+        return [x,y,z];
+      }),M({color:CK.seats==='black'?0x101012:0xddd8ce,roughness:.7}),G,false);
     }
     const base=mesh(new THREE.BoxGeometry(1.50,.12,.50),baseM,G,false); base.position.set(0,.38,1.12);
     const seg=q(8,10,14);
-    for(const [x,w,h,y] of [[-.46,.20,.13,1.14],[.02,.16,.11,1.12],[.48,.20,.13,1.14]]){
-      const p=mesh(padGeo(w,h,.055,seg),headM,G); p.position.set(x,y,1.46);
+    for(const [x,w,h,y] of [[-.46,.22,.16,1.18],[.02,.17,.13,1.16],[.48,.22,.16,1.18]]){
+      const post=mesh(new THREE.BoxGeometry(.028,.07,.02),baseM,G,false); post.position.set(x,y-.07,1.44);
+      const p=mesh(padGeo(w,h,.06,seg),headM,G); p.position.set(x,y,1.45);
     }
+    for(const x of [-.1,.06]){ const bk=mesh(new THREE.BoxGeometry(.045,.018,.028),baseM,G,false); bk.position.set(x,.52,1.02); }
     const fin=mesh(new THREE.BoxGeometry(.016,.46,.40),baseM,G,false); fin.position.set(-.03,.66,1.18);
     mesh(grid(q(4,6,8),q(4,6,8),(u,v)=>{
       const vv=lerp(.32,.72,v), y=lerp(.48,1.02,vv);
@@ -1798,15 +1830,18 @@ function cabinEV(G,P,doorM,sillM){
       const p=at(lerp(.14,.88,u), lerp(.575,.69,v));
       p[0]-=s*.004; p[1]+=.003;
       return p;
-    }),seatM,G);
+    }),doorArm,G);
     /* skirt: door bottom out to the rocker, so the sill has no slit onto the ground */
     mesh(grid(q(6,10,14),2,(u,v)=>{
       const z=lerp(z0,z1,u), x=s*lerp(P.door-.01,.86,v), y=lerp(.33,.288,v);
       return [x,y,z];
     }),carpetM,G,false);
-    /* satin band: same y span as the dash strip (0.859–0.908), starting where that strip meets the door */
-    { const tz0=front?-.52:(z0+.06), tz1=front?.26:(z1-.1);
-      mesh(grid(q(8,14,22),2,(u,v)=>[s*(P.door-.02), lerp(.859,.908,v), lerp(tz0,tz1,u)]),trimM,G,false); }
+    /* satin moulding: same y as the dash band, with a lip along the top edge */
+    { const tz0=front?-.52:(z0+.06), tz1=front?.26:(z1-.1), y0=.825, y1=.955;
+      mesh(grid(q(8,14,22),3,(u,v)=>{
+        const lip=v>.78?(v-.78)*.05:0;
+        return [s*(P.door-.018-lip), lerp(y0,y1,v)+lip*.2, lerp(tz0,tz1,u)];
+      }),trimM,G,false); }
     mesh(bar([[s*(P.door-.02),P.belt+.006,z0+.04],[s*(P.door-.028),P.belt+.012,(z0+z1)/2],[s*(P.door-.02),P.belt+.006,z1-.04]],.055,.022,[0,1,0],q(6,8,12),q(4,6,8)),sillM,G);
     /* a solid cap on the belt so the window sill has no slit onto the sky */
     mesh(grid(q(6,10,16),2,(u,v)=>[s*lerp(P.door-.07,P.door+.02,v), P.belt+.006, lerp(z0-.04,z1+.04,u)]),sillM,G,false);
@@ -1846,50 +1881,55 @@ function dashEV(G,P,parts){
     return mesh(grid(60,nv||2,(u,v)=>{ const x=lerp(-xd+.035,xd-.035,u), q=a.clone().lerp(b,v), o=end(x); return [x,q.y,q.x+o+out]; }),mat,G); };
   band(4.02,4.22,M({color:0x030303,roughness:1}),.002);                     // the vent slot (dark)
   band(4.02,4.04,M({color:0x2a2a2c,roughness:.5,metalness:.3}),.006,1);     // its upper lip
-  /* satin band across the dash, carried out to the door plane. Door cards continue it at the same y (0.859–0.908). */
-  { const trimM=M({map:rep(T.alu,4,1),color:0xf4f6f8,metalness:.88,roughness:.22,env:1.5,emissive:0x3a4048,emissiveIntensity:.55});
-    const a=sp.getPoint(4.30/n), b=sp.getPoint(4.95/n);
-    mesh(grid(72,3,(u,v)=>{ const x=lerp(-xd+.012,xd-.012,u), q=a.clone().lerp(b,v), o=end(x); return [x,q.y,q.x+o+.004]; }),trimM,G); }
+  /* wide light satin moulding. Door cards use the same y (0.825–0.955) and the same material. */
+  { const trimM=M({map:rep(T.alu,3,1),color:0xffffff,metalness:.55,roughness:.34,env:1.15,emissive:0x9aa3ac,emissiveIntensity:.72});
+    const y0=.825, y1=.955;
+    mesh(grid(72,5,(u,v)=>{
+      const x=lerp(-xd+.01,xd-.01,u), lip=v>.76?(v-.76)*.05:0;
+      return [x, lerp(y0,y1,v)+lip*.12, -0.598+end(x)+.014+lip];
+    }),trimM,G);
+    mesh(grid(72,1,(u,v)=>{ const x=lerp(-xd+.01,xd-.01,u); return [x, y0-.006, -0.598+end(x)+.01]; }),M({color:0x121214,roughness:.95}),G,false);
+  }
   // footwell front wall under the dash (otherwise the road shows through between the dash and the floor)
   mesh(grid(12,2,(u,v)=>[lerp(-xd,xd,u),lerp(P.dash[n][0]+.01,.30,v),lerp(P.dash[n][1]+.01,P.ws.zB+.2,v)]),M({color:P.col.carpet,roughness:1,normalMap:rep(T.carpet,8,4)}),G);
   // the screen and its stem
   const C=P.screen; parts.screen=screenMesh(G,C.c,C.w,C.h,C.tilt,1024,null);
   const stem=mesh(rbox(.06,.05,.025,.008,.01),M({color:0x0b0b0c,roughness:.4}),G); stem.position.set(C.c[0],C.c[1]-C.h/2-.005,C.c[2]-.035);
-  // centre console: flat gloss top, phone tray, two cup holders, leather armrest, rear vent face
-  { const white=CK.seats!=='black';
-    const gloss=M({color:0x07080a,roughness:.1,metalness:.42,env:1.35});
-    const side=M({color:0x2a2c30,roughness:.62,normalMap:rep(T.grain,3,4),normalScale:new THREE.Vector2(.3,.3)});
-    const well=M({color:0x050506,roughness:.85});
-    const arm=M({color:SEATS[CK.seats],emissive:white?0x24221e:0x000000,emissiveIntensity:white?.45:0,roughness:white?.62:.84,normalMap:rep(T.seatN,1,1),normalScale:new THREE.Vector2(.4,.4)});
-    const z0=-.40, zArm=.24, z1=.58, hw=.15, yT=.625;
-    const top=(zA,zB,dip)=>{ mesh(grid(Q3(8,12,16),Q3(4,6,8),(u,v)=>{
-      const s=u*2-1, z=lerp(zA,zB,v), edge=Math.pow(Math.abs(s),6);
-      let y=yT-.012*edge;
-      if(dip){ const e=Math.max(Math.abs(s)/.78, Math.abs((z+ .19)/.11)); if(e<1) y-=.016*(1-e)*(1-e); }
-      return [s*hw*(1-.02*edge), y, z];
-    }),gloss,G); };
-    top(z0,-.02,true);
-    top(.16,zArm,false);
-    for(const s of [-1,1]) mesh(grid(2,Q3(8,12,16),(u,v)=>[s*hw*.98, lerp(.36,yT,u), lerp(z0,z1,v)]),side,G);
-    mesh(grid(8,4,(u,v)=>{ const s=u*2-1; return [s*hw*.96, lerp(.36,yT,v), z0]; }),side,G);
-    mesh(grid(6,3,(u,v)=>[lerp(-hw*.92,hw*.92,u), yT-.058, lerp(-.02,.16,v)]),well,G,false);
-    const cs=Q3(8,12,16);
-    for(const x of [-.055,.055]){
-      const ringM=M({map:rep(T.alu,2,1),color:0xf4f6f8,metalness:.88,roughness:.22,env:1.5,emissive:0x3a4048,emissiveIntensity:.55});
-      const ring=mesh(new THREE.TorusGeometry(.036,.004,Q3(4,6,8),cs),ringM,G,false); ring.rotation.x=Math.PI/2; ring.position.set(x,yT+.001,.07);
-      const cup=mesh(new THREE.CylinderGeometry(.032,.028,.055,cs,1,true),well,G,false); cup.position.set(x,yT-.028,.07);
-      const bot=mesh(new THREE.CircleGeometry(.028,cs),well,G,false); bot.position.set(x,yT-.055,.07); bot.rotation.x=-Math.PI/2;
+  // centre console, matched to the white-interior photos: grey tray, silver frame, figure-8 cups, black lid
+  { const topM=M({color:0x9aa1a8,roughness:.72,metalness:.08,env:.35});
+    const side=M({color:0x2a2c30,roughness:.7,normalMap:rep(T.grain,3,4),normalScale:new THREE.Vector2(.25,.25)});
+    const well=M({color:0x1a1c1f,roughness:.88});
+    const arm=M({color:0x2a2c30,roughness:.48,normalMap:rep(T.leather,2,2),normalScale:new THREE.Vector2(.35,.35)});
+    const sil=M({map:rep(T.alu,3,1),color:0xffffff,metalness:.55,roughness:.32,env:1.1,emissive:0x8e98a2,emissiveIntensity:.6});
+    const z0=-.42, zH=-.22, zC=.16, z1=.40, hw=.155, yT=.60;
+    mesh(grid(Q3(8,12,14),Q3(4,6,8),(u,v)=>{
+      const s=u*2-1, z=lerp(z0,zH-.01,v);
+      return [s*hw*.96, yT-.004*Math.pow(Math.abs(s),4), z];
+    }),topM,G);
+    for(const s of [-1,1]){
+      mesh(grid(2,Q3(8,12,14),(u,v)=>[s*hw, lerp(.36,yT,u), lerp(z0,z1,v)]),side,G);
+      mesh(bar([[s*(hw-.004),yT+.004,z0],[s*(hw-.004),yT+.004,z1]],.008,.006,[0,1,0],Q3(6,10,14),6),sil,G,false);
     }
-    /* padded lid */
-    mesh(grid(Q3(8,10,14),Q3(6,8,10),(u,v)=>{
-      const s=u*2-1, e=Math.pow(Math.abs(s),4), z=lerp(zArm+.02,z1-.02,v);
-      const nose=v<.12?Math.pow(1-v/.12,2):0, tail=v>.88?Math.pow((v-.88)/.12,2):0;
-      return [s*(hw+.008)*(1-.04*e), yT+.045-.02*e-.03*(nose+tail), z];
+    mesh(bar([[-hw,yT+.004,z0],[hw,yT+.004,z0]],.008,.006,[0,0,1],8,6),sil,G,false);
+    mesh(bar([[-hw*.7,yT+.008,zH],[hw*.7,yT+.008,zH]],.01,.006,[0,0,1],10,6),sil,G,false);
+    const cs=Q3(10,14,18), cups=[-.046,.046], cupZ=-.10, zA=zH+.015, zB=-.015;
+    { const sh=new THREE.Shape(), x0=-hw*.96, x1=hw*.96;
+      sh.moveTo(x0,-zA); sh.lineTo(x1,-zA); sh.lineTo(x1,-zB); sh.lineTo(x0,-zB); sh.closePath();
+      for(const cx of cups){ const h=new THREE.Path(); h.absarc(cx,-cupZ,.034,0,Math.PI*2,true); sh.holes.push(h); }
+      const g=new THREE.ShapeGeometry(sh,Q3(8,12,16)); g.rotateX(-Math.PI/2); g.translate(0,yT,0);
+      mesh(g,topM,G); }
+    for(const x of cups){
+      const cup=mesh(new THREE.CylinderGeometry(.034,.03,.06,cs,1,true),well,G,false); cup.position.set(x,yT-.045,cupZ);
+      const bot=mesh(new THREE.CircleGeometry(.03,cs),well,G,false); bot.position.set(x,yT-.074,cupZ); bot.rotation.x=-Math.PI/2;
+      const ring=mesh(new THREE.TorusGeometry(.026,.003,Q3(4,6,6),cs),sil,G,false); ring.rotation.x=Math.PI/2; ring.position.set(x,yT-.06,cupZ);
+    }
+    mesh(new THREE.BoxGeometry(.014,.016,.028),side,G,false).position.set(0,yT-.02,cupZ);
+    mesh(grid(Q3(8,10,12),Q3(6,8,10),(u,v)=>{
+      const s=u*2-1, e=Math.pow(Math.abs(s),4), z=lerp(-.01,z1-.02,v);
+      const nose=v<.15?Math.pow(1-v/.15,2)*.02:0;
+      return [s*(hw-.01)*(1-.05*e), yT+.06-.012*e-nose, z];
     }),arm,G);
-    /* rear face toward the back seat: two slots and two small ports, no lettering */
-    mesh(grid(6,4,(u,v)=>[lerp(-hw,hw,u), lerp(.42,yT-.01,v), z1]),side,G);
-    for(const y of [.56,.50]) mesh(new THREE.BoxGeometry(hw*1.15,.008,.006),well,G,false).position.set(0,y,z1+.004);
-    for(const x of [-.04,.04]) mesh(new THREE.BoxGeometry(.022,.01,.006),well,G,false).position.set(x,.45,z1+.004);
+    mesh(grid(6,3,(u,v)=>[lerp(-hw,hw,u), lerp(.42,yT,v), z1]),side,G);
   }
 }
 function dashClassic(G,P,parts){
