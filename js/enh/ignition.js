@@ -117,9 +117,9 @@ function explorerChime(){ const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!SOU
     src.connect(g); g.connect(A.ctx.destination); src.start(); }catch(e){ console.warn('explorer chime',e); } }
 /* the Model Y's power-on chime (owner 2026-12-12, a screen recording of a "startup chime" clip, measured: a plain 350 Hz tone,
    hard hit with a 5 ms attack, held ~0.08 s, fading with a time constant of ~0.12 s; a second, softer hit (~0.3x) 0.53 s later fading
-   in ~0.12 s; a faint 361 Hz companion beating with it; gone by ~0.9 s). Made longer at the owner's request (2.4 s: slower fades, a third faint hit at 1.3 s). Synthesized here, nothing from the clip is stored. */
-function TESLA_CHIME(sr){ const n=Math.round(sr*2.4), out=new Float32Array(n);
-  for(const [t0,a,tau,hold] of [[0,1,.3,.12],[.6,.4,.35,0],[1.3,.14,.4,0]]){ const i0=Math.round(t0*sr);
+   in ~0.12 s; a faint 361 Hz companion beating with it; gone by ~0.9 s). Made longer at the owner's request: the clip's one-second pattern played three times (3.2 s), as the clip loops. Synthesized here, nothing from the clip is stored. */
+function TESLA_CHIME(sr){ const n=Math.round(sr*3.2), out=new Float32Array(n);
+  for(const [t0,a,tau,hold] of [[0,1,.15,.1],[.53,.37,.14,0],[1.0,1,.15,.1],[1.53,.37,.14,0],[2.0,1,.15,.1],[2.53,.37,.14,0]]){ const i0=Math.round(t0*sr);
     for(let i=i0;i<n;i++){ const j=(i-i0)/sr, e=a*Math.min(1,j/.005)*(j<hold?1:Math.exp(-(j-hold)/tau)); if(e<1e-4&&j>.01) break;
       out[i]+=(Math.sin(2*Math.PI*350*j)+.25*Math.sin(2*Math.PI*361*j))*e; } }
   let pk=0; for(const v of out) pk=Math.max(pk,Math.abs(v)); for(let i=0;i<n;i++) out[i]=out[i]/pk*.8*Math.min(1,(n-i)/(sr*.1));
