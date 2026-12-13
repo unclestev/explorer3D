@@ -28,7 +28,7 @@ IGN.button=function(){
     IGN.state='stop'; IGN.t=0; if(window.AUTO&&AUTO.on) AUTO.takeover();
     say(kind()==='ev'?'⏻ Model Y off':'🔑 Engine off'); }
   else { const k=kind();
-    if(k==='ev'){ IGN.state='on'; say('⏻ Model Y on — ready to drive'); }
+    if(k==='ev'){ IGN.state='on'; if(!custom()) teslaChime(); say('⏻ Model Y on — ready to drive'); }
     else { IGN.state='crank'; IGN.t=0; const own=custom();             // your own start-up sound (⚙️), if you chose one, replaces the chimes
       if(k==='gas'){ startLayer(); if(!own) explorerChime(); } else if(k!=='lux') starter(CRANK[k],k); if(!own&&k==='lux') welcome(); say('🔑 Starting…',1000); } }
   show();
@@ -115,6 +115,20 @@ function explorerChime(){ const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!SOU
   try{ const sr=A.ctx.sampleRate; if(!ECHIME||ECHIME.sampleRate!==sr){ const d=EXPLORER_CHIME(sr); ECHIME=A.ctx.createBuffer(1,d.length,sr); ECHIME.getChannelData(0).set(d); }
     const src=A.ctx.createBufferSource(); src.buffer=ECHIME; const g=A.ctx.createGain(); g.gain.value=window.COCKPIT&&COCKPIT.on?.35:.21;   // level set against the video
     src.connect(g); g.connect(A.ctx.destination); src.start(); }catch(e){ console.warn('explorer chime',e); } }
+/* the Model Y's power-on chime (owner 2026-12-12, a screen recording of a "startup chime" clip, measured: a plain 350 Hz tone,
+   hard hit with a 5 ms attack, held ~0.08 s, fading with a time constant of ~0.12 s; a second, softer hit (~0.3x) 0.53 s later fading
+   in ~0.12 s; a faint 361 Hz companion beating with it; gone by ~0.9 s). Made longer at the owner's request: the clip's one-second pattern played three times (3.2 s), as the clip loops. Synthesized here, nothing from the clip is stored. */
+function TESLA_CHIME(sr){ const n=Math.round(sr*3.2), out=new Float32Array(n);
+  for(const [t0,a,tau,hold] of [[0,1,.15,.1],[.53,.37,.14,0],[1.0,1,.15,.1],[1.53,.37,.14,0],[2.0,1,.15,.1],[2.53,.37,.14,0]]){ const i0=Math.round(t0*sr);
+    for(let i=i0;i<n;i++){ const j=(i-i0)/sr, e=a*Math.min(1,j/.005)*(j<hold?1:Math.exp(-(j-hold)/tau)); if(e<1e-4&&j>.01) break;
+      out[i]+=(Math.sin(2*Math.PI*350*j)+.25*Math.sin(2*Math.PI*361*j))*e; } }
+  let pk=0; for(const v of out) pk=Math.max(pk,Math.abs(v)); for(let i=0;i<n;i++) out[i]=out[i]/pk*.8*Math.min(1,(n-i)/(sr*.1));
+  return out; }
+let TCHIME=null;
+function teslaChime(){ const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!SOUND.on||A.ctx.state!=='running') return;
+  try{ const sr=A.ctx.sampleRate; if(!TCHIME||TCHIME.sampleRate!==sr){ const d=TESLA_CHIME(sr); TCHIME=A.ctx.createBuffer(1,d.length,sr); TCHIME.getChannelData(0).set(d); }
+    const src=A.ctx.createBufferSource(); src.buffer=TCHIME; const g=A.ctx.createGain(); g.gain.value=window.COCKPIT&&COCKPIT.on?.5:.3;
+    src.connect(g); g.connect(A.ctx.destination); src.start(); }catch(e){ console.warn('tesla chime',e); } }
 let ESTART=null;
 function startLayer(){ const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!A.bus||!SOUND.on||A.ctx.state!=='running') return;
   try{ const sr=A.ctx.sampleRate; if(!ESTART||ESTART.sampleRate!==sr){ const d=EXPLORER_START(sr); ESTART=A.ctx.createBuffer(1,d.length,sr); ESTART.getChannelData(0).set(d); }
@@ -184,7 +198,7 @@ function custom(){ const d=stored(); if(!d) return false;
   else { const bin=atob(d.split(',')[1]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
     A.ctx.decodeAudioData(u.buffer).then(b=>{ DEC[d.length+d.slice(-32)]=b; play(b); }).catch(e=>{ console.warn('start sound',e); say('That sound file can\'t be played here'); }); }
   return true; }
-function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&CARKEY==='navigator')?'Built-in chime':'None — just the engine'; }
+function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&(CARKEY==='navigator'||CARKEY==='modely'))?'Built-in chime':'None — just the engine'; }
 { const fb=document.getElementById('startSndBtn'), fi=document.getElementById('startSndFile'), rb=document.getElementById('startSndReset');
   if(fb&&fi){ fb.addEventListener('click',e=>{ e.stopPropagation(); fi.click(); });
     fi.addEventListener('change',()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(!f) return;
