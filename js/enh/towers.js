@@ -74,10 +74,10 @@ function mkTank(o){
   const colH=o.colH, top=colH+o.H, z0=colH+o.bz, z1=z0+o.bh;
   const r=z=>{ if(z<.8) return o.colR+1.9; if(z<2.4) return o.colR+1.9*Math.pow(1-(z-.8)/1.6,2)+.15; if(z<colH) return o.colR;
     const t=z-colH; if(t<o.wide){ const u=t/o.wide; return o.colR+(o.R-o.colR)*(1-Math.pow(1-u,1.8)); }
-    const u=Math.min(1,(t-o.wide)/(o.H-o.wide)); return o.R*Math.pow(Math.max(0,1-Math.pow(u,2.3)),1/2.3); };
+    const u=Math.min(1,(t-o.wide)/(o.H-o.wide)); const dp=o.dp||2.3; return o.R*Math.pow(Math.max(0,1-Math.pow(u,dp)),1/dp); };
   return {r,top,light:top+(o.mast?9.4:1.2),
     rings:[[0,.8,.8],[.8,2.4,.4],[2.4,colH,colH-2.4],[colH,z0,.5],[z1,top,.4]],
-    band:{z0,z1,rowH:.28,M:o.M,Rref:o.Rref,copies:o.copies,pal:o.pal,draw:o.draw},
+    band:{z0,z1,rowH:o.rowH||.28,M:o.M,Rref:o.Rref,copies:o.copies,pal:o.pal,draw:o.draw},
     extras(t,f){ f.push(F([circle(t,2.9,24),circle(t,2.7,24).reverse()],top-.7,top+.4,RAIL)); f.push(F([circle(t,.6,10)],top-.5,top+.9,RAIL));
       const masts=o.mast===2?[[-1.6,.6,9],[1.4,-.5,7]]:[[1.2,.3,8]];
       for(const [dx,dy,h] of masts){ const k=kx(t), cx=t.lng+dx/k, cy=t.lat+dy/111320;
@@ -105,12 +105,18 @@ function drawNorthAurora(x,W,Hm,cx){                 /* round emblem (bridge, fu
   x.strokeStyle='#f2f4f6'; x.lineWidth=.2; for(const k of [-2.3,-1.4,-.5,.5,1.4,2.3]){ x.beginPath(); x.moveTo(ex+k*.15,cy+.45); x.lineTo(ex+k*1.1,cy+R-.4); x.stroke(); }   /* furrows */
   x.strokeStyle=BLUE; x.lineWidth=.22; x.lineCap='round';
   for(const dz of [-.55,-1.0]) { x.beginPath(); for(let i=0;i<=30;i++){ const u=i/30, px=ex-1.9+3.8*u, pz=cy+R+.45-dz*0+Math.sin(u*Math.PI*3)*.13+(dz===-1.0?.45:0); i?x.lineTo(px,pz):x.moveTo(px,pz); } x.stroke(); }
-  const T=(txt,col,left,zb,wm,hm,font)=>{ x.fillStyle=col; x.textAlign='left'; x.textBaseline='alphabetic'; x.save(); x.translate(left,Z(B.z0+zb)); x.font=font; const w=x.measureText(txt).width; x.scale(wm/w,hm/72); x.fillText(txt,0,0); x.restore(); };
+  const T=(txt,col,left,zb,wm,hm,font,sp)=>{ x.fillStyle=col; x.textAlign='left'; x.textBaseline='alphabetic'; x.save(); x.translate(left,Z(B.z0+zb)); x.font=font; if('letterSpacing' in x) x.letterSpacing=sp||'0px'; const w=x.measureText(txt).width; x.scale(wm/w,hm/72); x.fillText(txt,0,0); if('letterSpacing' in x) x.letterSpacing='0px'; x.restore(); };
   const L=cx-3.4;
-  T('VILLAGE OF',NAVY,L,7.9,4.6,.62,'700 100px Arial, Helvetica, sans-serif');
-  T('NORTH',BLUE,L,5.4,8.6,2.3,'700 100px Arial, Helvetica, sans-serif');
-  T('AURORA',NAVY,L,2.9,9.4,2.3,'700 100px Arial, Helvetica, sans-serif');
-  T('Crossroads on the Fox',NAVY,L,1.9,9.4,.5,'italic 400 100px Arial, Helvetica, sans-serif');
+  T('VILLAGE OF',NAVY,L,7.85,8.6,1.45,'700 100px Arial, Helvetica, sans-serif','14px');
+  T('NORTH',BLUE,L,5.5,8.6,1.9,'700 100px Arial, Helvetica, sans-serif');
+  T('AURORA',NAVY,L,3.2,9.4,1.9,'700 100px Arial, Helvetica, sans-serif');
+  T('Crossroads on the Fox',NAVY,L,2.1,9.4,.5,'italic 400 100px Arial, Helvetica, sans-serif');
+}
+
+function drawPlainfield(x,W,Hm,cx){                 /* one line of spaced red capitals, PLAINFIELD, across the widest part of the tank */
+  const B=D.plain.band, Z=z=>Hm-(z-B.z0); x.fillStyle='#b3262c'; x.textAlign='center'; x.textBaseline='alphabetic';
+  x.save(); x.translate(cx,Z(B.z0+2.45)); x.font='500 100px Georgia, "Times New Roman", serif'; x.letterSpacing='34px'; const w=x.measureText('PLAINFIELD').width; x.letterSpacing='0px';
+  x.scale(15/w,1.9/70); x.letterSpacing='34px'; x.fillText('PLAINFIELD',0,0); x.letterSpacing='0px'; x.restore();
 }
 
 // ---------- the designs (heights in metres from the ground; measured off the photos) ----------
@@ -210,7 +216,8 @@ const D={
     extras(t,f){ f.push(F([circle(t,3.25,24),circle(t,3.0,24).reverse()],37.4,38.5,RAIL));
       f.push(F([circle(t,.5,10)],37.6,39.0,RAIL)); }
   },
-  naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
+  naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9.4,rowH:.2,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
+  plain:mkTank({colR:2.0,colH:24,H:14,R:10,wide:8,dp:2.7,bz:4.4,bh:5.2,rowH:.2,M:520,Rref:9.8,copies:2,pal:['#f2f4f6','#b3262c'],mast:2,draw:drawPlainfield}),
   aurS:mkTank({colR:2.7,colH:11.5,H:16,R:11,wide:10,bz:4.6,bh:9,M:520,Rref:10.8,copies:3,pal:['#f2f4f6','#1e7d5a'],mast:2,draw:drawAurora}),
   aurT:mkTank({colR:2.7,colH:24,H:16,R:11,wide:10,bz:4.6,bh:9,M:520,Rref:10.8,copies:3,pal:['#f2f4f6','#1e7d5a'],mast:2,draw:drawAurora})
 };
@@ -279,13 +286,13 @@ function decal(t,d,rot,f){
 // ---------- which design a tower gets ----------
 // Real village/city limits of Oswego, Yorkville and Sugar Grove (OpenStreetMap, via the same Overpass servers game.js uses).
 // Until they arrive (or if they can't be fetched) rough boxes stand in.
-const LIMITS={osw:null,york:null,sg:null,naur:null,aur:null,tried:0,busy:false};
-const haveLimits=()=>!!(LIMITS.osw||LIMITS.york||LIMITS.sg||LIMITS.naur||LIMITS.aur);
+const LIMITS={osw:null,york:null,sg:null,naur:null,aur:null,plain:null,tried:0,busy:false};
+const haveLimits=()=>!!(LIMITS.osw||LIMITS.york||LIMITS.sg||LIMITS.naur||LIMITS.aur||LIMITS.plain);
 function loadLimits(ep=0){
   if(LIMITS.busy||haveLimits()||typeof OVERPASS==='undefined') return; LIMITS.busy=true; LIMITS.tried=Date.now();
-  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove|Aurora|City of Aurora|North Aurora|Village of North Aurora)$"](41.45,-88.75,41.95,-88.1);out geom;';
+  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove|Aurora|City of Aurora|North Aurora|Village of North Aurora|Plainfield|Village of Plainfield)$"](41.45,-88.75,41.95,-88.1);out geom;';
   ovFetch(q)
-    .then(j=>{ for(const el of j.elements||[]){ const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':/north aurora/.test(nm)?'naur':/aurora/.test(nm)?'aur':null;
+    .then(j=>{ for(const el of j.elements||[]){ const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':/plainfield/.test(nm)?'plain':/north aurora/.test(nm)?'naur':/aurora/.test(nm)?'aur':null;
         if(!key) continue; const edges=[];
         for(const m of el.members||[]) if(m.type==='way'&&m.geometry&&(m.role==='outer'||m.role==='inner'||!m.role))
           for(let i=1;i<m.geometry.length;i++){ const a=m.geometry[i-1], b=m.geometry[i]; edges.push([a.lon,a.lat,b.lon,b.lat]); }
@@ -310,8 +317,9 @@ function kind(t){
   else if(LIMITS.sg&&inside(t.lng,t.lat,LIMITS.sg)) k='sg';
   else if(LIMITS.naur&&inside(t.lng,t.lat,LIMITS.naur)) k='naur';
   else if(LIMITS.aur&&inside(t.lng,t.lat,LIMITS.aur)) k=auroraKind(t);
+  else if(LIMITS.plain&&inside(t.lng,t.lat,LIMITS.plain)) k='plain';
   else{ const s=((t.raw||'')+' '+(t.op||'')+' '+(t.city||'')+' '+(t.name||'')).toLowerCase();
-    if(/oswego/.test(s)) k='osw'; else if(/yorkville/.test(s)) k='york'; else if(/sugar ?grove/.test(s)) k='sg'; else if(/north aurora/.test(s)) k='naur'; else if(/\baurora\b/.test(s)) k=auroraKind(t);
+    if(/oswego/.test(s)) k='osw'; else if(/yorkville/.test(s)) k='york'; else if(/sugar ?grove/.test(s)) k='sg'; else if(/plainfield/.test(s)) k='plain'; else if(/north aurora/.test(s)) k='naur'; else if(/\baurora\b/.test(s)) k=auroraKind(t);
     else if(!haveLimits()&&!/montgomery|plano|aurora|naperville|plainfield|sandwich|millbrook|newark|bristol|elburn|big rock|north aurora/.test(s)){
       if(t.lat>41.735&&t.lat<41.81&&t.lng>-88.52&&t.lng<-88.40) k='sg';
       else if(t.lat>41.62&&t.lat<41.74&&t.lng>-88.42&&t.lng<-88.26) k='osw';
