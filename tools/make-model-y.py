@@ -319,25 +319,51 @@ lamps = Mesh('LampLenses')        # Trim* names: the game draws them over the pa
 heads = Mesh('Headlights')        # Taillight) are built 3.5 cm in along the car: the game pushes those meshes out to the
 tails = Mesh('Taillights')        # surface (js/game.js loadModel)
 hous = Mesh('HeadlightHousings')
-# headlights: long and slim, from a pointed tip inboard by the hood's shut line, round the front corner and back along
-# the fender to a rounded end above the front of the wheel; inside: a chrome reflector band, a projector lens near the
-# corner, and the LED light strip along the bottom edge that turns up at the back end
-YH = .915
-WH = Wrap([(halfwidth(z, YH), z) for z in np.linspace(zfront(.36, YH, lo=1.4), Z(.80), 48)])   # at this height the outline curves back from the nose
-def headw(u, v):
-    top_ = .898+.058*(1-(1-min(1, u/.55))**2)+.008*max(0, u-.55)              # rises along the hood's edge
-    low = .893-.042*math.sin(math.pi/2*min(1, u/.35))+.035*max(0, (u-.62)/.38)**1.6   # deepest at the corner
-    tip = max(0, (u-.90)/.10)                                                   # rounded back end
-    mid = (top_+low)/2; h = (top_-low)/2*(1-tip**2)**.5
-    return u, mid+(v*2-1)*h
-WHO = 1                                           # which way is out along this path
-wrap_patch(hous, 'Trim', WH, WHO, lambda u, v: (u, headw(u, v)[1]+(v-.5)*.016), 40, 4, push=.0035)
-wrap_patch(lamps, 'TrimLens', WH, WHO, sub(headw, .01, .99, .08, .92), 40, 4, push=.005)
-wrap_patch(lamps, 'TrimChrome', WH, WHO, sub(headw, .10, .86, .55, .90), 30, 2, push=.0062)
-wrap_patch(lamps, 'TrimChrome', WH, WHO, disc(headw, .46, .42, .055, .30), 16, 3, push=.0066)       # projector bezel
-wrap_patch(heads, 'Headlight', WH, WHO, disc(headw, .46, .42, .038, .21), 16, 3, push=.0072, shift=-.035)   # projector lens
-wrap_patch(heads, 'Headlight', WH, WHO, sub(headw, .06, .90, .10, .24), 34, 1, push=.0068, shift=-.035)     # LED strip
-wrap_patch(heads, 'Headlight', WH, WHO, sub(headw, .86, .93, .10, .72), 3, 3, push=.0068, shift=-.035)      # turning up at the back
+# headlights (owner 2026-12-12, front 3/4 photo: "they stretch long ways from the front to the back… on the outside of the
+# frunk"): each lamp lies on the rounded top corner of the front, just outside the frunk lid. It runs front to back
+# along the lid's side edge, from a pointed tip ~20 cm behind the nose to a rounded end ~80 cm back, rising with the
+# hood, and widens toward the back to ~20 cm across the corner (from the lid's edge on top, down onto the fender).
+# Inside: a chrome band along the lid side, a projector toward the back, and the LED strip along its outer edge.
+HL0, HL1 = .20, .82                                # front tip and back end (xf, m behind the bumper)
+def frunk_x(xf): return .40+.27*ease(0, 1, (xf-HL0)/(HL1-.10-HL0))          # the frunk lid's side edge = the lamp's inner edge
+_secc = {}
+def sec_curve(xf):                                 # the upper half of the section at xf: points and arc length from the top
+    k = round(xf, 4)
+    if k not in _secc:
+        S = section(Z(xf)); ph = np.linspace(math.pi/2, 0, 500); P = np.array([sec_pt(S, float(a)) for a in ph])
+        _secc[k] = (P, np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+    return _secc[k]
+def corner_pt(xf, xin, arc):                       # on the section at xf, `arc` m round the curve outward from x = xin
+    P, A = sec_curve(xf); a0 = np.interp(xin, P[:, 0], A)
+    a = a0+arc; return (float(np.interp(a, A, P[:, 0])), float(np.interp(a, A, P[:, 1])), Z(xf))
+def headc(u, v):                                   # u along the lamp (0 front tip .. 1 back end), v across (0 lid edge .. 1 outer edge)
+    w = .195*math.sin(math.pi/2*min(1, u/.80))**1.25*max(0., 1-min(1, max(0, (u-.82)/.18))**2)**.5   # pointed in front, rounded at the back
+    xf = HL0+(HL1-HL0)*u
+    return xf, frunk_x(xf), v*max(w, .004)
+def corner_patch(m, mat, F, nu, nv, push=.004, shift=0.):
+    G = np.array([[corner_pt(*F(i/nu, j/nv)) for j in range(nv+1)] for i in range(nu+1)])
+    Gu = np.gradient(G, axis=0); Gv = np.gradient(G, axis=1); N = np.cross(Gu, Gv)
+    N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+    flip = 1 if N[nu//2, nv//2][1]+N[nu//2, nv//2][0] > 0 else -1               # outward = up / out on this corner
+    Q = G+N*flip*push; Q[:, :, 2] += shift
+    for side in (1, -1):
+        idx = [[m.v((side*q[0], q[1], q[2])) for q in row] for row in Q]
+        for a in range(nu):
+            for b in range(nv):
+                A_, B, C, D = idx[a][b], idx[a+1][b], idx[a][b+1], idx[a+1][b+1]
+                if side*flip > 0: m.tri(mat, A_, B, C); m.tri(mat, B, D, C)
+                else: m.tri(mat, A_, C, B); m.tri(mat, B, C, D)
+def hsub(u0, u1, v0, v1): return lambda a, b: headc(u0+(u1-u0)*a, v0+(v1-v0)*b)
+def hdisc(uc, vc, ru, rv): return lambda a, b: headc(uc+ru*b*math.cos(2*math.pi*a), vc+rv*b*math.sin(2*math.pi*a))
+def hous_f(a, b):                                  # the black surround: the lamp grown by ~8 mm all round
+    xf, xi, arc = headc(min(1, max(0, -.01+1.02*a)), b); w = headc(min(1, max(0, -.01+1.02*a)), 1)[2]
+    return xf, xi, -.008+(w+.016)*b
+corner_patch(hous, 'Trim', hous_f, 44, 4, push=.0035)
+corner_patch(lamps, 'TrimLens', hsub(0, 1, 0, 1), 44, 4, push=.005)
+corner_patch(lamps, 'TrimChrome', hsub(.14, .90, .06, .46), 34, 2, push=.0062)                  # chrome along the lid side
+corner_patch(lamps, 'TrimChrome', hdisc(.70, .52, .07, .26), 16, 3, push=.0066)                 # projector bezel
+corner_patch(heads, 'Headlight', hdisc(.70, .52, .05, .18), 16, 3, push=.0072, shift=-.035)      # projector lens
+corner_patch(heads, 'Headlight', hsub(.04, .96, .80, .93), 40, 1, push=.0068, shift=-.035)       # LED strip along the outer edge
 # tail lights: from a pointed tip on the side, round the rear corner onto the hatch to a rounded end inboard. The hatch's
 # shut line splits it near the corner. Side part: smoked lens over a red lower section; hatch part: smoked red with a
 # bright C-shaped light guide, open toward the corner; red light along the top and round the inboard end
@@ -388,7 +414,6 @@ for px in (-.11, .11):
 patch(trim, 'Trim', lambda u, v: (.80*u, .295+.115*v+.035*u**6*v), 24, 3, push=.0035, zfn=lambda x, y: zrear(x, y, hi=Z(4.35)), sgn=-1)   # black diffuser across the bumper's foot
 patch(plate, 'Reflector', strip([(.56, .385), (.80, .385)], .018), 6, 1, push=.006, zfn=zrear, sgn=-1)
 # front: the frunk lid's shut line, the wide lower intake, corner fog-light slots, the front plate
-patch(trim, 'Trim', strip([(0, .872), (.22, .878), (.36, .895), (.43, .918)], .0035), 14, 1, push=.003, zfn=zfront)
 patch(trim, 'Trim', lambda u, v: (.58*u, .30+.075*v-.02*u**4), 12, 2, push=.003, zfn=zfront)
 patch(trim, 'Trim', strip([(.74, .40), (.82, .415), (.87, .46)], .022), 6, 1, push=.003, zfn=zfront)
 patch(plate, 'Plate', lambda u, v: (.155*(2*u-1), .43+.152*v), 8, 2, push=.007, zfn=zfront, both=False)
@@ -416,7 +441,8 @@ def top_line(m, mat, pts, w=.0035, n=24, push=.003):   # a thin line on the top 
             a, b, c, d = ids[2*k], ids[2*k+1], ids[2*k+3], ids[2*k+2]
             if side > 0: m.quad(mat, a, d, c, b)
             else: m.quad(mat, a, b, c, d)
-top_line(trim, 'Trim', [(.74, .30), (.72, .55), (.70, .90), (.68, 1.22)])   # the hood's side shut lines
+top_line(trim, 'Trim', [(0, .175), (.20, .178), (.33, .186), (.395, HL0+.004)])   # the frunk lid's front edge, across the nose
+top_line(trim, 'Trim', [(frunk_x(xf)-.007, xf) for xf in np.linspace(HL0, HL1, 8)]+[(.665, 1.0), (.66, 1.22)], n=40)   # its side edges: along the lamps, on to the windshield
 # sides: door shut lines, flush door handles, the fender camera, arch cladding, rocker
 def side_patch(m, mat, f, nu, nv, push=.003):
     for side in (1, -1):

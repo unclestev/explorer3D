@@ -426,7 +426,7 @@ const CARS={
   // wheels, glass roof, white seats seen through the glass; 2026-12-12 rebuild, no photo panels). Electric: one gear,
   // instant torque (0-60 mph in 4.2 s with the Boost), regen braking when you lift (regen m/s^2 at speed), motor whine
   // instead of an engine (js/enh/sound.js 'tesla'). Top speed 135 mph.
-  modely:{name:'Tesla Model Y',paint:0xeceeee,model:'models/model-y.glb?v=10',W:1.92,lamp:.66,front:2.30,sound:'tesla',ev:true,regen:1.7,
+  modely:{name:'Tesla Model Y',paint:0xeceeee,model:'models/model-y.glb?v=11',W:1.92,lamp:.66,front:2.30,sound:'tesla',ev:true,regen:1.7,
     vmax:135/2.237,perf:{t60:4.2,top:135,a0:9.0}},
   // 2025 Ford Expedition (owner 2026-11-22, photos of a light blue-grey one with the black Stealth-look trim): a 3D model
   // built by tools/make-expedition.py (nothing from the photos copied in). 3.5 L EcoBoost V6, 440 hp: 0-60 in ~5.9 s.
