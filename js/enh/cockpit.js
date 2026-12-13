@@ -886,12 +886,15 @@ function steeringWheel(G,P){
   } else if(P.style==='ev'){
     // Model Y: round rim, an oval hub pad and two horizontal spokes, each with a scroll wheel by the hub (no bottom spoke)
     const hubM=M({color:0x151517,roughness:.55,normalMap:rep(textures().leather,6,6),normalScale:new THREE.Vector2(.18,.18)});
-    const pad=mesh(rbox(.118,.088,.05,.02,.036),hubM,spin); pad.position.set(0,-.004,-.014);
+    const pad=mesh(rbox(.15,.10,.05,.024,.04),hubM,spin); pad.position.set(0,-.004,-.014);   /* owner's photo 2026-12-12: a broad airbag cover, no badge (no brand marks) */
     const gloss=M({color:0x0c0c0d,roughness:.18,metalness:.25});
-    for(const s of [-1,1]){ const len=W.r-.058, sp=mesh(rbox(len,.036,.02,.008,.014),hubM,spin); sp.position.set(s*(.058+len/2-.004),-.012,-.019);
-      const bez=mesh(rbox(.038,.03,.008,.003,.008),gloss,spin); bez.position.set(s*.086,-.012,-.008);          // glossy surround
-      const sw=mesh(new THREE.CylinderGeometry(.0105,.0105,.014,20),M({color:0x2a2b2e,roughness:.45,metalness:.5,normalMap:rep(textures().grain,1,4)}),spin);
-      sw.rotation.z=Math.PI/2; sw.position.set(s*.086,-.012,-.0035); }                                       // the scroll wheel (axis across)
+    const lowS=mesh(rbox(.062,.125,.02,.01,.02),hubM,spin); lowS.position.set(0,-.106,-.019);   /* the short lower spoke */
+    const satin=M({color:0x3a3c40,roughness:.45,metalness:.6,env:.5});
+    for(const q of [-1,1]){ mesh(bar([[q*.066,.04,.0125],[q*.078,.004,.0125],[q*.072,-.034,.0125],[q*.05,-.066,.0125]],.017,.005,[0,0,1],24,6),satin,spin); }   /* the grey trim running down each side of the hub */
+    for(const s of [-1,1]){ const len=W.r-.07, sp=mesh(rbox(len,.04,.02,.008,.014),hubM,spin); sp.position.set(s*(.07+len/2-.004),-.012,-.019);
+      const bez=mesh(rbox(.04,.032,.008,.003,.008),gloss,spin); bez.position.set(s*.092,-.012,-.008);          // glossy surround
+      const sw=mesh(new THREE.CylinderGeometry(.0115,.0115,.014,20),M({color:0x2a2b2e,roughness:.45,metalness:.5,normalMap:rep(textures().grain,1,4)}),spin);
+      sw.rotation.z=Math.PI/2; sw.position.set(s*.092,-.012,-.0035); }                                       // the scroll wheel (axis across)
   } else if(P.ex){ stWheel(spin,W);
   } else if(P.xp){ xpWheel(spin,W);
   } else {
@@ -915,17 +918,38 @@ function steeringWheel(G,P){
   // column shroud and stalks (stay put while the wheel turns)
   const colM=M({color:0x0f0f10,roughness:.7,normalMap:rep(textures().grain,3,3)});
   const sh=mesh(rbox(.11,.10,.26,.03,.04),colM,grp); sh.position.set(0,-.01,-.17);
-  sigStalk=null;
+  sigStalk=null; tyStalks=null;
   if(P.ex) stalksEx(grp,colM);
   else if(P.xp) stalkXp(grp,colM,P);
+  else if(P.style==='ev') stalksEv(grp);
   else for(const s of [-1,1]){ const st=mesh(bar([[s*.04,0,-.09],[s*.12,-.005,-.07],[s*.16,-.012,-.06]],.012,.012,[0,1,0],6,8),colM,grp); }
   return spin;
 }
 
+// Model Y stalks (owner 2026-12-12, photo: "the steering wheel ... look exactly like that"): a satin-chrome head with a dark end
+// button on each side of the column. Right = gear selector: push it up for reverse, down for drive, middle for neutral, and
+// its end button goes in when the car is in park. Left = turn signals (tips with the signal) with the wiper button on its
+// end, which goes in while the wipers are on. They follow the car's real state (gearLetter, SIG.dir, wipersOn).
+function stalksEv(grp){
+  const metal=M({color:0x9a9da2,roughness:.3,metalness:.85,env:1.1}), dark=M({color:0x131416,roughness:.4,metalness:.1,env:.6}), key=M({color:0x1d1e21,roughness:.3,metalness:.3,env:.9});
+  const T={gk:0,gb:0,wb:0}; tyStalks=T;
+  for(const s of [-1,1]){
+    const piv=new THREE.Group(); piv.position.set(s*.05,.012,-.10); grp.add(piv);
+    mesh(bar([[0,0,0],[s*.045,-.004,.012],[s*.1,-.008,.022]],.022,.018,[0,1,0],6,8),dark,piv);
+    const hd=new THREE.Group(); hd.position.set(s*.148,-.01,.024); piv.add(hd);
+    mesh(rbox(.085,.03,.024,.009,.013),metal,hd);
+    const face=canvasTex(128,48), x=face.x; x.fillStyle='#17181a'; x.fillRect(0,0,128,48); x.fillStyle='#b8bcc2'; for(let k=0;k<4;k++){ x.beginPath(); x.arc(30+k*22,24,3.4,0,7); x.fill(); }
+    const pl=mesh(new THREE.PlaneGeometry(.052,.0195),new THREE.MeshBasicMaterial({map:face.t}),hd,false,false); pl.rotation.x=-Math.PI/2*0; pl.position.set(-s*.006,0,.0125);
+    const btn=new THREE.Group(); btn.position.set(s*.0425,0,0); hd.add(btn);
+    const cap=mesh(new THREE.CylinderGeometry(.0105,.0105,.006,22),key,btn); cap.rotation.z=Math.PI/2;
+    const ring=mesh(new THREE.TorusGeometry(.0112,.0013,6,24),metal,btn); ring.rotation.y=Math.PI/2; ring.position.x=s*.003;
+    if(s<0){ sigStalk={piv,k:0}; T.wip=btn; T.wx=s*.0425; } else { T.gear=piv; T.gbtn=btn; T.gx=s*.0425; }
+  } }
+const wipersOn=()=>{ const W=YD.AT&&YD.AT.wx||{}, wet=W.type?(W.int||.5):0; return !!powered()&&(CK.washN>0||CK.wipe===true||(CK.wipe!==false&&wet>0)); };
 // Explorer stalks (owner 2026-11-21, two photos of the real ones): a slim arm out of the column that swells into a chunky
 // black end with the symbols on the face toward you. Left: turn signals and lights (auto-high-beam, headlamp, ⇦ ⇨),
 // and it tips up / down with the signal. Right: wipers, with the ridged roller round the stalk and the wiper symbols.
-let sigStalk=null;
+let sigStalk=null, tyStalks=null;
 function stalksEx(grp,colM){
   const head=M({color:0x1e1f22,roughness:.38,metalness:.1,env:.9,normalMap:rep(textures().grain,4,2),normalScale:new THREE.Vector2(.2,.2)});   // a soft sheen, so they read against the dark dash as in the photos
   const armM=M({color:0x1a1b1e,roughness:.42,metalness:.1,env:.8});
@@ -1053,8 +1077,11 @@ function stalkXp(grp,colM,P){
     lathe([[d0,.0136],[d0,Rr(d0)-.0003],[d0+.0003,Rr(d0)]],blk);
     const rA=Rr(dA); lathe([[dA,rA],[dA+.0011,rA-.0002],[dA+.0019,rA-.0007],[dA+.0025,rA-.0019],[dA+.0028,rA-.0042],[dA+.0030,rA-.008],[dA+.0031,0]],blk); }
   sigStalk={piv,k:0}; }
-function stalkStep(dt){ const st=sigStalk; if(!st) return; const d=window.SIG?SIG.dir:0;
-  st.k+=(d-st.k)*Math.min(1,dt*14); st.piv.rotation.z=-.2*st.k; }   // right signal: the lever swings up; left: down (owner: "show the lever shift up or down")
+function stalkStep(dt){ const st=sigStalk, d=window.SIG?SIG.dir:0, a=Math.min(1,dt*14);
+  if(st){ st.k+=(d-st.k)*a; st.piv.rotation.z=-.2*st.k; }
+  const T=tyStalks; if(T&&T.gear){ const gl=gearLetter();
+    T.gk+=((gl==='R'?1:gl==='D'?-1:0)-T.gk)*a; T.gb+=((gl==='P'?1:0)-T.gb)*a; T.wb+=((wipersOn()?1:0)-T.wb)*a;
+    T.gear.rotation.z=.22*T.gk; T.gbtn.position.x=T.gx-Math.sign(T.gx)*.006*T.gb; T.wip.position.x=T.wx-Math.sign(T.wx)*.006*T.wb; } }   /* right signal: the lever swings up; left: down (owner: show the lever shift up or down) */
 // Explorer ST wheel (owner 2026-11-21, a photo of the real one): thick round rim in perforated leather; a big airbag pad,
 // wider at the top, with the blue oval; a button panel on each side spoke framed in silver; a silver lower spoke round an
 // open trapezoid, with the red ST badge at the bottom
@@ -1625,6 +1652,7 @@ function dashEV(G,P,parts){
   mesh(grid(12,2,(u,v)=>[lerp(-xd,xd,u),lerp(P.dash[n][0]+.01,.30,v),lerp(P.dash[n][1]+.01,P.ws.zB+.2,v)]),M({color:P.col.carpet,roughness:1,normalMap:rep(T.carpet,8,4)}),G);
   // the screen and its stem
   const C=P.screen; parts.screen=screenMesh(G,C.c,C.w,C.h,C.tilt,1024,null);
+  parts.screen.grp.rotation.y=-.14;                       /* turned a little toward the driver, as in the owner's photo */
   const stem=mesh(rbox(.06,.05,.025,.008,.01),M({color:0x0b0b0c,roughness:.4}),G); stem.position.set(C.c[0],C.c[1]-C.h/2-.005,C.c[2]-.035);
   // centre console: glossy black top, phone pads at the front, armrest in the seat colour
   { const cm=M({color:0x0d0d0e,roughness:.2,metalness:.15,env:1.2}), zc0=P.dash[n][1]-.03, zc1=P.eye[2]+.45;
@@ -2026,12 +2054,12 @@ function drawScreen(sc,d,lux){ const x=sc.T.x, W=sc.w, H=sc.h; const bg=lux?'#0e
 // turn signals and the driving picture (your lane, other cars near you, blue lane lines while AUTO drives); on the right
 // the map with the next turn; along the bottom the dock (car, climate, apps, volume). Light by day, dark after dusk.
 function rr(x,X,Y,w,h,r){ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+w,Y,X+w,Y+h,r); x.arcTo(X+w,Y+h,X,Y+h,r); x.arcTo(X,Y+h,X,Y,r); x.arcTo(X,Y,X+w,Y,r); x.closePath(); }
-function drawEV(sc,d){ const x=sc.T.x, W=sc.w, H=sc.h, k=YD.AT?(YD.AT.k||0):0, dark=k>.45;
+function drawEV(sc,d){ const x=sc.T.x, W=sc.w, H=sc.h, dark=true;      /* dark like the owner's photo, day and night */
   const C=dark?{bg:'#111214',fg:'#f2f3f5',dim:'#7c8088',lane:'#5d626b',car:'#c9ccd2',other:'#6c717a',dock:'#0a0a0b',land:'#1d2026',edge:'#14161a',road:'#3b414b'}
               :{bg:'#f3f4f6',fg:'#16181b',dim:'#8c9097',lane:'#b9bdc4',car:'#ffffff',other:'#9ea3ab',dock:'#e6e7ea',land:'#e9e7e1',edge:'#d2cfc6',road:'#ffffff'};
-  const LW=Math.round(W*.37), DH=58, MH=H-DH;
+  const LW=Math.round(W*.30), DH=58, MH=H-DH;
   // map (right)
-  drawMap(x,{x:LW,y:0,w:W-LW,h:MH,cx:LW+(W-LW)*.5,cy:MH*.68,s:(MH*.6)/240},{land:C.land,edge:C.edge,road:C.road,route:'#3e6ae1',arrow:'#3e6ae1',arrowEdge:'#ffffff'});
+  drawMap(x,{x:LW,y:0,w:W-LW,h:MH,cx:LW+(W-LW)*.5,cy:MH*.68,s:(MH*.6)/240},{land:'#0b0c0e',edge:'#2b2e33',road:'#171a1e',route:'#3e6ae1',arrow:'#e0443e',arrowEdge:'#ffffff'});
   x.textBaseline='middle';
   x.fillStyle=dark?'rgba(17,18,20,.82)':'rgba(255,255,255,.88)'; rr(x,W-262,14,248,40,20); x.fill();
   x.fillStyle=C.fg; x.font='500 22px system-ui,Arial'; x.textAlign='center'; x.fillText(d.time+'   '+d.temp,W-138,35);
