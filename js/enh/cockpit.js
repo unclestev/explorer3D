@@ -934,10 +934,10 @@ function stalksEv(grp){
   /* owner's photo (2026-12-12, "make the stalks the same exact as the picture"): a flat dark-grey wedge, thicker at the column and
      tapering to the outer end, three small symbols on its face by the column, and a bright silver chamfered cap on the outer end,
      which is the end button */
-  const body=M({color:0x3f4044,roughness:.5,metalness:.35,env:.7}), silver=M({color:0xc4c7cc,roughness:.28,metalness:.9,env:1.2}), dark=M({color:0x131416,roughness:.45,metalness:.1,env:.5});
-  const L=.088, sh=new THREE.Shape(); sh.moveTo(-L/2,-.0145); sh.lineTo(L/2,-.0088); sh.lineTo(L/2,.0088); sh.lineTo(-L/2,.0145); sh.closePath();
-  const geo=new THREE.ExtrudeGeometry(sh,{depth:.026,bevelEnabled:true,bevelThickness:.006,bevelSize:.004,bevelSegments:3}); geo.translate(0,0,-.013);
-  const face=canvasTex(256,96), x=face.x; x.clearRect(0,0,256,96); x.strokeStyle=x.fillStyle='#d3d6db'; x.lineWidth=8; x.lineCap='round';
+  const body=M({color:0x4f5054,roughness:.45,metalness:.3,env:.6}), silver=M({color:0xdfe2e6,roughness:.22,metalness:.95,env:1.4}), dark=M({color:0x131416,roughness:.45,metalness:.1,env:.5});
+  const L=.078, sh=new THREE.Shape(); sh.moveTo(-L/2,-.0185); sh.lineTo(L/2,-.0125); sh.lineTo(L/2,.0125); sh.lineTo(-L/2,.0185); sh.closePath();
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:true,bevelThickness:.007,bevelSize:.005,bevelSegments:4}); geo.translate(0,0,-.01);
+  const face=canvasTex(256,96), x=face.x; x.clearRect(0,0,256,96); x.globalAlpha=.6; x.strokeStyle=x.fillStyle='#c4c7cc'; x.lineWidth=6; x.lineCap='round';
   x.beginPath(); x.arc(60,48,13,0,7); x.stroke(); x.beginPath(); x.moveTo(60,48); x.lineTo(60,35); x.stroke();                /* first symbol: a dial */
   x.beginPath(); x.moveTo(112,36); x.lineTo(138,48); x.lineTo(112,60); x.stroke(); x.beginPath(); x.moveTo(126,36); x.lineTo(152,48); x.lineTo(126,60); x.stroke();   /* two chevrons */
   x.beginPath(); x.arc(206,48,9,0,7); x.fill(); for(let k=0;k<5;k++){ const a=-.9+k*.45; x.beginPath(); x.moveTo(206+Math.cos(a)*16,48+Math.sin(a)*16); x.lineTo(206+Math.cos(a)*24,48+Math.sin(a)*24); x.stroke(); }   /* a lamp */
@@ -945,13 +945,13 @@ function stalksEv(grp){
   for(const s of [-1,1]){
     const piv=new THREE.Group(); piv.position.set(s*.05,.012,-.10); grp.add(piv);
     mesh(bar([[0,0,0],[s*.03,-.003,.012],[s*.062,-.008,.022]],.024,.02,[0,1,0],6,8),dark,piv);
-    const hd=new THREE.Group(); hd.position.set(s*.112,-.012,.024); hd.rotation.z=-s*.15; piv.add(hd);
+    const hd=new THREE.Group(); hd.position.set(s*.105,-.012,.024); hd.rotation.z=-s*.15; piv.add(hd);
     const b=mesh(geo,body,hd); b.scale.x=s;
-    const pl=mesh(new THREE.PlaneGeometry(.062,.023),new THREE.MeshBasicMaterial({map:face.t,transparent:true,depthWrite:false}),hd,false,false); pl.position.set(-s*.012,0,.0215); pl.renderOrder=6;
-    const btn=new THREE.Group(); btn.position.set(s*(L/2+.006),0,0); hd.add(btn);
-    mesh(rbox(.018,.02,.036,.006,.01),silver,btn);
-    const ridge=mesh(new THREE.BoxGeometry(.002,.012,.03),dark,btn); ridge.position.x=s*.0085;
-    if(s<0){ sigStalk={piv,k:0}; T.wip=btn; T.wx=s*(L/2+.006); } else { T.gear=piv; T.gbtn=btn; T.gx=s*(L/2+.006); }
+    const pl=mesh(new THREE.PlaneGeometry(.062,.03),new THREE.MeshBasicMaterial({map:face.t,transparent:true,depthWrite:false}),hd,false,false); pl.position.set(-s*.012,0,.0175); pl.renderOrder=6;
+    const btn=new THREE.Group(); btn.position.set(s*(L/2+.008),0,0); hd.add(btn);
+    const cp=mesh(rbox(.032,.036,.032,.012,.012),silver,btn); cp.rotation.z=-s*.5; cp.position.x=s*.004;   /* slanted outer face like the photo */
+    const ridge=mesh(new THREE.BoxGeometry(.002,.018,.026),dark,btn); ridge.position.x=s*.0165;
+    if(s<0){ sigStalk={piv,k:0}; T.wip=btn; T.wx=s*(L/2+.008); } else { T.gear=piv; T.gbtn=btn; T.gx=s*(L/2+.008); }
   } }
 const wipersOn=()=>{ const W=YD.AT&&YD.AT.wx||{}, wet=W.type?(W.int||.5):0; return !!powered()&&(CK.washN>0||CK.wipe===true||(CK.wipe!==false&&wet>0)); };
 // Explorer stalks (owner 2026-11-21, two photos of the real ones): a slim arm out of the column that swells into a chunky
