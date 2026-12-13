@@ -69,9 +69,12 @@ const RECIPES={
   // down 20 dB in ~20 ms; tick and tock almost the same (the tock a touch lower); 0.38 s apart
   lincoln:{tick:[{f:1584,d:.0075,g:1,a:.0006},{f:2135,d:.006,g:.5,a:.0006},{f:1430,d:.0085,g:.45,a:.0006},{f:1740,d:.005,g:.25},{f:560,d:.01,g:.22,a:.001},{fc:2500,q:1.6,d:.0014,g:.5}],
            tock:[{f:1572,d:.008,g:1,a:.0006},{f:2108,d:.006,g:.45,a:.0006},{f:1364,d:.009,g:.45,a:.0006},{f:1740,d:.005,g:.2},{f:540,d:.01,g:.22,a:.001},{fc:2400,q:1.6,d:.0014,g:.47}],len:.07,vol:.55},
-  // Tesla: quiet, round, short
-  tesla:{tick:[{f:1300,d:.012,g:1,a:.001},{f:2600,d:.004,g:.25},{fc:2500,q:2,d:.0012,g:.2}],
-         tock:[{f:1000,d:.013,g:.9,a:.001},{f:2000,d:.004,g:.22},{fc:2000,q:2,d:.0012,g:.18}],len:.07,vol:.38},
+  // Tesla: measured from the owner's screen recording of a Model Y's blinker (synthesized here, not the recording itself):
+  // ONE click per beat, every 0.722 s (83 a minute); the lamps-off click is not audible (more than 30 dB under the first). The
+  // click rings mostly at 1.886 kHz with 1.69 kHz (-13 dB), 1.60 kHz (-23 dB) and 2.55 kHz (-25 dB) beside it, peaks ~2 ms in
+  // and is down 15 dB by 10 ms and 30 dB by 20 ms
+  tesla:{tick:[{f:1886,d:.0058,g:1,a:.0015},{f:1690,d:.005,g:.3,a:.0015},{f:1598,d:.005,g:.07,a:.0015},{f:2546,d:.005,g:.056,a:.0015},{fc:2000,q:1.6,d:.0012,g:.25}],
+         tock:[{f:1886,d:.0058,g:1,a:.0015},{f:1690,d:.005,g:.3,a:.0015},{f:1598,d:.005,g:.07,a:.0015},{f:2546,d:.005,g:.056,a:.0015},{fc:2000,q:1.6,d:.0012,g:.25}],len:.06,vol:.42,tockVol:.03},
   // thermal flasher can: a loud metallic clack with a bright ring
   // thermal flasher can (1972 Javelin): a bimetal strip snaps on and off, both nearly the same click, plus a short metallic
   // ring from the can and its steel dash bracket (some went 'boing'); the beat drifts a little as the strip heats
@@ -98,7 +101,7 @@ FRAME_HOOKS.push(function signals(dt){
   if(SIG.dir&&!SIG.haz){ const st=(S.stIn||0)*SIG.dir;
     if(st>.22) SIG.armed=true; else if(SIG.armed&&st<.06){ SIG.dir=0; SIG.armed=false; sync(); } }
   if(STYLE()==='thermal'&&!SIG.jit) SIG.jit=1+(Math.random()-.5)*.12;
-  const sty=STYLE(), per=sty==='lincoln'||sty==='ford'?.76:PERIOD*(sty==='thermal'?1.12*(SIG.jit||1):1);   // the thermal can is a bit slower, and uneven; the Lincoln ~79 a minute
+  const sty=STYLE(), per=sty==='lincoln'||sty==='ford'?.76:sty==='tesla'?.722:PERIOD*(sty==='thermal'?1.12*(SIG.jit||1):1);   // the thermal can is a bit slower, and uneven; the Lincoln ~79 a minute
   SIG.t+=dt; let changed=false;
   while(SIG.t>=per/2){ SIG.t-=per/2; SIG.lit=!SIG.lit; changed=true; click(SIG.lit?'tick':'tock'); SIG.jit=0; }
   SIG.left=SIG.lit&&(SIG.haz||SIG.dir<0); SIG.right=SIG.lit&&(SIG.haz||SIG.dir>0);
