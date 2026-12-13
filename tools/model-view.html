@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- Offline check of a car model: renders a .glb from fixed angles in a grid, lit and coloured the way the game does
+     (js/game.js loadModel: material colours converted to sRGB, no tone mapping). Serve explorer3D/ and open
+       tools/model-view.html?m=../models/model-y.glb                 views: &v=side,front34,rear34,front,rear,top,chase,wheel
+       tools/model-view.html?m=../models/model-y.glb&ref=URL         Model Y only: orthographic side view drawn over the
+     side-view drawing in Tesla's owner's manual (the drawing tools/make-model-y.py's outline was traced from), &o=opacity -->
+<html><head><meta charset="utf-8"><title>model view</title>
+<style>body{margin:0;background:#9aa3ab;font:12px sans-serif}canvas{display:block}#lab{position:absolute;inset:0;pointer-events:none}
+#lab div{position:absolute;color:#123;background:#fffa;padding:1px 4px}#ref{position:absolute;left:0;top:0;pointer-events:none}</style></head><body><div id="lab"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../js/lib/GLTFLoader.js"></script>
+<script>
+const q=new URLSearchParams(location.search), M=q.get('m')||'../models/model-y.glb', REF=q.get('ref');
+const names=(q.get('cam')?'cam':q.get('v')||'side,front34,rear34,front,rear,top').split(',');
+const cols=REF?1:Math.min(3,names.length), rows=REF?1:Math.ceil(names.length/cols);
+const VW=REF?1520:(+q.get('w')||Math.floor(innerWidth/cols)), VH=REF?458:(+q.get('h')||Math.floor(VW*.6));
+const VIEWS={side:[[7,0.75,0],[0,.75,0],22], front34:[[4.2,1.6,5.2],[0,.75,0],28], rear34:[[-4.2,1.6,-5.2],[0,.75,0],28],
+  front:[[0,.85,9],[0,.8,0],16], rear:[[0,.95,-9],[0,.8,0],16], top:[[0,11,0.001],[0,0,0],26],
+  chase:[[0,2.6,-7.5],[0,.9,0],40], wheel:[[3.2,.45,1.5],[0,.36,1.5],18], interior:[[1.6,1.55,.2],[0,.9,.1],40],
+  pfront:[[0,1.75,5.2],[0,.75,0],34], prear:[[0,1.3,-5.4],[0,.75,0],30], pside:[[5.6,1.0,.3],[0,.75,.3],42]};   // about where the owner's photos were taken
+if(q.get('cam')){ const c=q.get('cam').split(',').map(Number); VIEWS.cam=[c.slice(0,3),c.slice(3,6),c[6]||30]; }   // &cam=x,y,z,tx,ty,tz,fov
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true}); R.setSize(VW*cols,VH*rows); R.setScissorTest(true);
+document.body.appendChild(R.domElement); const CSSW=Math.min(VW*cols,innerWidth); if(REF){ R.domElement.style.width=CSSW+'px'; R.domElement.style.height=CSSW*VH/VW+'px'; }
+const S=new THREE.Scene(); S.add(new THREE.HemisphereLight(0xdfe8f0,0x5a5550,.75));
+const d1=new THREE.DirectionalLight(0xffffff,.85); d1.position.set(3,6,4); S.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,.35); d2.position.set(-4,3,-5); S.add(d2);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshLambertMaterial({color:0x8e9296})); g.rotation.x=-Math.PI/2; if(!REF&&!q.get('ng')) S.add(g);
+const grid=new THREE.GridHelper(10,10,0x334455,0x667788); grid.position.y=.002; if(!REF&&!q.get('ng')) S.add(grid);
+new THREE.GLTFLoader().load(M+(M.includes('?')?'&':'?')+'t='+Date.now(),gl=>{
+  gl.scene.traverse(o=>{ if(!o.isMesh) return; const ms=[].concat(o.material);
+    if(ms.some(m=>/tail|head/i.test(m.name||''))&&!ms.some(m=>/photo/i.test(m.name||''))){ const bb=new THREE.Box3().setFromObject(o), cz=(bb.min.z+bb.max.z)/2; o.position.z+=Math.sign(cz)*.035; }   // as loadModel does
+    for(const m of [].concat(o.material)){ if(m.userData.done) continue; m.userData.done=1;
+    if(m.color&&Math.max(m.color.r,m.color.g,m.color.b)>=.05) m.color.convertLinearToSRGB(); if(m.emissive) m.emissive.convertLinearToSRGB(); } });
+  S.add(gl.scene); draw(); window.READY=1},undefined,e=>{document.title='ERR '+e;window.READY=-1});
+function draw(){const lab=document.getElementById('lab');lab.innerHTML='';
+ if(REF){ // Tesla's drawing: 760x229 px; side view front at col 292, rear at col 748 (4.751 m), ground at row 173, roof at row 14 (1.624 m)
+   const sx=4.751/456, sy=1.624/159, ZF=4.751/2;
+   const c=new THREE.OrthographicCamera(-(ZF+292*sx),(760-292)*sx-ZF,173*sy,-(229-173)*sy,.1,50); c.position.set(10,0,0); c.lookAt(0,0,0);
+   R.setViewport(0,0,VW,VH); R.setScissor(0,0,VW,VH); R.setClearColor(0xffffff,0); R.clear(); R.render(S,c);
+   const im=document.createElement('img'); im.id='ref'; im.src=REF; im.style.width=CSSW+'px'; im.style.height=CSSW*VH/VW+'px'; im.style.opacity=q.get('o')||.5; document.body.appendChild(im); return; }
+ names.forEach((n,i)=>{const v=VIEWS[n];if(!v)return;const cx=(i%cols)*VW, cy=Math.floor(i/cols)*VH;
+  const c=new THREE.PerspectiveCamera(v[2],VW/VH,.05,100); c.position.set(...v[0]); c.lookAt(...v[1]);
+  const y=R.domElement.height-(cy+VH); R.setViewport(cx,y,VW,VH); R.setScissor(cx,y,VW,VH); R.setClearColor(0x9aa3ab,1); R.render(S,c);
+  const t=document.createElement('div');t.textContent=n;t.style.left=cx+4+'px';t.style.top=cy+4+'px';lab.appendChild(t);});}
+</script></body></html>

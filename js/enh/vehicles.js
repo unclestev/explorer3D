@@ -150,14 +150,14 @@ function buildPolice(shadowMat){
    loaded once (only when such a car first turns up) and turned into a template: every part merged by kind of surface
    (paint, glass, lamps, shiny, matte; colours kept as vertex colours), so a car is ~6 draw calls plus 2-3 per wheel
    instead of 30-50. No interiors (the cabin is built by cockpit.js for your own car only; the Javelin's "Interior" part is
-   dropped) and the glass is opaque dark tint. The Model Y keeps its photo panels (the owner's own car: lamps, rear
-   details), so traffic Model Ys are Pearl White like his; those panels keep their own materials (5 more draw calls). A car shows its real model only near you (traffic.js: within ~80 m, and only the nearest few:
+   dropped, as are the Model Y's Interior* parts) and the glass is opaque dark tint. Traffic Model Ys are Pearl White
+   like the owner's (`photos`: they keep the model's own paint colour; older builds of it had photo panels). A car shows its real model only near you (traffic.js: within ~80 m, and only the nearest few:
    Low 2, Medium 3, High 4); farther away, or before the model has loaded, it is the similar low-poly design underneath
    (Expedition → big SUV, Model Y → luxury SUV, Javelin and 70's Muscle Car → classic coupe) in the same paint. */
 const REAL_SHARE=.25;
 const REAL={
   expedition:{share:.3,lo:'big',colors:[0xb4c3d2,0x0f1114,0xeeeeec,0x6e7680,0x1c2b40,0x7a1b1b,0x3a2a22]},
-  modely:{share:.3,lo:'luxury',colors:[0xeceeee],photos:true},       // Pearl White only: its front and back are the owner's photos (plain paint there was a blank blob)
+  modely:{share:.3,lo:'luxury',colors:[0xeceeee],photos:true},       // Pearl White only, in the model's own paint colour
   javelin3d2:{share:.4,lo:'classic',colors:[0x141518,0x141518,0x141518,0xc2410c,0x15803d,0x1e3a8a,0x8b1a1a,0xf1f1ee]},   // mostly black like the owner's; the gold stripe stays
   muscle70:{share:.3,lo:'classic',colors:[0x1e3a8a,0xb91c1c,0xf1f1ee,0x15803d,0x141518,0x5b2a6e]},   // the 70's Muscle Car (owner 2026-11-23): brighter colours than the black Javelin; the gold stripe stays
 };
