@@ -476,22 +476,48 @@ if PHOTOS:
         TA, TB, TC = BP[BT[:, 0]], BP[BT[:, 1]], BP[BT[:, 2]]; keep = np.minimum(np.minimum(TA[:, 2], TB[:, 2]), TC[:, 2]) < -1.9
         TA, TB, TC = TA[keep], TB[keep], TC[keep]
         SX, SY, Y0, PX0, PY0 = .0027, .0030, 1.0, 427., 279.
-        def rear_z(x, y):                                  # the rearmost point of the body's skin at (x, y): a ray cast along +z from behind
-            d1, d2 = TB-TA, TC-TA; den = d1[:, 0]*d2[:, 1]-d1[:, 1]*d2[:, 0]; den = np.where(abs(den) < 1e-12, 1e-12, den)
-            px, py = x-TA[:, 0], y-TA[:, 1]; a = (px*d2[:, 1]-py*d2[:, 0])/den; b = (d1[:, 0]*py-d1[:, 1]*px)/den
-            ok = (a >= -.002)&(b >= -.002)&(a+b <= 1.002)
-            return float((TA[:, 2]+a*d1[:, 2]+b*d2[:, 2])[ok].min()) if ok.any() else -2.34
+        def contour(y):                                    # the body's rear outline at height y, from the centre line round the corner: (arc length, x, z, nx, nz)
+            seg = []
+            for t0, t1, t2 in zip(TA, TB, TC):
+                P3 = (t0, t1, t2); pts = []
+                for p, q in ((0, 1), (1, 2), (2, 0)):
+                    if (P3[p][1]-y)*(P3[q][1]-y) < 0:
+                        k = (y-P3[p][1])/(P3[q][1]-P3[p][1]); pts.append((abs(P3[p][0]+k*(P3[q][0]-P3[p][0])), P3[p][2]+k*(P3[q][2]-P3[p][2])))
+                seg += pts
+            seg = [p for p in seg if p[1] < -.9]; seg.sort(key=lambda p: np.arctan2(p[0], -(p[1]+.9)))
+            xs = np.array([p[0] for p in seg]); zs = np.array([p[1] for p in seg]); out = []; L = 0.
+            for i in range(0, len(seg), max(1, len(seg)//60)):
+                if out: L += float(np.hypot(xs[i]-out[-1][1], zs[i]-out[-1][2]))
+                out.append([L, xs[i], zs[i], 0., 0.])
+            for i in range(len(out)):
+                a_, b_ = out[max(0, i-1)], out[min(len(out)-1, i+1)]; tx, tz = b_[1]-a_[1], b_[2]-a_[2]; n = np.hypot(tx, tz) or 1.
+                out[i][3], out[i][4] = tz/n, -tx/n
+                if out[i][4] > 0: out[i][3], out[i][4] = -out[i][3], -out[i][4]
+            return out
+        CON = {}
+        def rear_pt(x, y):                                 # photo x (a distance along the surface from the centre line) -> point on the body, pushed out
+            yk = round(y/.012)*.012
+            if yk not in CON: CON[yk] = contour(yk)
+            c = CON[yk]; sx = abs(x)
+            if len(c) < 3: return None
+            Ls = [p[0] for p in c]; sx = min(sx, Ls[-1])
+            i = int(np.searchsorted(Ls, sx)); i = min(max(i, 1), len(c)-1); f = (sx-c[i-1][0])/max(1e-6, c[i][0]-c[i-1][0]); f = min(max(f, 0), 1)
+            lp = lambda k: c[i-1][k]+f*(c[i][k]-c[i-1][k])
+            nx_, nz_ = lp(3), lp(4); n = np.hypot(nx_, nz_) or 1.; nx_, nz_ = nx_/n, nz_/n
+            return ((lp(1)+nx_*.012)*(1 if x >= 0 else -1), y, lp(2)+nz_*.012, nx_*(1 if x >= 0 else -1), nz_)
         for poly in ph['lamps']:
             pa = np.array(poly, float); u0, v0 = pa.min(0)-2; u1, v1 = pa.max(0)+2; nu, nv = 28, 8; idx = []
             for i in range(nu+1):
                 row = []
                 for j in range(nv+1):
-                    px = u0+(u1-u0)*i/nu; py = v0+(v1-v0)*j/nv; x = (PX0-px)*SX; y = Y0-(py-PY0)*SY; z = rear_z(x, y)
-                    row.append(dm.v((x, y, z-.012))); dm.UV.append((px/ph['size'][0], py/ph['size'][1])); dm.N.append((0, .15, -.99))
+                    px = u0+(u1-u0)*i/nu; py = v0+(v1-v0)*j/nv; x = (PX0-px)*SX; y = Y0-(py-PY0)*SY; P_ = rear_pt(x, y)
+                    if P_: dm.UV.append((px/ph['size'][0], py/ph['size'][1])); dm.N.append((P_[3], 0., P_[4]))
+                    row.append(dm.v(P_[:3]) if P_ else None)
                 idx.append(row)
             for i in range(nu):
                 for j in range(nv):
                     a, b, c, d = idx[i][j], idx[i+1][j], idx[i][j+1], idx[i+1][j+1]
+                    if None in (a, b, c, d): continue
                     dm.tri('PhotoTaillight', a, b, c); dm.tri('PhotoTaillight', b, d, c)
     pmeshes = [m for m in pm.values() if m.prims]
     # the visible edge of each photo: where its faces landed, pulled in ~10 px and smoothed into a soft curve (no
