@@ -4,7 +4,9 @@
 # housing round the glass was black; on the real car the white cap wraps round the dark glass as a rim. This moves the
 # housing's triangles above the base strip and out past the stalk (|x| > XMIN, y > YMIN, the mirror's own pieces only)
 # into a second primitive drawn in Paint; the glass (MirrorGlass), the base strip and the stalk stay as they were.
-# Run once on the shipped file: python tools/fix-model-y-mirrors.py models/model-y.glb   (it refuses to run twice)
+# Already applied in the v2 shipped file (2026-12-13): tools/prep-model-y-sketchfab.py bakes the same move in at
+# build time, so TrimGloss already has a Paint primitive and this script refuses to run on it. Kept so an older
+# glb can still be patched. Run once: python tools/fix-model-y-mirrors.py models/model-y.glb   (it refuses to run twice)
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glbtool import GLB

@@ -2,6 +2,8 @@
 # Preview stills of a glTF car, with Headlight / Taillight meshes pushed 3.5 cm out the way
 # js/game.js loadModel does. Written for the Sketchfab Model Y from tools/prep-model-y-sketchfab.py
 # (source: "2021 Tesla Model Y" by tonielpro520, CC BY 4.0; the original download is not in this repo).
+# v2 keeps the source normals (paint at full detail) and already includes the white mirror caps,
+# so tools/fix-model-y-mirrors.py finds its Paint primitive and refuses to run again.
 # Needs headless Blender 4.2, Cycles on the CPU:
 #   blender -b --python tools/render-model-y-sketchfab.py -- models/model-y.glb /tmp/modely- front34,side,rear34 900
 # Writes <prefix>front34.png, <prefix>side.png, <prefix>rear34.png (and any other named view).
