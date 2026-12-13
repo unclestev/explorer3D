@@ -396,10 +396,10 @@ const suv=new THREE.Group(); while(body.children.length) suv.add(body.children[0
 const crest=(()=>{ const c=document.createElement('canvas'); c.width=128; c.height=192; const x=c.getContext('2d');
   const flat=(rx,ry,top,hl)=>{ const a=Math.asin((top-96)/ry), b=Math.asin(hl/ry), w=rx*Math.cos(a), E=(u,v)=>x.ellipse(64,96,rx,ry,0,u,v,false), P=Math.PI; x.beginPath(); x.moveTo(64-w,top); x.lineTo(64+w,top); E(a,-b); E(b,-a); x.lineTo(64-w,192-top); E(P+a,P-b); E(P+b,P-a); x.closePath(); };
   const g=x.createLinearGradient(0,0,128,192); [[0,'#ffffff'],[.25,'#aeb6bf'],[.5,'#f2f5f8'],[.75,'#8a939d'],[1,'#e9edf1']].forEach(([o,k])=>g.addColorStop(o,k));
-  x.strokeStyle=g; x.fillStyle=g; x.lineWidth=12; flat(38,88,10,30); x.stroke();
-  x.lineWidth=3; x.strokeStyle='#5d656e'; flat(27,76,22,26); x.stroke();
-  x.beginPath(); x.moveTo(64,32); x.quadraticCurveTo(69,90,94,96); x.quadraticCurveTo(69,102,64,160); x.quadraticCurveTo(59,102,34,96); x.quadraticCurveTo(59,90,64,32); x.fill();
-  x.fillStyle='#5d656e'; x.beginPath(); x.moveTo(64,52); x.lineTo(68,92); x.lineTo(64,96); x.lineTo(60,92); x.fill();
+  x.strokeStyle=g; x.fillStyle=g; x.lineWidth=12; flat(38,88,20,44); x.stroke();
+  x.lineWidth=3; x.strokeStyle='#5d656e'; flat(27,76,32,38); x.stroke();
+  x.beginPath(); x.moveTo(64,42); x.quadraticCurveTo(69,90,86,96); x.quadraticCurveTo(69,102,64,150); x.quadraticCurveTo(59,102,42,96); x.quadraticCurveTo(59,90,64,42); x.fill();
+  x.fillStyle='#5d656e'; x.beginPath(); x.moveTo(64,58); x.lineTo(68,92); x.lineTo(64,96); x.lineTo(60,92); x.fill();
   const t=new THREE.CanvasTexture(c); const m=new THREE.Mesh(new THREE.PlaneGeometry(.22,.33),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3}));
   m.rotation.y=Math.PI; m.position.set(0,.84,-2.565); m.visible=false; suv.add(m); return m; })();
 
