@@ -391,6 +391,18 @@ shadow.rotation.x=-Math.PI/2; shadow.position.y=.03; car.add(shadow);
 // the generic SUV parts, grouped so a 3D model car (below) can be shown under body instead
 const suv=new THREE.Group(); while(body.children.length) suv.add(body.children[0]); body.add(suv);
 
+/* Original chrome crest on the Navigator's grille (owner rule: no real brand logos; this badge is our own design:
+   a tall oval ring with a four-point star). Seen only from the front, where the generic 3D body shows. */
+const crest=(()=>{ const c=document.createElement('canvas'); c.width=128; c.height=192; const x=c.getContext('2d');
+  const flat=(rx,ry,top,hl,bu)=>{ const a=Math.asin((top-96)/ry), b=Math.asin(hl/ry), w=rx*Math.cos(a), xs=rx*Math.cos(b), E=(u,v)=>x.ellipse(64,96,rx,ry,0,u,v,false), P=Math.PI, k=2*bu; x.beginPath(); x.moveTo(64-w,top); x.quadraticCurveTo(64,top-k,64+w,top); E(a,-b); x.quadraticCurveTo(64+xs+k,96,64+xs,96+hl); E(b,-a); x.quadraticCurveTo(64,192-top+k,64-w,192-top); E(P+a,P-b); x.quadraticCurveTo(64-xs-k,96,64-xs,96-hl); E(P+b,P-a); x.closePath(); };
+  const g=x.createLinearGradient(0,0,128,192); [[0,'#ffffff'],[.25,'#aeb6bf'],[.5,'#f2f5f8'],[.75,'#8a939d'],[1,'#e9edf1']].forEach(([o,k])=>g.addColorStop(o,k));
+  x.strokeStyle=g; x.fillStyle=g; x.lineWidth=12; flat(38,88,20,44,2.5); x.stroke();
+  x.lineWidth=3; x.strokeStyle='#5d656e'; flat(27,76,32,38,2); x.stroke();
+  x.beginPath(); x.moveTo(64,32); x.quadraticCurveTo(69,90,86,96); x.quadraticCurveTo(69,102,64,160); x.quadraticCurveTo(59,102,42,96); x.quadraticCurveTo(59,90,64,32); x.fill();
+  x.fillStyle='#5d656e'; x.beginPath(); x.moveTo(64,50); x.lineTo(68,92); x.lineTo(64,96); x.lineTo(60,92); x.fill();
+  const t=new THREE.CanvasTexture(c); const m=new THREE.Mesh(new THREE.PlaneGeometry(.22,.33),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3}));
+  m.rotation.y=Math.PI; m.position.set(0,.84,-2.565); m.visible=false; suv.add(m); return m; })();
+
 /* ---------- PHOTO BODY ----------
    A cut-out photo of a real Explorer ST (img/explorer-rear.webp, the owner's own picture) is shown instead of the
    3D body. The chase camera only ever sees the car from behind and above, so a camera-facing photo that leans as the
@@ -604,6 +616,7 @@ function placePhoto(braking){
   // from the front: the front photo if the car has one (camera on the passenger side → mirrored), else the 3D body
   const useF=PHOTO.front&&!!fm&&PHOTO.key===CARKEY;
   m.visible=!PHOTO.front; body.visible=PHOTO.front&&!useF; if(fm) fm.visible=useF;
+  crest.visible=CARKEY==='navigator';
   if(useF){ const d=((S.camB-hd)%360+540)%360-180;              // > 0: camera ahead-left of the car (driver's side)
     const sc=car.scale.x; fm.scale.set(d>=0?sc:-sc,sc,sc); fm.position.copy(car.position);
     fm.position.y+=walk?0:(S.by||0)*sc; fm.quaternion.copy(camera.quaternion); fm.rotateZ(walk?0:-(S.roll+S.sr+(S.bz||0))*.8); fm.material.color.setScalar(b); }

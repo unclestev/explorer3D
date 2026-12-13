@@ -72,11 +72,12 @@ function drawFox(x,lw){
 // a band of lettering bz..bz+bh above the tank base, a rail and mast(s) on top. Logos are drawn by hand in code (no photo pixels are used).
 function mkTank(o){
   const colH=o.colH, top=colH+o.H, z0=colH+o.bz, z1=z0+o.bh;
-  const r=z=>{ if(z<.8) return o.colR+1.9; if(z<2.4) return o.colR+1.9*Math.pow(1-(z-.8)/1.6,2)+.15; if(z<colH) return o.colR;
+  const fk=o.flh?o.flh/2.4:1, fm=o.fl?o.fl/1.9:1;
+  const r=z=>{ if(z<.8*fk) return o.colR+1.9*fm; if(z<2.4*fk) return o.colR+1.9*fm*Math.pow(1-(z-.8*fk)/(1.6*fk),2)+.15; if(z<colH) return o.colR;
     const t=z-colH; if(t<o.wide){ const u=t/o.wide; return o.colR+(o.R-o.colR)*(1-Math.pow(1-u,1.8)); }
     const u=Math.min(1,(t-o.wide)/(o.H-o.wide)); const dp=o.dp||2.3; return o.R*Math.pow(Math.max(0,1-Math.pow(u,dp)),1/dp); };
   return {r,top,light:top+(o.mast?9.4:1.2),
-    rings:[[0,.8,.8],[.8,2.4,.4],[2.4,colH,colH-2.4],[colH,z0,.5],[z1,top,.4]],
+    rings:[[0,.8*fk,.8*fk],[.8*fk,2.4*fk,.4*fk],[2.4*fk,colH,colH-2.4*fk],[colH,z0,.5],[z1,top,.4]],
     band:{z0,z1,rowH:o.rowH||.28,M:o.M,Rref:o.Rref,copies:o.copies,pal:o.pal,draw:o.draw},
     extras(t,f){ f.push(F([circle(t,2.9,24),circle(t,2.7,24).reverse()],top-.7,top+.4,RAIL)); f.push(F([circle(t,.6,10)],top-.5,top+.9,RAIL));
       const masts=o.mast===2?[[-1.6,.6,9],[1.4,-.5,7]]:[[1.2,.3,8]];
@@ -117,6 +118,38 @@ function drawPlainfield(x,W,Hm,cx){                 /* one line of spaced red ca
   const B=D.plain.band, Z=z=>Hm-(z-B.z0); x.fillStyle='#b3262c'; x.textAlign='center'; x.textBaseline='alphabetic';
   x.save(); x.translate(cx,Z(B.z0+2.45)); x.font='500 100px Georgia, "Times New Roman", serif'; x.letterSpacing='34px'; const w=x.measureText('PLAINFIELD').width; x.letterSpacing='0px';
   x.scale(15/w,1.9/70); x.letterSpacing='34px'; x.fillText('PLAINFIELD',0,0); x.letterSpacing='0px'; x.restore();
+}
+
+function napLogo(x,cx,cy,S,col){                    /* the square city badge: tulip-like tree, small town, two waves (redrawn in code) */
+  const u=S/100, X=v=>cx+(v-50)*u, Y=v=>cy+(v-50)*u, rr=9*u, x0=X(0), y0=Y(0);
+  x.fillStyle=col; x.beginPath(); x.moveTo(x0+rr,y0); x.lineTo(x0+S-rr,y0); x.quadraticCurveTo(x0+S,y0,x0+S,y0+rr); x.lineTo(x0+S,y0+S-rr); x.quadraticCurveTo(x0+S,y0+S,x0+S-rr,y0+S);
+  x.lineTo(x0+rr,y0+S); x.quadraticCurveTo(x0,y0+S,x0,y0+S-rr); x.lineTo(x0,y0+rr); x.quadraticCurveTo(x0,y0,x0+rr,y0); x.fill();
+  x.save(); x.globalCompositeOperation='destination-out'; x.fillStyle='#000'; x.strokeStyle='#000'; x.lineCap='round';
+  const el=(a,b,rx,ry,rot)=>{ x.beginPath(); x.ellipse(X(a),Y(b),rx*u,ry*u,rot,0,7); x.fill(); };
+  el(50,30,11,19,0); el(32,40,7,16,-.62); el(68,40,7,16,.62); el(20,15,3.2,3.2,0); el(31,9,2.6,2.6,0);   /* leaves and seeds */
+  x.lineWidth=6*u; x.beginPath(); x.moveTo(X(50),Y(80)); x.lineTo(X(50),Y(52)); x.stroke();                                 /* trunk */
+  x.lineWidth=3.2*u; x.beginPath(); x.moveTo(X(50),Y(60)); x.lineTo(X(38),Y(50)); x.moveTo(X(50),Y(60)); x.lineTo(X(62),Y(50)); x.stroke();
+  x.fillRect(X(13),Y(70),26*u,9*u); x.fillRect(X(61),Y(68),26*u,11*u); x.fillRect(X(70),Y(56),9*u,13*u);                    /* low buildings and the little tower */
+  x.beginPath(); x.moveTo(X(68.5),Y(56)); x.lineTo(X(74.5),Y(49)); x.lineTo(X(80.5),Y(56)); x.fill();
+  x.lineWidth=2.5*u; for(const yy of [86,93]){ x.beginPath(); for(let i=0;i<=24;i++){ const q=i/24, px=X(13+74*q), pz=Y(yy+Math.sin(q*Math.PI*4)*2); i?x.lineTo(px,pz):x.moveTo(px,pz); } x.stroke(); }   /* waves */
+  x.restore();
+}
+function napText(x,left,z,wm,hm){                    /* "Naperville" in a bold serif, navy */
+  x.textAlign='left'; x.textBaseline='alphabetic'; x.save(); x.translate(left,z); x.font='700 100px Georgia, "Times New Roman", serif';
+  const w=x.measureText('Naperville').width; x.scale(wm/w,hm/72); x.fillText('Naperville',0,0); x.restore();
+}
+/* three looks (owner's photos): napA = onion tank, badge above the name; napB = saucer tank on a fluted column, badge left of the name; napC = egg tank on a slim flared column */
+function drawNapA(x,W,Hm,cx){ const Z=z=>Hm-z; x.fillStyle='#1c2f5e'; napLogo(x,cx,Z(6.5),5.2,'#1c2f5e'); napText(x,cx-7.7,Z(2.3),15.4,2.3); }
+function drawNapB(x,W,Hm,cx){ const Z=z=>Hm-z; x.fillStyle='#1e4a86'; napLogo(x,cx-8.8+2.6,Z(2.9),5.2,'#1e4a86'); napText(x,cx-8.8+6.0,Z(1.5),11.6,2.8); }
+function drawNapC(x,W,Hm,cx){ const Z=z=>Hm-z; x.fillStyle='#1e4a86'; napLogo(x,cx-7.1+2,Z(2.5),4.0,'#1e4a86'); napText(x,cx-7.1+4.7,Z(1.6),9.6,1.9); }
+
+function drawMont(x,W,Hm,cx){                       /* small wave badge at the left, then "Montgomery" in blue capitals-and-lowercase serif */
+  const Z=z=>Hm-z, x0=cx-13.6, bw=8.4, bh=2.8, yt=Z(2.9), r=.35;
+  x.fillStyle='#9cc3e6'; x.beginPath(); x.moveTo(x0+r,yt); x.lineTo(x0+bw-r,yt); x.quadraticCurveTo(x0+bw,yt,x0+bw,yt+r); x.lineTo(x0+bw,yt+bh-r); x.quadraticCurveTo(x0+bw,yt+bh,x0+bw-r,yt+bh);
+  x.lineTo(x0+r,yt+bh); x.quadraticCurveTo(x0,yt+bh,x0,yt+bh-r); x.lineTo(x0,yt+r); x.quadraticCurveTo(x0,yt,x0+r,yt); x.fill();
+  x.fillStyle='#1f3f8f'; x.beginPath(); x.moveTo(x0,yt+bh); x.lineTo(x0,yt+bh*.66); for(const [a,b] of [[.08,.5],[.16,.72],[.26,.42],[.36,.66],[.47,.38],[.58,.62],[.7,.36],[.82,.58],[.92,.4],[1,.5]]) x.lineTo(x0+bw*a,yt+bh*b); x.lineTo(x0+bw,yt+bh); x.closePath(); x.fill();
+  x.textAlign='left'; x.textBaseline='alphabetic'; x.save(); x.translate(x0+bw+.8,Z(1.6)); x.font='500 100px Georgia, "Times New Roman", serif'; x.letterSpacing='5px';
+  const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
 // ---------- the designs (heights in metres from the ground; measured off the photos) ----------
@@ -217,6 +250,13 @@ const D={
       f.push(F([circle(t,.5,10)],37.6,39.0,RAIL)); }
   },
   naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9.4,rowH:.2,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
+  napA:(()=>{ const d=mkTank({colR:3.2,colH:20,H:17,R:11,wide:9,dp:2.4,bz:5.8,bh:10,rowH:.2,M:520,Rref:10.8,copies:2,pal:['#f2f4f6','#1c2f5e'],mast:1,draw:drawNapA}), base=d.extras;
+    d.extras=(t,f)=>{ base(t,f); let zr=d.top; while(zr>20&&d.r(zr)<6.2) zr-=.25; f.push(F([circle(t,6.3,32),circle(t,6.15,32).reverse()],zr,zr+1.1,RAIL)); }; return d; })(),
+  napB:(()=>{ const d=mkTank({colR:6,colH:18,H:13.4,R:11,wide:3,bz:4.5,bh:5.8,rowH:.2,M:520,Rref:11,copies:2,pal:['#f2f4f6','#1e4a86'],mast:1,draw:drawNapB});
+    d.r=z=>{ if(z<.8) return 7.2; if(z<2.2) return 6+1.2*Math.pow(1-(z-.8)/1.4,2); if(z<18) return 6; const t=z-18;
+      if(t<3.6) return 6+5*(1-Math.pow(1-t/3.6,1.6)); if(t<10.6) return 11; return 11-8*((t-10.6)/2.8); }; return d; })(),
+  napC:mkTank({colR:2.2,colH:24,H:17,R:10,wide:8.5,dp:2.1,fl:3.4,flh:8,bz:5.5,bh:5,rowH:.2,M:520,Rref:9.8,copies:2,pal:['#f2f4f6','#1e4a86'],mast:1,draw:drawNapC}),
+  mont:mkTank({colR:2.6,colH:23,H:16,R:10,wide:7.6,dp:2.4,fl:3.2,flh:7,bz:7.2,bh:5.6,rowH:.2,M:520,Rref:9.8,copies:2,pal:['#f2f4f6','#1f3f8f','#9cc3e6'],mast:2,draw:drawMont}),
   plain:mkTank({colR:2.0,colH:24,H:14,R:10,wide:8,dp:2.7,bz:4.4,bh:5.2,rowH:.2,M:520,Rref:9.8,copies:2,pal:['#f2f4f6','#b3262c'],mast:2,draw:drawPlainfield}),
   aurS:mkTank({colR:2.7,colH:11.5,H:16,R:11,wide:10,bz:4.6,bh:9,M:520,Rref:10.8,copies:3,pal:['#f2f4f6','#1e7d5a'],mast:2,draw:drawAurora}),
   aurT:mkTank({colR:2.7,colH:24,H:16,R:11,wide:10,bz:4.6,bh:9,M:520,Rref:10.8,copies:3,pal:['#f2f4f6','#1e7d5a'],mast:2,draw:drawAurora})
@@ -286,13 +326,13 @@ function decal(t,d,rot,f){
 // ---------- which design a tower gets ----------
 // Real village/city limits of Oswego, Yorkville and Sugar Grove (OpenStreetMap, via the same Overpass servers game.js uses).
 // Until they arrive (or if they can't be fetched) rough boxes stand in.
-const LIMITS={osw:null,york:null,sg:null,naur:null,aur:null,plain:null,tried:0,busy:false};
-const haveLimits=()=>!!(LIMITS.osw||LIMITS.york||LIMITS.sg||LIMITS.naur||LIMITS.aur||LIMITS.plain);
+const LIMITS={osw:null,york:null,sg:null,naur:null,aur:null,plain:null,nap:null,mont:null,tried:0,busy:false};
+const haveLimits=()=>!!(LIMITS.osw||LIMITS.york||LIMITS.sg||LIMITS.naur||LIMITS.aur||LIMITS.plain||LIMITS.nap||LIMITS.mont);
 function loadLimits(ep=0){
   if(LIMITS.busy||haveLimits()||typeof OVERPASS==='undefined') return; LIMITS.busy=true; LIMITS.tried=Date.now();
-  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove|Aurora|City of Aurora|North Aurora|Village of North Aurora|Plainfield|Village of Plainfield)$"](41.45,-88.75,41.95,-88.1);out geom;';
+  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove|Aurora|City of Aurora|North Aurora|Village of North Aurora|Plainfield|Village of Plainfield|Naperville|City of Naperville|Montgomery|Village of Montgomery)$"](41.45,-88.75,41.95,-87.95);out geom;';
   ovFetch(q)
-    .then(j=>{ for(const el of j.elements||[]){ const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':/plainfield/.test(nm)?'plain':/north aurora/.test(nm)?'naur':/aurora/.test(nm)?'aur':null;
+    .then(j=>{ for(const el of j.elements||[]){ const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':/montgomery/.test(nm)?'mont':/naperville/.test(nm)?'nap':/plainfield/.test(nm)?'plain':/north aurora/.test(nm)?'naur':/aurora/.test(nm)?'aur':null;
         if(!key) continue; const edges=[];
         for(const m of el.members||[]) if(m.type==='way'&&m.geometry&&(m.role==='outer'||m.role==='inner'||!m.role))
           for(let i=1;i<m.geometry.length;i++){ const a=m.geometry[i-1], b=m.geometry[i]; edges.push([a.lon,a.lat,b.lon,b.lat]); }
@@ -307,6 +347,8 @@ function inside(lng,lat,edges){ let c=false; for(const e of edges){ const [x1,y1
    not surveyed), a taller version of the same tank for every other tower in Aurora (owner / jjcodesnow 2026-12-12) */
 const PARKSIDE={lat:41.7893,lng:-88.2640};
 function auroraKind(t){ return meters(t.lat,t.lng,PARKSIDE.lat,PARKSIDE.lng)<1500?'aurS':'aurT'; }
+/* Naperville has three looks (owner's three photos); each tower is given one of them, always the same one */
+function napKind(t){ const h=hash(t.id||(t.lng+','+t.lat)); return h<.34?'napA':h<.67?'napB':'napC'; }
 const cache=new Map();
 function kind(t){
   if(t.std) return 'std';
@@ -318,8 +360,10 @@ function kind(t){
   else if(LIMITS.naur&&inside(t.lng,t.lat,LIMITS.naur)) k='naur';
   else if(LIMITS.aur&&inside(t.lng,t.lat,LIMITS.aur)) k=auroraKind(t);
   else if(LIMITS.plain&&inside(t.lng,t.lat,LIMITS.plain)) k='plain';
+  else if(LIMITS.nap&&inside(t.lng,t.lat,LIMITS.nap)) k=napKind(t);
+  else if(LIMITS.mont&&inside(t.lng,t.lat,LIMITS.mont)) k='mont';
   else{ const s=((t.raw||'')+' '+(t.op||'')+' '+(t.city||'')+' '+(t.name||'')).toLowerCase();
-    if(/oswego/.test(s)) k='osw'; else if(/yorkville/.test(s)) k='york'; else if(/sugar ?grove/.test(s)) k='sg'; else if(/plainfield/.test(s)) k='plain'; else if(/north aurora/.test(s)) k='naur'; else if(/\baurora\b/.test(s)) k=auroraKind(t);
+    if(/oswego/.test(s)) k='osw'; else if(/yorkville/.test(s)) k='york'; else if(/sugar ?grove/.test(s)) k='sg'; else if(/plainfield/.test(s)) k='plain'; else if(/naperville/.test(s)) k=napKind(t); else if(/montgomery/.test(s)) k='mont'; else if(/north aurora/.test(s)) k='naur'; else if(/\baurora\b/.test(s)) k=auroraKind(t);
     else if(!haveLimits()&&!/montgomery|plano|aurora|naperville|plainfield|sandwich|millbrook|newark|bristol|elburn|big rock|north aurora/.test(s)){
       if(t.lat>41.735&&t.lat<41.81&&t.lng>-88.52&&t.lng<-88.40) k='sg';
       else if(t.lat>41.62&&t.lat<41.74&&t.lng>-88.42&&t.lng<-88.26) k='osw';
