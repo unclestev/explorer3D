@@ -39,7 +39,8 @@ TOP_R = [(2.938, 1.624), (3.199, 1.604), (3.355, 1.583), (3.48, 1.563), (3.595, 
 BOT = [(0, .44), (.02, .37), (.05, .31), (.125, .214), (.28, .176), (.6, .172), (4.2, .18), (4.32, .214), (4.41, .235), (4.55, .276),
        (4.62, .296), (4.70, .33), (4.74, .38), (4.751, .44)]
 # the bottom of the side windows (glass base), rising toward the back
-BELT_W = [(1.33, 1.058), (1.44, 1.062), (2.17, 1.093), (2.79, 1.134), (3.31, 1.164), (3.66, 1.19), (4.10, 1.21), (4.60, 1.232)]
+BELT_W = [(1.33, 1.06), (1.52, 1.081), (1.79, 1.112), (2.05, 1.127), (2.32, 1.144), (2.58, 1.162), (2.85, 1.177), (3.11, 1.192),
+          (3.38, 1.213), (3.65, 1.236), (4.10, 1.236), (4.60, 1.232)]   # the window's bottom edge (owner's side photo, 2026-12-12)
 
 def curve(pts):
     xs = [Z(p[0]) for p in pts][::-1]; ys = [p[1] for p in pts][::-1]
@@ -149,7 +150,7 @@ def gpt(z, u):                                   # u 0 = glass base at the belt,
     pg, (x0, y0) = gbase(S)
     H = max(0., S['ytop']-y0); r = min(.15, .55*H); rw = max(x0-.36*(H-r), .55*x0)
     if u <= .5: q = u/.5; pc = (x0+(rw-x0)*q, y0+(H-r)*q)                # side glass: a straight line leaning in
-    else: a = (u-.5)/.5*math.pi/2; pc = (rw*math.cos(a)**(2/3.0), y0+(H-r)+r*math.sin(a)**(2/2.4))   # crown across the roof
+    else: a = (u-.5)/.5*math.pi/2; pc = (rw*math.cos(a)**(2/4.4), y0+(H-r)+r*math.sin(a)**(2/3.4))   # crown across the roof: flat on top, curving tightly at the edge (2026-12-12)
     w = ease(0, 1, (xf-3.35)/.55)
     if w <= 0: return [pc[0], pc[1], z]
     # behind the side windows: the hips. The body's own side carries on smoothly over the shoulder and up to the roof
@@ -205,60 +206,71 @@ gh = Mesh('Glasshouse')
 def ggrid(u0, u1, z0f, z1f, nz, nu, mat):
     Gg = [[gpt(z0f(u)+(z1f(u)-z0f(u))*i/nz, u) for u in np.linspace(u0, u1, nu+1)] for i in range(nz+1)]
     mirror_grid(gh, Gg, mat if callable(mat) else (lambda i, j: mat))
-zC = lambda u: Z(3.68-.30*min(u, .5)/.5)         # rear edge of the rear quarter glass (leans forward toward the top)
-# A pillar, traced from the owner's front 3/4 photo (2026-12-12: "the pillar should flow cleanly from the front quarter
-# panel up along the windshield… wider… the windshield too wide… comes down into the quarter panel… the white pillar
-# that flows to the back should be thicker"). The photo's camera was fitted to this model (mirror, side camera, wheel
-# hub, windshield corners, nose) and the photo's edges projected onto the car: the windshield's side edge and the door
-# glass's front edge as (xf, height) pairs. The white band between them is the pillar: ~20-24 cm along the car, wide at
-# its foot where it grows out of the fender, then the rail along the roof's edge (URAIL, ~5 cm) carries it to the back.
-WS_EDGE = [(1.30, 1.072), (1.32, 1.135), (1.43, 1.185), (1.575, 1.235), (1.73, 1.29), (1.90, 1.35), (2.12, 1.416), (2.39, 1.49), (2.94, 1.566)]
-DG_EDGE = [(1.49, 1.039), (1.60, 1.10), (1.72, 1.154), (1.84, 1.212), (1.98, 1.273), (2.15, 1.339), (2.355, 1.41), (2.565, 1.49), (2.82, 1.535)]
+# The side of the greenhouse (2026-12-12), traced from the owner's photos. A side photo (camera fitted to this model from
+# seven points, ~5 px rms: nearly straight from the side, 12.8 m away) gives the window opening, the B pillar and the
+# divider, and the roof rail as (xf, height) tables; the front 3/4 photo gives the windshield's side edge. Owner: "the
+# windows… come down a little lower on the door… shaped differently and go further towards the trunk… the white pillar
+# from this angle is thinner as it goes from front to back"; earlier: "the pillar should flow cleanly from the front
+# quarter panel up along the windshield… wider".
+WIN_BOT = [(1.52, 1.081), (1.79, 1.112), (2.05, 1.127), (2.32, 1.144), (2.58, 1.162), (2.85, 1.177), (3.11, 1.192), (3.38, 1.213),
+           (3.65, 1.249), (3.81, 1.309), (3.96, 1.363)]                  # the glass's lower edge, rising into a sharp tip at the back
+WIN_TOP = [(1.52, 1.081), (1.68, 1.236), (1.78, 1.343), (1.91, 1.425), (2.05, 1.47), (2.31, 1.507), (2.58, 1.522), (2.85, 1.527),
+           (3.12, 1.521), (3.38, 1.494), (3.67, 1.444), (3.84, 1.399), (3.96, 1.363)]   # front: the door glass's front edge
+RAIL_TOP = [(2.32, 1.583), (2.59, 1.598), (2.86, 1.603), (3.14, 1.598), (3.43, 1.565), (3.73, 1.509), (3.88, 1.457), (3.97, 1.395)]
+WS_EDGE = [(1.30, 1.072), (1.42, 1.16), (1.55, 1.25), (1.68, 1.34), (1.82, 1.42), (1.96, 1.48), (2.12, 1.53), (2.30, 1.57)]   # windshield's side edge
+XB0, XB1, XQ0, XQ1 = 2.57, 2.71, 3.48, 3.52       # the black B pillar, and the thin black divider before the rear quarter glass
+XWIN0, XWIN1 = WIN_BOT[0][0], WIN_BOT[-1][0]
 XF_HDR = 2.10                                    # windshield top edge (the header) on the centreline
-URAIL = .565                                     # the painted rail along the roof's edge: u .5 .. URAIL
-def edge_z(E, u):                                # where along the car (z) the edge E crosses the greenhouse line u
-    ey = [e[1] for e in E]; ex = [e[0] for e in E]
-    g = lambda z: (ZF-z)-float(np.interp(gpt(z, u)[1], ey, ex))
-    lo, hi = Z(3.2), ZG1                           # g(lo) > 0 (behind the edge), g(hi) < 0 (ahead of it)
-    if g(hi) >= 0: return hi
-    for _ in range(40):
+URAIL = .565                                     # where the roof's top surface starts ahead of / behind the rail table
+def tab(T, xf): return float(np.interp(xf, [t[0] for t in T], [t[1] for t in T]))
+def u_at_y(z, y):                                # where up the greenhouse (u) it reaches height y
+    lo, hi = 0., 1.
+    if gpt(z, lo)[1] >= y: return 0.
+    if gpt(z, hi)[1] <= y: return 1.
+    for _ in range(36):
         m = (lo+hi)/2
-        if g(m) > 0: lo = m
+        if gpt(z, m)[1] < y: lo = m
         else: hi = m
     return (lo+hi)/2
-_UE = np.linspace(0, URAIL, 24)
-_ZW = np.array([edge_z(WS_EDGE, u) for u in _UE]); _ZA = np.array([edge_z(DG_EDGE, u) for u in _UE])
-zW = lambda u: float(np.interp(u, _UE, _ZW))     # windshield's side edge
-zA = lambda u: min(float(np.interp(u, _UE, _ZA)), zW(u)-.02)   # front edge of the front door glass
-cz0, cz1 = (lambda u: ZG0), (lambda u: ZG1)
-ggrid(0, .5, cz0, zC, 16, 14, 'Paint')          # C pillar
-ggrid(0, .5, zC, zA, 90, 14, 'SideGlass')       # door and quarter glass (the B pillar is black glass-look on the Model Y)
-ggrid(0, .5, zA, zW, 14, 14, 'Paint')           # A pillar
-_zc = Z(WS_EDGE[0][0]); _lo, _hi = 0., .5               # below the windshield's lower corner (photo: ~1.07 m high) it is body
-for _ in range(30):
-    _m = (_lo+_hi)/2
-    if gpt(_zc, _m)[1] < WS_EDGE[0][1]+.01: _lo = _m
-    else: _hi = _m
-UWC = _lo
-ggrid(0, UWC, zW, cz1, 6, 4, 'Paint')            # the pillar's foot running into the fender
-ggrid(UWC, .5, zW, cz1, 22, 12, 'Glass')         # the windshield's sides
-ggrid(.5, URAIL, cz0, zW, 110, 3, 'Paint')      # the white rail along the roof's edge, from the A pillar back
-ggrid(.5, URAIL, zW, cz1, 16, 3, 'Glass')       # ahead of the pillar it is windshield
+def side_breaks(z):                              # u of each boundary up this section of the greenhouse
+    xf = ZF-z; ur = gpt(z, URAIL)[1]
+    w = ease(0, 1, (xf-2.12)/.2)*(1-ease(0, 1, (xf-3.90)/.07))           # the rail table, eased in behind the A pillar
+    yrt = ur+(tab(RAIL_TOP, xf)-ur)*w if 2.12 < xf < 3.97 else ur
+    ucs = max(u_at_y(z, yrt), .02)                                       # top of the rail: the roof's top surface starts here
+    inwin = XWIN0 < xf < XWIN1
+    ub = u_at_y(z, tab(WIN_BOT, xf)) if inwin else 0.
+    ut = min(max(u_at_y(z, tab(WIN_TOP, xf)), ub), ucs) if inwin else ub
+    uw = min(max(u_at_y(z, tab(WS_EDGE, xf)), ut), ucs) if xf < 2.30 else ucs
+    return ub, ut, uw, ucs
+def glass_mat(xf):                               # front door glass lighter (the cabin shows through, as in the photo)
+    if XB0 <= xf < XB1 or XQ0 <= xf < XQ1: return 'Roof'
+    return 'SideGlass' if xf < XB0 else 'SideGlassRear'
+_zr = [ZG0+(ZG1-ZG0)*k/190 for k in range(191)]+[Z(x) for x in (XB0, XB1, XQ0, XQ1, XWIN0, XWIN1, 2.30)]
+ZS = sorted(set(round(z, 6) for z in _zr if ZG0 <= z <= ZG1))
+BRK = [side_breaks(z) for z in ZS]
+def seg(k0, k1, n, matf):                         # one band up the side, between two of the breaks, along the whole greenhouse
+    Gs = [[gpt(z, u) for u in np.linspace(b[k0] if k0 >= 0 else 0., b[k1], n+1)] for z, b in zip(ZS, BRK)]
+    mirror_grid(gh, Gs, lambda i, j: matf(ZF-(ZS[i]+ZS[i+1])/2))
+seg(-1, 0, 2, lambda xf: 'Paint')                                   # below the glass where its edge rises at the back
+seg(0, 1, 10, lambda xf: glass_mat(xf) if XWIN0 <= xf < XWIN1 else 'Paint')   # the side windows
+seg(1, 2, 6, lambda xf: 'Paint')                                    # A pillar, roof rail, C pillar
+seg(2, 3, 8, lambda xf: 'Glass')                                    # the windshield's sides
+UCS = {z: b[3] for z, b in zip(ZS, BRK)}
 # across the top: rear glass, the black glass roof, windshield (see-through only in front of the front header)
 _xg = Pchip([2.6, 3.3, 3.9, 4.35, 4.62], [.80, .70, .655, .62, .575])
 def XG(xf): return 9. if xf < 2.6 else float(_xg(min(xf, 4.62)))     # half width of the glass: the rear glass is much
-NT, NU = 130, 16                                                      # narrower than the body (broad white hips beside it)
-def u_at_x(z, x):                                                     # where across the top the surface is x out from the middle
-    lo, hi = URAIL, 1.
+NU = 16                                                               # narrower than the body (broad white hips beside it)
+def u_at_x(z, x, lo=URAIL):                                           # where across the top the surface is x out from the middle
+    hi = 1.
     if gpt(z, lo)[0] <= x: return lo
     for _ in range(30):
         m = (lo+hi)/2
         if gpt(z, m)[0] > x: lo = m
         else: hi = m
     return (lo+hi)/2
-ZT = [ZG0+(ZG1-ZG0)*i/NT for i in range(NT+1)]
-UG = [u_at_x(z, XG(ZF-z)) for z in ZT]
-TP = [[gpt(z, u) for u in np.linspace(URAIL, ug, 5)] for z, ug in zip(ZT, UG)]          # painted hips beside the rear glass
+ZT = ZS
+UG = [u_at_x(z, XG(ZF-z), UCS[z]) for z in ZT]
+TP = [[gpt(z, u) for u in np.linspace(UCS[z], ug, 5)] for z, ug in zip(ZT, UG)]          # painted hips beside the rear glass
 TG = [[gpt(z, u) for u in np.linspace(ug, 1, NU+1)] for z, ug in zip(ZT, UG)]          # the glass, its edge exactly at XG
 mirror_grid(gh, TP, lambda i, j: 'Paint')
 mirror_grid(gh, TG, lambda i, j: 'Glass' if ZF-(ZT[i]+ZT[i+1])/2 < XF_HDR else 'Roof')
@@ -266,7 +278,7 @@ def third_brake(m, xf=3.98, hx=.13, hz=.018):   # the high-mounted brake light: 
     P = []
     for xs in (-hx, hx):
         for dz in (-hz, hz):
-            z = Z(xf)+dz; u = u_at_x(z, abs(xs)); q = gpt(z, max(u, URAIL)); P.append(m.v((xs, q[1]+.006, z)))
+            z = Z(xf)+dz; u = u_at_x(z, abs(xs)); q = gpt(z, u); P.append(m.v((xs, q[1]+.006, z)))
     m.quad('Reflector', P[0], P[1], P[3], P[2])
 third_brake(gh)
 
@@ -505,14 +517,14 @@ def vline(z0, z1, y0, y1, w=.006):
 for zz in ((Z(1.43), Z(1.45), .31, 1.05), (Z(2.60), Z(2.64), .31, 1.10), (Z(3.62), Z(3.46), 1.18, .80)):   # front door front edge, B pillar, rear door back edge
     side_patch(trim, 'Trim', vline(*zz), 10, 1)
 side_patch(trim, 'Trim', lambda u, v: (ZA_R+math.cos(math.radians(68-58*u))*(RA+.075+(v-.5)*.006), TYRE_R+math.sin(math.radians(68-58*u))*(RA+.075+(v-.5)*.006)), 12, 1)   # rear door edge round the arch
-for zc in (Z(2.36), Z(3.36)):                                         # flush handles (black, like the owner's)
-    side_patch(trim, 'Trim', lambda u, v, zc=zc: (zc+.115*u, .95+.024*(v-.5)), 8, 1, push=.004)
+for zc in (Z(2.47), Z(3.48)):                                         # flush handles (black), where the side photo has them
+    side_patch(trim, 'Trim', lambda u, v, zc=zc: (zc+.17*u, 1.012+.022*(v-.5)), 8, 1, push=.004)
 for za in (ZA_F, ZA_R):                                               # matte black arch cladding (owner's wheel photo)
     side_patch(trim, 'Trim', lambda u, v, za=za: (za+math.cos(math.radians(-4+188*u))*(RA+.004+.05*v), TYRE_R+math.sin(math.radians(-4+188*u))*(RA+.004+.05*v)), 40, 2, push=.005)
 side_patch(trim, 'Trim', lambda u, v: (ZA_F-RA-.03+((ZA_R+RA+.03)-(ZA_F-RA-.03))*u, .20+.085*v), 30, 2, push=.004)   # black rocker
 # side cameras (with the turn repeaters) on the front fenders just behind the wheel arches: a slim glossy black slanted
 # shape, ~9 x 3.5 cm, its back end higher (owner 2026-12-12: "add the side camera black to the sides behind the wheels")
-side_patch(trim, 'TrimCam', lambda u, v: (Z(1.32)-.092*u, .838+.02*u+(.024+.012*u)*v), 8, 2, push=.006)
+side_patch(trim, 'TrimCam', lambda u, v: (Z(1.18)-.092*u, .80+.02*u+(.024+.012*u)*v), 8, 2, push=.006)   # where the side photo has it
 
 # ---------- rear spoiler: the thin black lip across the top of the tailgate (2026-12-12 photos) ----------
 def spoiler(m, mat, hx=.60, N=24):
@@ -552,7 +564,7 @@ def ellipsoid(m, mat, c, r, nu=16, nv=10):
                 a_, b_, c_, d_ = idx[i][j], idx[i+1][j], idx[i][j+1], idx[i+1][j+1]
                 if side > 0: m.tri(mat, a_, c_, b_); m.tri(mat, b_, c_, d_)
                 else: m.tri(mat, a_, b_, c_); m.tri(mat, b_, d_, c_)
-ZM = Z(1.50)
+ZM = Z(1.62)                                      # both photos put the mirror ~14 cm further back than before
 ellipsoid(mir, 'Paint', (.975, 1.12, ZM), (.09, .052, .055))
 ellipsoid(mir, 'Glass', (.975, 1.12, ZM-.035), (.082, .045, .022))
 ellipsoid(mir, 'Trim', (.885, 1.078, ZM+.012), (.095, .03, .045))       # the stalk, from inside the door's top to the cap
@@ -633,7 +645,8 @@ wheels = [('Wheel_FL', TRACK/2, ZA_F), ('Wheel_FR', -TRACK/2, ZA_F), ('Wheel_RL'
 MATS = {
  'Paint':      dict(c=[.66, .67, .67, 1], m=0, r=.35),        # Pearl White multi-coat
  'Glass':      dict(c=[.010, .012, .016, .74], m=.5, r=.05),  # windshield: tinted like the roof, the cabin faintly seen
- 'SideGlass':  dict(c=[.010, .012, .016, .82], m=.5, r=.05),  # side windows: one dark band with the roof (owner 2026-12-12)
+ 'SideGlass':  dict(c=[.010, .014, .016, .58], m=.5, r=.05),  # front door glass: the cabin shows through (owner's side photo)
+ 'SideGlassRear': dict(c=[.008, .010, .012, .86], m=.5, r=.05),   # rear door and quarter glass: darker
  'Roof':       dict(c=[.010, .012, .016, 1], m=.5, r=.05),    # the glass roof and rear glass: the same glass, opaque
  'Trim':       dict(c=[.018, .018, .02, 1], m=.1, r=.55),
  'Headlight':  dict(c=[.55, .58, .62, 1], m=.3, r=.15),     # LED and projector (the game makes them glow)
