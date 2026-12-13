@@ -14,7 +14,11 @@ const CLASS_WIDTH={motorway:14,trunk:12,primary:12,secondary:10,tertiary:10,mino
 const PAINT=[0xf1f3f5,0x1f2328,0xaab2bb,0x6b7280,0xb91c1c,0x1d4ed8,0x1e3a8a,0x14532d,0xd6c7a1,0x7c2d12,0x0f766e];
 const T={on:true,nodes:null,grid:null,segs:[],builtAt:null,builtT:0,tilesDirty:true,agents:[],group:null,parts:null,moved:false};
 try{ T.on=localStorage.getItem('ydTraffic')!=='0'; }catch(e){}
-const MAXCARS=()=>POWER?5:12;
+/* Traffic follows the time of day on the game's clock (AT.now: real time, or ?hour=): busiest at the morning and evening rush, thin in the small hours, lighter at weekends; the old count is the rush-hour peak. ydTrafficTime=0 turns it off. */
+const BUSY_HR=[.2,.15,.12,.12,.2,.4,.7,1,1,.8,.7,.75,.85,.8,.75,.85,1,1,.85,.7,.55,.45,.35,.28];
+function busy(){ try{ if(localStorage.getItem('ydTrafficTime')==='0') return 1; const d=window.AT&&AT.now?AT.now():new Date(), h=d.getHours(), we=d.getDay()%6===0; let f=BUSY_HR[h]; if(we) f=Math.min(f,.4+f*.3); return f; }catch(e){ return 1; } }
+let busyF=1, busyT=0;
+const MAXCARS=()=>{ const now=performance.now(); if(now-busyT>5000){ busyT=now; busyF=busy(); } const n=POWER?5:12; return Math.max(2,Math.round(n*busyF)); };
 const mph2w=m=>m/2.237*SPEEDUP;                                   // mph on the speedo -> world metres per second
 const BB=()=>6*SPEEDUP, ACCF=()=>2.6*SPEEDUP;                     // planning braking / acceleration, world m/s^2 (SPEEDUP can change: cockpit real speed)
 
@@ -240,6 +244,7 @@ function spawn(a,minD,maxD){
   const px=S.lng*MLNG, py=S.lat*MLAT;
   for(let tries=0;tries<40;tries++){
     const s=T.segs[Math.floor(Math.random()*T.segs.length)]; if(!s) return false;
+    if(busyF>=.85&&(s.cls==='service'||s.cls==='minor')&&Math.random()<.5) continue;   /* rush hour: more cars on the main roads */
     const d=Math.hypot((s.a.x+s.b.x)/2-px,(s.a.y+s.b.y)/2-py); if(d<minD||d>maxD) continue;
     if(T.agents.some(o=>o!==a&&o.path&&Math.hypot(o.px-s.a.x,o.py-s.a.y)<25)) continue;
     place(a,s,Math.random()*s.len); a.f=1; return true; }   // right on the limit
