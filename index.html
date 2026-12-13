@@ -54,6 +54,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   </div>
   <div class="setGrp" data-tab="Driving">
   <div class="setRow carRow"><span>Driving side<small id="sideStat">Auto follows the country you're in</small></span><div class="seg" id="sidePick"><button data-side="auto">Auto</button><button data-side="right">Right</button><button data-side="left">Left</button></div></div>
+    <div class="setRow"><span>Drive mode<small id="driveStat">Model Y: Chill is a soft pedal and a slower start · 9 key</small></span><div class="seg" id="drivePick"><button data-drive="chill">Chill</button><button data-drive="sport">Sport</button></div></div>
     <div class="setRow"><span>Realistic driving<small>Real acceleration and top speed · grip and bumps by surface and weather · solid buildings, trees and traffic</small></span><button id="realBtn" class="switch" aria-label="Realistic driving"></button></div>
     <div class="setRow" id="ctrlRow" style="display:none"><span>Controls<small>What every key, wheel button and controller button does · / key</small></span><div class="stepper"><button id="ctrlBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Show</button></div></div>
     <div class="setRow"><span>Traffic<small>Other cars on the road</small></span><button id="trafficBtn" class="switch" aria-label="Traffic"></button></div>
@@ -100,9 +101,9 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 </div>
 <script src="js/errors.js?v=3"></script>
 <script src="js/update.js?v=4"></script>
-<script src="js/game.js?v=133"></script>
+<script src="js/game.js?v=134"></script>
 <script src="js/enh/core.js?v=4"></script>
-<script src="js/enh/controls.js?v=12"></script>
+<script src="js/enh/controls.js?v=13"></script>
 <script src="js/enh/roads.js?v=11"></script>
 <script src="js/enh/signs.js?v=20"></script>
 <script src="js/enh/nav.js?v=12"></script>
@@ -145,10 +146,11 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/enh/roadside.js?v=15"></script>
 <script src="js/enh/music.js?v=13"></script>
 <script src="js/enh/tube.js?v=8"></script>
-<script src="js/enh/phone.js?v=10"></script>
+<script src="js/enh/phone.js?v=11"></script>
 <script src="js/enh/voice.js?v=25"></script>
 <script src="js/enh/signals.js?v=7"></script>
 <script src="js/enh/ignition.js?v=19"></script>
+<script src="js/enh/drive.js?v=1"></script>
 <script src="js/enh/plow.js?v=8"></script>
 <script src="js/enh/sled.js?v=2"></script>
 <script src="js/enh/park.js?v=3"></script>

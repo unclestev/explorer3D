@@ -1543,10 +1543,14 @@ function step(now){
   const tractor=(mode==='tractor'), pw=tractor?TRACTOR:1, vmax=MAXV*pw, sled=mode==='car'&&!!CARSPEC.sled, bk=sled?.45:1;   // a snowmobile's one disc brake on the track: about half a car's stopping
   const PF=REAL&&!tractor&&!boat&&perfOf(CARKEY), mu=grip();      // realistic driving: this car's real pull, weather grip
   const vtop=PF?PF.top:!tractor&&!boat&&CARSPEC.vmax;             // a car with a set top speed reaches it at full throttle
+  /* Model Y Chill mode (owner 2026-12-12, js/enh/drive.js DRIVE.mode): the pedal builds over ~0.5 s and feels softer, and the launch is
+     held to about half the car's pull, easing to full by ~3/4 of top speed; Sport is the car as it was */
+  const chill=!!PF&&CARKEY==='modely'&&window.DRIVE&&DRIVE.mode==='chill'; let gx=gas, ck=1;
+  if(chill){ S.cg=S.cg||0; S.cg+=(Math.max(gas,0)-S.cg)*Math.min(1,dt*(gas>S.cg?1.8:9)); gx=Math.pow(S.cg,1.35); ck=.5+.5*Math.min(1,Math.max(S.v,0)/(PF.top*.75)); } else S.cg=Math.max(gas,0);
   if(gas>0.05){
-    if(PF&&S.v>=0){ const r=Math.min(S.v/PF.top,1), t1=Math.min(1,gas*1.25);   // a firm press is full power; near the top
+    if(PF&&S.v>=0){ const r=Math.min(S.v/PF.top,1), t1=Math.min(1,gx*1.25);   // a firm press is full power; near the top
       // speed any press of half the pedal or more counts as full, so the top speed is reachable with a normal press
-      a=(t1+(Math.min(1,gas*2)-t1)*r*r)*Math.min(PF.a0*mu,PF.pm/Math.max(S.v,.5)); }
+      a=(t1+(Math.min(1,gx*2)-t1)*r*r)*Math.min(PF.a0*mu*ck,PF.pm*ck/Math.max(S.v,.5)); }
     else if(vtop&&S.v>0){ const r=Math.min(S.v/(vtop*1.012),1);  // power fades toward the top speed, and also covers
       // the drag there, so any firm press (half the pedal or more) keeps pulling to vtop; how hard you press sets how quickly
       a=gas*12*(1-r*r)+Math.min(1,gas*2)*(.35+.0032*vtop*vtop)*r*r; }

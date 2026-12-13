@@ -470,11 +470,11 @@ app('ycar','Model Y','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
     '#phone .yc .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;opacity:.6;font-size:13px}'+
     '#phone .yc button{position:absolute;left:50%;transform:translateX(-50%);background:none;border:0;color:#1c1008;font:600 15px system-ui;padding:8px 14px;cursor:pointer;text-shadow:0 0 6px rgba(255,255,255,.7)}'+
     '#phone .yc #ycF{top:17%}#phone .yc #ycT{bottom:5%}#phone .yc #ycL{top:50%;transform:translate(-50%,-50%);font-size:30px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}'+
-    '#phone .ycBar{flex:none;display:flex;justify-content:space-around;padding:8px 0 4px;border-top:1px solid #23272e}#phone .ycBar button{background:none;border:0;color:#aab0ba;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;width:25%}'+
+    '#phone .ycBar{flex:none;display:flex;justify-content:space-around;padding:8px 0 4px;border-top:1px solid #23272e}#phone .ycBar button{background:none;border:0;color:#aab0ba;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;width:20%}'+
     '#phone .ycBar button i{font-style:normal;font-size:22px}#phone .ycBar button.on{color:#4ade80}#phone .ycNote{flex:none;text-align:center;font-size:11px;opacity:.65;min-height:15px}</style>'+
     '<div class="yc" id="ycWrap"><div class="ph" id="ycPh">Switch to the Model Y to see it here</div><img id="ycImg" alt="" style="display:none"><button id="ycF">Open</button><button id="ycL" aria-label="Lock or unlock">🔒</button><button id="ycT">Open</button></div>'+
     '<div class="ycNote" id="ycNote"></div>'+
-    '<div class="ycBar"><button id="ycFl"><i>💡</i>Flash</button><button id="ycHn"><i>📯</i>Honk</button><button id="ycSt"><i>⏻</i>Start</button><button id="ycVt"><i>☀️</i>Vent</button></div>';
+    '<div class="ycBar"><button id="ycFl"><i>💡</i>Flash</button><button id="ycHn"><i>📯</i>Honk</button><button id="ycSt"><i>⏻</i>Start</button><button id="ycVt"><i>☀️</i>Vent</button><button id="ycDm"><i>🌿</i>Chill</button></div>';
   const IG=window.IGN, SG=window.SIG, CK=window.COCKPIT, q=id=>w.querySelector('#'+id);
   const note=t=>{ q('ycNote').textContent=t; clearTimeout(note.t); note.t=setTimeout(()=>{ q('ycNote').textContent=''; },2500); };
   function flash(n,chirp){ if(!SG||SG.haz) return; let k=0; const tgl=()=>{ SG.hazard(); if(++k<n*2) setTimeout(tgl,420); }; tgl(); if(chirp){ PHONE.horn=true; setTimeout(()=>{ PHONE.horn=false; },140); } }
@@ -484,10 +484,12 @@ app('ycar','Model Y','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
   q('ycFl').onclick=()=>flash(2,false);
   q('ycHn').onpointerdown=()=>{ PHONE.horn=true; }; for(const e of ['onpointerup','onpointerleave','onpointercancel']) q('ycHn')[e]=()=>{ PHONE.horn=false; };
   q('ycSt').onclick=()=>{ if(!IG) return; const on=IG.state==='on'||IG.state==='crank'; if(on&&mph()>5) return note('Slow down first'); IG.button(); note(on?'Engine off':'Starting…'); };
+  q('ycDm').onclick=()=>{ if(window.DRIVE){ DRIVE.toggle(); note(DRIVE.mode==='chill'?'Chill: soft pedal, slower start':'Sport: full acceleration'); } };
   q('ycVt').onclick=()=>{ if(CK&&CK.roof) CK.roof('vent'); };
   every(300,()=>{ const u=topPic(); if(u&&q('ycImg').getAttribute('src')!==u){ q('ycImg').src=u; q('ycImg').style.display=''; q('ycPh').style.display='none'; }
     const on=IG&&(IG.state==='on'||IG.state==='crank'), lk=PHONE.locked;
     q('ycL').textContent=lk===false?'🔓':'🔒'; q('ycF').textContent=PHONE.frunk?'Close':'Open'; q('ycT').textContent=PHONE.trunk?'Close':'Open';
+    if(window.DRIVE){ q('ycDm').lastChild.textContent=DRIVE.mode==='chill'?'Chill':'Sport'; q('ycDm').firstChild.textContent=DRIVE.mode==='chill'?'🌿':'🏁'; q('ycDm').className=DRIVE.mode==='chill'?'on':''; }
     q('ycSt').className=on?'on':''; q('ycSt').lastChild.textContent=on?'Stop':'Start'; });
   return ()=>{ PHONE.horn=false; };
 });
