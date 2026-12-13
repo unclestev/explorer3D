@@ -447,6 +447,51 @@ app('car','FordPass','🚙','linear-gradient(#2563eb,#0b2a6b)',(bd,w)=>{
   return ()=>{ PHONE.horn=false; };
 });
 
+// Model Y car app (owner 2026-12-12: "make a Tesla app for the Tesla ... a picture of the Tesla ... unlock buttons on the top of the car
+// ... open the front and the trunk"). An original dark car-controls screen in the spirit of an owner's app: the Model Y seen from above
+// with tap spots on it (frunk, lock, trunk), then Flash, Honk, Start and Vent. No brand logo or lettering. Lock / unlock share
+// PHONE.locked with the other car app and flash the lights the same way. The frunk and trunk are tracked here (PHONE.frunk,
+// PHONE.trunk) and show as open or closed in the app; the 3D car's lids do not move.
+let TOPPIC=null;
+function topPic(){ if(TOPPIC) return TOPPIC; const M=typeof MODELS!=='undefined'?MODELS.modely:null; if(!(M&&M.g&&window.THREE)) return null;
+  try{ const W=340,H=700, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true}); R.setSize(W,H,false);
+    const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff,0x6a6f78,1.25)); const d=new THREE.DirectionalLight(0xffffff,.9); d.position.set(2,9,3); sc.add(d);
+    const g=M.g.clone(true); g.visible=true; g.position.set(0,0,0); g.rotation.set(0,0,0); g.scale.set(1,1,1); g.traverse(o=>{ o.visible=o.visible!==false; }); sc.add(g);
+    const box=new THREE.Box3().setFromObject(g), c=box.getCenter(new THREE.Vector3()), sz=box.getSize(new THREE.Vector3());
+    const lz=Math.max(sz.z,sz.x), hh=lz/2*1.06, ww=hh*W/H, cam=new THREE.OrthographicCamera(-ww,ww,hh,-hh,.1,60);
+    cam.position.set(c.x,c.y+20,c.z); cam.up.set(0,0,1); cam.lookAt(c.x,c.y,c.z);
+    R.render(sc,cam); const u=cv.toDataURL('image/png'); R.dispose(); try{ R.forceContextLoss(); }catch(e){} return TOPPIC=u; }catch(e){ console.warn('phone top picture',e); return null; } }
+app('ycar','Model Y','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
+  w.style.background='#121418'; w.style.color='#e8eaed'; const hd=w.querySelector('.hd'); hd.style.cssText='color:#e8eaed;justify-content:center;position:relative'; const bk=hd.querySelector('button'); bk.textContent='‹'; bk.style.cssText='position:absolute;left:10px;font-size:22px;color:#e8eaed';
+  hd.querySelector('span').textContent='Controls';
+  bd.style.cssText='padding:0;display:flex;flex-direction:column';
+  bd.innerHTML='<style>#phone .yc{position:relative;flex:1;min-height:0;display:flex;justify-content:center}#phone .yc img{height:100%;max-width:100%;object-fit:contain;opacity:.95}'+
+    '#phone .yc .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;opacity:.6;font-size:13px}'+
+    '#phone .yc button{position:absolute;left:50%;transform:translateX(-50%);background:none;border:0;color:#1c1008;font:600 15px system-ui;padding:8px 14px;cursor:pointer;text-shadow:0 0 6px rgba(255,255,255,.7)}'+
+    '#phone .yc #ycF{top:17%}#phone .yc #ycT{bottom:5%}#phone .yc #ycL{top:50%;transform:translate(-50%,-50%);font-size:30px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}'+
+    '#phone .ycBar{flex:none;display:flex;justify-content:space-around;padding:8px 0 4px;border-top:1px solid #23272e}#phone .ycBar button{background:none;border:0;color:#aab0ba;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;width:25%}'+
+    '#phone .ycBar button i{font-style:normal;font-size:22px}#phone .ycBar button.on{color:#4ade80}#phone .ycNote{flex:none;text-align:center;font-size:11px;opacity:.65;min-height:15px}</style>'+
+    '<div class="yc" id="ycWrap"><div class="ph" id="ycPh">Switch to the Model Y to see it here</div><img id="ycImg" alt="" style="display:none"><button id="ycF">Open</button><button id="ycL" aria-label="Lock or unlock">🔒</button><button id="ycT">Open</button></div>'+
+    '<div class="ycNote" id="ycNote"></div>'+
+    '<div class="ycBar"><button id="ycFl"><i>💡</i>Flash</button><button id="ycHn"><i>📯</i>Honk</button><button id="ycSt"><i>⏻</i>Start</button><button id="ycVt"><i>☀️</i>Vent</button></div>';
+  const IG=window.IGN, SG=window.SIG, CK=window.COCKPIT, q=id=>w.querySelector('#'+id);
+  const note=t=>{ q('ycNote').textContent=t; clearTimeout(note.t); note.t=setTimeout(()=>{ q('ycNote').textContent=''; },2500); };
+  function flash(n,chirp){ if(!SG||SG.haz) return; let k=0; const tgl=()=>{ SG.hazard(); if(++k<n*2) setTimeout(tgl,420); }; tgl(); if(chirp){ PHONE.horn=true; setTimeout(()=>{ PHONE.horn=false; },140); } }
+  q('ycL').onclick=()=>{ if(PHONE.locked){ PHONE.locked=false; flash(2,false); note('Unlocked'); } else { PHONE.locked=true; flash(1,true); note('Locked'); } };
+  q('ycF').onclick=()=>{ if(PHONE.locked) return note('Unlock the car first'); PHONE.frunk=!PHONE.frunk; note(PHONE.frunk?'Front trunk open':'Front trunk closed'); };
+  q('ycT').onclick=()=>{ if(PHONE.locked) return note('Unlock the car first'); PHONE.trunk=!PHONE.trunk; note(PHONE.trunk?'Trunk open':'Trunk closed'); };
+  q('ycFl').onclick=()=>flash(2,false);
+  q('ycHn').onpointerdown=()=>{ PHONE.horn=true; }; for(const e of ['onpointerup','onpointerleave','onpointercancel']) q('ycHn')[e]=()=>{ PHONE.horn=false; };
+  q('ycSt').onclick=()=>{ if(!IG) return; const on=IG.state==='on'||IG.state==='crank'; if(on&&mph()>5) return note('Slow down first'); IG.button(); note(on?'Engine off':'Starting…'); };
+  q('ycVt').onclick=()=>{ if(CK&&CK.roof) CK.roof('vent'); };
+  every(300,()=>{ const u=topPic(); if(u&&q('ycImg').getAttribute('src')!==u){ q('ycImg').src=u; q('ycImg').style.display=''; q('ycPh').style.display='none'; }
+    const on=IG&&(IG.state==='on'||IG.state==='crank'), lk=PHONE.locked;
+    q('ycL').textContent=lk===false?'🔓':'🔒'; q('ycF').textContent=PHONE.frunk?'Close':'Open'; q('ycT').textContent=PHONE.trunk?'Close':'Open';
+    q('ycSt').className=on?'on':''; q('ycSt').lastChild.textContent=on?'Stop':'Start'; });
+  return ()=>{ PHONE.horn=false; };
+});
+
 // Garage: the same opener as the car's (js/enh/garage.js), for when you're on foot or not in the cockpit
 app('garage','Garage','🏠','linear-gradient(#94a3b8,#334155)',bd=>{
   bd.innerHTML='<div style="text-align:center;padding-top:10px"><div style="font-size:64px" id="gaIc">🏠</div><div class="big" style="font-size:26px;margin-top:4px" id="gaSt">…</div>'+
@@ -489,6 +534,6 @@ setInterval(()=>{ const I=window.IGN; if(!I) return; const on=I.state==='on'||I.
   ignWas=on; },250);
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&ph.classList.contains('on')&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))) close(); });
 function duck(on){ if(on){ if(SP.ctl&&!SP.paused){ SP.ctl.pause(); SP.byVoice=true; } } else if(SP.ctl&&SP.byVoice){ SP.byVoice=false; SP.ctl.resume(); } }
-window.PHONE={locked:null,duck,get ytm(){ return PHONE_YM; },open,close,toggle,snap,openApp,spotOf:v=>PHONE_SPOT(v),horn:false,get isOpen(){ return ph.classList.contains('on'); }};
+window.PHONE={locked:null,frunk:false,trunk:false,duck,get ytm(){ return PHONE_YM; },open,close,toggle,snap,openApp,spotOf:v=>PHONE_SPOT(v),horn:false,get isOpen(){ return ph.classList.contains('on'); }};
 home();
 })();
