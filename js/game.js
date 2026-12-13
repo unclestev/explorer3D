@@ -558,6 +558,17 @@ function envTex(){
 /* Model Y front trunk (owner 2026-12-12: "make the trunk in the front open when I press open"): the Sketchfab body is one mesh, so the
    hood's triangles (upper faces between the fenders, from the windshield's foot to the nose) are copied into their own mesh on a hinge
    at the cowl, with a dark tray under it. Closed it is the same surface as before. PHONE.frunk (js/enh/phone.js) opens it. */
+/* Original badge for the Model Y's nose and tailgate (owner rule: no real brand logos or look-alikes; this is our own design: a chrome
+   rounded square round a dark disc with two flowing waves). Model metres: the nose at z 2.37, the tailgate at z -2.33, x 0. */
+function modelYBadges(root,env){ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,128,128); [[0,'#ffffff'],[.3,'#aab2bb'],[.55,'#f3f6f9'],[.8,'#7f8892'],[1,'#e8ecf0']].forEach(([o,k])=>g.addColorStop(o,k));
+  const rr=(i,r)=>{ x.beginPath(); x.moveTo(i+r,i); x.arcTo(128-i,i,128-i,128-i,r); x.arcTo(128-i,128-i,i,128-i,r); x.arcTo(i,128-i,i,i,r); x.arcTo(i,i,128-i,i,r); x.closePath(); };
+  x.fillStyle=g; rr(4,30); x.fill(); x.fillStyle='#1b1f24'; rr(15,22); x.fill();
+  x.fillStyle=g; x.beginPath(); x.moveTo(30,36); x.lineTo(98,36); x.lineTo(90,54); x.lineTo(73,54); x.lineTo(73,96); x.lineTo(55,96); x.lineTo(55,54); x.lineTo(38,54); x.closePath(); x.fill();
+  const tx=new THREE.CanvasTexture(c); tx.anisotropy=4;
+  const mk=(z,y,ry,sz)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(sz,sz),new THREE.MeshStandardMaterial({map:tx,transparent:true,alphaTest:.3,metalness:.6,roughness:.35,envMap:env,envMapIntensity:1,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));
+    m.position.set(0,y,z); m.rotation.y=ry; m.name='Badge'; root.add(m); };
+  mk(2.374,.66,0,.075); mk(-2.338,1.05,Math.PI,.08); }
 function splitFrunk(root){
   const o=root.getObjectByName('Body'); if(!(o&&o.isMesh&&o.geometry&&o.geometry.index&&o.geometry.attributes.position)) return null;
   const g=o.geometry, P=g.attributes.position, I=g.index.array, keep=[], lid=[], A=new THREE.Vector3(), B=new THREE.Vector3(), C=new THREE.Vector3(), n=new THREE.Vector3();
@@ -581,6 +592,7 @@ function loadModel(key){
     loadModel.busy=null;
     const g=new THREE.Group(), root=gl.scene, env=envTex(), mats=new Set(), wheels=[], photos=[]; let tail=null, head=null, r=.33, tailPhoto=false;
     g.rotation.y=Math.PI; g.add(root); g.visible=false; const lid=key==='modely'?safe0g(()=>splitFrunk(root)):null;
+    if(key==='modely') safe0g(()=>modelYBadges(root,env));
     root.traverse(o=>{
       // the outermost node of each wheel; not wheel *wells* or arches (v2 has a "Wheel_Wells" part, which was being spun round the car)
       const isW=n=>/^wheel/i.test(n||'')&&!/well|arch|house/i.test(n);
