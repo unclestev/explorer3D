@@ -230,6 +230,13 @@ TP = [[gpt(z, u) for u in np.linspace(.53, ug, 5)] for z, ug in zip(ZT, UG)]    
 TG = [[gpt(z, u) for u in np.linspace(ug, 1, NU+1)] for z, ug in zip(ZT, UG)]          # the glass, its edge exactly at XG
 mirror_grid(gh, TP, lambda i, j: 'Paint')
 mirror_grid(gh, TG, lambda i, j: 'Glass' if ZF-(ZT[i]+ZT[i+1])/2 < XF_HDR else 'Roof')
+def third_brake(m, xf=3.98, hx=.13, hz=.018):   # the high-mounted brake light: a slim red bar at the top of the hatch glass
+    P = []
+    for xs in (-hx, hx):
+        for dz in (-hz, hz):
+            z = Z(xf)+dz; u = u_at_x(z, abs(xs)); q = gpt(z, max(u, .53)); P.append(m.v((xs, q[1]+.006, z)))
+    m.quad('Reflector', P[0], P[1], P[3], P[2])
+third_brake(gh)
 
 # ---------- things on the surface: lamps, seams, handles ----------
 def zfront(x, y, lo=1.6):
@@ -324,6 +331,15 @@ patch(trim, 'Trim', strip(HP, .006), 40, 1, push=.0045, zfn=zrear, sgn=-1)
 plate = Mesh('Plate')
 patch(plate, 'Plate', lambda u, v: (.155*(2*u-1), .69+.152*v), 8, 2, push=.007, zfn=zrear, sgn=-1, both=False)
 patch(trim, 'Trim', lambda u, v: (.170*(2*u-1), .675+.182*v), 8, 2, push=.005, zfn=zrear, sgn=-1, both=False)
+# between the tail lights (owner's rear photos): the hatch's upper panel overhangs the lower one, a dark shadow line
+# joining the lights' inboard tips across the hatch, dipping a little in the middle; the rear camera above the plate;
+# small plate lamps either side of it. (The real car's emblem and lettering are left off: no brand marks.)
+patch(trim, 'Trim', strip([(0, .992), (.20, .995), (.36, 1.003), (.455, 1.016)], .007), 24, 1, push=.004, zfn=zrear, sgn=-1)
+patch(trim, 'Trim', strip([(0, 1.000), (.20, 1.003), (.36, 1.011), (.455, 1.024)], .003), 24, 1, push=.0045, zfn=zrear, sgn=-1)   # its sharp top edge
+patch(trim, 'Trim', disc(lambda u, v: (u, v), 0, .878, .021, .021), 12, 2, push=.006, zfn=zrear, sgn=-1, both=False)   # rear camera
+patch(plate, 'TrimClear', disc(lambda u, v: (u, v), 0, .878, .008, .008), 10, 1, push=.0075, zfn=zrear, sgn=-1, both=False)   # its lens
+for px in (-.11, .11):
+    patch(plate, 'TrimClear', lambda u, v, px=px: (px-.022+.044*u, .862+.008*v), 3, 1, push=.0075, zfn=zrear, sgn=-1, both=False)   # plate lamps
 patch(trim, 'Trim', lambda u, v: (.80*u, .295+.115*v+.035*u**6*v), 24, 3, push=.0035, zfn=lambda x, y: zrear(x, y, hi=Z(4.35)), sgn=-1)   # black diffuser across the bumper's foot
 patch(plate, 'Reflector', strip([(.56, .385), (.80, .385)], .018), 6, 1, push=.006, zfn=zrear, sgn=-1)
 # front: the frunk lid's shut line, the wide lower intake, corner fog-light slots, the front plate
@@ -501,9 +517,9 @@ wheels = [('Wheel_FL', TRACK/2, ZA_F), ('Wheel_FR', -TRACK/2, ZA_F), ('Wheel_RL'
 # colours are linear (the game's loader turns them to sRGB)
 MATS = {
  'Paint':      dict(c=[.66, .67, .67, 1], m=0, r=.35),        # Pearl White multi-coat
- 'Glass':      dict(c=[.02, .025, .03, .42], m=.4, r=.05),    # windshield: see-through
- 'SideGlass':  dict(c=[.012, .015, .018, .55], m=.4, r=.05),  # side windows
- 'Roof':       dict(c=[.010, .012, .016, 1], m=.5, r=.06),    # the tinted glass roof and rear glass: dark from outside
+ 'Glass':      dict(c=[.010, .012, .016, .74], m=.5, r=.05),  # windshield: tinted like the roof, the cabin faintly seen
+ 'SideGlass':  dict(c=[.010, .012, .016, .82], m=.5, r=.05),  # side windows: one dark band with the roof (owner 2026-12-12)
+ 'Roof':       dict(c=[.010, .012, .016, 1], m=.5, r=.05),    # the glass roof and rear glass: the same glass, opaque
  'Trim':       dict(c=[.018, .018, .02, 1], m=.1, r=.55),
  'Headlight':  dict(c=[.55, .58, .62, 1], m=.3, r=.15),     # LED and projector (the game makes them glow)
  'TrimLens':  dict(c=[.012, .012, .014, 1], m=.5, r=.08),   # dark lens behind the clear cover

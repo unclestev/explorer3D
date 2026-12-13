@@ -106,42 +106,50 @@ function setWindows(on){
   for(const id of blockIds) safe('windows',()=>{ if(!map.getLayer(id)) return;
     map.setPaintProperty(id,'fill-extrusion-pattern',on?['case',['>',H,12],'enh-win','enh-house']:undefined); });
 }
-// headlight beams on the ground ahead of the SUV / tractor
-// Sized to the Explorer photo: lamps ~1.4 m apart, each beam spreading to ~1.1 m, so the pair lights a strip about
-// as wide as the car (2.5 m) out to 18 m ahead. Plane is 4 m x 18 m on the ground; canvas is 32 px per metre across.
+/* headlight beams on the ground ahead of the car (chase view) and in the cockpit: one soft pool from the car's two lamps.
+   Chase view (owner 2026-12-12: "just lines on the ground… doesn't look like it is coming from the headlights"): it was
+   two hard-edged 18 m stripes, for every car. Now the same kind of pool as the cockpit's, lit from right at the bumper
+   (brightest a few metres out, the two cones widening and merging), plus a soft glow at each lamp (makeGlow) so the light
+   is seen to come from the headlights. Cockpit (owner 2026-11-21: "relocate the headlight beams in a more accurate
+   location"): real low beams light the lane from a few metres ahead to ~35 m on the left and ~60 m on the right (US
+   low-beam cut-off reaches further on the kerb side), brightest around 15-25 m, spreading to the shoulders; cut short in
+   front of a building (cockpit.js blocksAt). */
 function makeBeams(){
   const ck=!!(window.COCKPIT&&COCKPIT.on&&COCKPIT.lamps); if(ck) return makeCkBeams(COCKPIT.lamps());
   const C=(typeof CARSPEC!=='undefined'&&CARSPEC)||{lamp:.68,front:2.4};   // headlight spacing and bumper position of the chosen car
-  const W=4, L=18, PX=128/W, LAMP=C.lamp, NEAR=.12, FAR=.55;      // metres: lamp offset from centre, beam half-width near / far
-  const c=document.createElement('canvas'); c.width=128; c.height=256; const x=c.getContext('2d');
-  for(const s of [-1,1]){ const cx=64+s*LAMP*PX, g=x.createLinearGradient(0,256,0,0);
-    g.addColorStop(0,'rgba(255,244,200,.8)'); g.addColorStop(.5,'rgba(255,240,190,.32)'); g.addColorStop(1,'rgba(255,240,190,0)');
-    x.fillStyle=g; x.beginPath(); x.moveTo(cx-NEAR*PX,256); x.lineTo(cx+NEAR*PX,256); x.lineTo(cx+FAR*PX,0); x.lineTo(cx-FAR*PX,0); x.closePath(); x.fill(); }
-  const tex=new THREE.CanvasTexture(c);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(W,L),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,opacity:.9}));
-  m.rotation.x=-Math.PI/2; m.position.set(0,.07,-(C.front+L/2)); m.visible=false; car.add(m); return m;   // starts at the front bumper
+  return makePool({lamp:C.lamp,front:C.front,col:[255,246,222]},false);
 }
-/* cockpit beams (owner 2026-11-21: "relocate the headlight beams in a more accurate location"). Seen from the seat the old
-   pair of 18 m stripes from the bumper was mostly under the hood. Real low beams: two lamps at this car's own lamp
-   positions, overlapping into one pool that lights the lane from a few metres ahead to ~35 m on the left and ~60 m on the
-   right (US low-beam cut-off reaches further on the kerb side), brightest around 15-25 m, spreading to the shoulders.
-   One 14 m x 64 m ground decal from the bumper, cut short in front of a building (cockpit.js blocksAt). */
-function makeCkBeams(C){
-  const W=14, L=64, cw=256, ch=1024, c=document.createElement('canvas'); c.width=cw; c.height=ch;
+function makeCkBeams(C){ return makePool(C,true); }
+function makePool(C,ck){
+  const W=ck?14:12, L=ck?64:40, cw=256, ch=ck?1024:640, c=document.createElement('canvas'); c.width=cw; c.height=ch;
   const x=c.getContext('2d'), im=x.createImageData(cw,ch), d=im.data, col=C.col||[255,248,232];
   const ss=(a,b,v)=>{ const t=Math.max(0,Math.min(1,(v-a)/(b-a))); return t*t*(3-2*t); };
   for(let j=0;j<ch;j++){ const dz=(1-(j+.5)/ch)*L;                              // metres ahead of the bumper (row 0 = far end)
     for(let i=0;i<cw;i++){ const lx=((i+.5)/cw-.5)*W;                        // metres right of the centre line
-      let lat=0; for(const s of [-1,1]){ const w=.35+.3*dz, u=(lx-s*C.lamp-.12*dz*.25)/w; lat+=Math.exp(-u*u); }   // each lamp's cone, aimed a touch right
+      let lat=0; for(const s of [-1,1]){ const w=(ck?.35:.22)+.3*dz, u=(lx-s*C.lamp-.12*dz*.25)/w; lat+=Math.exp(-u*u); }   // each lamp's cone, aimed a touch right
       lat=Math.min(1,lat*.75);
-      const reach=34+26*ss(-1.5,3.5,lx);                                      // cut-off: short on the left, long on the kerb side
-      const along=ss(.5,5,dz)*(.5+.5*Math.exp(-Math.pow((dz-19)/13,2)))*(1-ss(reach-10,reach+4,dz));
-      const a=Math.min(1,lat*along)*.62*(1-ss(W/2-2.2,W/2,Math.abs(lx))), k=(j*cw+i)*4;   // fades out before the decal's edges
+      const reach=(ck?34:24)+(ck?26:14)*ss(-1.5,3.5,lx);                     // cut-off: short on the left, long on the kerb side
+      const along=ck?ss(.5,5,dz)*(.5+.5*Math.exp(-Math.pow((dz-19)/13,2)))*(1-ss(reach-10,reach+4,dz))
+        :ss(0,1.2,dz)*(.45+.55*Math.exp(-Math.pow((dz-7)/7,2)))*(1-ss(reach-9,reach+3,dz));   /* chase: lit from the bumper, brightest ~7 m out */
+      const a=Math.min(1,lat*along)*(ck?.62:.7)*(1-ss(W/2-2.2,W/2,Math.abs(lx))), k=(j*cw+i)*4;   // fades out before the decal's edges
       d[k]=col[0]; d[k+1]=col[1]; d[k+2]=col[2]; d[k+3]=Math.round(a*255); } }
   x.putImageData(im,0,0);
   const tex=new THREE.CanvasTexture(c);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(W,L),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
-  m.rotation.x=-Math.PI/2; m.position.set(0,.05,-(C.front+L/2)); m.visible=false; m.userData={ck:true,L,front:C.front,len:1}; car.add(m); return m;
+  m.rotation.x=-Math.PI/2; m.position.set(0,ck?.05:.06,-(C.front+L/2)); m.visible=false; m.userData={ck,L,front:C.front,len:1}; car.add(m); return m;
+}
+/* a soft glow on each headlamp while the lights are on (chase view only: from the seat the lamps are out of sight), at
+   the lamp's height on this car (LAMPY, m above the ground; anything else .8) */
+const LAMPY={explorer:.86,navigator:.95,javelin3d2:.62,muscle70:.62,modely:.90,expedition:1.0,snowplow:1.3,tractor:1.35,snowmobile:.72};
+let glowTex=null;
+function makeGlow(){
+  const C=(typeof CARSPEC!=='undefined'&&CARSPEC)||{lamp:.68,front:2.4}, key=typeof CARKEY==='string'?CARKEY:'';
+  if(!glowTex){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,'rgba(255,255,250,1)'); g.addColorStop(.18,'rgba(255,250,235,.75)'); g.addColorStop(.5,'rgba(255,240,210,.18)'); g.addColorStop(1,'rgba(255,240,210,0)');
+    x.fillStyle=g; x.fillRect(0,0,64,64); glowTex=new THREE.CanvasTexture(c); }
+  const grp=new THREE.Group(), mat=new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.8});
+  for(const s of [-1,1]){ const sp=new THREE.Sprite(mat); sp.position.set(s*C.lamp,LAMPY[key]||.8,-(C.front+.06)); sp.scale.set(.6,.6,1); grp.add(sp); }
+  grp.visible=false; grp.userData.key=key; car.add(grp); return grp;
 }
 // in the cockpit: stop the pool at the first building straight ahead (it would paint across the wall otherwise)
 function cutCkBeams(b){ if(!b||!b.userData.ck||!window.COCKPIT||!COCKPIT.blocksAt) return; const u=b.userData;
@@ -203,7 +211,11 @@ function updateBeams(){ let b=AT.beams; if(!b) return; const on=lightsOn()&&(mod
   if(!!b.userData.ck!==ck||ck&&b.userData.key!==COCKPIT.lamps().key){   // into / out of the cockpit, or another car: the other kind of beam
     car.remove(b); b.geometry.dispose(); b.material.map.dispose(); b.material.dispose(); b=AT.beams=makeBeams(); if(ck) b.userData.key=COCKPIT.lamps().key; }
   if(b.visible!==on){ b.visible=on; dirty=true; }
-  if(on&&ck) cutCkBeams(b); }
+  if(on&&ck) cutCkBeams(b);
+  const key=typeof CARKEY==='string'?CARKEY:'';
+  if(AT.glow&&AT.glow.userData.key!==key){ car.remove(AT.glow); AT.glow.children[0].material.dispose(); AT.glow=null; }   // another car: its lamps are elsewhere
+  if(!AT.glow&&on) safe('beams',()=>{ AT.glow=makeGlow(); });
+  const gv=on&&!ck; if(AT.glow&&AT.glow.visible!==gv){ AT.glow.visible=gv; dirty=true; } }
 onTick(10000,function atmosTick(){ applyAtmos(); });
 onTick(300,updateBeams);
 
