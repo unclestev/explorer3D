@@ -206,6 +206,32 @@ function grid(nu,nv,f){ const pos=[],uv=[],idx=[];
   for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i, b=a+1, c=a+nu+1, d=c+1; idx.push(a,c,b,b,c,d); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx); g.computeVertexNormals(); return g; }
+/* Model Y satin band: one closed profile so the dash and every door share the height, the lip and the end caps. */
+function modelYBand(P){
+  const y0=.825, y1=.955, lip=.010, xd=P.door+.005, xEnd=P.door-.030;
+  const end=x=>.10*sstep(.55,1,Math.abs(x)/xd);
+  const z0=-.598+end(xEnd)+.014, eps=.012, z1=-.598+end(xEnd-eps)+.014, dz=(z0-z1)/eps, len=Math.hypot(1,dz)||1;
+  return {y0,y1,lip,xEnd,zDoor:z0+lip/len+.010, nz:1/len};
+}
+/* samples: {x,z,nx,nz,d}. Profile is a flat face, a top lip toward the cabin, and a back so the ends are capped. */
+function satinMould(mat,samples,y0,y1){
+  const L=.010, B=.008, H=.016;
+  const prof=[[0,y0],[0,y1-H],[L,y1],[L*.4,y1],[-B,y1-H*.25],[-B,y0]];
+  const np=prof.length, ns=samples.length, pos=[], uv=[], idx=[];
+  for(let i=0;i<ns;i++){ const s=samples[i];
+    for(let k=0;k<np;k++){ const n=prof[k][0];
+      pos.push(s.x+n*s.nx, prof[k][1], s.z+n*s.nz); uv.push(s.d*2.4, k/(np-1)); } }
+  const at=(i,k)=>i*np+k;
+  for(let i=0;i<ns-1;i++) for(let k=0;k<np;k++){
+    const k2=(k+1)%np, a=at(i,k), b=at(i,k2), c=at(i+1,k), d=at(i+1,k2);
+    idx.push(a,c,b, b,c,d); }
+  const cap=(i,flip)=>{ const o=i*np; for(let k=1;k<np-1;k++){ if(flip) idx.push(o,o+k+1,o+k); else idx.push(o,o+k,o+k+1); } };
+  cap(0,true); cap(ns-1,false);
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 /* like grid(), but quads whose centre fails `hole(u,v)` are left out (the driver's headrest opening) */
 function gridHole(nu,nv,f,hole){
   const pos=[],uv=[],idx=[];
@@ -1633,7 +1659,7 @@ function explorerStack(G,P,parts,fz,xd,upM,loM){
    sills or the gaps around the seats. Sport front seats and a 60/40 rear bench, lofted so the bolsters and
    headrests are smooth. The driver's headrest is two wings: the eye orbits 10 cm rearward when you look
    around, and a full headrest there would fill the screen and clip the camera. Segment counts follow QL.
-   The satin trim band matches the dash strip's height (y 0.859 to 0.908) and continues along the doors. */
+   The satin trim band is the same closed strip on the dash and the doors (y 0.825 to 0.955). */
 function cabinEV(G,P,doorM,sillM){
   const T=textures(), q=(a,b,c)=>Q3(a,b,c);
   const white=CK.seats!=='black';
@@ -1646,7 +1672,7 @@ function cabinEV(G,P,doorM,sillM){
   const doorFace=M({color:0x32343a,roughness:.58,normalMap:rep(T.leather,8,6),normalScale:new THREE.Vector2(.4,.4)});
   const pocketM=M({color:0x0e0f12,roughness:.85});
   const spkM=M({map:rep(T.perf,3,3),roughness:.45,metalness:.55,color:0x8d8880});
-  const trimM=M({map:rep(T.alu,3,1),color:0xffffff,metalness:.55,roughness:.34,env:1.15,emissive:0x9aa3ac,emissiveIntensity:.72});
+  const trimM=M({map:rep(T.alu,1,1),color:0xffffff,metalness:.55,roughness:.34,env:1.15,emissive:0x9aa3ac,emissiveIntensity:.72});
   const doorArm=M({color:0x2c2e32,roughness:.62,normalMap:rep(T.leather,3,2),normalScale:new THREE.Vector2(.3,.3)});
   const bulkM=M({color:0x101113,roughness:.86,normalMap:rep(T.grain,4,3),normalScale:new THREE.Vector2(.3,.3)});
   function mergeGeos(list){
@@ -1836,12 +1862,14 @@ function cabinEV(G,P,doorM,sillM){
       const z=lerp(z0,z1,u), x=s*lerp(P.door-.01,.86,v), y=lerp(.33,.288,v);
       return [x,y,z];
     }),carpetM,G,false);
-    /* satin moulding: same y as the dash band, with a lip along the top edge */
-    { const tz0=front?-.52:(z0+.06), tz1=front?.26:(z1-.1), y0=.825, y1=.955;
-      mesh(grid(q(8,14,22),3,(u,v)=>{
-        const lip=v>.78?(v-.78)*.05:0;
-        return [s*(P.door-.018-lip), lerp(y0,y1,v)+lip*.2, lerp(tz0,tz1,u)];
-      }),trimM,G,false); }
+    /* same closed strip as the dash. Front piece starts just behind the dash end; rear piece matches it across the B-pillar. */
+    { const B=modelYBand(P), n=q(6,10,16);
+      const zA=front?B.zDoor:(P.zBp+.08), zB=front?(P.zBp-.02):(z1-.12);
+      const samp=[]; let d=0;
+      for(let i=0;i<=n;i++){ const z=lerp(zA,zB,i/n), x=s*(B.xEnd+.016);
+        if(i) d+=Math.abs(z-samp[i-1].z);
+        samp.push({x,z,nx:-s,nz:0,d}); }
+      mesh(satinMould(trimM,samp,B.y0,B.y1),trimM,G,false); }
     mesh(bar([[s*(P.door-.02),P.belt+.006,z0+.04],[s*(P.door-.028),P.belt+.012,(z0+z1)/2],[s*(P.door-.02),P.belt+.006,z1-.04]],.055,.022,[0,1,0],q(6,8,12),q(4,6,8)),sillM,G);
     /* a solid cap on the belt so the window sill has no slit onto the sky */
     mesh(grid(q(6,10,16),2,(u,v)=>[s*lerp(P.door-.07,P.door+.02,v), P.belt+.006, lerp(z0-.04,z1+.04,u)]),sillM,G,false);
@@ -1881,14 +1909,15 @@ function dashEV(G,P,parts){
     return mesh(grid(60,nv||2,(u,v)=>{ const x=lerp(-xd+.035,xd-.035,u), q=a.clone().lerp(b,v), o=end(x); return [x,q.y,q.x+o+out]; }),mat,G); };
   band(4.02,4.22,M({color:0x030303,roughness:1}),.002);                     // the vent slot (dark)
   band(4.02,4.04,M({color:0x2a2a2c,roughness:.5,metalness:.3}),.006,1);     // its upper lip
-  /* wide light satin moulding. Door cards use the same y (0.825–0.955) and the same material. */
-  { const trimM=M({map:rep(T.alu,3,1),color:0xffffff,metalness:.55,roughness:.34,env:1.15,emissive:0x9aa3ac,emissiveIntensity:.72});
-    const y0=.825, y1=.955;
-    mesh(grid(72,5,(u,v)=>{
-      const x=lerp(-xd+.01,xd-.01,u), lip=v>.76?(v-.76)*.05:0;
-      return [x, lerp(y0,y1,v)+lip*.12, -0.598+end(x)+.014+lip];
-    }),trimM,G);
-    mesh(grid(72,1,(u,v)=>{ const x=lerp(-xd+.01,xd-.01,u); return [x, y0-.006, -0.598+end(x)+.01]; }),M({color:0x121214,roughness:.95}),G,false);
+  /* closed satin strip. Stops short of the door so the door band can continue it with a small gap. */
+  { const trimM=M({map:rep(T.alu,1,1),color:0xffffff,metalness:.55,roughness:.34,env:1.15,emissive:0x9aa3ac,emissiveIntensity:.72});
+    const B=modelYBand(P), ns=Q3(20,36,48), samp=[];
+    for(let i=0;i<=ns;i++){ const x=lerp(-B.xEnd,B.xEnd,i/ns); samp.push({x,z:-.598+end(x)+.014,nx:0,nz:1,d:0}); }
+    for(let i=0;i<=ns;i++){ const a=samp[Math.max(0,i-1)], b=samp[Math.min(ns,i+1)];
+      const tx=b.x-a.x, tz=b.z-a.z, len=Math.hypot(tx,tz)||1;
+      samp[i].nx=-tz/len; samp[i].nz=tx/len;
+      samp[i].d=i?samp[i-1].d+Math.hypot(samp[i].x-samp[i-1].x,samp[i].z-samp[i-1].z):0; }
+    mesh(satinMould(trimM,samp,B.y0,B.y1),trimM,G,false);
   }
   // footwell front wall under the dash (otherwise the road shows through between the dash and the floor)
   mesh(grid(12,2,(u,v)=>[lerp(-xd,xd,u),lerp(P.dash[n][0]+.01,.30,v),lerp(P.dash[n][1]+.01,P.ws.zB+.2,v)]),M({color:P.col.carpet,roughness:1,normalMap:rep(T.carpet,8,4)}),G);
