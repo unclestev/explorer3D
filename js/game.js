@@ -433,12 +433,13 @@ const CARS={
   // "70's Muscle Car" (owner, 2026-11-23): a frozen copy of that first rebuild (tools/make-muscle70.py), which he liked but
   // said doesn't look like a Javelin should; same engine and feel, the Javelin's interior, sounds and signals
   muscle70:{name:"70's Muscle Car",paint:0x141518,model:'models/muscle-70s.glb?v=1',W:1.96,lamp:.5,front:2.67,sound:'amc401',vmax:120/2.237,perf:{t60:6.8,top:120,a0:6.0}},
-  // 2023 Tesla Model Y Long Range AWD with Acceleration Boost (the owner's car, 2026-11-21, issue #5): a 3D model built by
-  // tools/make-model-y.py to the published size and the owner's manual's side outline (Pearl White, 20" black Induction
-  // wheels, glass roof, white seats seen through the glass; 2026-12-12 rebuild, no photo panels). Electric: one gear,
-  // instant torque (0-60 mph in 4.2 s with the Boost), regen braking when you lift (regen m/s^2 at speed), motor whine
-  // instead of an engine (js/enh/sound.js 'tesla'). Top speed 135 mph.
-  modely:{name:'Tesla Model Y',paint:0xeceeee,model:'models/model-y.glb?v=14',W:1.92,lamp:.66,front:2.30,sound:'tesla',ev:true,regen:1.7,
+  // 2023 Tesla Model Y Long Range AWD with Acceleration Boost (the owner's car, 2026-11-21, issue #5). The mesh is
+  // "2021 Tesla Model Y" by tonielpro520 (Sketchfab, CC BY 4.0), modified: decimated, badges, wheel-cap logos and tyre
+  // lettering removed (tools/prep-model-y-sketchfab.py). Pearl White, dark wheels, glass roof. tools/make-model-y.py is
+  // the older generator and no longer produces this file. Electric: one gear, instant torque (0-60 mph in 4.2 s with
+  // the Boost), regen braking when you lift (regen m/s^2 at speed), motor whine instead of an engine (js/enh/sound.js
+  // 'tesla'). Top speed 135 mph. W / lamp / front still match: bumper at z 2.376, lamps about 0.69 m off the centre line.
+  modely:{name:'Tesla Model Y',paint:0xeceeee,model:'models/model-y.glb?v=15',W:1.92,lamp:.66,front:2.30,sound:'tesla',ev:true,regen:1.7,
     vmax:135/2.237,perf:{t60:4.2,top:135,a0:9.0}},
   // 2025 Ford Expedition (owner 2026-11-22, photos of a light blue-grey one with the black Stealth-look trim): a 3D model
   // built by tools/make-expedition.py (nothing from the photos copied in). 3.5 L EcoBoost V6, 440 hp: 0-60 in ~5.9 s.
