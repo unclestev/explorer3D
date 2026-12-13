@@ -124,7 +124,7 @@ function cvt(E,dt){
 function electric(E,dt){
   const v=Math.abs(S.v||0), gas=Math.max(0,S.gas||0), brk=Math.max(0,-(S.gas||0));
   A.rpm=v/E.tyre*60*E.ratio; A.gear=0;
-  const regen=gas<=.05&&v>.3&&CARSPEC&&CARSPEC.regen&&S.sel!=='N'?Math.min(1,(v-.3)/3.5)*.6+.3*brk:0;
+  const regen=S.regenA!=null?Math.min(1,S.regenA/1.7)*.6+(S.regenA>0?.3*brk:0):(gas<=.05&&v>.3&&CARSPEC&&CARSPEC.regen&&S.sel!=='N'?Math.min(1,(v-.3)/3.5)*.6+.3*brk:0);   /* the regen game.js really applies (S.regenA, m/s^2): Low sounds softer */
   const want=gas>.05?gas:-regen; A.load=(A.load||0)+(want-(A.load||0))*Math.min(1,dt*6);
   const rev=window.REVSND&&REVSND.has()?0:S.sel==='R'||(!S.sel&&S.v<-.2)?1:0;                 // in reverse: the reversing hum (as cockpit.js 'reversing')
   return {rpm:A.rpm, load:A.load, boost:0, speed:v, rev};

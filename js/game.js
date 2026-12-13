@@ -1563,24 +1563,45 @@ function step(now){
     else if(vtop&&S.v>0){ const r=Math.min(S.v/(vtop*1.012),1);  // power fades toward the top speed, and also covers
       // the drag there, so any firm press (half the pedal or more) keeps pulling to vtop; how hard you press sets how quickly
       a=gas*12*(1-r*r)+Math.min(1,gas*2)*(.35+.0032*vtop*vtop)*r*r; }
-    else a=gas*(S.v<0?30*mu:12)*pw*(1-Math.min(S.v/vmax,1)**2); }
-  else if(gas<-0.05){ if(S.v>.5){a=-28*(-gas)*mu*bk;braking=true;} else a=gas*14*pw*(sled?.4:1); }
+    else { a=gas*(S.v<0?30*mu:12)*pw*(1-Math.min(S.v/vmax,1)**2); if(S.v<-.05) braking=true; } }   /* gas against a reversing car: that's braking */
+  else if(gas<-0.05){ if(S.v>.5){a=-28*(-gas)*mu*bk;braking=true;} else { a=gas*14*pw*(sled?.4:1); if(S.v>.05) braking=true; } }   /* brake lights on until the car has stopped (owner 2026-12-13) */
   if(hand){a-=Math.sign(S.v)*30*mu*bk; braking=Math.abs(S.v)>.5;}
   const SF=REAL&&window.FEEL&&!boat&&!tractor?FEEL.surf:null;       // realistic driving: what the tyres are on (js/enh/feel.js)
   const cap=boat?BOATMAX:tractor?vmax:(SF?(SF.cap||Math.max(MAXV,vtop||0)):(onRoad?Math.max(MAXV,vtop||0):34));
   // an electric car's regenerative braking off the pedal (Model Y: about 0.17 g at speed, fading out below ~8 mph, as the real one does);
   // none in neutral (G29 shifter in N, S.sel): the real car coasts
-  const regen=CARSPEC.regen&&mode==='car'&&!boat&&S.sel!=='N'&&gas<=.05&&Math.abs(S.v)>.3?CARSPEC.regen*Math.min(1,(Math.abs(S.v)-.3)/3.5)*Math.min(1,mu+.1):0;
-  if(PF) a-=Math.sign(S.v)*(PF.rr+PF.cd*S.v*S.v+(regen||(gas<=.05&&Math.abs(S.v)>.3?.7+.015*Math.abs(S.v):0)));   // rolling + air drag, engine braking (or regen) off the gas
+  /* Regenerative braking with the Tesla's own settings (owner 2026-12-13; js/enh/drive.js DRIVE.regen / DRIVE.stop, ⚙️ Driving):
+     Standard is the full ~0.17 g, Low about half; at speed it is held to what the motor can take back (~70 kW: about
+     35/v m/s^2, so ~1.1 at 70 mph). Stopping mode: Roll fades it out below ~8 mph and the car coasts; Creep fades it out
+     too, then the car creeps at ~3 mph like an automatic; Hold keeps slowing to a full stop and holds the car there until
+     you press the pedal (one-pedal driving). As on the real car, the brake lights come on while regen slows it hard
+     (over ~0.1 g) and while Hold holds it. */
+  const isEV=!!CARSPEC.regen&&mode==='car'&&!boat, D=window.DRIVE, stopM=isEV&&D&&D.stop||'roll', av0=Math.abs(S.v);
+  const offPedal=gas<=.05&&gas>=-.05&&wBrake<=.03&&!hand;
+  const onThrottle=gas>.05&&S.v>-.3||gas<-.05&&S.v<.3;               /* forward, or backing up (the keys' reverse, or R and the pedal) */
+  let regen=0;
+  if(isEV&&S.sel!=='N'&&!onThrottle&&av0>.02){
+    const str=CARSPEC.regen*(D&&D.regen==='low'?.55:1)*Math.min(1,mu+.1);
+    const fade=stopM==='hold'?Math.min(1,av0/.6+.25):Math.min(1,Math.max(0,av0-.3)/3.5);
+    regen=Math.min(str,35/Math.max(av0,1))*fade; if(stopM!=='hold'&&av0<=.3||stopM==='creep'&&av0<1.8) regen=0; }   /* creep: no regen fighting the crawl */
+  S.regenA=regen;
+  if(isEV&&stopM==='hold'&&offPedal&&S.sel!=='N'&&av0<.15&&!S.hold) S.hold=true;       /* came to rest off the pedals: hold it */
+  if(S.hold&&(!isEV||stopM!=='hold'||Math.abs(gas)>.05||S.sel==='N')) S.hold=false;
+  if(isEV&&stopM==='creep'&&offPedal&&S.sel!=='N'&&!(window.IGN&&!IGN.drive())){   /* creep: ~3 mph on its own in D (back in R) */
+    const dir=S.sel==='R'?-1:1; if(S.v*dir<1.6) a+=dir*Math.min(1.6,(1.6-S.v*dir)*1.4); }   /* settles at ~3 mph against the tyres' rolling resistance */
+  S.regenLit=S.hold||(regen>(S.regenLit?.7:1.0))||(stopM==='hold'&&!!S.regenLit&&regen>0);   /* in Hold they stay on all the way to the stop */
+  if(PF) a-=Math.sign(S.v)*(PF.rr+PF.cd*S.v*S.v+(isEV?regen:(gas<=.05&&Math.abs(S.v)>.3?.7+.015*Math.abs(S.v):0)));   // rolling + air drag, engine braking off the gas (an electric car: only its regen)
   else a-=Math.sign(S.v)*((boat?(.25+.0022*S.v*S.v):(.35+.0032*S.v*S.v))+regen);         // rolling + aero drag
   if(SF){ if(SF.drag||SF.rr) a-=S.v*SF.drag+(Math.abs(S.v)>.3?Math.sign(S.v)*SF.rr:0); }   // each surface drags differently (grass, woods, sand, mud...)
   else if(!onRoad&&!boat&&!tractor&&!sled) a-=S.v*.15;                          // mild grass drag
   if(S.inWater&&!boat&&!sled){ a-=S.v*1.2; }                             /* wading through water in a car or tractor: slow going (~5 mph); a snowmobile skims it like ice (owner 2026-12-03), on the ice surface in js/enh/feel.js */
   if(REAL&&terrainOn&&!boat&&Math.abs(S.v)>.3) a-=5*Math.sin(S.sp);      // hills: slower up, faster down (Medium/High graphics, where the ground has height)
-  if(wBrake>.03){ const dec=28*Math.min(1,wBrake*1.15)*mu*bk; braking=Math.abs(S.v)>.5;   // the wheel's brake: slows to a stop and holds there, never reverses
+  if(wBrake>.03){ const dec=28*Math.min(1,wBrake*1.15)*mu*bk; braking=true;                 /* lit the whole time the pedal is pressed, even stopped (owner 2026-12-13) */   // the wheel's brake: slows to a stop and holds there, never reverses
     if(Math.abs(S.v+a*dt)<=dec*dt&&Math.abs(gas)<=wBrake){ S.v=0; a=0; } else a-=Math.sign(S.v||1)*dec*(S.v===0?0:1); }
-  const prevV=S.v; S.v+=a*dt; if(prevV*S.v<0&&(Math.abs(gas)<.05||wBrake>.03)) S.v=0;
-  if(WA&&S.v<-7) S.v=Math.min(-7,S.v+12*dt);                          // reverse in an automatic tops out around 15 mph
+  const prevV=S.v; S.v+=a*dt; if(prevV*S.v<0&&(Math.abs(gas)<.05||wBrake>.03||S.regenA>0)) S.v=0;
+  if(S.hold) S.v=0;                                                     /* Hold: stays put until the pedal is pressed */
+  if(S.regenLit) braking=true;
+  if((WA||isEV)&&S.v<-7) S.v=Math.min(-7,S.v+12*dt);                 // reverse in an automatic (and the Model Y on the keys) tops out around 15 mph
   if(S.v>cap) S.v=Math.max(cap,S.v-25*dt);                     // ease down to a lower cap instead of snapping
   if(S.inWater&&!boat&&!sled) S.v=Math.max(-2,Math.min(2.4,S.v));
   if(sled&&S.v<-4.5) S.v=Math.min(-4.5,S.v+12*dt);                   // the snowmobile's reverse: a walking-pace crawl (~10 mph at most)

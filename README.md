@@ -48,6 +48,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `drivesurf.js` — concrete or asphalt driveways read from the satellite photo along mapped driveways (⚙️ Map → Driveway colours from photos, on by default)
   - `garage.js` — garage doors open and close with the opener (K, 🏠, the visor remote, the phone, or by voice)
   - `signals.js` — turn signals and hazards: G29 paddles, `[` `]` `\` keys, ◀ ⚠ ▶ on screen; each car's own tick-tock (Ford, Lincoln, Tesla, 1970s flasher, tractor), self-cancel, lamps on the car and arrows in every cockpit
+  - `revlights.js` — reverse lights: white lamps at each car's own reversing lamps (models: measured spots; photo cars: on the photo) while in reverse with the car on, and a light pool on the ground behind after dark
   - `music.js` — car music: tap the centre screen in cockpit view (or press M), type a song or artist, and the car plays Apple's free 30-second preview (iTunes Search API, no key; explicit songs left out); 📁 My music plays whole songs from your device; what's playing shows on the centre screen
   - `tube.js` — YouTube on the centre screen: Music → ▶ Video, paste a YouTube link; it plays in YouTube's embedded player laid over the screen in cockpit view (pauses while the car is moving)
   - `ffb.js` — wheel motor: on autopilot a Logitech G29 / G27 turns by itself (WebHID, ⚙️ Wheel → "Wheel motor" once); hold it away to take over
