@@ -344,7 +344,9 @@ const glass=new THREE.MeshPhongMaterial({color:0x0b1220,specular:0x8899bb,shinin
 const black=new THREE.MeshPhongMaterial({color:0x111214,shininess:30});
 const tire =new THREE.MeshPhongMaterial({color:0x141414,shininess:10});
 const rim  =new THREE.MeshPhongMaterial({color:0x9aa3ad,specular:0xffffff,shininess:100});
-const tailOff=new THREE.MeshBasicMaterial({color:0x8a1216}), tailOn=new THREE.MeshBasicMaterial({color:0xff2a2a});
+const tailOff=new THREE.MeshBasicMaterial({color:0x8a1216}), tailOn=new THREE.MeshBasicMaterial({color:0xff2a2a}), tailDark=new THREE.MeshBasicMaterial({color:0x8a1216});
+// the player's car switched off (js/enh/ignition.js): every lamp on it goes dark (owner 2026-12-13); traffic is not affected
+function carDark(){ return !!(window.IGN&&(IGN.state==='off'||IGN.state==='stop')); }
 const headM=new THREE.MeshBasicMaterial({color:0xf4f8ff});
 
 const car=new THREE.Group(); scene.add(car);       // yaw + scale
@@ -620,7 +622,7 @@ function placeModel(braking,show){
   if(md.lid){ const P=window.PHONE; if(P&&P.frunk&&Math.abs(S.v)>1.5) P.frunk=false; const t=P&&P.frunk?1:0; if(md.fo!==t){ md.fo+=Math.sign(t-md.fo)*Math.min(.05,Math.abs(t-md.fo)); md.lid.rotation.x=-1.05*md.fo*md.fo*(3-2*md.fo); dirty=true; } }
   if(mode==='car') for(const w of md.wheels){ w.o.rotation.x=S.dist/md.r; w.o.rotation.y=w.front?-S.steer:0; }
   const hemi=scene.children.find(o=>o&&o.isHemisphereLight), b=Math.max(.32,Math.min(1,(hemi?hemi.intensity:.85)/.85+.08));
-  const night=tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b;              // only touch materials when something changed
+  const night=!carDark()&&tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b;              // only touch materials when something changed
   if(Math.abs(lit-md.lit)>.01){ md.lit=lit;
     for(const m of md.mats) if(m.isMeshStandardMaterial) m.envMapIntensity=b;
     if(md.tail&&md.tailPhoto){ const e=braking?[2.4,.42,.34]:night?[1,.16,.13]:[0,0,0]; md.tail.emissive.setRGB(e[0],e[1],e[2]); md.tail.emissiveIntensity=1; }   // the photo's own lamps glow red
@@ -659,7 +661,7 @@ function placePhoto(braking){
         lean=ay<=.3?yw:Math.sign(yw)*.3*Math.max(0,1-(ay-.3)/.6);
   m.quaternion.copy(camera.quaternion); m.rotateZ(lean+(walk?0:(S.roll+S.sr+(S.bz||0))*.8));   // same lean directions as the 3D body (camera looks down the car's z axis)
   m.material.color.setScalar(b);
-  PHOTO.glow.opacity=braking?1:(tailOff.color.r>.7?.45:0);        // tailOff turns brighter at night (js/enh/atmos.js)
+  PHOTO.glow.opacity=braking?1:(!carDark()&&tailOff.color.r>.7?.45:0);        // tailOff turns brighter at night (js/enh/atmos.js)
   if(PHOTO.lights) PHOTO.lights.opacity=PHOTO.lights.map?PHOTO.glow.opacity:0;
 }
 
@@ -1780,7 +1782,8 @@ function step(now){
     tWheels.forEach(w=>{ w.spin.rotation.x=-S.dist/w.r; if(w.front) w.pivot.rotation.y=-S.steer; });
     if(Math.abs(S.v)>4 && every('dirt',.07)) spawn(0,1,1,0xa0825a);     // dirt kicked up behind
   }
-  tails.forEach(t=>t.material=braking?tailOn:tailOff);
+  if(carDark()) braking=false;                                   /* switched off: no brake lights */
+  tails.forEach(t=>t.material=braking?tailOn:carDark()?tailDark:tailOff);
   placePhoto(braking);
   const trafficMoving=(window.TRAFFIC?TRAFFIC.frame(dt):false)|runFrameHooks(dt);   // AI cars (js/enh/traffic.js) + add-ons
   const live=updateFx(dt,dm,car.rotation.y);

@@ -93,7 +93,7 @@ function click(which){
 /* ---------- timing, self-cancel ---------- */
 FRAME_HOOKS.push(function signals(dt){
   const on=SIG.dir||SIG.haz, driving=mode==='car'||mode==='tractor';
-  if(!on||!driving){ const was=SIG.lit||SIG.left||SIG.right; if(was){ SIG.lit=SIG.left=SIG.right=false; lamps(); } return was; }
+  if(!on||!driving||!SIG.haz&&window.IGN&&(IGN.state==='off'||IGN.state==='stop')){ const was=SIG.lit||SIG.left||SIG.right; if(was){ SIG.lit=SIG.left=SIG.right=false; lamps(); } return was; }
   // self-cancel: the wheel turned the signal's way past ~20 %, then back near the centre
   if(SIG.dir&&!SIG.haz){ const st=(S.stIn||0)*SIG.dir;
     if(st>.22) SIG.armed=true; else if(SIG.armed&&st<.06){ SIG.dir=0; SIG.armed=false; sync(); } }

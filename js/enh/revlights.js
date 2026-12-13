@@ -43,7 +43,7 @@ function build(){
   const pool=new THREE.Mesh(new THREE.PlaneGeometry(3.2,5),new THREE.MeshBasicMaterial({map:poolTex,transparent:true,depthWrite:false,opacity:0}));
   pool.rotation.x=-Math.PI/2; pool.position.set(0,.06,back+2.5); pool.visible=false; car.add(pool); L.pool=pool;   /* the texture's top (brightest) edge lies at the bumper */
 }
-const reversing=()=>mode==='car'&&!(window.IGN&&IGN.state==='off')&&(S.sel==='R'||(!S.sel&&(S.v||0)<-.2));
+const reversing=()=>mode==='car'&&!(window.IGN&&(IGN.state==='off'||IGN.state==='stop'))&&(S.sel==='R'||(!S.sel&&(S.v||0)<-.2));
 FRAME_HOOKS.push(function revLights(){
   try{ if(L.key!==CARKEY||!L.host||!L.host.parent) build(); }catch(e){ return false; }
   const on=reversing(), night=typeof tailOff!=='undefined'&&tailOff.color.r>.7;
