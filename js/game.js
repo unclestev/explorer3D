@@ -559,12 +559,13 @@ function envTex(){
    hood's triangles (upper faces between the fenders, from the windshield's foot to the nose) are copied into their own mesh on a hinge
    at the cowl, with a dark tray under it. Closed it is the same surface as before. PHONE.frunk (js/enh/phone.js) opens it. */
 /* Original badge for the Model Y's nose and tailgate (owner rule: no real brand logos or look-alikes; this is our own design: a chrome
-   ring round a dark disc with two stacked upward chevrons). Model metres: the nose at z 2.37, the tailgate at z -2.33, x 0. */
+   rounded square round a dark disc with two flowing waves). Model metres: the nose at z 2.37, the tailgate at z -2.33, x 0. */
 function modelYBadges(root,env){ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,128,128); [[0,'#ffffff'],[.3,'#aab2bb'],[.55,'#f3f6f9'],[.8,'#7f8892'],[1,'#e8ecf0']].forEach(([o,k])=>g.addColorStop(o,k));
-  x.fillStyle=g; x.beginPath(); x.arc(64,64,60,0,7); x.fill(); x.fillStyle='#1b1f24'; x.beginPath(); x.arc(64,64,49,0,7); x.fill();
-  x.strokeStyle=g; x.lineWidth=11; x.lineCap='round'; x.lineJoin='round';
-  for(const dy of [-13,15]){ x.beginPath(); x.moveTo(34,64+dy+12); x.lineTo(64,64+dy-12); x.lineTo(94,64+dy+12); x.stroke(); }
+  const rr=(i,r)=>{ x.beginPath(); x.moveTo(i+r,i); x.arcTo(128-i,i,128-i,128-i,r); x.arcTo(128-i,128-i,i,128-i,r); x.arcTo(i,128-i,i,i,r); x.arcTo(i,i,128-i,i,r); x.closePath(); };
+  x.fillStyle=g; rr(4,30); x.fill(); x.fillStyle='#1b1f24'; rr(15,22); x.fill();
+  x.strokeStyle=g; x.lineWidth=9; x.lineCap='round';
+  for(const dy of [-15,15]){ x.beginPath(); x.moveTo(30,64+dy); x.bezierCurveTo(46,64+dy-22,60,64+dy-22,64,64+dy); x.bezierCurveTo(68,64+dy+22,82,64+dy+22,98,64+dy); x.stroke(); }
   const tx=new THREE.CanvasTexture(c); tx.anisotropy=4;
   const mk=(z,y,ry,sz)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(sz,sz),new THREE.MeshStandardMaterial({map:tx,transparent:true,alphaTest:.3,metalness:.6,roughness:.35,envMap:env,envMapIntensity:1,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));
     m.position.set(0,y,z); m.rotation.y=ry; m.name='Badge'; root.add(m); };
