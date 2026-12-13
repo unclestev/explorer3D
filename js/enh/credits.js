@@ -14,7 +14,7 @@ bar.appendChild(btn); document.body.appendChild(card);
 let hideT=0;
 /* Shown with the map credits. CC BY 4.0 wants the author, a link to the model, a link to the licence, and a note that it was changed. */
 const MODEL=[
-  '2021 Tesla Model Y by tonielpro520 (<a href="https://sketchfab.com/3d-models/2021-tesla-model-y-59e2ead369984b1a85c800ff6cf6789d">https://sketchfab.com/3d-models/2021-tesla-model-y-59e2ead369984b1a85c800ff6cf6789d</a>), licensed under CC BY 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a>), modified (decimated, badges removed)'
+  '2021 Tesla Model Y by tonielpro520 (<a href="https://sketchfab.com/3d-models/2021-tesla-model-y-59e2ead369984b1a85c800ff6cf6789d">https://sketchfab.com/3d-models/2021-tesla-model-y-59e2ead369984b1a85c800ff6cf6789d</a>), licensed under CC BY 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a>), modified (badges removed, normals rebuilt)'
 ];
 
 function credits(){
