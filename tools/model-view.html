@@ -42,5 +42,6 @@ function draw(){const lab=document.getElementById('lab');lab.innerHTML='';
  names.forEach((n,i)=>{const v=VIEWS[n];if(!v)return;const cx=(i%cols)*VW, cy=Math.floor(i/cols)*VH;
   const c=v[2]<0?new THREE.OrthographicCamera(v[2]*VW/VH,-v[2]*VW/VH,-v[2],v[2],.1,60):new THREE.PerspectiveCamera(v[2],VW/VH,.05,100); c.position.set(...v[0]); c.lookAt(...v[1]);
   const y=R.domElement.height-(cy+VH); R.setViewport(cx,y,VW,VH); R.setScissor(cx,y,VW,VH); R.setClearColor(0x9aa3ab,1); R.render(S,c);
+  if(q.get('img')&&i===0){ const im=document.createElement('img'); im.id='ref'; im.src=q.get('img'); im.style.width=VW+'px'; im.style.height=VH+'px'; im.style.opacity=q.get('o')||.5; document.body.appendChild(im); }   // &img=photo: laid over the first view (match its camera with &cam)
   const t=document.createElement('div');t.textContent=n;t.style.left=cx+4+'px';t.style.top=cy+4+'px';lab.appendChild(t);});}
 </script></body></html>

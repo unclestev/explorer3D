@@ -195,7 +195,7 @@ def body_mat(i, j):
     # under the greenhouse the body stays open above the glass base row (the greenhouse starts on that same row, so
     # there's no gap) and the cabin shows through the glass; kept as the cowl under the windshield's base
     if ZOPEN[0] < zc < ZOPEN[1] and j >= JG: return None
-    if ZG1-.01 < zc <= ZOPEN[1]+.001 and j >= JG-1: return 'Trim'        # the black cowl under the windshield's foot
+    if ZG1-.01 < zc <= ZOPEN[1]+.001 and j >= JG-1 and G[i:i+2, j:j+2, 0].max() < .60: return 'Trim'   # the black cowl under the windshield's foot (not out by the pillar)
     if j < 8: return 'Trim'                                              # underside
     return 'Paint'
 mirror_grid(body, G.tolist(), body_mat)
@@ -206,27 +206,50 @@ def ggrid(u0, u1, z0f, z1f, nz, nu, mat):
     Gg = [[gpt(z0f(u)+(z1f(u)-z0f(u))*i/nz, u) for u in np.linspace(u0, u1, nu+1)] for i in range(nz+1)]
     mirror_grid(gh, Gg, mat if callable(mat) else (lambda i, j: mat))
 zC = lambda u: Z(3.68-.30*min(u, .5)/.5)         # rear edge of the rear quarter glass (leans forward toward the top)
-# A pillar (owner 2026-12-12, front 3/4 photo: "the pillar along the windshield going to the back looks messed up… those
-# lines should flow cleanly to the back"): the windshield's side edge runs straight from its lower corner by the mirror
-# up to the header (zW); behind it an even white band (the pillar, ~11 cm along the car) to the door glass (zA); at the
-# top it turns into the thin white rail along the roof's edge, all the way back. Ahead of zW is windshield glass.
+# A pillar, traced from the owner's front 3/4 photo (2026-12-12: "the pillar should flow cleanly from the front quarter
+# panel up along the windshield… wider… the windshield too wide… comes down into the quarter panel… the white pillar
+# that flows to the back should be thicker"). The photo's camera was fitted to this model (mirror, side camera, wheel
+# hub, windshield corners, nose) and the photo's edges projected onto the car: the windshield's side edge and the door
+# glass's front edge as (xf, height) pairs. The white band between them is the pillar: ~20-24 cm along the car, wide at
+# its foot where it grows out of the fender, then the rail along the roof's edge (URAIL, ~5 cm) carries it to the back.
+WS_EDGE = [(1.30, 1.072), (1.32, 1.135), (1.43, 1.185), (1.575, 1.235), (1.73, 1.29), (1.90, 1.35), (2.12, 1.416), (2.39, 1.49), (2.94, 1.566)]
+DG_EDGE = [(1.49, 1.039), (1.60, 1.10), (1.72, 1.154), (1.84, 1.212), (1.98, 1.273), (2.15, 1.339), (2.355, 1.41), (2.565, 1.49), (2.82, 1.535)]
 XF_HDR = 2.10                                    # windshield top edge (the header) on the centreline
-XF_WSC = 1.36                                    # the windshield's lower side corner (xf)
-zW = lambda u: Z(XF_WSC+(XF_HDR-XF_WSC)*min(u, .5)/.5)
-zA = lambda u: zW(u)-.11                         # front edge of the front door glass
+URAIL = .565                                     # the painted rail along the roof's edge: u .5 .. URAIL
+def edge_z(E, u):                                # where along the car (z) the edge E crosses the greenhouse line u
+    ey = [e[1] for e in E]; ex = [e[0] for e in E]
+    g = lambda z: (ZF-z)-float(np.interp(gpt(z, u)[1], ey, ex))
+    lo, hi = Z(3.2), ZG1                           # g(lo) > 0 (behind the edge), g(hi) < 0 (ahead of it)
+    if g(hi) >= 0: return hi
+    for _ in range(40):
+        m = (lo+hi)/2
+        if g(m) > 0: lo = m
+        else: hi = m
+    return (lo+hi)/2
+_UE = np.linspace(0, URAIL, 24)
+_ZW = np.array([edge_z(WS_EDGE, u) for u in _UE]); _ZA = np.array([edge_z(DG_EDGE, u) for u in _UE])
+zW = lambda u: float(np.interp(u, _UE, _ZW))     # windshield's side edge
+zA = lambda u: min(float(np.interp(u, _UE, _ZA)), zW(u)-.02)   # front edge of the front door glass
 cz0, cz1 = (lambda u: ZG0), (lambda u: ZG1)
 ggrid(0, .5, cz0, zC, 16, 14, 'Paint')          # C pillar
 ggrid(0, .5, zC, zA, 90, 14, 'SideGlass')       # door and quarter glass (the B pillar is black glass-look on the Model Y)
-ggrid(0, .5, zA, zW, 10, 14, 'Paint')           # A pillar: an even band
-ggrid(0, .5, zW, cz1, 22, 14, 'Glass')          # the windshield's sides, down to the cowl
-ggrid(.5, .53, cz0, lambda u: zW(.5), 100, 1, 'Paint')   # thin painted rail along the roof's edge, from the A pillar back
-ggrid(.5, .53, lambda u: zW(.5), cz1, 16, 1, 'Glass')     # ahead of the header it is windshield
+ggrid(0, .5, zA, zW, 14, 14, 'Paint')           # A pillar
+_zc = Z(WS_EDGE[0][0]); _lo, _hi = 0., .5               # below the windshield's lower corner (photo: ~1.07 m high) it is body
+for _ in range(30):
+    _m = (_lo+_hi)/2
+    if gpt(_zc, _m)[1] < WS_EDGE[0][1]+.01: _lo = _m
+    else: _hi = _m
+UWC = _lo
+ggrid(0, UWC, zW, cz1, 6, 4, 'Paint')            # the pillar's foot running into the fender
+ggrid(UWC, .5, zW, cz1, 22, 12, 'Glass')         # the windshield's sides
+ggrid(.5, URAIL, cz0, zW, 110, 3, 'Paint')      # the white rail along the roof's edge, from the A pillar back
+ggrid(.5, URAIL, zW, cz1, 16, 3, 'Glass')       # ahead of the pillar it is windshield
 # across the top: rear glass, the black glass roof, windshield (see-through only in front of the front header)
 _xg = Pchip([2.6, 3.3, 3.9, 4.35, 4.62], [.80, .70, .655, .62, .575])
 def XG(xf): return 9. if xf < 2.6 else float(_xg(min(xf, 4.62)))     # half width of the glass: the rear glass is much
 NT, NU = 130, 16                                                      # narrower than the body (broad white hips beside it)
 def u_at_x(z, x):                                                     # where across the top the surface is x out from the middle
-    lo, hi = .53, 1.
+    lo, hi = URAIL, 1.
     if gpt(z, lo)[0] <= x: return lo
     for _ in range(30):
         m = (lo+hi)/2
@@ -235,7 +258,7 @@ def u_at_x(z, x):                                                     # where ac
     return (lo+hi)/2
 ZT = [ZG0+(ZG1-ZG0)*i/NT for i in range(NT+1)]
 UG = [u_at_x(z, XG(ZF-z)) for z in ZT]
-TP = [[gpt(z, u) for u in np.linspace(.53, ug, 5)] for z, ug in zip(ZT, UG)]          # painted hips beside the rear glass
+TP = [[gpt(z, u) for u in np.linspace(URAIL, ug, 5)] for z, ug in zip(ZT, UG)]          # painted hips beside the rear glass
 TG = [[gpt(z, u) for u in np.linspace(ug, 1, NU+1)] for z, ug in zip(ZT, UG)]          # the glass, its edge exactly at XG
 mirror_grid(gh, TP, lambda i, j: 'Paint')
 mirror_grid(gh, TG, lambda i, j: 'Glass' if ZF-(ZT[i]+ZT[i+1])/2 < XF_HDR else 'Roof')
@@ -243,7 +266,7 @@ def third_brake(m, xf=3.98, hx=.13, hz=.018):   # the high-mounted brake light: 
     P = []
     for xs in (-hx, hx):
         for dz in (-hz, hz):
-            z = Z(xf)+dz; u = u_at_x(z, abs(xs)); q = gpt(z, max(u, .53)); P.append(m.v((xs, q[1]+.006, z)))
+            z = Z(xf)+dz; u = u_at_x(z, abs(xs)); q = gpt(z, max(u, URAIL)); P.append(m.v((xs, q[1]+.006, z)))
     m.quad('Reflector', P[0], P[1], P[3], P[2])
 third_brake(gh)
 
@@ -328,60 +351,59 @@ lamps = Mesh('LampLenses')        # Trim* names: the game draws them over the pa
 heads = Mesh('Headlights')        # Taillight) are built 3.5 cm in along the car: the game pushes those meshes out to the
 tails = Mesh('Taillights')        # surface (js/game.js loadModel)
 hous = Mesh('HeadlightHousings')
-# headlights (owner 2026-12-12, front 3/4 photo: "they stretch long ways from the front to the back… on the outside of the
-# frunk"): each lamp lies on the rounded top corner of the front, just outside the frunk lid. It runs front to back
-# along the lid's side edge, from a pointed tip ~20 cm behind the nose to a rounded end ~80 cm back, rising with the
-# hood, and widens toward the back to ~20 cm across the corner (from the lid's edge on top, down onto the fender).
-# Inside: a chrome band along the lid side, a projector toward the back, and the LED strip along its outer edge.
-HL0, HL1 = .24, .80                                # the lamp's front end and its back tip (xf, m behind the bumper)
-def frunk_x(xf):                                   # the frunk lid's side edge (the lamp lies just outside it)
-    t = min(1, max(0, (xf-.20)/.62)); return .46+.24*(1-(1-t)**2)
-HGAP = .024                                        # a band of paint between the lid's edge and the lamp (photo)
-_secc = {}
-def sec_curve(xf):                                 # the upper half of the section at xf: points and arc length from the top
-    k = round(xf, 4)
-    if k not in _secc:
-        S = section(Z(xf)); ph = np.linspace(math.pi/2, 0, 500); P = np.array([sec_pt(S, float(a)) for a in ph])
-        _secc[k] = (P, np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
-    return _secc[k]
-def corner_pt(xf, xin, arc):                       # on the section at xf, `arc` m round the curve outward from x = xin
-    P, A = sec_curve(xf); a0 = np.interp(xin, P[:, 0], A)
-    a = a0+arc; return (float(np.interp(a, A, P[:, 0])), float(np.interp(a, A, P[:, 1])), Z(xf))
-def headc(u, v):                                   # u along the lamp (0 front end .. 1 back tip), v across (0 lid side .. 1 outer edge)
-    # traced from the owner's front 3/4 photo: a rounded, narrow front end by the lid's front corner, widening across the
-    # fender's front corner to ~26 cm, then its outer edge sweeping up so it narrows to a sharp tip running back along
-    # the lid's edge (the edge by the lid stays straight)
-    u = min(1., max(0., u))
-    w = .26*(.30+.70*ease(0, 1, u/.40))*(1-ease(0, 1, (u-.46)/.54)**1.15)
-    xf = HL0+(HL1-HL0)*u
-    r = 1.
-    if u < .07: r = max(0., 1-((.07-u)/.07)**2)**.5          # round the front end
-    return xf, frunk_x(xf), HGAP+max(w, .002)*(.5+(v-.5)*r)
-def corner_patch(m, mat, F, nu, nv, push=.004, shift=0.):
-    G = np.array([[corner_pt(*F(i/nu, j/nv)) for j in range(nv+1)] for i in range(nu+1)])
-    Gu = np.gradient(G, axis=0); Gv = np.gradient(G, axis=1); N = np.cross(Gu, Gv)
-    N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
-    flip = 1 if N[nu//2, nv//2][1]+N[nu//2, nv//2][0] > 0 else -1               # outward = up / out on this corner
-    Q = G+N*flip*push; Q[:, :, 2] += shift
+# headlights and the frunk lid's shut lines, traced on the owner's front 3/4 photo (2026-12-12): the outlines below are
+# pixel positions on that 405 x 285 photo (the photo itself is not in the repo), projected onto the body through the
+# photo's camera, fitted to this model from six matched points (PCAM: position, yaw, pitch, roll, focal length in px).
+# The lamp: a blunt front end low by the lid's front corner, a long straight top edge rising to a sharp tip ~72 cm back,
+# the bottom edge curving under it (deepest in the middle, ~10 cm); inside, a chrome band along the top, three lamp
+# units and the LED line along the bottom. The lid's edge runs just above the lamp with paint between, then on from the
+# lamp's tip to the windshield's corner.
+PCAM = (1.5105, 1.465, 2.9524, -.7158, -.368, -.0205, 301.32); PW, PH = 405, 285
+_pc = np.array(PCAM[:3]); _yw, _pt, _rl, _pf = PCAM[3:]
+_fw = np.array([math.sin(_yw)*math.cos(_pt), math.sin(_pt), -math.cos(_yw)*math.cos(_pt)])
+_rt = np.cross(_fw, [0, 1, 0]); _rt /= np.linalg.norm(_rt); _up = np.cross(_rt, _fw)
+_rt, _up = _rt*math.cos(_rl)+_up*math.sin(_rl), -_rt*math.sin(_rl)+_up*math.cos(_rl)
+_BP = np.array(body.P); _BT = np.concatenate([np.array(I).reshape(-1, 3) for I in body.prims.values()])
+_BT = _BT[(_BP[_BT][:, :, 2].min(1) > .9) & (_BP[_BT][:, :, 0].max(1) > 0)]; _BTr = _BP[_BT]
+_v0, _e1, _e2 = _BTr[:, 0], _BTr[:, 1]-_BTr[:, 0], _BTr[:, 2]-_BTr[:, 0]
+def photo_hit(u, v):                                # the body point seen at photo pixel (u, v)
+    d = _fw+(u-PW/2)/_pf*_rt-(v-PH/2)/_pf*_up; d /= np.linalg.norm(d)
+    h = np.cross(d, _e2); a = (_e1*h).sum(1); ok = np.abs(a) > 1e-12; fa = np.where(ok, 1/np.where(ok, a, 1), 0)
+    s_ = _pc-_v0; uu = fa*(s_*h).sum(1); q = np.cross(s_, _e1); vv = fa*(q@d); t = fa*(_e2*q).sum(1)
+    good = ok & (uu >= 0) & (vv >= 0) & (uu+vv <= 1) & (t > 1e-4)
+    return _pc+d*t[good].min() if good.any() else None
+def resample(P, n):
+    P = np.array(P, float); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; t = np.linspace(0, d[-1], n)
+    return np.c_[np.interp(t, d, P[:, 0]), np.interp(t, d, P[:, 1])]
+def photo_patch(m, mat, F, nu, nv, push=.004, shift=0.):   # F(a, b) -> photo pixel; the patch lies on the body there, both sides
+    G = np.array([[photo_hit(*F(i/nu, j/nv)) for j in range(nv+1)] for i in range(nu+1)])
+    N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+    N *= np.sign(((_pc-G)*N).sum(2, keepdims=True))   # facing the photo's camera = outward
+    Q = G+N*push; Q[:, :, 2] += shift
     for side in (1, -1):
         idx = [[m.v((side*q[0], q[1], q[2])) for q in row] for row in Q]
         for a in range(nu):
             for b in range(nv):
                 A_, B, C, D = idx[a][b], idx[a+1][b], idx[a][b+1], idx[a+1][b+1]
-                if side*flip > 0: m.tri(mat, A_, B, C); m.tri(mat, B, D, C)
-                else: m.tri(mat, A_, C, B); m.tri(mat, B, C, D)
-def hsub(u0, u1, v0, v1): return lambda a, b: headc(u0+(u1-u0)*a, v0+(v1-v0)*b)
-def hdisc(uc, vc, ru, rv): return lambda a, b: headc(uc+ru*b*math.cos(2*math.pi*a), vc+rv*b*math.sin(2*math.pi*a))
-def hous_f(a, b):                                  # the thin black surround: the lamp grown by ~6 mm all round
-    u = -.012+1.024*a; xf, xi, lo = headc(u, 0); hi = headc(u, 1)[2]
-    return xf, xi, lo-.006+(hi-lo+.012)*b
-corner_patch(hous, 'Trim', hous_f, 44, 4, push=.0035)
-corner_patch(lamps, 'TrimLens', hsub(0, 1, 0, 1), 44, 4, push=.005)
-corner_patch(lamps, 'TrimChrome', hsub(.10, .80, .06, .42), 34, 2, push=.0062)                  # chrome reflector on the lid side
-for uc in (.26, .40, .54):                                                                        # the row of lamp units
-    corner_patch(lamps, 'TrimChrome', hdisc(uc, .58, .045, .17), 12, 2, push=.0066)
-    corner_patch(heads, 'Headlight', hdisc(uc, .58, .03, .11), 12, 2, push=.0072, shift=-.035)
-corner_patch(heads, 'Headlight', hsub(.02, .78, .84, .95), 40, 1, push=.0068, shift=-.035)       # LED strip along the outer edge
+                m.tri(mat, A_, B, C); m.tri(mat, B, D, C)
+HL_TOP = [(157, 171), (160, 168), (165, 164), (172, 160), (180, 156), (190, 153), (200, 150), (210, 147), (220, 144), (230, 141), (240, 138), (248, 134), (252, 131), (256, 130)]
+HL_BOT = [(157, 171), (163, 173), (170, 175), (178, 176), (185, 175.5), (195, 174), (205, 173), (215, 171), (225, 168), (232, 165), (238, 162), (242, 158), (246, 153), (250, 148), (253, 143), (255, 138), (256, 130)]
+_HT, _HB = resample(HL_TOP, 61), resample(HL_BOT, 61)
+def hpx(a, b):                                       # photo pixel at (a along the lamp, b from its top edge to its bottom)
+    a = min(1, max(0, a)); k = a*60; i = min(59, int(k)); f = k-i
+    t = _HT[i]*(1-f)+_HT[i+1]*f; bt = _HB[i]*(1-f)+_HB[i+1]*f; return tuple(t+(bt-t)*b)
+def hsub(a0, a1, b0, b1): return lambda a, b: hpx(a0+(a1-a0)*a, b0+(b1-b0)*b)
+def pdisc(cx, cy, r): return lambda a, b: (cx+r*b*math.cos(2*math.pi*a), cy+r*b*math.sin(2*math.pi*a))
+photo_patch(hous, 'Trim', hsub(0, 1, -.14, 1.12), 48, 5, push=.0035)                        # thin black surround
+photo_patch(lamps, 'TrimLens', hsub(0, 1, 0, 1), 48, 5, push=.005)                           # dark lens
+photo_patch(lamps, 'TrimChrome', hsub(.30, .97, .10, .40), 30, 2, push=.0062)                # chrome band along the top
+for c in ((192, 161), (211, 157), (229, 152)):                                               # the row of lamp units
+    photo_patch(lamps, 'TrimChrome', pdisc(*c, 4.2), 12, 2, push=.0066)
+    photo_patch(heads, 'Headlight', pdisc(*c, 2.8), 12, 2, push=.0072, shift=-.035)
+photo_patch(heads, 'Headlight', hsub(.03, .74, .80, .93), 40, 1, push=.0068, shift=-.035)   # LED line along the bottom
+def photo_line(m, mat, pts, hw=.45, n=60, push=.003):   # a thin line on the body along photo pixels (hw: half width, px)
+    P = resample(pts, n); d = np.gradient(P, axis=0); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); nrm = np.c_[-d[:, 1], d[:, 0]]
+    photo_patch(m, mat, lambda a, b: tuple(P[min(n-1, int(round(a*(n-1))))]+nrm[min(n-1, int(round(a*(n-1))))]*hw*(2*b-1)), n-1, 1, push=push)
 # tail lights: from a pointed tip on the side, round the rear corner onto the hatch to a rounded end inboard. The hatch's
 # shut line splits it near the corner. Side part: smoked lens over a red lower section; hatch part: smoked red with a
 # bright C-shaped light guide, open toward the corner; red light along the top and round the inboard end
@@ -407,6 +429,10 @@ wrap_patch(lamps, 'TrimClear', WT, WTO, sub(tailw, UG+.07, .30+UG*.5, .40, .56),
 wrap_patch(lamps, 'Trim', WT, WTO, sub(tailw, UG-.003, UG+.003, -.05, 1.05), 1, 6, push=.0066)               # the hatch's shut line
 # seams and black details drawn on the surface (Trim)
 trim = Mesh('Details')
+# the frunk lid: its front edge across the nose (from the middle, x 0 at photo x ~96), up past the lamp's front end,
+# along the lamp's top edge ~4 px above it, then from the lamp's tip back to the windshield's corner
+photo_line(trim, 'Trim', [(96, 157.6), (110, 159.6), (125, 161.2), (140, 162.4), (150, 163), (156, 163)], n=24)
+photo_line(trim, 'Trim', [(156, 163)]+[(x, y-4.2) for x, y in HL_TOP[3:]]+[(259, 125.5), (266, 119), (275, 111), (285, 102), (293, 95), (299, 91)], n=70)
 def strip(pts, w):
     def f(u, v):
         n = len(pts)-1; k = min(n-1, int(u*n)); q = u*n-k; x = pts[k][0]+(pts[k+1][0]-pts[k][0])*q; y = pts[k][1]+(pts[k+1][1]-pts[k][1])*q
@@ -459,8 +485,6 @@ def top_line(m, mat, pts, w=.0035, n=24, push=.003):   # a thin line on the top 
             a, b, c, d = ids[2*k], ids[2*k+1], ids[2*k+3], ids[2*k+2]
             if side > 0: m.quad(mat, a, d, c, b)
             else: m.quad(mat, a, b, c, d)
-top_line(trim, 'Trim', [(0, .175), (.22, .178), (.38, .19), (frunk_x(.205)-.007, .205)])   # the frunk lid's front edge, across the nose
-top_line(trim, 'Trim', [(frunk_x(xf)-.007, xf) for xf in np.linspace(.205, HL1, 9)]+[(.69, 1.0), (.67, 1.22)], n=40)   # its side edges: along the lamps, on to the windshield
 # sides: door shut lines, flush door handles, the fender camera, arch cladding, rocker
 def side_patch(m, mat, f, nu, nv, push=.003):
     for side in (1, -1):
