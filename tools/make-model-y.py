@@ -195,6 +195,7 @@ def body_mat(i, j):
     # under the greenhouse the body stays open above the glass base row (the greenhouse starts on that same row, so
     # there's no gap) and the cabin shows through the glass; kept as the cowl under the windshield's base
     if ZOPEN[0] < zc < ZOPEN[1] and j >= JG: return None
+    if ZG1-.01 < zc <= ZOPEN[1]+.001 and j >= JG-1: return 'Trim'        # the black cowl under the windshield's foot
     if j < 8: return 'Trim'                                              # underside
     return 'Paint'
 mirror_grid(body, G.tolist(), body_mat)
@@ -205,14 +206,22 @@ def ggrid(u0, u1, z0f, z1f, nz, nu, mat):
     Gg = [[gpt(z0f(u)+(z1f(u)-z0f(u))*i/nz, u) for u in np.linspace(u0, u1, nu+1)] for i in range(nz+1)]
     mirror_grid(gh, Gg, mat if callable(mat) else (lambda i, j: mat))
 zC = lambda u: Z(3.68-.30*min(u, .5)/.5)         # rear edge of the rear quarter glass (leans forward toward the top)
-zA = lambda u: Z(1.40+.86*min(u, .5)/.5)         # front edge of the front door glass: the A pillar is ahead of it
+# A pillar (owner 2026-12-12, front 3/4 photo: "the pillar along the windshield going to the back looks messed up… those
+# lines should flow cleanly to the back"): the windshield's side edge runs straight from its lower corner by the mirror
+# up to the header (zW); behind it an even white band (the pillar, ~11 cm along the car) to the door glass (zA); at the
+# top it turns into the thin white rail along the roof's edge, all the way back. Ahead of zW is windshield glass.
+XF_HDR = 2.10                                    # windshield top edge (the header) on the centreline
+XF_WSC = 1.36                                    # the windshield's lower side corner (xf)
+zW = lambda u: Z(XF_WSC+(XF_HDR-XF_WSC)*min(u, .5)/.5)
+zA = lambda u: zW(u)-.11                         # front edge of the front door glass
 cz0, cz1 = (lambda u: ZG0), (lambda u: ZG1)
 ggrid(0, .5, cz0, zC, 16, 14, 'Paint')          # C pillar
 ggrid(0, .5, zC, zA, 90, 14, 'SideGlass')       # door and quarter glass (the B pillar is black glass-look on the Model Y)
-ggrid(0, .5, zA, cz1, 22, 14, 'Paint')          # A pillar
-ggrid(.5, .53, cz0, cz1, 110, 1, 'Paint')       # thin painted rail along the top of the side glass
+ggrid(0, .5, zA, zW, 10, 14, 'Paint')           # A pillar: an even band
+ggrid(0, .5, zW, cz1, 22, 14, 'Glass')          # the windshield's sides, down to the cowl
+ggrid(.5, .53, cz0, lambda u: zW(.5), 100, 1, 'Paint')   # thin painted rail along the roof's edge, from the A pillar back
+ggrid(.5, .53, lambda u: zW(.5), cz1, 16, 1, 'Glass')     # ahead of the header it is windshield
 # across the top: rear glass, the black glass roof, windshield (see-through only in front of the front header)
-XF_HDR = 2.10                                   # windshield top edge (the header) on the centreline
 _xg = Pchip([2.6, 3.3, 3.9, 4.35, 4.62], [.80, .70, .655, .62, .575])
 def XG(xf): return 9. if xf < 2.6 else float(_xg(min(xf, 4.62)))     # half width of the glass: the rear glass is much
 NT, NU = 130, 16                                                      # narrower than the body (broad white hips beside it)
@@ -324,8 +333,10 @@ hous = Mesh('HeadlightHousings')
 # along the lid's side edge, from a pointed tip ~20 cm behind the nose to a rounded end ~80 cm back, rising with the
 # hood, and widens toward the back to ~20 cm across the corner (from the lid's edge on top, down onto the fender).
 # Inside: a chrome band along the lid side, a projector toward the back, and the LED strip along its outer edge.
-HL0, HL1 = .20, .82                                # front tip and back end (xf, m behind the bumper)
-def frunk_x(xf): return .40+.27*ease(0, 1, (xf-HL0)/(HL1-.10-HL0))          # the frunk lid's side edge = the lamp's inner edge
+HL0, HL1 = .24, .80                                # the lamp's front end and its back tip (xf, m behind the bumper)
+def frunk_x(xf):                                   # the frunk lid's side edge (the lamp lies just outside it)
+    t = min(1, max(0, (xf-.20)/.62)); return .46+.24*(1-(1-t)**2)
+HGAP = .024                                        # a band of paint between the lid's edge and the lamp (photo)
 _secc = {}
 def sec_curve(xf):                                 # the upper half of the section at xf: points and arc length from the top
     k = round(xf, 4)
@@ -336,10 +347,16 @@ def sec_curve(xf):                                 # the upper half of the secti
 def corner_pt(xf, xin, arc):                       # on the section at xf, `arc` m round the curve outward from x = xin
     P, A = sec_curve(xf); a0 = np.interp(xin, P[:, 0], A)
     a = a0+arc; return (float(np.interp(a, A, P[:, 0])), float(np.interp(a, A, P[:, 1])), Z(xf))
-def headc(u, v):                                   # u along the lamp (0 front tip .. 1 back end), v across (0 lid edge .. 1 outer edge)
-    w = .195*math.sin(math.pi/2*min(1, u/.80))**1.25*max(0., 1-min(1, max(0, (u-.82)/.18))**2)**.5   # pointed in front, rounded at the back
+def headc(u, v):                                   # u along the lamp (0 front end .. 1 back tip), v across (0 lid side .. 1 outer edge)
+    # traced from the owner's front 3/4 photo: a rounded, narrow front end by the lid's front corner, widening across the
+    # fender's front corner to ~26 cm, then its outer edge sweeping up so it narrows to a sharp tip running back along
+    # the lid's edge (the edge by the lid stays straight)
+    u = min(1., max(0., u))
+    w = .26*(.30+.70*ease(0, 1, u/.40))*(1-ease(0, 1, (u-.46)/.54)**1.15)
     xf = HL0+(HL1-HL0)*u
-    return xf, frunk_x(xf), v*max(w, .004)
+    r = 1.
+    if u < .07: r = max(0., 1-((.07-u)/.07)**2)**.5          # round the front end
+    return xf, frunk_x(xf), HGAP+max(w, .002)*(.5+(v-.5)*r)
 def corner_patch(m, mat, F, nu, nv, push=.004, shift=0.):
     G = np.array([[corner_pt(*F(i/nu, j/nv)) for j in range(nv+1)] for i in range(nu+1)])
     Gu = np.gradient(G, axis=0); Gv = np.gradient(G, axis=1); N = np.cross(Gu, Gv)
@@ -355,15 +372,16 @@ def corner_patch(m, mat, F, nu, nv, push=.004, shift=0.):
                 else: m.tri(mat, A_, C, B); m.tri(mat, B, C, D)
 def hsub(u0, u1, v0, v1): return lambda a, b: headc(u0+(u1-u0)*a, v0+(v1-v0)*b)
 def hdisc(uc, vc, ru, rv): return lambda a, b: headc(uc+ru*b*math.cos(2*math.pi*a), vc+rv*b*math.sin(2*math.pi*a))
-def hous_f(a, b):                                  # the black surround: the lamp grown by ~8 mm all round
-    xf, xi, arc = headc(min(1, max(0, -.01+1.02*a)), b); w = headc(min(1, max(0, -.01+1.02*a)), 1)[2]
-    return xf, xi, -.008+(w+.016)*b
+def hous_f(a, b):                                  # the thin black surround: the lamp grown by ~6 mm all round
+    u = -.012+1.024*a; xf, xi, lo = headc(u, 0); hi = headc(u, 1)[2]
+    return xf, xi, lo-.006+(hi-lo+.012)*b
 corner_patch(hous, 'Trim', hous_f, 44, 4, push=.0035)
 corner_patch(lamps, 'TrimLens', hsub(0, 1, 0, 1), 44, 4, push=.005)
-corner_patch(lamps, 'TrimChrome', hsub(.14, .90, .06, .46), 34, 2, push=.0062)                  # chrome along the lid side
-corner_patch(lamps, 'TrimChrome', hdisc(.70, .52, .07, .26), 16, 3, push=.0066)                 # projector bezel
-corner_patch(heads, 'Headlight', hdisc(.70, .52, .05, .18), 16, 3, push=.0072, shift=-.035)      # projector lens
-corner_patch(heads, 'Headlight', hsub(.04, .96, .80, .93), 40, 1, push=.0068, shift=-.035)       # LED strip along the outer edge
+corner_patch(lamps, 'TrimChrome', hsub(.10, .80, .06, .42), 34, 2, push=.0062)                  # chrome reflector on the lid side
+for uc in (.26, .40, .54):                                                                        # the row of lamp units
+    corner_patch(lamps, 'TrimChrome', hdisc(uc, .58, .045, .17), 12, 2, push=.0066)
+    corner_patch(heads, 'Headlight', hdisc(uc, .58, .03, .11), 12, 2, push=.0072, shift=-.035)
+corner_patch(heads, 'Headlight', hsub(.02, .78, .84, .95), 40, 1, push=.0068, shift=-.035)       # LED strip along the outer edge
 # tail lights: from a pointed tip on the side, round the rear corner onto the hatch to a rounded end inboard. The hatch's
 # shut line splits it near the corner. Side part: smoked lens over a red lower section; hatch part: smoked red with a
 # bright C-shaped light guide, open toward the corner; red light along the top and round the inboard end
@@ -441,8 +459,8 @@ def top_line(m, mat, pts, w=.0035, n=24, push=.003):   # a thin line on the top 
             a, b, c, d = ids[2*k], ids[2*k+1], ids[2*k+3], ids[2*k+2]
             if side > 0: m.quad(mat, a, d, c, b)
             else: m.quad(mat, a, b, c, d)
-top_line(trim, 'Trim', [(0, .175), (.20, .178), (.33, .186), (.395, HL0+.004)])   # the frunk lid's front edge, across the nose
-top_line(trim, 'Trim', [(frunk_x(xf)-.007, xf) for xf in np.linspace(HL0, HL1, 8)]+[(.665, 1.0), (.66, 1.22)], n=40)   # its side edges: along the lamps, on to the windshield
+top_line(trim, 'Trim', [(0, .175), (.22, .178), (.38, .19), (frunk_x(.205)-.007, .205)])   # the frunk lid's front edge, across the nose
+top_line(trim, 'Trim', [(frunk_x(xf)-.007, xf) for xf in np.linspace(.205, HL1, 9)]+[(.69, 1.0), (.67, 1.22)], n=40)   # its side edges: along the lamps, on to the windshield
 # sides: door shut lines, flush door handles, the fender camera, arch cladding, rocker
 def side_patch(m, mat, f, nu, nv, push=.003):
     for side in (1, -1):
