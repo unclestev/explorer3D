@@ -72,9 +72,10 @@ const RECIPES={
   // Tesla: measured from the owner's screen recording of a Model Y's blinker (synthesized here, not the recording itself):
   // ONE click per beat, every 0.722 s (83 a minute); the lamps-off click is not audible (more than 30 dB under the first). The
   // click rings mostly at 1.886 kHz with 1.69 kHz (-13 dB), 1.60 kHz (-23 dB) and 2.55 kHz (-25 dB) beside it, peaks ~2 ms in
-  // and is down 15 dB by 10 ms and 30 dB by 20 ms
-  tesla:{tick:[{f:1886,d:.0058,g:1,a:.0015},{f:1690,d:.005,g:.3,a:.0015},{f:1598,d:.005,g:.07,a:.0015},{f:2546,d:.005,g:.056,a:.0015},{fc:2000,q:1.6,d:.0012,g:.25}],
-         tock:[{f:1886,d:.0058,g:1,a:.0015},{f:1690,d:.005,g:.3,a:.0015},{f:1598,d:.005,g:.07,a:.0015},{f:2546,d:.005,g:.056,a:.0015},{fc:2000,q:1.6,d:.0012,g:.25}],len:.06,vol:.42,tockVol:.03},
+  // and is down 15 dB by 10 ms and 30 dB by 20 ms; a little body at 0.6 / 1.1 / 1.45 kHz (-24 dB band) and a bright
+  // top (3-12 kHz) like the clip's
+  tesla:{tick:[{f:1886,d:.0058,g:1,a:.0015},{f:1690,d:.005,g:.3,a:.0015},{f:1598,d:.005,g:.07,a:.0015},{f:2546,d:.005,g:.056,a:.0015},{f:1090,d:.006,g:.04,a:.0015},{f:1448,d:.005,g:.034,a:.0015},{f:613,d:.007,g:.028,a:.0015},{fc:4200,q:1.2,d:.0012,g:1.2},{fc:8000,q:1.2,d:.001,g:.4},{fc:2000,q:1.6,d:.0012,g:.25}],
+         tock:[{f:1886,d:.0058,g:1,a:.0015},{f:1690,d:.005,g:.3,a:.0015},{f:1598,d:.005,g:.07,a:.0015},{f:2546,d:.005,g:.056,a:.0015},{f:1090,d:.006,g:.04,a:.0015},{f:1448,d:.005,g:.034,a:.0015},{f:613,d:.007,g:.028,a:.0015},{fc:4200,q:1.2,d:.0012,g:1.2},{fc:8000,q:1.2,d:.001,g:.4},{fc:2000,q:1.6,d:.0012,g:.25}],len:.06,vol:.42,tockVol:.03},
   // thermal flasher can: a loud metallic clack with a bright ring
   // thermal flasher can (1972 Javelin): a bimetal strip snaps on and off, both nearly the same click, plus a short metallic
   // ring from the can and its steel dash bracket (some went 'boing'); the beat drifts a little as the strip heats
