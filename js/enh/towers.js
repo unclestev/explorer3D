@@ -67,6 +67,52 @@ function drawFox(x,lw){
   x.restore();
 }
 
+// ---------- North Aurora and Aurora towers (owner's / jjcodesnow's photos, 2026-12-12) ----------
+// One builder for a "spheroid" tank on a column: column radius colR up to colH, then the tank (H tall, widest R at `wide` m above its base),
+// a band of lettering bz..bz+bh above the tank base, a rail and mast(s) on top. Logos are drawn by hand in code (no photo pixels are used).
+function mkTank(o){
+  const colH=o.colH, top=colH+o.H, z0=colH+o.bz, z1=z0+o.bh;
+  const r=z=>{ if(z<.8) return o.colR+1.9; if(z<2.4) return o.colR+1.9*Math.pow(1-(z-.8)/1.6,2)+.15; if(z<colH) return o.colR;
+    const t=z-colH; if(t<o.wide){ const u=t/o.wide; return o.colR+(o.R-o.colR)*(1-Math.pow(1-u,1.8)); }
+    const u=Math.min(1,(t-o.wide)/(o.H-o.wide)); return o.R*Math.pow(Math.max(0,1-Math.pow(u,2.3)),1/2.3); };
+  return {r,top,light:top+(o.mast?9.4:1.2),
+    rings:[[0,.8,.8],[.8,2.4,.4],[2.4,colH,colH-2.4],[colH,z0,.5],[z1,top,.4]],
+    band:{z0,z1,rowH:.28,M:o.M,Rref:o.Rref,copies:o.copies,pal:o.pal,draw:o.draw},
+    extras(t,f){ f.push(F([circle(t,2.9,24),circle(t,2.7,24).reverse()],top-.7,top+.4,RAIL)); f.push(F([circle(t,.6,10)],top-.5,top+.9,RAIL));
+      const masts=o.mast===2?[[-1.6,.6,9],[1.4,-.5,7]]:[[1.2,.3,8]];
+      for(const [dx,dy,h] of masts){ const k=kx(t), cx=t.lng+dx/k, cy=t.lat+dy/111320;
+        f.push(F([[[cx-.12/k,cy-.12/111320],[cx+.12/k,cy-.12/111320],[cx+.12/k,cy+.12/111320],[cx-.12/k,cy+.12/111320],[cx-.12/k,cy-.12/111320]]],top+.4,top+h,'#d9dde2')); } }
+  };
+}
+function drawAurora(x,W,Hm,cx){                      /* green half-sunburst over "AURORA" and two wavy lines, all in green */
+  const B=D.aurS.band, Z=z=>Hm-(z-B.z0), G='#1e7d5a', cy=Z(B.z0+5.2), R=3.5;
+  x.fillStyle=G; x.beginPath(); x.arc(cx,cy,R,Math.PI,2*Math.PI); x.closePath(); x.fill();
+  x.save(); x.globalCompositeOperation='destination-out'; x.fillStyle='#000'; const rays=[[-72,.8],[-48,.96],[-24,.8],[0,1],[24,.8],[48,.96],[72,.8]];   /* white spikes of the sun */
+  for(const [d,l] of rays){ const a=(d-90)*DEG, w=.19; x.beginPath(); x.moveTo(cx,cy+.15);
+    x.lineTo(cx+Math.cos(a-w)*R*.3,cy+Math.sin(a-w)*R*.3); x.lineTo(cx+Math.cos(a)*R*l,cy+Math.sin(a)*R*l); x.lineTo(cx+Math.cos(a+w)*R*.3,cy+Math.sin(a+w)*R*.3); x.closePath(); x.fill(); }
+  x.restore();
+  x.fillStyle=G; x.textAlign='center'; x.textBaseline='alphabetic';
+  x.save(); x.translate(cx,Z(B.z0+2.6)); x.font='600 100px Georgia, "Times New Roman", serif'; const w=x.measureText('AURORA').width; x.scale(9.4/w,2.3/72); x.fillText('AURORA',0,0); x.restore();
+  x.strokeStyle=G; x.lineWidth=.2; x.lineCap='round';
+  for(const dz of [1.6,1.1]){ x.beginPath(); for(let i=0;i<=40;i++){ const u=i/40; const px=cx-4.5+9*u, pz=Z(B.z0+dz)+Math.sin(u*Math.PI*4)*.13; i?x.lineTo(px,pz):x.moveTo(px,pz); } x.stroke(); }
+}
+function drawNorthAurora(x,W,Hm,cx){                 /* round emblem (bridge, furrowed field, waves), then VILLAGE OF / NORTH / AURORA */
+  const B=D.naur.band, Z=z=>Hm-(z-B.z0), NAVY='#14274e', BLUE='#1f78c8', ex=cx-6.3, cy=Z(B.z0+4.5), R=3.0;
+  x.strokeStyle=NAVY; x.lineWidth=.38; x.beginPath(); x.arc(ex,cy,R,Math.PI,2*Math.PI); x.stroke();                    /* the arch of the dome */
+  x.fillStyle=NAVY; x.fillRect(ex-R,cy-.9,2*R,.9);                                                                   /* the bridge deck */
+  x.fillStyle='#f2f4f6'; for(let i=0;i<5;i++){ const bx=ex-R+.35+i*(2*R-.7)/5+.55; x.beginPath(); x.arc(bx,cy,.42,Math.PI,2*Math.PI); x.lineTo(bx+.42,cy); x.lineTo(bx-.42,cy); x.fill(); }
+  x.fillStyle=NAVY; x.beginPath(); x.arc(ex,cy,R-.05,0,Math.PI); x.closePath(); x.fill();                                /* field: lower half-disc */
+  x.strokeStyle='#f2f4f6'; x.lineWidth=.2; for(const k of [-2.3,-1.4,-.5,.5,1.4,2.3]){ x.beginPath(); x.moveTo(ex+k*.15,cy+.45); x.lineTo(ex+k*1.1,cy+R-.4); x.stroke(); }   /* furrows */
+  x.strokeStyle=BLUE; x.lineWidth=.22; x.lineCap='round';
+  for(const dz of [-.55,-1.0]) { x.beginPath(); for(let i=0;i<=30;i++){ const u=i/30, px=ex-1.9+3.8*u, pz=cy+R+.45-dz*0+Math.sin(u*Math.PI*3)*.13+(dz===-1.0?.45:0); i?x.lineTo(px,pz):x.moveTo(px,pz); } x.stroke(); }
+  const T=(txt,col,left,zb,wm,hm,font)=>{ x.fillStyle=col; x.textAlign='left'; x.textBaseline='alphabetic'; x.save(); x.translate(left,Z(B.z0+zb)); x.font=font; const w=x.measureText(txt).width; x.scale(wm/w,hm/72); x.fillText(txt,0,0); x.restore(); };
+  const L=cx-3.4;
+  T('VILLAGE OF',NAVY,L,7.9,4.6,.62,'700 100px Arial, Helvetica, sans-serif');
+  T('NORTH',BLUE,L,5.4,8.6,2.3,'700 100px Arial, Helvetica, sans-serif');
+  T('AURORA',NAVY,L,2.9,9.4,2.3,'700 100px Arial, Helvetica, sans-serif');
+  T('Crossroads on the Fox',NAVY,L,1.9,9.4,.5,'italic 400 100px Arial, Helvetica, sans-serif');
+}
+
 // ---------- the designs (heights in metres from the ground; measured off the photos) ----------
 const D={
   york:{
@@ -163,7 +209,10 @@ const D={
         w=x.measureText('Oswego').width; x.scale(14.8/w,3.3/70); x.fillText('Oswego',0,0); x.restore(); }},
     extras(t,f){ f.push(F([circle(t,3.25,24),circle(t,3.0,24).reverse()],37.4,38.5,RAIL));
       f.push(F([circle(t,.5,10)],37.6,39.0,RAIL)); }
-  }
+  },
+  naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
+  aurS:mkTank({colR:2.7,colH:11.5,H:16,R:11,wide:10,bz:4.6,bh:9,M:520,Rref:10.8,copies:3,pal:['#f2f4f6','#1e7d5a'],mast:2,draw:drawAurora}),
+  aurT:mkTank({colR:2.7,colH:24,H:16,R:11,wide:10,bz:4.6,bh:9,M:520,Rref:10.8,copies:3,pal:['#f2f4f6','#1e7d5a'],mast:2,draw:drawAurora})
 };
 
 // ---------- unrolled tank picture -> grid of colour runs (built once per design) ----------
@@ -230,13 +279,13 @@ function decal(t,d,rot,f){
 // ---------- which design a tower gets ----------
 // Real village/city limits of Oswego, Yorkville and Sugar Grove (OpenStreetMap, via the same Overpass servers game.js uses).
 // Until they arrive (or if they can't be fetched) rough boxes stand in.
-const LIMITS={osw:null,york:null,sg:null,tried:0,busy:false};
-const haveLimits=()=>!!(LIMITS.osw||LIMITS.york||LIMITS.sg);
+const LIMITS={osw:null,york:null,sg:null,naur:null,aur:null,tried:0,busy:false};
+const haveLimits=()=>!!(LIMITS.osw||LIMITS.york||LIMITS.sg||LIMITS.naur||LIMITS.aur);
 function loadLimits(ep=0){
   if(LIMITS.busy||haveLimits()||typeof OVERPASS==='undefined') return; LIMITS.busy=true; LIMITS.tried=Date.now();
-  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove)$"](41.45,-88.75,41.85,-88.1);out geom;';
+  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove|Aurora|City of Aurora|North Aurora|Village of North Aurora)$"](41.45,-88.75,41.95,-88.1);out geom;';
   ovFetch(q)
-    .then(j=>{ for(const el of j.elements||[]){ const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':null;
+    .then(j=>{ for(const el of j.elements||[]){ const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':/north aurora/.test(nm)?'naur':/aurora/.test(nm)?'aur':null;
         if(!key) continue; const edges=[];
         for(const m of el.members||[]) if(m.type==='way'&&m.geometry&&(m.role==='outer'||m.role==='inner'||!m.role))
           for(let i=1;i<m.geometry.length;i++){ const a=m.geometry[i-1], b=m.geometry[i]; edges.push([a.lon,a.lat,b.lon,b.lat]); }
@@ -247,6 +296,10 @@ function loadLimits(ep=0){
 }
 function inside(lng,lat,edges){ let c=false; for(const e of edges){ const [x1,y1,x2,y2]=e;
   if((y1>lat)!==(y2>lat)&&lng<(x2-x1)*(lat-y1)/(y2-y1)+x1) c=!c; } return c; }
+/* Aurora's towers: the short squat one near Parkside at Countryside (Scott Lane, west of Eola Rd, south of Butterfield Rd; a best-guess spot,
+   not surveyed), a taller version of the same tank for every other tower in Aurora (owner / jjcodesnow 2026-12-12) */
+const PARKSIDE={lat:41.7893,lng:-88.2640};
+function auroraKind(t){ return meters(t.lat,t.lng,PARKSIDE.lat,PARKSIDE.lng)<1500?'aurS':'aurT'; }
 const cache=new Map();
 function kind(t){
   if(t.std) return 'std';
@@ -255,8 +308,10 @@ function kind(t){
   if(LIMITS.osw&&inside(t.lng,t.lat,LIMITS.osw)) k='osw';
   else if(LIMITS.york&&inside(t.lng,t.lat,LIMITS.york)) k='york';
   else if(LIMITS.sg&&inside(t.lng,t.lat,LIMITS.sg)) k='sg';
+  else if(LIMITS.naur&&inside(t.lng,t.lat,LIMITS.naur)) k='naur';
+  else if(LIMITS.aur&&inside(t.lng,t.lat,LIMITS.aur)) k=auroraKind(t);
   else{ const s=((t.raw||'')+' '+(t.op||'')+' '+(t.city||'')+' '+(t.name||'')).toLowerCase();
-    if(/oswego/.test(s)) k='osw'; else if(/yorkville/.test(s)) k='york'; else if(/sugar ?grove/.test(s)) k='sg';
+    if(/oswego/.test(s)) k='osw'; else if(/yorkville/.test(s)) k='york'; else if(/sugar ?grove/.test(s)) k='sg'; else if(/north aurora/.test(s)) k='naur'; else if(/\baurora\b/.test(s)) k=auroraKind(t);
     else if(!haveLimits()&&!/montgomery|plano|aurora|naperville|plainfield|sandwich|millbrook|newark|bristol|elburn|big rock|north aurora/.test(s)){
       if(t.lat>41.735&&t.lat<41.81&&t.lng>-88.52&&t.lng<-88.40) k='sg';
       else if(t.lat>41.62&&t.lat<41.74&&t.lng>-88.42&&t.lng<-88.26) k='osw';
