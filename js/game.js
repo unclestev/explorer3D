@@ -394,7 +394,7 @@ const suv=new THREE.Group(); while(body.children.length) suv.add(body.children[0
 /* Original chrome crest on the Navigator's grille (owner rule: no real brand logos; this badge is our own design:
    a tall oval ring with a four-point star). Seen only from the front, where the generic 3D body shows. */
 const crest=(()=>{ const c=document.createElement('canvas'); c.width=128; c.height=192; const x=c.getContext('2d');
-  const flat=(rx,ry,top)=>{ const a=Math.asin((top-96)/ry), w=rx*Math.cos(a); x.beginPath(); x.moveTo(64-w,top); x.lineTo(64+w,top); x.ellipse(64,96,rx,ry,0,a,Math.PI-a,false); x.closePath(); };
+  const flat=(rx,ry,top)=>{ const a=Math.asin((top-96)/ry), w=rx*Math.cos(a); x.beginPath(); x.moveTo(64-w,top); x.lineTo(64+w,top); x.ellipse(64,96,rx,ry,0,a,-a,false); x.lineTo(64-w,192-top); x.ellipse(64,96,rx,ry,0,Math.PI+a,Math.PI-a,false); x.closePath(); };
   const g=x.createLinearGradient(0,0,128,192); [[0,'#ffffff'],[.25,'#aeb6bf'],[.5,'#f2f5f8'],[.75,'#8a939d'],[1,'#e9edf1']].forEach(([o,k])=>g.addColorStop(o,k));
   x.strokeStyle=g; x.fillStyle=g; x.lineWidth=12; flat(38,88,10); x.stroke();
   x.lineWidth=3; x.strokeStyle='#5d656e'; flat(27,76,22); x.stroke();
