@@ -506,7 +506,7 @@ if PHOTOS:
             nx_, nz_ = lp(3), lp(4); n = np.hypot(nx_, nz_) or 1.; nx_, nz_ = nx_/n, nz_/n
             return ((lp(1)+nx_*.012)*(1 if x >= 0 else -1), y, lp(2)+nz_*.012, nx_*(1 if x >= 0 else -1), nz_)
         for poly in ph['lamps']:
-            pa = np.array(poly, float); u0, v0 = pa.min(0)-2; u1, v1 = pa.max(0)+2; nu, nv = 28, 8; idx = []
+            pa = np.array(poly, float); u0, v0 = pa.min(0)-2; u1, v1 = pa.max(0)+2; nu, nv = 56, 16; idx = []
             for i in range(nu+1):
                 row = []
                 for j in range(nv+1):
@@ -518,6 +518,8 @@ if PHOTOS:
                 for j in range(nv):
                     a, b, c, d = idx[i][j], idx[i+1][j], idx[i][j+1], idx[i+1][j+1]
                     if None in (a, b, c, d): continue
+                    cu, cv_ = u0+(u1-u0)*(i+.5)/nu, v0+(v1-v0)*(j+.5)/nv
+                    if cv2.pointPolygonTest(pa.astype(np.float32).reshape(-1, 1, 2), (float(cu), float(cv_)), True) < -3.5: continue   # only the lamp itself, not the box round it
                     dm.tri('PhotoTaillight', a, b, c); dm.tri('PhotoTaillight', b, d, c)
     pmeshes = [m for m in pm.values() if m.prims]
     # the visible edge of each photo: where its faces landed, pulled in ~10 px and smoothed into a soft curve (no
