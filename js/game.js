@@ -546,13 +546,32 @@ function envTex(){
   const pm=new THREE.PMREMGenerator(renderer); ENVTEX=pm.fromScene(es,.04).texture; pm.dispose(); geo.dispose();
   return ENVTEX;
 }
+/* Model Y front trunk (owner 2026-12-12: "make the trunk in the front open when I press open"): the Sketchfab body is one mesh, so the
+   hood's triangles (upper faces between the fenders, from the windshield's foot to the nose) are copied into their own mesh on a hinge
+   at the cowl, with a dark tray under it. Closed it is the same surface as before. PHONE.frunk (js/enh/phone.js) opens it. */
+function splitFrunk(root){
+  const o=root.getObjectByName('Body'); if(!(o&&o.isMesh&&o.geometry&&o.geometry.index&&o.geometry.attributes.position)) return null;
+  const g=o.geometry, P=g.attributes.position, I=g.index.array, keep=[], lid=[], A=new THREE.Vector3(), B=new THREE.Vector3(), C=new THREE.Vector3(), n=new THREE.Vector3();
+  for(let i=0;i<I.length;i+=3){ A.fromBufferAttribute(P,I[i]); B.fromBufferAttribute(P,I[i+1]); C.fromBufferAttribute(P,I[i+2]);
+    const x=(A.x+B.x+C.x)/3, y=(A.y+B.y+C.y)/3, z=(A.z+B.z+C.z)/3; n.subVectors(B,A).cross(C.clone().sub(A)).normalize();
+    if(Math.abs(x)<.64&&z>1.08&&z<2.34&&y>.8&&n.y>.2) lid.push(I[i],I[i+1],I[i+2]); else keep.push(I[i],I[i+1],I[i+2]); }
+  if(lid.length<300) return null;
+  const big=P.count>65535; g.setIndex(new THREE.BufferAttribute(big?new Uint32Array(keep):new Uint16Array(keep),1));
+  const lg=new THREE.BufferGeometry(); for(const k in g.attributes) lg.setAttribute(k,g.attributes[k]); lg.setIndex(new THREE.BufferAttribute(big?new Uint32Array(lid):new Uint16Array(lid),1));
+  const mat=o.material.clone(), pivot=new THREE.Group(); mat.side=THREE.DoubleSide; pivot.position.set(0,1.1,1.08);
+  const m=new THREE.Mesh(lg,mat); m.position.set(0,-1.1,-1.08); pivot.add(m); root.add(pivot);
+  const dark=new THREE.MeshStandardMaterial({color:0x0b0c0d,roughness:.9,metalness:0}); dark.name='FrunkTray';
+  const tray=new THREE.Mesh(new THREE.BoxGeometry(1.1,.05,1.05),dark); tray.position.set(0,.66,1.65); root.add(tray);
+  for(const sx of [-.55,.55]){ const w=new THREE.Mesh(new THREE.BoxGeometry(.03,.2,1.0),dark); w.position.set(sx,.76,1.62); root.add(w); }
+  return pivot; }
+function safe0g(f){ try{ return f(); }catch(e){ console.warn('frunk',e); return null; } }
 function loadModel(key){
   const c=CARS[key]; if(!c||!c.model||MODELS[key]||loadModel.busy===key) return;
   loadModel.busy=key;
   const go=()=>new THREE.GLTFLoader().load(c.model,gl=>{
     loadModel.busy=null;
     const g=new THREE.Group(), root=gl.scene, env=envTex(), mats=new Set(), wheels=[], photos=[]; let tail=null, head=null, r=.33, tailPhoto=false;
-    g.rotation.y=Math.PI; g.add(root); g.visible=false;
+    g.rotation.y=Math.PI; g.add(root); g.visible=false; const lid=key==='modely'?safe0g(()=>splitFrunk(root)):null;
     root.traverse(o=>{
       // the outermost node of each wheel; not wheel *wells* or arches (v2 has a "Wheel_Wells" part, which was being spun round the car)
       const isW=n=>/^wheel/i.test(n||'')&&!/well|arch|house/i.test(n);
@@ -575,7 +594,7 @@ function loadModel(key){
         m.needsUpdate=true; }
     });
     for(const w of wheels){ const bb=new THREE.Box3().setFromObject(w.o); r=Math.max(.15,(bb.max.y-bb.min.y)/2); }
-    body.add(g); MODELS[key]={g,wheels,r,tail,head,mats:[...mats],photos,tailPhoto,lit:-1}; dirty=true;
+    body.add(g); MODELS[key]={g,wheels,r,tail,head,mats:[...mats],photos,tailPhoto,lit:-1,lid,fo:0}; dirty=true;
   },undefined,e=>{ loadModel.busy=null; console.warn('car model could not load, using the 3D SUV',e); });
   if(THREE.GLTFLoader) go();
   else{ const s=document.createElement('script'); s.src='js/lib/GLTFLoader.js?v=1'; s.onload=go;
@@ -589,6 +608,7 @@ function placeModel(braking,show){
   suv.visible=!md; if(!show) return;
   if(!md){ if(paint.color.getHex()!==CARSPEC.paint) paint.color.setHex(CARSPEC.paint); body.visible=true; return; }
   body.visible=true;
+  if(md.lid){ const P=window.PHONE; if(P&&P.frunk&&Math.abs(S.v)>1.5) P.frunk=false; const t=P&&P.frunk?1:0; if(md.fo!==t){ md.fo+=Math.sign(t-md.fo)*Math.min(.05,Math.abs(t-md.fo)); md.lid.rotation.x=-1.05*md.fo*md.fo*(3-2*md.fo); dirty=true; } }
   if(mode==='car') for(const w of md.wheels){ w.o.rotation.x=S.dist/md.r; w.o.rotation.y=w.front?-S.steer:0; }
   const hemi=scene.children.find(o=>o&&o.isHemisphereLight), b=Math.max(.32,Math.min(1,(hemi?hemi.intensity:.85)/.85+.08));
   const night=tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b;              // only touch materials when something changed
