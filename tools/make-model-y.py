@@ -278,44 +278,89 @@ def patch(m, mat, f, nu, nv, push=.004, zfn=zfront, sgn=1, shift=0., both=True):
                 if (side*sgn) > 0: m.tri(mat, a, b, c); m.tri(mat, b, d, c)
                 else: m.tri(mat, a, c, b); m.tri(mat, b, c, d)
 def wmax(y, z): return max(halfwidth(z, y), .1)
-# headlights: a narrow swept "eye" on each front corner under the hood's edge: a pointed tip inboard, taller and
-# rounded outboard where it wraps onto the fender (owner's front photo)
-heads = Mesh('Headlights')
-def headf(u, v):
-    top_ = .915+.05*u**1.1; low = .885-.065*u**1.3     # ~3 cm tall at the inboard tip, ~15 cm outboard
-    y = low+(top_-low)*v
-    return (.42+.56*u**.9)*wmax(y, 1.7), y
+# ---------- lamps that wrap round the car's corners (owner's photos, 2026-12-12: a tail light and a front 3/4 view) ----------
+# A lamp is laid out along a path round the corner of the body at one height (side -> corner -> rear face, or front face
+# -> corner -> side): u runs along the path, and each (u, height) is found on the body by moving in or out across it.
 def sub(f, u0, u1, v0, v1): return lambda a, b: f(u0+(u1-u0)*a, v0+(v1-v0)*b)
 def disc(f, uc, vc, ru, rv): return lambda a, b: f(uc+ru*b*math.cos(2*math.pi*a), vc+rv*b*math.sin(2*math.pi*a))
-# Layers (the lit parts, material Headlight / Taillight, are built 3.5 cm in: the game pushes those meshes out to the
-# surface; the dark lens, chrome and clear parts are built on the surface in a mesh of their own)
-lamps = Mesh('LampLenses')                             # Trim* names: the game draws them over the paint without flicker
-patch(lamps, 'TrimLens', sub(headf, .02, .98, .10, .90), 28, 4, push=.005)                        # dark lens
-patch(lamps, 'TrimChrome', sub(headf, .14, .93, .50, .86), 22, 2, push=.0062)                       # reflector band
-patch(lamps, 'TrimChrome', disc(headf, .80, .42, .085, .26), 16, 3, push=.0066)                     # projector bezel
-patch(heads, 'Headlight', disc(headf, .80, .42, .06, .19), 16, 3, push=.0072, shift=-.035)           # projector lens
-patch(heads, 'Headlight', sub(headf, .08, .97, .12, .25), 24, 1, push=.0068, shift=-.035)            # LED strip along the bottom
+class Wrap:
+    def __init__(s, pts):                         # pts: (x, z) round the corner at the lamp's height, right half
+        P = np.array(pts); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+        s.P, s.u, s.len = P, d/d[-1], d[-1]
+    def at(s, u):
+        x = np.interp(u, s.u, s.P[:, 0]); z = np.interp(u, s.u, s.P[:, 1]); e = 1e-3
+        x2 = np.interp(min(1, u+e), s.u, s.P[:, 0])-np.interp(max(0, u-e), s.u, s.P[:, 0])
+        z2 = np.interp(min(1, u+e), s.u, s.P[:, 1])-np.interp(max(0, u-e), s.u, s.P[:, 1]); l = math.hypot(x2, z2) or 1
+        return x, z, x2/l, z2/l
+    def surf(s, u, y, out):                       # the body's surface at (u, y); out: which side of the path is outside
+        x, z, tx, tz = s.at(u); nx, nz = out*-tz, out*tx
+        inside = lambda d: halfwidth(z+nz*d, y) >= abs(x+nx*d)
+        lo, hi = -.2, .2
+        if not inside(lo): return (x, y, z)
+        for _ in range(32):
+            m = (lo+hi)/2
+            if inside(m): lo = m
+            else: hi = m
+        return (x+nx*lo, y, z+nz*lo)
+def wrap_patch(m, mat, W, out, F, nu, nv, push=.004, shift=0.):
+    G = np.array([[W.surf(*F(i/nu, j/nv), out) for j in range(nv+1)] for i in range(nu+1)])
+    Gu = np.gradient(G, axis=0); Gv = np.gradient(G, axis=1); N = np.cross(Gu, Gv)
+    N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+    c = G.mean(axis=(0, 1)); flip = 1 if (N[nu//2, nv//2]*np.array([G[nu//2, nv//2][0], 0, G[nu//2, nv//2][2]-(c[2]-math.copysign(1, c[2])*.5)])).sum() > 0 else -1
+    Q = G+N*flip*push; Q[:, :, 2] += shift
+    for side in (1, -1):
+        idx = [[m.v((side*q[0], q[1], q[2])) for q in row] for row in Q]
+        for a in range(nu):
+            for b in range(nv):
+                A, B, C, D = idx[a][b], idx[a+1][b], idx[a][b+1], idx[a+1][b+1]
+                if side*flip > 0: m.tri(mat, A, B, C); m.tri(mat, B, D, C)
+                else: m.tri(mat, A, C, B); m.tri(mat, B, C, D)
+lamps = Mesh('LampLenses')        # Trim* names: the game draws them over the paint without flicker. The lit parts (Headlight /
+heads = Mesh('Headlights')        # Taillight) are built 3.5 cm in along the car: the game pushes those meshes out to the
+tails = Mesh('Taillights')        # surface (js/game.js loadModel)
 hous = Mesh('HeadlightHousings')
-def housf(u, v):
-    x, y = headf(u, v); return x, y+(v-.5)*.018
-patch(hous, 'Trim', housf, 28, 4, push=.0035)
-# tail lights: a wedge on each rear corner under the hatch lip, pointed inboard, deep outboard where it wraps onto the
-# side (owner's rear photos): a dark smoked lens with a red light running round its top, outer end and bottom, a red
-# bar through the middle, two chrome lines, and the clear reversing light at the inboard end
-tails = Mesh('Taillights')
-def tailf(u, v):
-    yt = 1.098-.010*u; yb = .935-.05*u**1.5
-    yb2 = yb+(1-math.sin(math.pi/2*min(1, u/.14)))*.08; y = yb2+(yt-yb2)*v   # rounded, rising inboard end
-    return (.49+.47*u)*wmax(y, -1.70), y
-RS = dict(zfn=zrear, sgn=-1)
-patch(lamps, 'TrimLens', tailf, 28, 5, push=.004, **RS)
-patch(tails, 'Taillight', sub(tailf, .05, 1, .80, 1), 26, 1, push=.0062, shift=.035, **RS)          # red along the top
-patch(tails, 'Taillight', sub(tailf, .90, 1, 0, .80), 2, 3, push=.0062, shift=.035, **RS)           # round the outer end
-patch(tails, 'Taillight', sub(tailf, .32, .90, 0, .17), 14, 1, push=.0062, shift=.035, **RS)        # along the bottom
-patch(tails, 'Taillight', sub(tailf, .32, .86, .44, .56), 14, 1, push=.0064, shift=.035, **RS)      # the bar in the middle
-patch(lamps, 'TrimChrome', sub(tailf, .36, .86, .29, .32), 12, 1, push=.0058, **RS)
-patch(lamps, 'TrimChrome', sub(tailf, .36, .86, .67, .70), 12, 1, push=.0058, **RS)
-patch(lamps, 'TrimClear', sub(tailf, .08, .28, .22, .72), 5, 2, push=.0056, **RS)                   # reversing light
+# headlights: long and slim, from a pointed tip inboard by the hood's shut line, round the front corner and back along
+# the fender to a rounded end above the front of the wheel; inside: a chrome reflector band, a projector lens near the
+# corner, and the LED light strip along the bottom edge that turns up at the back end
+YH = .915
+WH = Wrap([(halfwidth(z, YH), z) for z in np.linspace(zfront(.36, YH, lo=1.4), Z(.80), 48)])   # at this height the outline curves back from the nose
+def headw(u, v):
+    top_ = .898+.058*(1-(1-min(1, u/.55))**2)+.008*max(0, u-.55)              # rises along the hood's edge
+    low = .893-.042*math.sin(math.pi/2*min(1, u/.35))+.035*max(0, (u-.62)/.38)**1.6   # deepest at the corner
+    tip = max(0, (u-.90)/.10)                                                   # rounded back end
+    mid = (top_+low)/2; h = (top_-low)/2*(1-tip**2)**.5
+    return u, mid+(v*2-1)*h
+WHO = 1                                           # which way is out along this path
+wrap_patch(hous, 'Trim', WH, WHO, lambda u, v: (u, headw(u, v)[1]+(v-.5)*.016), 40, 4, push=.0035)
+wrap_patch(lamps, 'TrimLens', WH, WHO, sub(headw, .01, .99, .08, .92), 40, 4, push=.005)
+wrap_patch(lamps, 'TrimChrome', WH, WHO, sub(headw, .10, .86, .55, .90), 30, 2, push=.0062)
+wrap_patch(lamps, 'TrimChrome', WH, WHO, disc(headw, .46, .42, .055, .30), 16, 3, push=.0066)       # projector bezel
+wrap_patch(heads, 'Headlight', WH, WHO, disc(headw, .46, .42, .038, .21), 16, 3, push=.0072, shift=-.035)   # projector lens
+wrap_patch(heads, 'Headlight', WH, WHO, sub(headw, .06, .90, .10, .24), 34, 1, push=.0068, shift=-.035)     # LED strip
+wrap_patch(heads, 'Headlight', WH, WHO, sub(headw, .86, .93, .10, .72), 3, 3, push=.0068, shift=-.035)      # turning up at the back
+# tail lights: from a pointed tip on the side, round the rear corner onto the hatch to a rounded end inboard. The hatch's
+# shut line splits it near the corner. Side part: smoked lens over a red lower section; hatch part: smoked red with a
+# bright C-shaped light guide, open toward the corner; red light along the top and round the inboard end
+YT = 1.03
+_xc = halfwidth(Z(4.66), YT)
+WT = Wrap([(halfwidth(z, YT), z) for z in np.linspace(Z(4.34), Z(4.66), 26)]
+          +[(x, zrear(x, YT, hi=Z(4.3))) for x in np.linspace(_xc-.004, .44, 30)])
+UG = float(WT.u[np.argmin(np.abs(WT.P[:, 0]-.72)+(WT.P[:, 1] > Z(4.66))*9)])    # where the hatch's shut line (x = .72) crosses
+def tailw(u, v):
+    top_ = 1.062+.046*math.sin(math.pi/2*min(1, u/.28))-.014*max(0, u-.6)
+    low = 1.056-.105*math.sin(math.pi/2*min(1, u/.45))+.04*max(0, (u-.82)/.18)**1.5
+    tip = max(0, (u-.93)/.07); mid = (top_+low)/2; h = (top_-low)/2*(1-tip**2)**.5
+    return u, mid+(v*2-1)*h
+WTO = 1
+wrap_patch(lamps, 'TrimSmokeRed', WT, WTO, tailw, 44, 5, push=.004)
+wrap_patch(tails, 'Taillight', WT, WTO, sub(tailw, .03, UG-.01, 0, .40), 18, 2, push=.0062, shift=.035)      # red lower section, side part
+wrap_patch(tails, 'Taillight', WT, WTO, sub(tailw, .05, 1, .86, 1), 40, 1, push=.006, shift=.035)            # red along the top
+wrap_patch(tails, 'Taillight', WT, WTO, sub(tailw, .90, 1, 0, .86), 4, 3, push=.006, shift=.035)             # round the inboard end
+wrap_patch(lamps, 'TrimGuide', WT, WTO, sub(tailw, UG+.04, .90, .62, .67), 20, 1, push=.0058)                # the C light guide: top,
+wrap_patch(lamps, 'TrimGuide', WT, WTO, sub(tailw, UG+.04, .90, .30, .35), 20, 1, push=.0058)                # bottom,
+wrap_patch(lamps, 'TrimGuide', WT, WTO, sub(tailw, .885, .905, .30, .67), 2, 3, push=.0058)                    # and its closed end
+wrap_patch(lamps, 'TrimClear', WT, WTO, sub(tailw, UG+.07, .30+UG*.5, .40, .56), 4, 1, push=.0056)          # reversing light
+wrap_patch(lamps, 'Trim', WT, WTO, sub(tailw, UG-.003, UG+.003, -.05, 1.05), 1, 6, push=.0066)               # the hatch's shut line
 # seams and black details drawn on the surface (Trim)
 trim = Mesh('Details')
 def strip(pts, w):
@@ -397,7 +442,9 @@ for zc in (Z(2.36), Z(3.36)):                                         # flush ha
 for za in (ZA_F, ZA_R):                                               # matte black arch cladding (owner's wheel photo)
     side_patch(trim, 'Trim', lambda u, v, za=za: (za+math.cos(math.radians(-4+188*u))*(RA+.004+.05*v), TYRE_R+math.sin(math.radians(-4+188*u))*(RA+.004+.05*v)), 40, 2, push=.005)
 side_patch(trim, 'Trim', lambda u, v: (ZA_F-RA-.03+((ZA_R+RA+.03)-(ZA_F-RA-.03))*u, .20+.085*v), 30, 2, push=.004)   # black rocker
-side_patch(trim, 'Glass', lambda u, v: (Z(1.33)-.09*u, .86+.03*v*(1-.6*u)+.01*u), 6, 2, push=.006)   # side repeater camera on the front fender
+# side cameras (with the turn repeaters) on the front fenders just behind the wheel arches: a slim glossy black slanted
+# shape, ~9 x 3.5 cm, its back end higher (owner 2026-12-12: "add the side camera black to the sides behind the wheels")
+side_patch(trim, 'TrimCam', lambda u, v: (Z(1.32)-.092*u, .838+.02*u+(.024+.012*u)*v), 8, 2, push=.006)
 
 # ---------- rear spoiler: the thin black lip across the top of the tailgate (2026-12-12 photos) ----------
 def spoiler(m, mat, hx=.60, N=24):
@@ -522,6 +569,9 @@ MATS = {
  'Roof':       dict(c=[.010, .012, .016, 1], m=.5, r=.05),    # the glass roof and rear glass: the same glass, opaque
  'Trim':       dict(c=[.018, .018, .02, 1], m=.1, r=.55),
  'Headlight':  dict(c=[.55, .58, .62, 1], m=.3, r=.15),     # LED and projector (the game makes them glow)
+ 'TrimSmokeRed':   dict(c=[.055, .006, .007, 1], m=.5, r=.08),   # the tail lights' smoked red lens
+ 'TrimGuide':  dict(c=[.62, .60, .60, 1], m=.3, r=.2),      # the light guide (white when off)
+ 'TrimCam':    dict(c=[.008, .008, .009, 1], m=.6, r=.06),   # side cameras: glossy black
  'TrimLens':  dict(c=[.012, .012, .014, 1], m=.5, r=.08),   # dark lens behind the clear cover
  'TrimChrome': dict(c=[.45, .46, .48, 1], m=.9, r=.2),
  'TrimClear':  dict(c=[.30, .30, .31, 1], m=.4, r=.1),
