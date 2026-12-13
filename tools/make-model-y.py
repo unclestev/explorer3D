@@ -5,7 +5,7 @@
 # with materials named Headlight / Taillight (it lights them, and pushes them 3.5 cm out from the car's end, so they're
 # built 3.5 cm in); glass and trim materials named Glass / Trim (drawn over the paint without flicker).
 import sys, os, json, struct, math
-import numpy as np
+import numpy as np, cv2
 from scipy.interpolate import PchipInterpolator as Pchip
 
 L = 4.751; ZF, ZR = L/2, -L/2                  # front and rear bumper
@@ -334,7 +334,7 @@ MATS = {
  'Well':      dict(c=[.008, .008, .009, 1], m=0, r=.9),
  'Reflector': dict(c=[.35, .02, .02, 1], m=.1, r=.3),
  'PhotoRear': dict(c=[.52, .52, .52, 1], m=0, r=.55, tex='base', ti=0),
- 'PhotoTaillight': dict(c=[.52, .52, .52, 1], m=0, r=.6, tex='both', ti=0),
+ 'PhotoTaillight': dict(c=[.36, .36, .36, 1], m=0, r=.3, tex='both', ti=0),
  'PhotoSide': dict(c=[.47, .47, .47, 1], m=0, r=.55, tex='base', ti=1),
  'PhotoFront': dict(c=[.52, .52, .52, 1], m=0, r=.55, tex='base', ti=2),
  'PhotoHeadlight': dict(c=[.52, .52, .52, 1], m=0, r=.2, tex='both', ti=2),
@@ -537,6 +537,10 @@ if PHOTOS:
         while len(BIN) % 4: BIN.append(0)
         im = Image.open(os.path.join(PDIR, ph['image'])).convert('RGB'); C_ = ph['crop']
         al = Image.fromarray(ph['ALPHA'].astype(np.uint8)*255).filter(ImageFilter.MinFilter(max(3, int(9*ph['size'][0]/1932)|1))).filter(ImageFilter.GaussianBlur(max(2, 9*ph['size'][0]/1932))).crop(C_).resize(im.size, Image.BILINEAR)   # soft edge: fades into the paint
+        if ph.get('decal') and 'LMASK' in ph:                          # the lamps read red all over: tint the photo's lamp pixels red and darker (the paint lighting washes them out)
+            A = np.array(im).astype(np.float32); M = cv2.GaussianBlur(ph['LMASK'].astype(np.float32), (0, 0), 1.2)[..., None]
+            Lum = (A @ np.array([.3, .59, .11], np.float32))[..., None]; R = np.clip(Lum*np.array([1.6, .20, .17], np.float32)*.55, 0, 255)
+            A = A*(1-.85*M)+R*.85*M; im = Image.fromarray(A.clip(0, 255).astype(np.uint8))
         im = im.convert('RGBA'); im.putalpha(al); import io; bio = io.BytesIO(); im.save(bio, 'WEBP', quality=84, method=6); jb = bio.getvalue()   # WebP: colour + the alpha edge, small
         off = len(BIN); BIN += jb; J['bufferViews'].append(dict(buffer=0, byteOffset=off, byteLength=len(jb)))
         J['images'].append(dict(bufferView=len(J['bufferViews'])-1, mimeType='image/webp')); J['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=i))))
