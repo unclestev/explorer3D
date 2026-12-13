@@ -79,7 +79,8 @@ const SPECS={
     col:{dash:0x111111,top:0x0d0d0d,trim:0x121212,lower:0x121212,seat:0x141414,head:0x171717,stitch:0x2a2a2a,accent:'walnut',carpet:0x0f0f0f},
     eng:'amc401', vmaxG:140, red:5.2, tachMax:8}
 };
-// 2023 Model Y Long Range (the owner's car): seats white or black (⚙️ Seats, saved as ydSeatsY)
+// 2023 Model Y Long Range (the owner's car): seats white or black (⚙️ Seats, saved as ydSeatsY).
+// Tub, sport seats and door cards: cabinEV(). Dash, screen, wheel, stalks and pillars stay in the shared builders.
 SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,
     ws:{zB:-1.13,yB:1.075,hwB:.70,zT:-.05,yT:1.57,hwT:.62,bow:.05}, roof:{y:1.595,hw:.70,zR:1.85}, glassRoof:true, belt:1.03, winTop:1.50, door:.79, zBp:.30, zC:1.55,
     hood:{zr:-1.15,zf:-2.18,yr:1.085,yf:.885,hw:.90,crown:.035,gap:.80,nose:.07},
@@ -88,7 +89,7 @@ SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,
     screen:{c:[.02,1.085,-.60],w:.335,h:.205,tilt:6},
     col:{dash:0x1c1c1e,top:0x18181a,trim:0x222224,lower:0x1d1d1f,seat:0xe7e4dd,head:0x2a2a2c,stitch:0,accent:'ash',carpet:0x111112},
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
-const SEATS={white:0xe7e4dd,black:0x1f1f21};
+const SEATS={white:0xe2ddd4,black:0x2a2a2e};
 CK.seats=LSg('ydSeatsY','white')==='black'?'black':'white';
 SPECS.tractor={style:'tractor', eye:[0,2.46,.9], pitch:76,
     wheel:{c:[0,2.03,.56],r:.205,tilt:52,rim:.017,flat:false},
@@ -149,6 +150,19 @@ function textures(){
     TX.perf=new THREE.CanvasTexture(c); TX.perf.wrapS=TX.perf.wrapT=THREE.RepeatWrapping; }
   // dash vinyl (Javelin): fine "leather-look" grain
   TX.vinyl=toNormal(heightTex(256,(i,j)=>.6*n1(i/2.2,j/2.2)+.4*n4(i/32,j/32)),2.2);
+  /* seat leather: perforated insert, smooth bolster, a stitched border. One 512 map, shared. */
+  TX.seatN=toNormal(heightTex(512,(i,j)=>{
+    const u=i/511, v=j/511, inU=u>0.16&&u<0.84, inV=v>0.08&&v<0.92;
+    let h=0.62;
+    if(inU&&inV){ const px=9, cx=(i%px)-4, cy=(j%px)-4; h-=Math.exp(-(cx*cx+cy*cy)/5.2)*0.55; }
+    else h+=0.03*Math.sin(i*1.3)*Math.sin(j*1.1);
+    const groove=d=>Math.exp(-(d*d)/2.1);
+    const du=Math.min(Math.abs(u-0.16),Math.abs(u-0.84))*511, dv=Math.min(Math.abs(v-0.08),Math.abs(v-0.92))*511;
+    if(du<8) h-=groove(du)*0.85;
+    if(dv<8) h-=groove(dv)*0.7;
+    if((du>1.2&&du<3.4&&(j%6)<3)||(dv>1.2&&dv<3.4&&(i%6)<3)) h+=0.28;
+    return h;
+  }),2.8);
   TX.done=true; return TX;
 }
 
@@ -190,6 +204,15 @@ function mesh(g,m,par,cast,recv){ const o=new THREE.Mesh(g,m); o.castShadow=cast
 function grid(nu,nv,f){ const pos=[],uv=[],idx=[];
   for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const u=i/nu, v=j/nv, p=f(u,v); pos.push(p[0],p[1],p[2]); uv.push(u,v); }
   for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i, b=a+1, c=a+nu+1, d=c+1; idx.push(a,c,b,b,c,d); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(idx); g.computeVertexNormals(); return g; }
+/* like grid(), but quads whose centre fails `hole(u,v)` are left out (the driver's headrest opening) */
+function gridHole(nu,nv,f,hole){
+  const pos=[],uv=[],idx=[];
+  for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const u=i/nu, v=j/nv, p=f(u,v); pos.push(p[0],p[1],p[2]); uv.push(u,v); }
+  for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){
+    if(hole&&hole((i+.5)/nu,(j+.5)/nv)) continue;
+    const a=j*(nu+1)+i, b=a+1, c=a+nu+1, d=c+1; idx.push(a,c,b,b,c,d); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx); g.computeVertexNormals(); return g; }
 // a bar along a curve with an elliptical cross-section: w across, t along `face` (the direction its broad side faces)
@@ -322,7 +345,8 @@ function shell(G,P,mats){
   const doorM=M({color:P.col.lower,roughness:.62,normalMap:rep(textures().leather,14,9),normalScale:new THREE.Vector2(.22,.22)});
   const sillM=M({color:P.col.top,roughness:.75,normalMap:rep(textures().grain,8,2)});
   const zA=ws.zB+.06, zE=P.zBp!=null?P.zBp:P.zC-.1;
-  for(const s of [-1,1]){ const xd=s*P.door;
+  /* Model Y doors, seats and floor are cabinEV(); the other cars keep this shell */
+  if(P.style!=='ev') for(const s of [-1,1]){ const xd=s*P.door;
     mesh(grid(24,20,(u,v)=>{ const z=lerp(zA,zE,u), y=lerp(.34,P.belt,v), arm=.07*Math.exp(-Math.pow((y-(P.belt-.27))/.05,2))*sstep(.05,.3,u), top=.05*sstep(.88,1,v);
       return [xd-s*(arm+top+.02*Math.sin(Math.PI*v)),y,z]; }),doorM,G);
     mesh(bar([[xd-s*.03,P.belt+.01,zA],[xd-s*.045,P.belt+.018,(zA+zE)/2],[xd-s*.03,P.belt+.01,zE]],.075,.03,[0,1,0]),sillM,G);
@@ -334,8 +358,9 @@ function shell(G,P,mats){
   // B pillar (not on the pillarless Javelin hardtop), rear doors, C pillar, rear seats — seen when you look round
   if(P.zBp!=null) for(const s of [-1,1]) mesh(bar([[s*(P.door-.01),P.belt,P.zBp],[s*(P.roof.hw-.005),P.winTop+.03,P.zBp+.03]],.13,.08,[-s,0,0],4,10),trimM,G);
   for(const s of [-1,1]){ mesh(bar([[s*(P.door-.02),P.belt,P.zC],[s*(P.roof.hw-.01),P.winTop+.02,P.zC+.12]],P.style==='classic'?.30:.2,.09,[-s,0,0],4,10),trimM,G);
-    if(P.zBp!=null) mesh(grid(10,8,(u,v)=>[s*(P.door-.01),lerp(.34,P.belt,v),lerp(P.zBp+.06,P.zC,u)]),doorM,G); }
-  { const seatM=M({color:P.style==='ev'?SEATS[CK.seats]:P.col.seat,roughness:.6,normalMap:rep(textures().leather,9,9),normalScale:new THREE.Vector2(.25,.25)});
+    if(P.zBp!=null&&P.style!=='ev') mesh(grid(10,8,(u,v)=>[s*(P.door-.01),lerp(.34,P.belt,v),lerp(P.zBp+.06,P.zC,u)]),doorM,G); }
+  if(P.style==='ev') cabinEV(G,P,doorM,sillM);
+  else { const seatM=M({color:P.col.seat,roughness:.6,normalMap:rep(textures().leather,9,9),normalScale:new THREE.Vector2(.25,.25)});
     const zr=(P.zBp!=null?P.zBp:.5)+.55, rb=mesh(rbox(P.door*2-.1,.55,.16,.06,.12),seatM,G); rb.position.set(0,P.belt+.02,zr+.18); rb.rotation.x=-.18;
     const rc=mesh(rbox(P.door*2-.1,.14,.5,.05,.1),seatM,G); rc.position.set(0,P.belt-.36,zr-.05);
     // front passenger seat
@@ -343,9 +368,9 @@ function shell(G,P,mats){
     for(const q of [-1,1]){ const bl=mesh(rbox(.09,.6,.17,.04,.06),seatM,G); bl.position.set(px+q*.25,P.belt+.04,P.eye[2]+.22); bl.rotation.set(-.2,q*.25,0); }
     const sc=mesh(rbox(.52,.14,.52,.05,.1),seatM,G); sc.position.set(px,P.belt-.42,P.eye[2]-.12);
     if(P.style!=='classic'){ const hr=mesh(rbox(.26,.17,.1,.04,.06),seatM,G); hr.position.set(px,P.belt+.47,P.eye[2]+.34); }
-    else { const hr=mesh(rbox(.24,.14,.09,.035,.05),seatM,G); hr.position.set(px,P.belt+.44,P.eye[2]+.32); } }
+    else { const hr=mesh(rbox(.24,.14,.09,.035,.05),seatM,G); hr.position.set(px,P.belt+.44,P.eye[2]+.32); }
   // carpet / floor
-  mesh(grid(8,8,(u,v)=>[lerp(-P.door,P.door,u),.30+.04*Math.sin(u*Math.PI),lerp(ws.zB+.2,P.zC,v)]),M({color:P.col.carpet,roughness:1,normalMap:rep(textures().carpet,12,12)}),G);
+  mesh(grid(8,8,(u,v)=>[lerp(-P.door,P.door,u),.30+.04*Math.sin(u*Math.PI),lerp(ws.zB+.2,P.zC,v)]),M({color:P.col.carpet,roughness:1,normalMap:rep(textures().carpet,12,12)}),G); }
   // outside mirrors
   for(const s of [-1,1]){ const mir=M({color:0xc8ccd0,metalness:1,roughness:.03,out:true,env:.8});
     if(P.style==='classic'){ if(s>0) continue;
@@ -1601,6 +1626,205 @@ function explorerStack(G,P,parts,fz,xd,upM,loM){
     for(const dz of [.205,.29]){ const r=mesh(new THREE.TorusGeometry(.036,.004,8,32),rim,G); r.rotation.x=Math.PI/2; r.position.set(.055,.655,zc0+dz);
       const h=mesh(new THREE.CircleGeometry(.034,32),cup,G,false); h.rotation.x=-Math.PI/2; h.position.set(.055,.652,zc0+dz); }
     const pad=mesh(rbox(.06,.012,.05,.004,.008),gloss,G); pad.position.set(-.05,.646,zc0+.25);       // buttons behind the dial
+  }
+}
+/* Model Y cabin only (other cars never call this).
+   A closed tub (floor, rockers, footwell, rear bulkhead) so the ground and sky can't show through the floor,
+   sills or the gaps around the seats. Sport front seats and a 60/40 rear bench, lofted so the bolsters and
+   headrests are smooth. The driver's headrest is two wings: the eye orbits 10 cm rearward when you look
+   around, and a full headrest there would fill the screen and clip the camera. Segment counts follow QL.
+   The ash strip on the front doors is the one dashEV already draws; this only keeps a panel behind it. */
+function cabinEV(G,P,doorM,sillM){
+  const T=textures(), q=(a,b,c)=>Q3(a,b,c);
+  const white=CK.seats!=='black';
+  const seatM=M({color:SEATS[CK.seats],roughness:white?.92:.82,metalness:0,env:white?.12:.2,normalMap:T.seatN,normalScale:new THREE.Vector2(white?.42:.32,white?.42:.32)});
+  const headM=M({color:SEATS[CK.seats],roughness:white?.82:.76,metalness:0,env:.2,normalMap:rep(T.leather,2,2),normalScale:new THREE.Vector2(.4,.4)});
+  const baseM=M({color:0x141416,roughness:.72,metalness:.08,normalMap:rep(T.grain,2,2),normalScale:new THREE.Vector2(.25,.25)});
+  const carpetM=M({color:P.col.carpet,roughness:1,metalness:0,env:.05,normalMap:rep(T.carpet,10,10)});
+  const gloss=M({color:0x2c2e32,roughness:.4,metalness:.12,env:.45});
+  const handleM=M({color:0xc5c9ce,roughness:.32,metalness:.75,env:.8});
+  const doorFace=M({color:0x32343a,roughness:.58,normalMap:rep(T.leather,8,6),normalScale:new THREE.Vector2(.4,.4)});
+  const pocketM=M({color:0x0e0f12,roughness:.85});
+  const spkM=M({map:rep(T.perf,3,3),roughness:.45,metalness:.55,color:0x8d8880});
+  const woodM=M({map:rep(T.ash,3,1),color:0x8f7c68,roughness:.55});
+  const bulkM=M({color:0x101113,roughness:.86,normalMap:rep(T.grain,4,3),normalScale:new THREE.Vector2(.3,.3)});
+  function mergeGeos(list){
+    let nv=0, ni=0;
+    for(const g of list){ nv+=g.attributes.position.count; ni+=g.index?g.index.count:g.attributes.position.count; }
+    const pos=new Float32Array(nv*3), uv=new Float32Array(nv*2), idx=new Uint32Array(ni);
+    let b=0, ip=0;
+    for(const g of list){
+      const p=g.attributes.position, u=g.attributes.uv, id=g.index;
+      for(let i=0;i<p.count;i++){ pos[(b+i)*3]=p.getX(i); pos[(b+i)*3+1]=p.getY(i); pos[(b+i)*3+2]=p.getZ(i); if(u){ uv[(b+i)*2]=u.getX(i); uv[(b+i)*2+1]=u.getY(i); } }
+      if(id){ for(let i=0;i<id.count;i++) idx[ip++]=id.getX(i)+b; } else { for(let i=0;i<p.count;i++) idx[ip++]=b+i; }
+      b+=p.count; g.dispose();
+    }
+    const o=new THREE.BufferGeometry();
+    o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    o.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    o.setIndex(new THREE.BufferAttribute(idx,1));
+    o.computeVertexNormals();
+    return o;
+  }
+  /* a closed pillow: wide, short and thin, not a lathe with open poles */
+  function headGeo(seg){
+    const g=new THREE.SphereGeometry(.09,seg,Math.max(8,seg-4));
+    g.scale(1.55,.62,.52);
+    return g;
+  }
+  /* ---------- closed tub ---------- */
+  const tub=[];
+  tub.push(grid(q(8,14,24),q(8,12,20),(u,v)=>{
+    const x=lerp(-.86,.86,u), z=lerp(-1.06,1.78,v), ax=Math.abs(x);
+    let y=.302;
+    const k=(1-sstep(.15,.28,ax))*sstep(-.58,-.40,z)*(1-sstep(.62,.82,z));
+    y=lerp(y,.372,k);
+    return [x,y,z];
+  }));
+  for(const s of [-1,1]){
+    tub.push(grid(q(6,10,16),q(2,3,4),(u,v)=>[s*.845, lerp(.28,.52,v), lerp(-1.06,1.76,u)]));
+    tub.push(grid(q(3,4,6),q(3,4,6),(u,v)=>[s*lerp(.55,.845,v), lerp(.30,.62,u), -.55]));
+    tub.push(grid(q(2,3,4),q(3,5,8),(u,v)=>[s*.80, lerp(.28,P.belt,v), lerp(.22,.42,u)]));
+  }
+  mesh(mergeGeos(tub),carpetM,G,false,true);
+  /* rear wall, with a dark glass in the tailgate opening (the real rear window is the follow-up) */
+  { const top=x=>1.60-.045*(x/.72)*(x/.72);
+    mesh(gridHole(q(6,10,16),q(6,10,14),(u,v)=>{ const x=lerp(-.78,.78,u); return [x, lerp(.28,top(x),v), 1.705]; },
+      (u,v)=>{ const x=lerp(-.78,.78,u), y=lerp(.28,top(x),v); return Math.abs(x)<.50&&y>1.02&&y<1.46; }),bulkM,G,false);
+    const gl=mesh(new THREE.PlaneGeometry(1.06,.50),new THREE.MeshBasicMaterial({color:0x10161c,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}),G,false,false);
+    gl.position.set(0,1.24,1.72); gl.renderOrder=4;
+    mesh(grid(q(4,8,12),2,(u,v)=>{ const x=lerp(-.72,.72,u); return [x, lerp(top(x)-.02,top(x)+.04,v), 1.69]; }),bulkM,G,false);
+  }
+  /* ---------- front sport seats ---------- */
+  function frontSeat(side){
+    const driver=side<0, cx=side*.42, zF=-.08, zH=.36;
+    const nu=q(10,16,28), nv=q(8,14,20);
+    const cush=(u,v)=>{
+      const ax=Math.abs(u*2-1), z=lerp(zF,zH,v);
+      let y=lerp(.47,.55,v);
+      y+=Math.pow(sstep(.40,.82,ax),1.15)*.07;
+      y-=Math.pow(sstep(.86,1,ax),1.2)*.045;
+      y-=(1-ax*ax)*.012;
+      if(v<.16) y-=Math.pow(1-v/.16,2)*.06;
+      const x=cx+(u*2-1)*.22*(1-.05*sstep(0,.14,v));
+      return [x,y,z];
+    };
+    mesh(grid(nu,nv,cush),seatM,G);
+    mesh(grid(q(4,6,8),q(4,6,8),(u,v)=>{ const p=cush(u,v); p[1]=Math.min(p[1]-.065,.44); return p; }),seatM,G,false);
+    const bNu=q(8,12,18), bNv=q(8,12,16);
+    const back=(u,v)=>{
+      const ax=Math.abs(u*2-1);
+      const y=lerp(.50,driver?1.06:1.14,v);
+      let z=lerp(zH-.04,driver?.58:.64,Math.pow(v,.9));
+      z-=Math.sin(v*Math.PI)*.03*(1-ax*ax);
+      z-=Math.pow(sstep(.36,.78,ax),1.1)*.05*Math.sin(Math.min(1,v*1.25)*Math.PI);
+      return [cx+(u*2-1)*(.23-.04*v), y, z];
+    };
+    const hole=driver?(u,v)=>v>.56&&Math.abs(u*2-1)<.48:null;
+    mesh(gridHole(bNu,bNv,back,hole),seatM,G);
+    mesh(gridHole(q(6,8,12),q(6,8,12),(u,v)=>{ const p=back(u,v); p[2]+=.03; return p; },hole),seatM,G,false);
+    const ped=mesh(new THREE.BoxGeometry(.30,.13,.38),baseM,G,false); ped.position.set(cx,.375,.16);
+    const rails=[];
+    for(const dz of [-.11,.11]){ const r=new THREE.BoxGeometry(.26,.012,.018); r.translate(cx,.304,.16+dz); rails.push(r); }
+    mesh(mergeGeos(rails),baseM,G,false);
+    if(driver){
+      const wings=[];
+      for(const k of [-1,1]){ const h=headGeo(q(10,14,18)); h.scale(.58,.75,.55); h.translate(cx+k*.155,1.08,.56); wings.push(h); }
+      mesh(mergeGeos(wings),headM,G);
+    } else {
+      const h=mesh(headGeo(q(12,16,22)),headM,G); h.position.set(cx,1.20,.58);
+    }
+  }
+  frontSeat(-1); frontSeat(1);
+  /* ---------- 60/40 rear bench, three headrests, centre armrest ---------- */
+  { const halves=[[-.74,-.08],[.02,.74]];
+    const nu=q(6,10,16), nv=q(6,8,12);
+    for(const [x0,x1] of halves){
+      const cush=(u,v)=>{
+        const x=lerp(x0,x1,u), ax=Math.abs(u*2-1), z=lerp(.90,1.36,v);
+        let y=lerp(.45,.50,v);
+        y+=Math.pow(sstep(.7,.98,ax),1.2)*.03;
+        if(v<.14) y-=Math.pow(1-v/.14,2)*.04;
+        return [x,y,z];
+      };
+      mesh(grid(nu,nv,cush),seatM,G);
+      mesh(grid(nu,q(6,8,12),(u,v)=>{
+        const x=lerp(x0+.015,x1-.015,u), y=lerp(.48,1.02,v);
+        let z=lerp(1.30,1.54,Math.pow(v,.88));
+        z-=Math.sin(v*Math.PI)*.018;
+        return [x,y,z];
+      }),seatM,G);
+    }
+    const base=mesh(new THREE.BoxGeometry(1.50,.12,.50),baseM,G,false); base.position.set(0,.38,1.12);
+    const heads=[];
+    const spots=[[-.48,.82,1.16],[.0,.62,1.18],[.48,.82,1.16]];
+    for(const [x,sc,y] of spots){ const h=headGeo(q(10,14,18)); h.scale(sc,sc,sc); h.translate(x,y,1.50); heads.push(h); }
+    mesh(mergeGeos(heads),headM,G);
+    const fin=mesh(new THREE.BoxGeometry(.016,.46,.40),baseM,G,false); fin.position.set(-.03,.66,1.18);
+    mesh(grid(q(4,6,8),q(4,6,8),(u,v)=>{
+      const vv=lerp(.32,.72,v), y=lerp(.48,1.02,vv);
+      let z=lerp(1.30,1.54,Math.pow(vv,.88));
+      const e=Math.max(Math.abs(u*2-1),Math.abs(v*2-1));
+      z-=.01+.018*(1-e);
+      return [lerp(-.06,.2,u), y, z];
+    }),seatM,G);
+  }
+  /* ---------- door cards ---------- */
+  function innOf(u,v){
+    let inn=.016+0.01*sstep(.04,.14,v);
+    const pk=Math.exp(-Math.pow((v-.28)/.11,2))*Math.exp(-Math.pow((u-.62)/.2,2));
+    inn-=pk*.05;
+    const mapP=Math.exp(-Math.pow((v-.44)/.06,2))*Math.exp(-Math.pow((u-.55)/.22,2));
+    inn-=mapP*.03;
+    const arm=Math.exp(-Math.pow((v-.60)/.075,2))*sstep(.1,.3,u)*(1-sstep(.86,.98,u));
+    inn+=arm*.09;
+    const shelf=Math.exp(-Math.pow((v-.655)/.028,2))*sstep(.14,.34,u)*(1-sstep(.84,.96,u));
+    inn+=shelf*.016;
+    const upper=sstep(.78,.84,v)*(1-sstep(.92,.98,v));
+    inn=lerp(inn,.004,upper);
+    inn+=sstep(.94,1,v)*.02;
+    return inn;
+  }
+  const zFront=[-1.04,.30], zRear=[.36,1.68];
+  for(const s of [-1,1]) for(const front of [1,0]){
+    const z0=front?zFront[0]:zRear[0], z1=front?zFront[1]:zRear[1];
+    const at=(u,v)=>{ const inn=innOf(u,v)*(front?sstep(0,.08,u):1); return [s*(P.door-inn), lerp(.28,P.belt,v), lerp(z0,z1,u)]; };
+    const nu=q(8,12,18), nv=q(8,12,16);
+    mesh(grid(nu,nv,(u,v)=>at(u,v)),doorFace,G);
+    mesh(grid(q(8,12,16),q(3,4,5),(u,v)=>{
+      const p=at(lerp(.14,.88,u), lerp(.575,.69,v));
+      p[0]-=s*.004; p[1]+=.003;
+      return p;
+    }),seatM,G);
+    /* skirt: door bottom out to the rocker, so the sill has no slit onto the ground */
+    mesh(grid(q(6,10,14),2,(u,v)=>{
+      const z=lerp(z0,z1,u), x=s*lerp(P.door-.01,.86,v), y=lerp(.33,.288,v);
+      return [x,y,z];
+    }),carpetM,G,false);
+    if(!front) mesh(grid(q(6,10,14),2,(u,v)=>[s*(P.door-.014), lerp(P.belt-.135,P.belt-.095,v), lerp(z0+.08,z1-.08,u)]),woodM,G,false);
+    mesh(bar([[s*(P.door-.02),P.belt+.006,z0+.04],[s*(P.door-.028),P.belt+.012,(z0+z1)/2],[s*(P.door-.02),P.belt+.006,z1-.04]],.055,.022,[0,1,0],q(6,8,12),q(4,6,8)),sillM,G);
+    /* a solid cap on the belt so the window sill has no slit onto the sky */
+    mesh(grid(q(6,10,16),2,(u,v)=>[s*lerp(P.door-.07,P.door+.02,v), P.belt+.006, lerp(z0-.04,z1+.04,u)]),sillM,G,false);
+    const hw=[], pk=[];
+    const pull=at(.58,.54);
+    { const h=new THREE.CylinderGeometry(.008,.008,.16,q(8,10,14)); h.rotateX(Math.PI/2); h.translate(pull[0]-s*.02, pull[1]+.01, pull[2]);
+      mesh(h,handleM,G,false); }
+    const sw=at(front?.30:.40,.655);
+    const pod=new THREE.BoxGeometry(front&&s<0?.11:.075,.012,.055); pod.translate(sw[0]-s*.008, sw[1]+.012, sw[2]); hw.push(pod);
+    const nSw=front?2:1;
+    for(let i=0;i<nSw;i++){ const b=new THREE.BoxGeometry(.016,.01,.028); b.translate(sw[0]-s*.008+(i-(nSw-1)/2)*.026, sw[1]+.02, sw[2]+.004); hw.push(b); }
+    if(front&&s<0){
+      const joy=new THREE.CylinderGeometry(.012,.013,.01,q(8,10,14)); joy.translate(sw[0]-s*.008, sw[1]+.02, sw[2]-.028); hw.push(joy);
+      const lock=new THREE.BoxGeometry(.016,.008,.016); lock.translate(sw[0]-s*.008+.04, sw[1]+.018, sw[2]-.02); hw.push(lock);
+    }
+    mesh(mergeGeos(hw),gloss,G,false);
+    const sp=mesh(new THREE.CircleGeometry(.052,q(8,12,18)),spkM,G,false); const spp=at(.22,.40);
+    sp.position.set(spp[0]-s*.006, spp[1], spp[2]); sp.rotation.y=s*Math.PI/2;
+    const bottle=at(.64,.28), mapS=at(.55,.44);
+    for(const [p,w,h] of [[bottle,.16,.12],[mapS,.20,.045]]){
+      const g=new THREE.PlaneGeometry(w,h); g.rotateY(s*Math.PI/2); g.translate(p[0]-s*.008, p[1], p[2]); pk.push(g);
+    }
+    mesh(mergeGeos(pk),pocketM,G,false);
   }
 }
 function dashEV(G,P,parts){
