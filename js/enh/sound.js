@@ -57,7 +57,7 @@ function start(){
   A.bus=A.ctx.createBiquadFilter(); A.bus.type='lowpass'; A.bus.frequency.value=20000; A.bus.Q.value=.5;
   A.boom=A.ctx.createBiquadFilter(); A.boom.type='peaking'; A.boom.frequency.value=110; A.boom.Q.value=.9; A.boom.gain.value=0;
   A.duck=A.ctx.createGain(); A.bus.connect(A.boom); A.boom.connect(A.duck); A.duck.connect(A.ctx.destination);   // A.duck: quieter while you talk to the car
-  A.ctx.audioWorklet.addModule('js/enh/engine-worklet.js?v=7').then(()=>{
+  A.ctx.audioWorklet.addModule('js/enh/engine-worklet.js?v=8').then(()=>{
     for(const k of Object.keys(ENG)){
       const n=new AudioWorkletNode(A.ctx,ENG[k].proc||k,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
       n.connect(A.bus); A.nodes[k]=n; A.gainNow[k]=0; }
@@ -126,7 +126,7 @@ function electric(E,dt){
   A.rpm=v/E.tyre*60*E.ratio; A.gear=0;
   const regen=gas<=.05&&v>.3&&CARSPEC&&CARSPEC.regen&&S.sel!=='N'?Math.min(1,(v-.3)/3.5)*.6+.3*brk:0;
   const want=gas>.05?gas:-regen; A.load=(A.load||0)+(want-(A.load||0))*Math.min(1,dt*6);
-  const rev=S.sel==='R'||(!S.sel&&S.v<-.2)?1:0;                 // in reverse: the reversing hum (as cockpit.js 'reversing')
+  const rev=window.REVSND&&REVSND.has()?0:S.sel==='R'||(!S.sel&&S.v<-.2)?1:0;                 // in reverse: the reversing hum (as cockpit.js 'reversing')
   return {rpm:A.rpm, load:A.load, boost:0, speed:v, rev};
 }
 

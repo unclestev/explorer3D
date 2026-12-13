@@ -165,9 +165,10 @@ registerProcessor('jd68',JD68);
      speed (rpm here is motor rpm, ~6,300 at 60 mph), rising smoothly with speed with no gear changes. Faint; a little
      more when you press hard, a touch under regen, almost nothing when just rolling.
    - inverter: a very faint high hiss under power.
-   - reversing hum (rev = 1 while in reverse): a steady, soft two-note hum, heard even when stopped in R, rising a little
-     in pitch as you back up. The forward pedestrian warning sound plays outside the car, so inside it is only a trace.
+   - reversing sound (rev = 1 while in reverse): two soft steady tones at 330 / 352 Hz with a low 92 Hz hum, heard even when
+     stopped in R, measured from the owner's recording (see the reversing block below). The forward pedestrian warning sound plays outside the car, so inside it is only a trace.
    Tyre and wind noise come from js/enh/feel.js as for every car. */
+const HA=1.2;       /* the reversing block's low hum level */
 class Tesla extends AudioWorkletProcessor{
   static get parameterDescriptors(){ return [
     {name:'rpm',defaultValue:0,minValue:0,maxValue:20000,automationRate:'k-rate'},
@@ -192,7 +193,6 @@ class Tesla extends AudioWorkletProcessor{
     // forward pedestrian warning (outside the car): only a trace inside, below 19 mph
     const avas=rev>.5?0:v<.15?0:v<.6?(v-.15)/.45:v<6.7?.25:Math.max(0,.25*(1-(v-6.7)/2.2));
     const af1=TAU*(196+v*9)/sr, af2=TAU*(293+v*12)/sr, abf=2*Math.sin(Math.PI*(420+v*25)/sr);
-    const rf1=TAU*(150+v*6)/sr, rf2=TAU*(225+v*9)/sr;                // the reversing hum: a soft fifth
     for(let i=0;i<n;i++){
       let y=0;
       for(let k=0;k<4;k++){ this.a[k]+=(tgt[k]-this.a[k])*.0006; this.p[k]+=TAU*f[k]/sr; if(this.p[k]>TAU) this.p[k]-=TAU; y+=Math.sin(this.p[k])*this.a[k]; }
@@ -206,8 +206,15 @@ class Tesla extends AudioWorkletProcessor{
         this.ah=(this.ah||0)+abf*(this.ahb||0); const ah=nz-this.ah-.9*(this.ahb||0); this.ahb=(this.ahb||0)+abf*ah;   // soft whoosh
         y+=(tone*.10+this.ahb*.05)*this.av*(.85+.15*Math.sin(this.trem)); }
       if(this.rv>.002){
-        this.r1+=rf1; if(this.r1>TAU) this.r1-=TAU; this.r2+=rf2; if(this.r2>TAU) this.r2-=TAU;
-        y+=(Math.sin(this.r1)*.6+Math.sin(this.r2)*.35+Math.sin(this.r1*2)*.06)*.16*this.rv*(.9+.1*Math.sin(this.trem*.5)); }
+        /* the reversing sound, measured from the owner's recording of a Model Y backing up (2026-12-12): two steady tones about a
+           semitone-and-a-half apart (330 and 352 Hz, the pair wandering slowly between ~316 and ~360 Hz), a swell in level about
+           once a second, and a soft low hum at 92 Hz with a few neighbours (129 / 173 Hz) underneath. No noise: the recording's hiss and
+           rustle made it crunchy (owner: "doesn't have the crunch, just the back up") */
+        this.rt=(this.rt||0)+1/sr; const wd=14*Math.sin(TAU*.07*this.rt)+8*Math.sin(TAU*.19*this.rt+1)+Math.min(v,5)*1.2, g1=330+wd, g2=g1*1.067;
+        this.r1+=TAU*g1/sr; if(this.r1>TAU) this.r1-=TAU; this.r2+=TAU*g2/sr; if(this.r2>TAU) this.r2-=TAU;
+        this.r3=(this.r3||0)+TAU*92/sr; if(this.r3>TAU) this.r3-=TAU; this.r4=(this.r4||0)+TAU*129/sr; if(this.r4>TAU) this.r4-=TAU; this.r5=(this.r5||0)+TAU*173/sr; if(this.r5>TAU) this.r5-=TAU;
+        const sw=.72+.28*Math.sin(TAU*.8*this.rt+.6*Math.sin(TAU*.23*this.rt)), hum=Math.sin(this.r3)*.34+Math.sin(this.r4)*.12+Math.sin(this.r5)*.1;
+        y+=((Math.sin(this.r1)*.55+Math.sin(this.r2)*.5)*sw+hum*(.85+.15*Math.sin(TAU*.5*this.rt))*HA)*.17*this.rv; }
       const o=Math.tanh(y*1.4)*gain; L[i]=o; if(R!==L) R[i]=o;
     }
     return true;
