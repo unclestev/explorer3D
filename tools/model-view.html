@@ -31,7 +31,9 @@ new THREE.GLTFLoader().load(M+(M.includes('?')?'&':'?')+'t='+Date.now(),gl=>{
   gl.scene.traverse(o=>{ if(!o.isMesh) return; const ms=[].concat(o.material);
     if(ms.some(m=>/tail|head/i.test(m.name||''))&&!ms.some(m=>/photo/i.test(m.name||''))){ const bb=new THREE.Box3().setFromObject(o), cz=(bb.min.z+bb.max.z)/2; o.position.z+=Math.sign(cz)*.035; }   // as loadModel does
     for(const m of [].concat(o.material)){ if(m.userData.done) continue; m.userData.done=1;
-    if(m.color&&Math.max(m.color.r,m.color.g,m.color.b)>=.05) m.color.convertLinearToSRGB(); if(m.emissive) m.emissive.convertLinearToSRGB(); } });
+    if(m.color&&Math.max(m.color.r,m.color.g,m.color.b)>=.05) m.color.convertLinearToSRGB(); if(m.emissive) m.emissive.convertLinearToSRGB();
+    if(/tail/i.test(m.name||'')){ m.color.setRGB(.3,.025,.02); if(q.get('brake')) m.emissive.setRGB(1,.12,.08); else m.emissive.setRGB(1,.04,.02); m.emissiveIntensity=q.get('brake')?2.2:q.get('night')?.55:.05; }   // as js/game.js loadModel / placeModel: &brake=1, &night=1
+    if(/head/i.test(m.name||'')){ m.emissive.setRGB(1,.98,.88); m.emissiveIntensity=q.get('night')?1.6:.35; } } });
   S.add(gl.scene); draw(); window.READY=1},undefined,e=>{document.title='ERR '+e;window.READY=-1});
 function draw(){const lab=document.getElementById('lab');lab.innerHTML='';
  if(REF){ // Tesla's drawing: 760x229 px; side view front at col 292, rear at col 748 (4.751 m), ground at row 173, roof at row 14 (1.624 m)

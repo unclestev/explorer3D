@@ -148,8 +148,12 @@ function makeGlow(){
     g.addColorStop(0,'rgba(255,255,250,1)'); g.addColorStop(.18,'rgba(255,250,235,.75)'); g.addColorStop(.5,'rgba(255,240,210,.18)'); g.addColorStop(1,'rgba(255,240,210,0)');
     x.fillStyle=g; x.fillRect(0,0,64,64); glowTex=new THREE.CanvasTexture(c); }
   const grp=new THREE.Group(), mat=new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.8});
+  const md=typeof MODELS==='object'&&MODELS[key], f=C.sig&&C.sig.front;
+  if(f&&md&&md.g){                                                   // the car's measured headlights (CARS[key].sig.front), in the model's frame
+    for(const s of [-1,1]){ const sp=new THREE.Sprite(mat), n=f[5]; sp.position.set(s*(f[0]+.03*Math.sin(n)),f[1],f[2]+.03*Math.cos(n)); sp.scale.set(.5,.5,1); grp.add(sp); }
+    grp.visible=false; grp.userData={key,onModel:true}; md.g.add(grp); return grp; }
   for(const s of [-1,1]){ const sp=new THREE.Sprite(mat); sp.position.set(s*C.lamp,LAMPY[key]||.8,-(C.front+.06)); sp.scale.set(.6,.6,1); grp.add(sp); }
-  grp.visible=false; grp.userData.key=key; car.add(grp); return grp;
+  grp.visible=false; grp.userData={key,onModel:false}; car.add(grp); return grp;
 }
 // in the cockpit: stop the pool at the first building straight ahead (it would paint across the wall otherwise)
 function cutCkBeams(b){ if(!b||!b.userData.ck||!window.COCKPIT||!COCKPIT.blocksAt) return; const u=b.userData;
@@ -213,7 +217,8 @@ function updateBeams(){ let b=AT.beams; if(!b) return; const on=lightsOn()&&(mod
   if(b.visible!==on){ b.visible=on; dirty=true; }
   if(on&&ck) cutCkBeams(b);
   const key=typeof CARKEY==='string'?CARKEY:'';
-  if(AT.glow&&AT.glow.userData.key!==key){ car.remove(AT.glow); AT.glow.children[0].material.dispose(); AT.glow=null; }   // another car: its lamps are elsewhere
+  const wantModel=!!(CARSPEC&&CARSPEC.sig&&typeof MODELS==='object'&&MODELS[key]);   /* its model has loaded since: move the glow onto its lamps */
+  if(AT.glow&&(AT.glow.userData.key!==key||AT.glow.userData.onModel!==wantModel)){ if(AT.glow.parent) AT.glow.parent.remove(AT.glow); AT.glow.children[0].material.dispose(); AT.glow=null; }   // another car: its lamps are elsewhere
   if(!AT.glow&&on) safe('beams',()=>{ AT.glow=makeGlow(); });
   const gv=on&&!ck; if(AT.glow&&AT.glow.visible!==gv){ AT.glow.visible=gv; dirty=true; } }
 onTick(10000,function atmosTick(){ applyAtmos(); });

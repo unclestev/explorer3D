@@ -16,6 +16,7 @@
        tractor         a plain heavy relay
    - Shows: green arrows on every cockpit's cluster / screens / head-up display (js/enh/cockpit.js reads SIG) and the
      lamps on the car in the chase view (amber; red on the Model Y, whose US-market rear signals are in the red tail lamps).
+     A car with CARS[key].sig (the Model Y) gets them at its measured lamps, front, rear and side repeaters, at their size.
    window.SIG = {dir (-1 left, 1 right, 0), haz, lit (lamps on right now), left, right (each side lit now), press(d), hazard()} */
 (()=>{
 'use strict';
@@ -118,6 +119,11 @@ function build(){
   const key=CARKEY, c=typeof CARS==='object'&&CARS[key]; if(!c) return;
   if(c.model||c.proc){ const md=typeof MODELS==='object'&&MODELS[key]; if(!md) return; if(L.host===md.g) return; clearLamps(); L.host=md.g; L.key=key;
     const red=key==='modely';                                        // Model Y (US): red rear signals in the tail lamps
+    if(c.sig){                                                       // the car's own measured lamps (CARS[key].sig, model metres)
+      for(const [part,col] of [['rear',red?0xff2010:0xff9a10],['front',0xffa21a],['side',0xffa21a]]){ const p=c.sig[part]; if(!p) continue;
+        for(const sd of [1,-1]){ const s=new THREE.Mesh(new THREE.PlaneGeometry(p[3],p[4]),mat(col)); s.position.set(sd*p[0],p[1],p[2]); s.rotation.y=sd*p[5];
+          s.renderOrder=12; md.g.add(s); L.items.push({o:s,side:-sd}); } }                  // model +x is the car's left
+      return; }
     const corners=(re,front)=>{ const bb=new THREE.Box3(); let any=false; md.g.updateMatrixWorld(true);
       md.g.traverse(o=>{ if(!o.isMesh) return; const ms=Array.isArray(o.material)?o.material:[o.material]; if(ms.some(m=>re.test(m.name||''))){ bb.expandByObject(o); any=true; } });
       if(!any) return; const inv=new THREE.Matrix4().copy(md.g.matrixWorld).invert(); const a=bb.min.clone().applyMatrix4(inv), b=bb.max.clone().applyMatrix4(inv);

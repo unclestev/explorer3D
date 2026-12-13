@@ -441,7 +441,14 @@ const CARS={
   // generator and no longer produces this file. Electric: one gear, instant torque (0-60 mph in 4.2 s with the
   // Boost), regen braking when you lift (regen m/s^2 at speed), motor whine instead of an engine (js/enh/sound.js
   // 'tesla'). Top speed 135 mph. W / lamp / front still match: bumper at z 2.376, lamps about 0.69 m off the centre line.
-  modely:{name:'Tesla Model Y',paint:0xeceeee,model:'models/model-y.glb?v=17',W:1.92,lamp:.66,front:2.30,sound:'tesla',ev:true,regen:1.7,
+  // sig: where its lamps really are, in the model's own metres (x out from the middle, y up, z forward; mirrored for the
+  // other side): [x, y, z, width, height, turn about y]. Measured from models/model-y.glb (owner 2026-12-13: "turn
+  // signals are in the wrong location… proper size and dimension"; "the headlights appear to start way out in front").
+  // rear: the US Model Y's red signal, the middle section of each tail lamp; front: along the headlight (the light strip
+  // turns amber), angled with the lamp's sweep; side: the repeater in each fender camera housing. js/enh/signals.js
+  // draws the signals there, js/enh/atmos.js the headlight glow on the front lamp.
+  modely:{name:'Tesla Model Y',paint:0xeceeee,model:'models/model-y.glb?v=18',W:1.92,lamp:.66,front:2.30,sound:'tesla',ev:true,regen:1.7,
+    sig:{rear:[.65,1.03,-2.235,.20,.10,Math.PI], front:[.706,.855,1.906,.34,.09,.84], side:[.932,.857,1.073,.14,.055,Math.PI/2]},
     vmax:135/2.237,perf:{t60:4.2,top:135,a0:9.0}},
   // 2025 Ford Expedition (owner 2026-11-22, photos of a light blue-grey one with the black Stealth-look trim): a 3D model
   // built by tools/make-expedition.py (nothing from the photos copied in). 3.5 L EcoBoost V6, 440 hp: 0-60 in ~5.9 s.
@@ -617,7 +624,7 @@ function placeModel(braking,show){
   if(Math.abs(lit-md.lit)>.01){ md.lit=lit;
     for(const m of md.mats) if(m.isMeshStandardMaterial) m.envMapIntensity=b;
     if(md.tail&&md.tailPhoto){ const e=braking?[2.4,.42,.34]:night?[1,.16,.13]:[0,0,0]; md.tail.emissive.setRGB(e[0],e[1],e[2]); md.tail.emissiveIntensity=1; }   // the photo's own lamps glow red
-    else if(md.tail) md.tail.emissiveIntensity=braking?2.4:night?.6:.05;
+    else if(md.tail){ if(braking) md.tail.emissive.setRGB(1,.12,.08); else md.tail.emissive.setRGB(1,.04,.02); md.tail.emissiveIntensity=braking?2.2:night?.55:.05; }   /* braking: brighter and hotter than the night tail lights (owner 2026-12-13: brake lights didn't show) */
     if(md.head) md.head.emissiveIntensity=night?1.6:.35; }
 }
 loadPhoto(CARKEY); loadFront(CARKEY);
