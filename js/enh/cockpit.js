@@ -931,19 +931,27 @@ function steeringWheel(G,P){
 // its end button goes in when the car is in park. Left = turn signals (tips with the signal) with the wiper button on its
 // end, which goes in while the wipers are on. They follow the car's real state (gearLetter, SIG.dir, wipersOn).
 function stalksEv(grp){
-  const metal=M({color:0x9a9da2,roughness:.3,metalness:.85,env:1.1}), dark=M({color:0x131416,roughness:.4,metalness:.1,env:.6}), key=M({color:0x1d1e21,roughness:.3,metalness:.3,env:.9});
+  /* owner's photo (2026-12-12, "make the stalks the same exact as the picture"): a flat dark-grey wedge, thicker at the column and
+     tapering to the outer end, three small symbols on its face by the column, and a bright silver chamfered cap on the outer end,
+     which is the end button */
+  const body=M({color:0x3f4044,roughness:.5,metalness:.35,env:.7}), silver=M({color:0xc4c7cc,roughness:.28,metalness:.9,env:1.2}), dark=M({color:0x131416,roughness:.45,metalness:.1,env:.5});
+  const L=.088, sh=new THREE.Shape(); sh.moveTo(-L/2,-.0145); sh.lineTo(L/2,-.0088); sh.lineTo(L/2,.0088); sh.lineTo(-L/2,.0145); sh.closePath();
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:.026,bevelEnabled:true,bevelThickness:.006,bevelSize:.004,bevelSegments:3}); geo.translate(0,0,-.013);
+  const face=canvasTex(256,96), x=face.x; x.clearRect(0,0,256,96); x.strokeStyle=x.fillStyle='#d3d6db'; x.lineWidth=8; x.lineCap='round';
+  x.beginPath(); x.arc(60,48,13,0,7); x.stroke(); x.beginPath(); x.moveTo(60,48); x.lineTo(60,35); x.stroke();                /* first symbol: a dial */
+  x.beginPath(); x.moveTo(112,36); x.lineTo(138,48); x.lineTo(112,60); x.stroke(); x.beginPath(); x.moveTo(126,36); x.lineTo(152,48); x.lineTo(126,60); x.stroke();   /* two chevrons */
+  x.beginPath(); x.arc(206,48,9,0,7); x.fill(); for(let k=0;k<5;k++){ const a=-.9+k*.45; x.beginPath(); x.moveTo(206+Math.cos(a)*16,48+Math.sin(a)*16); x.lineTo(206+Math.cos(a)*24,48+Math.sin(a)*24); x.stroke(); }   /* a lamp */
   const T={gk:0,gb:0,wb:0}; tyStalks=T;
   for(const s of [-1,1]){
     const piv=new THREE.Group(); piv.position.set(s*.05,.012,-.10); grp.add(piv);
-    mesh(bar([[0,0,0],[s*.045,-.004,.012],[s*.1,-.008,.022]],.022,.018,[0,1,0],6,8),dark,piv);
-    const hd=new THREE.Group(); hd.position.set(s*.148,-.01,.024); piv.add(hd);
-    mesh(rbox(.085,.03,.024,.009,.013),metal,hd);
-    const face=canvasTex(128,48), x=face.x; x.fillStyle='#17181a'; x.fillRect(0,0,128,48); x.fillStyle='#b8bcc2'; for(let k=0;k<4;k++){ x.beginPath(); x.arc(30+k*22,24,3.4,0,7); x.fill(); }
-    const pl=mesh(new THREE.PlaneGeometry(.052,.0195),new THREE.MeshBasicMaterial({map:face.t}),hd,false,false); pl.rotation.x=-Math.PI/2*0; pl.position.set(-s*.006,0,.0125);
-    const btn=new THREE.Group(); btn.position.set(s*.0425,0,0); hd.add(btn);
-    const cap=mesh(new THREE.CylinderGeometry(.0105,.0105,.006,22),key,btn); cap.rotation.z=Math.PI/2;
-    const ring=mesh(new THREE.TorusGeometry(.0112,.0013,6,24),metal,btn); ring.rotation.y=Math.PI/2; ring.position.x=s*.003;
-    if(s<0){ sigStalk={piv,k:0}; T.wip=btn; T.wx=s*.0425; } else { T.gear=piv; T.gbtn=btn; T.gx=s*.0425; }
+    mesh(bar([[0,0,0],[s*.03,-.003,.012],[s*.062,-.008,.022]],.024,.02,[0,1,0],6,8),dark,piv);
+    const hd=new THREE.Group(); hd.position.set(s*.112,-.012,.024); hd.rotation.z=-s*.15; piv.add(hd);
+    const b=mesh(geo,body,hd); b.scale.x=s;
+    const pl=mesh(new THREE.PlaneGeometry(.062,.023),new THREE.MeshBasicMaterial({map:face.t,transparent:true,depthWrite:false}),hd,false,false); pl.position.set(-s*.012,0,.0215); pl.renderOrder=6;
+    const btn=new THREE.Group(); btn.position.set(s*(L/2+.006),0,0); hd.add(btn);
+    mesh(rbox(.018,.02,.036,.006,.01),silver,btn);
+    const ridge=mesh(new THREE.BoxGeometry(.002,.012,.03),dark,btn); ridge.position.x=s*.0085;
+    if(s<0){ sigStalk={piv,k:0}; T.wip=btn; T.wx=s*(L/2+.006); } else { T.gear=piv; T.gbtn=btn; T.gx=s*(L/2+.006); }
   } }
 const wipersOn=()=>{ const W=YD.AT&&YD.AT.wx||{}, wet=W.type?(W.int||.5):0; return !!powered()&&(CK.washN>0||CK.wipe===true||(CK.wipe!==false&&wet>0)); };
 // Explorer stalks (owner 2026-11-21, two photos of the real ones): a slim arm out of the column that swells into a chunky
