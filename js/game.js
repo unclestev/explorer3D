@@ -391,6 +391,15 @@ shadow.rotation.x=-Math.PI/2; shadow.position.y=.03; car.add(shadow);
 // the generic SUV parts, grouped so a 3D model car (below) can be shown under body instead
 const suv=new THREE.Group(); while(body.children.length) suv.add(body.children[0]); body.add(suv);
 
+/* Original chrome crest on the Navigator's grille (owner rule: no real brand logos; this badge is our own design:
+   a tall oval ring with a four-point star). Seen only from the front, where the generic 3D body shows. */
+const crest=(()=>{ const c=document.createElement('canvas'); c.width=128; c.height=256; const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,128,256); g.addColorStop(0,'#f4f6f8'); g.addColorStop(.5,'#9aa3ad'); g.addColorStop(1,'#e8ecf0');
+  x.strokeStyle=g; x.fillStyle=g; x.lineWidth=11; x.beginPath(); x.ellipse(64,128,50,116,0,0,Math.PI*2); x.stroke();
+  x.beginPath(); x.moveTo(64,52); x.quadraticCurveTo(70,122,104,128); x.quadraticCurveTo(70,134,64,204); x.quadraticCurveTo(58,134,24,128); x.quadraticCurveTo(58,122,64,52); x.fill();
+  const t=new THREE.CanvasTexture(c); const m=new THREE.Mesh(new THREE.PlaneGeometry(.2,.4),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3}));
+  m.rotation.y=Math.PI; m.position.set(0,.84,-2.565); m.visible=false; suv.add(m); return m; })();
+
 /* ---------- PHOTO BODY ----------
    A cut-out photo of a real Explorer ST (img/explorer-rear.webp, the owner's own picture) is shown instead of the
    3D body. The chase camera only ever sees the car from behind and above, so a camera-facing photo that leans as the
@@ -604,6 +613,7 @@ function placePhoto(braking){
   // from the front: the front photo if the car has one (camera on the passenger side → mirrored), else the 3D body
   const useF=PHOTO.front&&!!fm&&PHOTO.key===CARKEY;
   m.visible=!PHOTO.front; body.visible=PHOTO.front&&!useF; if(fm) fm.visible=useF;
+  crest.visible=CARKEY==='navigator';
   if(useF){ const d=((S.camB-hd)%360+540)%360-180;              // > 0: camera ahead-left of the car (driver's side)
     const sc=car.scale.x; fm.scale.set(d>=0?sc:-sc,sc,sc); fm.position.copy(car.position);
     fm.position.y+=walk?0:(S.by||0)*sc; fm.quaternion.copy(camera.quaternion); fm.rotateZ(walk?0:-(S.roll+S.sr+(S.bz||0))*.8); fm.material.color.setScalar(b); }
