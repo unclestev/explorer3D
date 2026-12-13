@@ -73,9 +73,12 @@ const RECIPES={
   // ONE click per beat, every 0.722 s (83 a minute); the lamps-off click is not audible (more than 30 dB under the first). The
   // click rings mostly at 1.886 kHz with 1.69 kHz (-13 dB), 1.60 kHz (-23 dB) and 2.55 kHz (-25 dB) beside it, peaks ~2 ms in
   // and is down 15 dB by 10 ms and 30 dB by 20 ms; a little body at 0.6 / 1.1 / 1.45 kHz (-24 dB band) and a bright
-  // top (3-12 kHz) like the clip's
-  tesla:{tick:[{f:1886,d:.0058,g:1,a:.0015},{f:1690,d:.005,g:.3,a:.0015},{f:1598,d:.005,g:.07,a:.0015},{f:2546,d:.005,g:.056,a:.0015},{f:1090,d:.006,g:.04,a:.0015},{f:1448,d:.005,g:.034,a:.0015},{f:613,d:.007,g:.028,a:.0015},{fc:4200,q:1.2,d:.0012,g:1.2},{fc:8000,q:1.2,d:.001,g:.4},{fc:2000,q:1.6,d:.0012,g:.25}],
-         tock:[{f:1886,d:.0058,g:1,a:.0015},{f:1690,d:.005,g:.3,a:.0015},{f:1598,d:.005,g:.07,a:.0015},{f:2546,d:.005,g:.056,a:.0015},{f:1090,d:.006,g:.04,a:.0015},{f:1448,d:.005,g:.034,a:.0015},{f:613,d:.007,g:.028,a:.0015},{fc:4200,q:1.2,d:.0012,g:1.2},{fc:8000,q:1.2,d:.001,g:.4},{fc:2000,q:1.6,d:.0012,g:.25}],len:.06,vol:.42,tockVol:.03},
+  // top (3-12 kHz) like the clip's. Third pass: the click's WAVEFORM itself, not just its spectrum: the clip's nine clicks
+  // (aligned and averaged, they agree to 0.97-0.99) fitted with 11 damped sine waves with their phases (Prony / least squares);
+  // the dominant one 1.874 kHz (tau 4.5 ms) with a hard 0.3-0.6 ms start from 1.81 and 2.25 kHz; the synthesized click matches
+  // the averaged clip click at 0.92 correlation
+  tesla:{tick:[{f:1805.4,d:.00059,g:.1267,a:.00002,ph:1.753},{f:1873.6,d:.00454,g:.0986,a:.00002,ph:4.696},{f:2245.6,d:.00032,g:.0671,a:.00002,ph:4.673},{f:9439.4,d:.00021,g:.0090,a:.00002,ph:-1.12},{f:4562.8,d:.00028,g:.0084,a:.00002,ph:-1.502},{f:12728.1,d:.00019,g:.0058,a:.00002,ph:-0.152},{f:3508.5,d:.00164,g:.0027,a:.00002,ph:-0.255},{f:8630.9,d:.00106,g:.0015,a:.00002,ph:3.398},{f:5556.5,d:.00211,g:.0010,a:.00002,ph:-0.362},{f:11679.5,d:.00113,g:.0009,a:.00002,ph:-1.351},{f:7305.3,d:.00220,g:.0007,a:.00002,ph:4.298}],
+         tock:[{f:1805.4,d:.00059,g:.1267,a:.00002,ph:1.753},{f:1873.6,d:.00454,g:.0986,a:.00002,ph:4.696},{f:2245.6,d:.00032,g:.0671,a:.00002,ph:4.673},{f:9439.4,d:.00021,g:.0090,a:.00002,ph:-1.12},{f:4562.8,d:.00028,g:.0084,a:.00002,ph:-1.502},{f:12728.1,d:.00019,g:.0058,a:.00002,ph:-0.152},{f:3508.5,d:.00164,g:.0027,a:.00002,ph:-0.255},{f:8630.9,d:.00106,g:.0015,a:.00002,ph:3.398},{f:5556.5,d:.00211,g:.0010,a:.00002,ph:-0.362},{f:11679.5,d:.00113,g:.0009,a:.00002,ph:-1.351},{f:7305.3,d:.00220,g:.0007,a:.00002,ph:4.298}],len:.05,vol:.42,tockVol:.03},
   // thermal flasher can: a loud metallic clack with a bright ring
   // thermal flasher can (1972 Javelin): a bimetal strip snaps on and off, both nearly the same click, plus a short metallic
   // ring from the can and its steel dash bracket (some went 'boing'); the beat drifts a little as the strip heats
