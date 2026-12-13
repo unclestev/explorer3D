@@ -144,10 +144,10 @@ function drawNapB(x,W,Hm,cx){ const Z=z=>Hm-z; x.fillStyle='#1e4a86'; napLogo(x,
 function drawNapC(x,W,Hm,cx){ const Z=z=>Hm-z; x.fillStyle='#1e4a86'; napLogo(x,cx-7.1+2,Z(2.5),4.0,'#1e4a86'); napText(x,cx-7.1+4.7,Z(1.6),9.6,1.9); }
 
 function drawMont(x,W,Hm,cx){                       /* small wave badge at the left, then "Montgomery" in blue capitals-and-lowercase serif */
-  const Z=z=>Hm-z, x0=cx-10.6, bw=3.4, bh=2.8, yt=Z(2.9), r=.35;
+  const Z=z=>Hm-z, x0=cx-13.6, bw=8.4, bh=2.8, yt=Z(2.9), r=.35;
   x.fillStyle='#9cc3e6'; x.beginPath(); x.moveTo(x0+r,yt); x.lineTo(x0+bw-r,yt); x.quadraticCurveTo(x0+bw,yt,x0+bw,yt+r); x.lineTo(x0+bw,yt+bh-r); x.quadraticCurveTo(x0+bw,yt+bh,x0+bw-r,yt+bh);
   x.lineTo(x0+r,yt+bh); x.quadraticCurveTo(x0,yt+bh,x0,yt+bh-r); x.lineTo(x0,yt+r); x.quadraticCurveTo(x0,yt,x0+r,yt); x.fill();
-  x.fillStyle='#1f3f8f'; x.beginPath(); x.moveTo(x0,yt+bh); x.lineTo(x0,yt+bh*.66); for(const [a,b] of [[.2,.4],[.34,.62],[.52,.34],[.7,.58],[1,.45]]) x.lineTo(x0+bw*a,yt+bh*b); x.lineTo(x0+bw,yt+bh); x.closePath(); x.fill();
+  x.fillStyle='#1f3f8f'; x.beginPath(); x.moveTo(x0,yt+bh); x.lineTo(x0,yt+bh*.66); for(const [a,b] of [[.08,.5],[.16,.72],[.26,.42],[.36,.66],[.47,.38],[.58,.62],[.7,.36],[.82,.58],[.92,.4],[1,.5]]) x.lineTo(x0+bw*a,yt+bh*b); x.lineTo(x0+bw,yt+bh); x.closePath(); x.fill();
   x.textAlign='left'; x.textBaseline='alphabetic'; x.save(); x.translate(x0+bw+.8,Z(1.6)); x.font='500 100px Georgia, "Times New Roman", serif'; x.letterSpacing='5px';
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
