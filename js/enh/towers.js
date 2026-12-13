@@ -143,6 +143,15 @@ function drawNapA(x,W,Hm,cx){ const Z=z=>Hm-z; x.fillStyle='#1c2f5e'; napLogo(x,
 function drawNapB(x,W,Hm,cx){ const Z=z=>Hm-z; x.fillStyle='#1e4a86'; napLogo(x,cx-8.8+2.6,Z(2.9),5.2,'#1e4a86'); napText(x,cx-8.8+6.0,Z(1.5),11.6,2.8); }
 function drawNapC(x,W,Hm,cx){ const Z=z=>Hm-z; x.fillStyle='#1e4a86'; napLogo(x,cx-7.1+2,Z(2.5),4.0,'#1e4a86'); napText(x,cx-7.1+4.7,Z(1.6),9.6,1.9); }
 
+function drawMont(x,W,Hm,cx){                       /* small wave badge at the left, then "Montgomery" in blue capitals-and-lowercase serif */
+  const Z=z=>Hm-z, x0=cx-10.6, bw=3.4, bh=2.8, yt=Z(2.9), r=.35;
+  x.fillStyle='#9cc3e6'; x.beginPath(); x.moveTo(x0+r,yt); x.lineTo(x0+bw-r,yt); x.quadraticCurveTo(x0+bw,yt,x0+bw,yt+r); x.lineTo(x0+bw,yt+bh-r); x.quadraticCurveTo(x0+bw,yt+bh,x0+bw-r,yt+bh);
+  x.lineTo(x0+r,yt+bh); x.quadraticCurveTo(x0,yt+bh,x0,yt+bh-r); x.lineTo(x0,yt+r); x.quadraticCurveTo(x0,yt,x0+r,yt); x.fill();
+  x.fillStyle='#1f3f8f'; x.beginPath(); x.moveTo(x0,yt+bh); x.lineTo(x0,yt+bh*.66); for(const [a,b] of [[.2,.4],[.34,.62],[.52,.34],[.7,.58],[1,.45]]) x.lineTo(x0+bw*a,yt+bh*b); x.lineTo(x0+bw,yt+bh); x.closePath(); x.fill();
+  x.textAlign='left'; x.textBaseline='alphabetic'; x.save(); x.translate(x0+bw+.8,Z(1.6)); x.font='500 100px Georgia, "Times New Roman", serif'; x.letterSpacing='5px';
+  const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
+}
+
 // ---------- the designs (heights in metres from the ground; measured off the photos) ----------
 const D={
   york:{
@@ -247,6 +256,7 @@ const D={
     d.r=z=>{ if(z<.8) return 7.2; if(z<2.2) return 6+1.2*Math.pow(1-(z-.8)/1.4,2); if(z<18) return 6; const t=z-18;
       if(t<3.6) return 6+5*(1-Math.pow(1-t/3.6,1.6)); if(t<10.6) return 11; return 11-8*((t-10.6)/2.8); }; return d; })(),
   napC:mkTank({colR:2.2,colH:24,H:17,R:10,wide:8.5,dp:2.1,fl:3.4,flh:8,bz:5.5,bh:5,rowH:.2,M:520,Rref:9.8,copies:2,pal:['#f2f4f6','#1e4a86'],mast:1,draw:drawNapC}),
+  mont:mkTank({colR:2.6,colH:23,H:16,R:10,wide:7.6,dp:2.4,fl:3.2,flh:7,bz:7.2,bh:5.6,rowH:.2,M:520,Rref:9.8,copies:2,pal:['#f2f4f6','#1f3f8f','#9cc3e6'],mast:2,draw:drawMont}),
   plain:mkTank({colR:2.0,colH:24,H:14,R:10,wide:8,dp:2.7,bz:4.4,bh:5.2,rowH:.2,M:520,Rref:9.8,copies:2,pal:['#f2f4f6','#b3262c'],mast:2,draw:drawPlainfield}),
   aurS:mkTank({colR:2.7,colH:11.5,H:16,R:11,wide:10,bz:4.6,bh:9,M:520,Rref:10.8,copies:3,pal:['#f2f4f6','#1e7d5a'],mast:2,draw:drawAurora}),
   aurT:mkTank({colR:2.7,colH:24,H:16,R:11,wide:10,bz:4.6,bh:9,M:520,Rref:10.8,copies:3,pal:['#f2f4f6','#1e7d5a'],mast:2,draw:drawAurora})
@@ -316,13 +326,13 @@ function decal(t,d,rot,f){
 // ---------- which design a tower gets ----------
 // Real village/city limits of Oswego, Yorkville and Sugar Grove (OpenStreetMap, via the same Overpass servers game.js uses).
 // Until they arrive (or if they can't be fetched) rough boxes stand in.
-const LIMITS={osw:null,york:null,sg:null,naur:null,aur:null,plain:null,nap:null,tried:0,busy:false};
-const haveLimits=()=>!!(LIMITS.osw||LIMITS.york||LIMITS.sg||LIMITS.naur||LIMITS.aur||LIMITS.plain||LIMITS.nap);
+const LIMITS={osw:null,york:null,sg:null,naur:null,aur:null,plain:null,nap:null,mont:null,tried:0,busy:false};
+const haveLimits=()=>!!(LIMITS.osw||LIMITS.york||LIMITS.sg||LIMITS.naur||LIMITS.aur||LIMITS.plain||LIMITS.nap||LIMITS.mont);
 function loadLimits(ep=0){
   if(LIMITS.busy||haveLimits()||typeof OVERPASS==='undefined') return; LIMITS.busy=true; LIMITS.tried=Date.now();
-  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove|Aurora|City of Aurora|North Aurora|Village of North Aurora|Plainfield|Village of Plainfield|Naperville|City of Naperville)$"](41.45,-88.75,41.95,-87.95);out geom;';
+  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove|Aurora|City of Aurora|North Aurora|Village of North Aurora|Plainfield|Village of Plainfield|Naperville|City of Naperville|Montgomery|Village of Montgomery)$"](41.45,-88.75,41.95,-87.95);out geom;';
   ovFetch(q)
-    .then(j=>{ for(const el of j.elements||[]){ const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':/naperville/.test(nm)?'nap':/plainfield/.test(nm)?'plain':/north aurora/.test(nm)?'naur':/aurora/.test(nm)?'aur':null;
+    .then(j=>{ for(const el of j.elements||[]){ const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':/montgomery/.test(nm)?'mont':/naperville/.test(nm)?'nap':/plainfield/.test(nm)?'plain':/north aurora/.test(nm)?'naur':/aurora/.test(nm)?'aur':null;
         if(!key) continue; const edges=[];
         for(const m of el.members||[]) if(m.type==='way'&&m.geometry&&(m.role==='outer'||m.role==='inner'||!m.role))
           for(let i=1;i<m.geometry.length;i++){ const a=m.geometry[i-1], b=m.geometry[i]; edges.push([a.lon,a.lat,b.lon,b.lat]); }
@@ -351,8 +361,9 @@ function kind(t){
   else if(LIMITS.aur&&inside(t.lng,t.lat,LIMITS.aur)) k=auroraKind(t);
   else if(LIMITS.plain&&inside(t.lng,t.lat,LIMITS.plain)) k='plain';
   else if(LIMITS.nap&&inside(t.lng,t.lat,LIMITS.nap)) k=napKind(t);
+  else if(LIMITS.mont&&inside(t.lng,t.lat,LIMITS.mont)) k='mont';
   else{ const s=((t.raw||'')+' '+(t.op||'')+' '+(t.city||'')+' '+(t.name||'')).toLowerCase();
-    if(/oswego/.test(s)) k='osw'; else if(/yorkville/.test(s)) k='york'; else if(/sugar ?grove/.test(s)) k='sg'; else if(/plainfield/.test(s)) k='plain'; else if(/naperville/.test(s)) k=napKind(t); else if(/north aurora/.test(s)) k='naur'; else if(/\baurora\b/.test(s)) k=auroraKind(t);
+    if(/oswego/.test(s)) k='osw'; else if(/yorkville/.test(s)) k='york'; else if(/sugar ?grove/.test(s)) k='sg'; else if(/plainfield/.test(s)) k='plain'; else if(/naperville/.test(s)) k=napKind(t); else if(/montgomery/.test(s)) k='mont'; else if(/north aurora/.test(s)) k='naur'; else if(/\baurora\b/.test(s)) k=auroraKind(t);
     else if(!haveLimits()&&!/montgomery|plano|aurora|naperville|plainfield|sandwich|millbrook|newark|bristol|elburn|big rock|north aurora/.test(s)){
       if(t.lat>41.735&&t.lat<41.81&&t.lng>-88.52&&t.lng<-88.40) k='sg';
       else if(t.lat>41.62&&t.lat<41.74&&t.lng>-88.42&&t.lng<-88.26) k='osw';
