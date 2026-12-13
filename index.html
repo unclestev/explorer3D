@@ -48,6 +48,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setGrp" data-tab="Vehicle">
     <div class="setRow carRow"><span>Car</span><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="modely">Model Y</button><button data-car="expedition">Expedition</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="snowmobile" style="display:none">🛷 Snowmobile</button><button data-car="boat">🚤 Boat</button></div></div>
     <div class="setRow" id="startSndRow"><span>Start-up sound<small id="startSndStat">None — just the engine</small></span><div class="stepper"><button id="startSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="startSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="startSndFile" accept="audio/*,video/*" hidden></div>
+    <div class="setRow" id="revSndRow"><span>Reversing sound<small id="revSndStat">Built-in reversing sound</small></span><div class="stepper"><button id="revSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="revSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="revSndFile" accept="audio/*,video/*" hidden></div>
     <div class="setRow carRow" id="seatRow" style="display:none"><span>Model Y seats<small>Interior colour in the cockpit view</small></span><div class="seg" id="seatPick"><button data-s="white">White</button><button data-s="black">Black</button></div></div>
     <div class="setRow"><span>Car size</span><div class="stepper"><button id="cm" aria-label="Smaller car">−</button><b id="carSize">100%</b><button id="cp" aria-label="Bigger car">+</button></div></div>
     <div class="setRow" id="wheelRow" style="display:none"><span>Wheel<small id="wheelStat">Not connected</small></span><div class="stepper"><button id="wheelBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Set up pedals</button><button id="wheelViewBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">View button</button><button id="wheelStartBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Start button</button><button id="wheelShiftBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Shifter</button></div></div>
@@ -125,7 +126,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/enh/satellite.js?v=5"></script>
 <script src="js/enh/credits.js?v=3"></script>
 <script src="js/enh/towers.js?v=23"></script>
-<script src="js/enh/sound.js?v=16"></script>
+<script src="js/enh/sound.js?v=17"></script>
 <script src="js/enh/interiors.js?v=22"></script>
 <script src="js/enh/walk.js?v=67"></script>
 <script src="js/enh/look.js?v=7"></script>
@@ -151,6 +152,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/enh/signals.js?v=7"></script>
 <script src="js/enh/ignition.js?v=19"></script>
 <script src="js/enh/drive.js?v=1"></script>
+<script src="js/enh/revsound.js?v=1"></script>
 <script src="js/enh/plow.js?v=8"></script>
 <script src="js/enh/sled.js?v=2"></script>
 <script src="js/enh/park.js?v=3"></script>
