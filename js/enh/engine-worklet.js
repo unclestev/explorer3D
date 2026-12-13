@@ -168,7 +168,7 @@ registerProcessor('jd68',JD68);
    - reversing sound (rev = 1 while in reverse): two soft steady tones at 330 / 352 Hz with a low 92 Hz hum, heard even when
      stopped in R, measured from the owner's recording (see the reversing block below). The forward pedestrian warning sound plays outside the car, so inside it is only a trace.
    Tyre and wind noise come from js/enh/feel.js as for every car. */
-const NA=[7.3,2.28,1.4,.19], HA=1.2;       /* reversing noise levels per band and the low hum's level (see the reversing block) */
+const HA=1.2;       /* the reversing block's low hum level */
 class Tesla extends AudioWorkletProcessor{
   static get parameterDescriptors(){ return [
     {name:'rpm',defaultValue:0,minValue:0,maxValue:20000,automationRate:'k-rate'},
@@ -208,18 +208,13 @@ class Tesla extends AudioWorkletProcessor{
       if(this.rv>.002){
         /* the reversing sound, measured from the owner's recording of a Model Y backing up (2026-12-12): two steady tones about a
            semitone-and-a-half apart (330 and 352 Hz, the pair wandering slowly between ~316 and ~360 Hz), a swell in level about
-           once a second, and a soft low hum at 92 Hz with a few neighbours (129 / 173 Hz) underneath */
+           once a second, and a soft low hum at 92 Hz with a few neighbours (129 / 173 Hz) underneath. No noise: the recording's hiss and
+           rustle made it crunchy (owner: "doesn't have the crunch, just the back up") */
         this.rt=(this.rt||0)+1/sr; const wd=14*Math.sin(TAU*.07*this.rt)+8*Math.sin(TAU*.19*this.rt+1)+Math.min(v,5)*1.2, g1=330+wd, g2=g1*1.067;
         this.r1+=TAU*g1/sr; if(this.r1>TAU) this.r1-=TAU; this.r2+=TAU*g2/sr; if(this.r2>TAU) this.r2-=TAU;
         this.r3=(this.r3||0)+TAU*92/sr; if(this.r3>TAU) this.r3-=TAU; this.r4=(this.r4||0)+TAU*129/sr; if(this.r4>TAU) this.r4-=TAU; this.r5=(this.r5||0)+TAU*173/sr; if(this.r5>TAU) this.r5-=TAU;
         const sw=.72+.28*Math.sin(TAU*.8*this.rt+.6*Math.sin(TAU*.23*this.rt)), hum=Math.sin(this.r3)*.34+Math.sin(this.r4)*.12+Math.sin(this.r5)*.1;
-        /* and the rest of what the recording carries: noise in four bands (150-300, 400-700, 0.7-2 and 2-8 kHz, levels matched to the clip's
-           band energies) and a ~4 Hz flutter in the tones */
-        const k1=1-Math.exp(-TAU*150/sr), k2=1-Math.exp(-TAU*300/sr), k3=1-Math.exp(-TAU*400/sr), k4=1-Math.exp(-TAU*700/sr), k5=1-Math.exp(-TAU*2000/sr), k6=1-Math.exp(-TAU*8000/sr), nn=this.rnd()-.5, q=this.q||(this.q=[0,0,0,0,0,0]);
-        q[0]+=(nn-q[0])*k1; q[1]+=(nn-q[1])*k2; q[2]+=(nn-q[2])*k3; q[3]+=(nn-q[3])*k4; q[4]+=(nn-q[4])*k5; q[5]+=(nn-q[5])*k6;
-        const q2=this.q2||(this.q2=[0,0,0,0,0,0]); q2[0]+=(q[0]-q2[0])*k1; q2[1]+=(q[1]-q2[1])*k2; q2[2]+=(q[2]-q2[2])*k3; q2[3]+=(q[3]-q2[3])*k4; q2[4]+=(q[4]-q2[4])*k5; q2[5]+=(q[5]-q2[5])*k6;
-        const nz2=(q2[1]-q2[0])*NA[0]+(q2[3]-q2[2])*NA[1]+(q2[4]-q2[3])*NA[2]+(q2[5]-q2[4])*NA[3], fl=.88+.12*Math.sin(TAU*4.25*this.rt);
-        y+=((Math.sin(this.r1)*.55+Math.sin(this.r2)*.5)*sw*fl+hum*(.85+.15*Math.sin(TAU*.5*this.rt))*HA+nz2)*.17*this.rv; }
+        y+=((Math.sin(this.r1)*.55+Math.sin(this.r2)*.5)*sw+hum*(.85+.15*Math.sin(TAU*.5*this.rt))*HA)*.17*this.rv; }
       const o=Math.tanh(y*1.4)*gain; L[i]=o; if(R!==L) R[i]=o;
     }
     return true;
