@@ -67,12 +67,13 @@ def hw(z):                                       # plan view: half width at the 
     h = HW-.010*math.exp(-((z+.10)/.85)**2)      # a slight waist at the doors
     h += .004*math.exp(-((z-ZA_R)/.45)**2)       # rear haunch over the back wheel
     if xf < .64: u = min(1, 1-xf/.64); h *= (1-u**2.3)**(1/2.3)        # rounded nose
-    if xr < .36: u = min(1, 1-xr/.36); h *= (1-u**3.4)**(1/3.4)        # squarer tail
+    if xr < .52: u = min(1, 1-xr/.52); h *= (1-u**2.7)**(1/2.7)        # rounded tail corners (owner's rear photos)
     return max(h, 1e-4)
 def ease(a, b, t): t = min(1, max(0, t)); return a+(b-a)*t*t*(3-2*t)
 def expo(z):                                     # section shape: hood / tail boxier, cabin flanks a little rounder
     xf = ZF-z; k = ease(1, 0, (xf-1.0)/.4)+ease(0, 1, (xf-4.25)/.3)
-    return ease(3.4, 4.2, k), ease(2.6, 3.0, k)  # nu (upper side), mu (upper top)
+    kr = ease(0, 1, (xf-4.0)/.5)                  # the tail: rounder, the shoulders rolling in over the lights
+    return ease(3.4, 4.2, k)-.7*kr, ease(2.6, 3.0, k)-.25*kr  # nu (upper side), mu (upper top)
 GB = .885                                        # the glass base sits at 88.5% of the half width (the shoulder below it)
 
 def section(z):
@@ -89,6 +90,8 @@ def sec_pt(S, phi):                              # phi -pi/2 (bottom) .. pi/2 (t
         c, s = math.cos(phi), -math.sin(phi); x = S['hw']*c**(2/5.); y = S['yw']-(S['yw']-S['yb'])*s**(2/5.)
         t = (S['yw']-y)/max(1e-6, S['yw']-S['yb']); x *= 1-.045*t*t                  # tucked under at the sills
     return x, y
+def gbase(S):                                    # where the glass (or the hips) meets the body: one exact point per section
+    pg = math.acos(GB**(S['nu']/2)); return pg, sec_pt(S, pg)
 def halfwidth(z, y):                             # body half width at height y (for putting lamps and trim on the surface)
     S = section(z)
     if y > S['yt'] or y < S['yb']: return -1
@@ -143,7 +146,7 @@ XF_WS = XF_COWL; XF_RG = 4.62                    # windshield base (centre) and 
 ZG1, ZG0 = Z(XF_WS), Z(XF_RG)
 def gpt(z, u):                                   # u 0 = glass base at the belt, .5 = top of the side glass, 1 = roof centre
     S = section(z); xf = ZF-z
-    x0 = GB*S['hw']; y0 = S['belt']-.002
+    pg, (x0, y0) = gbase(S)
     H = max(0., S['ytop']-y0); r = min(.15, .55*H); rw = max(x0-.36*(H-r), .55*x0)
     if u <= .5: q = u/.5; pc = (x0+(rw-x0)*q, y0+(H-r)*q)                # side glass: a straight line leaning in
     else: a = (u-.5)/.5*math.pi/2; pc = (rw*math.cos(a)**(2/3.0), y0+(H-r)+r*math.sin(a)**(2/2.4))   # crown across the roof
@@ -151,7 +154,7 @@ def gpt(z, u):                                   # u 0 = glass base at the belt,
     if w <= 0: return [pc[0], pc[1], z]
     # behind the side windows: the hips. The body's own side carries on smoothly over the shoulder and up to the roof
     # (a curve leaving the belt along the body's slope), so there's no ledge where the glass meets the paint
-    pg = math.acos(GB**(S['nu']/2)); xa, ya = sec_pt(S, pg-.01); xb, yb_ = sec_pt(S, pg+.01)
+    xa, ya = sec_pt(S, pg-.01); xb, yb_ = sec_pt(S, pg+.01)
     tx, ty = xb-xa, yb_-ya; tl = math.hypot(tx, ty) or 1; tx, ty = tx/tl, ty/tl
     k = .55*H/max(ty, .3)
     P0, P1, P2, P3 = (x0, y0), (x0+tx*k, y0+ty*k), (.55*x0, S['ytop']), (0., S['ytop'])
@@ -163,11 +166,16 @@ def gpt(z, u):                                   # u 0 = glass base at the belt,
 NZ, NP = 190, 48
 t = np.linspace(0, 1, NZ)
 zs = ZR+(ZF-ZR)*((.5-.5*np.cos(np.pi*t))*.6+t*.4)
-phis = np.linspace(-math.pi/2, math.pi/2, NP)
+ZOPEN = (ZG0, Z(1.42))                           # the body is open under the greenhouse between these (rear glass base .. cowl)
+zs = np.array(sorted(set(np.round(np.concatenate([zs, ZOPEN, [Z(x) for x in np.linspace(4.66, 4.75, 16)], [Z(x) for x in np.linspace(.002, .06, 8)]]), 6))))
 SECS = [section(float(z)) for z in zs]
+NL, NM, NT_ = 22, 14, 12                         # angles: lower half, side up to the glass base, glass base to the top
+JG = NL+NM-1                                     # row index of the glass base
+def phis_of(S):
+    pg = gbase(S)[0]
+    return np.concatenate([np.linspace(-math.pi/2, 0, NL, endpoint=False), np.linspace(0, pg, NM), np.linspace(pg, math.pi/2, NT_+1)[1:]])
 body = Mesh('Body')
-G = np.array([[[*sec_pt(S, float(ph)), S['z']] for ph in phis] for S in SECS])
-G = G[:, :, [0, 1, 2]]
+G = np.array([[[*sec_pt(S, float(ph)), S['z']] for ph in phis_of(S)] for S in SECS])
 # wheel arches: push the body in to a dark wheel well around each wheel (radius RA in the side view)
 RA = .425; XW = .70
 well = np.zeros(G.shape[:2], bool)
@@ -182,11 +190,11 @@ for za in (ZA_F, ZA_R):
     G[:, :, 2] = np.where(edge, za+dz*sc, G[:, :, 2]); G[:, :, 1] = np.where(edge, TYRE_R+dy*sc, G[:, :, 1])
     G[:, :, 0] = np.where(inner, XW, G[:, :, 0]); well |= inner
 def body_mat(i, j):
-    zc = (zs[i]+zs[i+1])/2; xf = ZF-zc; y = G[i:i+2, j:j+2, 1].mean(); x = G[i:i+2, j:j+2, 0].min(); S = SECS[i]
+    zc = (zs[i]+zs[i+1])/2
     if well[i:i+2, j:j+2].any(): return 'Trim'
-    # under the greenhouse the body stays open so the cabin shows through the glass (kept as the cowl under the
-    # windshield's base and the parcel shelf under the rear glass)
-    if 1.42 < xf < XF_RG+.004 and y > S['belt']-.03 and x < GB*S['hw']-.004: return None
+    # under the greenhouse the body stays open above the glass base row (the greenhouse starts on that same row, so
+    # there's no gap) and the cabin shows through the glass; kept as the cowl under the windshield's base
+    if ZOPEN[0] < zc < ZOPEN[1] and j >= JG: return None
     if j < 8: return 'Trim'                                              # underside
     return 'Paint'
 mirror_grid(body, G.tolist(), body_mat)
@@ -267,21 +275,40 @@ def wmax(y, z): return max(halfwidth(z, y), .1)
 # rounded outboard where it wraps onto the fender (owner's front photo)
 heads = Mesh('Headlights')
 def headf(u, v):
-    top_ = .905+.045*u**1.1; low = .895-.025*u**1.4
+    top_ = .915+.05*u**1.1; low = .885-.065*u**1.3     # ~3 cm tall at the inboard tip, ~15 cm outboard
     y = low+(top_-low)*v
     return (.42+.56*u**.9)*wmax(y, 1.7), y
-patch(heads, 'Headlight', lambda u, v: headf(.03+.94*u, .16+.68*v), 26, 4, push=.006, shift=-.035)
+def sub(f, u0, u1, v0, v1): return lambda a, b: f(u0+(u1-u0)*a, v0+(v1-v0)*b)
+def disc(f, uc, vc, ru, rv): return lambda a, b: f(uc+ru*b*math.cos(2*math.pi*a), vc+rv*b*math.sin(2*math.pi*a))
+# Layers (the lit parts, material Headlight / Taillight, are built 3.5 cm in: the game pushes those meshes out to the
+# surface; the dark lens, chrome and clear parts are built on the surface in a mesh of their own)
+lamps = Mesh('LampLenses')                             # Trim* names: the game draws them over the paint without flicker
+patch(lamps, 'TrimLens', sub(headf, .02, .98, .10, .90), 28, 4, push=.005)                        # dark lens
+patch(lamps, 'TrimChrome', sub(headf, .14, .93, .50, .86), 22, 2, push=.0062)                       # reflector band
+patch(lamps, 'TrimChrome', disc(headf, .80, .42, .085, .26), 16, 3, push=.0066)                     # projector bezel
+patch(heads, 'Headlight', disc(headf, .80, .42, .06, .19), 16, 3, push=.0072, shift=-.035)           # projector lens
+patch(heads, 'Headlight', sub(headf, .08, .97, .12, .25), 24, 1, push=.0068, shift=-.035)            # LED strip along the bottom
 hous = Mesh('HeadlightHousings')
 def housf(u, v):
-    x, y = headf(u, v); return x, y+(v-.5)*.016
-patch(hous, 'Trim', housf, 26, 4, push=.0035)
-# tail lights: a wedge on each rear corner, pointed inboard on the hatch, deep outboard where it wraps onto the side
+    x, y = headf(u, v); return x, y+(v-.5)*.018
+patch(hous, 'Trim', housf, 28, 4, push=.0035)
+# tail lights: a wedge on each rear corner under the hatch lip, pointed inboard, deep outboard where it wraps onto the
+# side (owner's rear photos): a dark smoked lens with a red light running round its top, outer end and bottom, a red
+# bar through the middle, two chrome lines, and the clear reversing light at the inboard end
 tails = Mesh('Taillights')
 def tailf(u, v):
-    yt = 1.098-.006*u; yb = .935-.05*u**1.5; y = yb+(yt-yb)*v   # ~16 cm tall, a little deeper outboard
-    yb2 = yb+(1-math.sin(math.pi/2*min(1, u/.12)))*.07; y = yb2+(yt-yb2)*v   # rounded inboard end
-    return (.49+.495*u)*wmax(y, -1.70), y
-patch(tails, 'Taillight', tailf, 26, 5, push=.004, zfn=zrear, sgn=-1, shift=.035)
+    yt = 1.098-.010*u; yb = .935-.05*u**1.5
+    yb2 = yb+(1-math.sin(math.pi/2*min(1, u/.14)))*.08; y = yb2+(yt-yb2)*v   # rounded, rising inboard end
+    return (.49+.47*u)*wmax(y, -1.70), y
+RS = dict(zfn=zrear, sgn=-1)
+patch(lamps, 'TrimLens', tailf, 28, 5, push=.004, **RS)
+patch(tails, 'Taillight', sub(tailf, .05, 1, .80, 1), 26, 1, push=.0062, shift=.035, **RS)          # red along the top
+patch(tails, 'Taillight', sub(tailf, .90, 1, 0, .80), 2, 3, push=.0062, shift=.035, **RS)           # round the outer end
+patch(tails, 'Taillight', sub(tailf, .32, .90, 0, .17), 14, 1, push=.0062, shift=.035, **RS)        # along the bottom
+patch(tails, 'Taillight', sub(tailf, .32, .86, .44, .56), 14, 1, push=.0064, shift=.035, **RS)      # the bar in the middle
+patch(lamps, 'TrimChrome', sub(tailf, .36, .86, .29, .32), 12, 1, push=.0058, **RS)
+patch(lamps, 'TrimChrome', sub(tailf, .36, .86, .67, .70), 12, 1, push=.0058, **RS)
+patch(lamps, 'TrimClear', sub(tailf, .08, .28, .22, .72), 5, 2, push=.0056, **RS)                   # reversing light
 # seams and black details drawn on the surface (Trim)
 trim = Mesh('Details')
 def strip(pts, w):
@@ -297,7 +324,7 @@ patch(trim, 'Trim', strip(HP, .006), 40, 1, push=.0045, zfn=zrear, sgn=-1)
 plate = Mesh('Plate')
 patch(plate, 'Plate', lambda u, v: (.155*(2*u-1), .69+.152*v), 8, 2, push=.007, zfn=zrear, sgn=-1, both=False)
 patch(trim, 'Trim', lambda u, v: (.170*(2*u-1), .675+.182*v), 8, 2, push=.005, zfn=zrear, sgn=-1, both=False)
-patch(trim, 'Trim', lambda u, v: (.90*u, .295+.115*v+.035*u**6*v), 24, 3, push=.0035, zfn=zrear, sgn=-1)   # black diffuser across the bumper's foot
+patch(trim, 'Trim', lambda u, v: (.80*u, .295+.115*v+.035*u**6*v), 24, 3, push=.0035, zfn=lambda x, y: zrear(x, y, hi=Z(4.35)), sgn=-1)   # black diffuser across the bumper's foot
 patch(plate, 'Reflector', strip([(.56, .385), (.80, .385)], .018), 6, 1, push=.006, zfn=zrear, sgn=-1)
 # front: the frunk lid's shut line, the wide lower intake, corner fog-light slots, the front plate
 patch(trim, 'Trim', strip([(0, .872), (.22, .878), (.36, .895), (.43, .918)], .0035), 14, 1, push=.003, zfn=zfront)
@@ -348,22 +375,25 @@ def vline(z0, z1, y0, y1, w=.006):
     return lambda u, v: (z0+(z1-z0)*u+(v-.5)*w, y0+(y1-y0)*u)
 for zz in ((Z(1.43), Z(1.45), .31, 1.05), (Z(2.60), Z(2.64), .31, 1.10), (Z(3.62), Z(3.46), 1.18, .80)):   # front door front edge, B pillar, rear door back edge
     side_patch(trim, 'Trim', vline(*zz), 10, 1)
-side_patch(trim, 'Trim', lambda u, v: (Z(3.46)+(Z(3.38)-Z(3.46))*u+(v-.5)*.006, .80-.45*u**1.5), 10, 1)  # rear door edge round the arch
+side_patch(trim, 'Trim', lambda u, v: (ZA_R+math.cos(math.radians(68-58*u))*(RA+.075+(v-.5)*.006), TYRE_R+math.sin(math.radians(68-58*u))*(RA+.075+(v-.5)*.006)), 12, 1)   # rear door edge round the arch
 for zc in (Z(2.36), Z(3.36)):                                         # flush handles (black, like the owner's)
     side_patch(trim, 'Trim', lambda u, v, zc=zc: (zc+.115*u, .95+.024*(v-.5)), 8, 1, push=.004)
 for za in (ZA_F, ZA_R):                                               # matte black arch cladding (owner's wheel photo)
-    side_patch(trim, 'Trim', lambda u, v, za=za: (za+math.cos(math.radians(-12+204*u))*(RA-.01+.055*v), TYRE_R+math.sin(math.radians(-12+204*u))*(RA-.01+.055*v)), 40, 2, push=.005)
+    side_patch(trim, 'Trim', lambda u, v, za=za: (za+math.cos(math.radians(-4+188*u))*(RA+.004+.05*v), TYRE_R+math.sin(math.radians(-4+188*u))*(RA+.004+.05*v)), 40, 2, push=.005)
 side_patch(trim, 'Trim', lambda u, v: (ZA_F-RA-.03+((ZA_R+RA+.03)-(ZA_F-RA-.03))*u, .20+.085*v), 30, 2, push=.004)   # black rocker
 side_patch(trim, 'Glass', lambda u, v: (Z(1.33)-.09*u, .86+.03*v*(1-.6*u)+.01*u), 6, 2, push=.006)   # side repeater camera on the front fender
 
 # ---------- rear spoiler: the thin black lip across the top of the tailgate (2026-12-12 photos) ----------
-def spoiler(m, mat, hx=.66, N=18):
-    z0 = Z(4.62); prof = [(z0, 1.236), (z0-.085, 1.252), (z0-.10, 1.236), (z0-.085, 1.215), (z0-.03, 1.208), (z0+.02, 1.218)]
+def spoiler(m, mat, hx=.60, N=24):
+    # a thin wedge sitting on the deck at the top of the tailgate: it follows the deck's curve across the car and the
+    # tail's rounded plan (its back edge stands ~3 cm proud of the hatch face at every point across), tapering at the ends
+    prof = [(0, -.02), (-.04, -.018), (-.10, -.012), (-.12, .006), (-.115, .02), (-.06, .016), (0, .004)]   # (dz back, dy)
     def at(i, k):
-        x = -hx+2*hx*i/N; q = abs(x)/hx; z, y = prof[k]
-        th = (1-q**5)**.5
-        zc = (z0-.04, 1.230)
-        return (x, zc[1]+(y-zc[1])*(.35+.65*th), zc[0]+(z-zc[0])*(.55+.45*th)+.07*q**2.2)
+        x = -hx+2*hx*i/N; q = abs(x)/hx; th = (1-q**6)**.5
+        zface = zrear(abs(x), 1.20, hi=Z(4.3)) or Z(4.70); zroot = min(zface+.08, ZG0-.004)   # on the deck behind the glass
+        ln = (zroot-(zface-.025))/.12                     # the back edge 2.5 cm behind the hatch face
+        yd = y_on_top(x, zroot); dz, dy = prof[k]
+        return (x, yd+dy*(.45+.55*th), zroot+dz*ln*(.55+.45*th))
     for i in range(N):
         for k in range(len(prof)):
             k2 = (k+1) % len(prof)
@@ -373,7 +403,7 @@ def spoiler(m, mat, hx=.66, N=18):
         for k in range(1, len(prof)-1):
             if flip > 0: m.tri(mat, ring[0], ring[k+1], ring[k])
             else: m.tri(mat, ring[0], ring[k], ring[k+1])
-spoiler(trim, 'Trim')
+spl = Mesh('Spoiler'); spoiler(spl, 'Trim')
 
 # ---------- door mirrors: painted caps on black arms at the base of the A pillar (2129 mm across them) ----------
 mir = Mesh('Mirrors')
@@ -394,7 +424,7 @@ def ellipsoid(m, mat, c, r, nu=16, nv=10):
 ZM = Z(1.50)
 ellipsoid(mir, 'Paint', (.975, 1.12, ZM), (.09, .052, .055))
 ellipsoid(mir, 'Glass', (.975, 1.12, ZM-.035), (.082, .045, .022))
-ellipsoid(mir, 'Trim', (.885, 1.095, ZM+.01), (.06, .026, .05))
+ellipsoid(mir, 'Trim', (.885, 1.078, ZM+.012), (.095, .03, .045))       # the stalk, from inside the door's top to the cap
 
 # ---------- the cabin, seen through the glass: white seats, black dash, white door tops ----------
 # (materials named Interior*: traffic copies of the car leave them out, as their glass is opaque)
@@ -475,9 +505,12 @@ MATS = {
  'SideGlass':  dict(c=[.012, .015, .018, .55], m=.4, r=.05),  # side windows
  'Roof':       dict(c=[.010, .012, .016, 1], m=.5, r=.06),    # the tinted glass roof and rear glass: dark from outside
  'Trim':       dict(c=[.018, .018, .02, 1], m=.1, r=.55),
- 'Headlight':  dict(c=[.10, .105, .11, 1], m=.7, r=.1),
+ 'Headlight':  dict(c=[.55, .58, .62, 1], m=.3, r=.15),     # LED and projector (the game makes them glow)
+ 'TrimLens':  dict(c=[.012, .012, .014, 1], m=.5, r=.08),   # dark lens behind the clear cover
+ 'TrimChrome': dict(c=[.45, .46, .48, 1], m=.9, r=.2),
+ 'TrimClear':  dict(c=[.30, .30, .31, 1], m=.4, r=.1),
  'Plate':      dict(c=[.55, .56, .58, 1], m=0, r=.6),
- 'Taillight':  dict(c=[.25, .02, .02, 1], m=.2, r=.2),
+ 'Taillight':  dict(c=[.42, .015, .015, 1], m=.2, r=.2),
  'Tyre':       dict(c=[.022, .022, .024, 1], m=0, r=.85),
  'Rim':        dict(c=[.034, .035, .038, 1], m=.3, r=.45),    # satin black Induction wheels
  'Spoke':      dict(c=[.045, .046, .05, 1], m=.3, r=.42),
@@ -532,7 +565,7 @@ def put(m, translation=None, parent=0, flat=False):
     node = dict(name=m.name, mesh=len(J['meshes'])-1)
     if translation: node['translation'] = list(translation)
     J['nodes'].append(node); J['nodes'][parent]['children'].append(len(J['nodes'])-1)
-for m in (body, gh, heads, hous, tails, trim, plate, mir):
+for m in (body, gh, heads, hous, tails, lamps, trim, spl, plate, mir):
     if m.prims: put(m)
 put(cab, flat=True)
 for name, x, za in wheels:
@@ -546,5 +579,5 @@ with open(out, 'wb') as f:
     f.write(struct.pack('<III', 0x46546C67, 2, 12+8+len(js)+8+len(BIN)))
     f.write(struct.pack('<II', len(js), 0x4E4F534A)); f.write(js)
     f.write(struct.pack('<II', len(BIN), 0x004E4942)); f.write(BIN)
-nv = sum(len(m.P) for m in (body, gh, heads, hous, tails, trim, plate, mir, cab))
+nv = sum(len(m.P) for m in (body, gh, heads, hous, tails, lamps, trim, plate, mir, cab))
 print(out, len(BIN)//1024, 'KB binary,', nv, 'vertices without wheels')

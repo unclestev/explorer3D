@@ -17,6 +17,7 @@ const VW=REF?1520:(+q.get('w')||Math.floor(innerWidth/cols)), VH=REF?458:(+q.get
 const VIEWS={side:[[7,0.75,0],[0,.75,0],22], front34:[[4.2,1.6,5.2],[0,.75,0],28], rear34:[[-4.2,1.6,-5.2],[0,.75,0],28],
   front:[[0,.85,9],[0,.8,0],16], rear:[[0,.95,-9],[0,.8,0],16], top:[[0,11,0.001],[0,0,0],26],
   chase:[[0,2.6,-7.5],[0,.9,0],40], wheel:[[3.2,.45,1.5],[0,.36,1.5],18], interior:[[1.6,1.55,.2],[0,.9,.1],40],
+  orear:[[0,.9,-20],[0,.9,0],-1.25], ofront:[[0,.9,20],[0,.9,0],-1.25], oside:[[20,.9,0],[0,.9,0],-1.25],   // orthographic (minus: half height in m)
   pfront:[[0,1.75,5.2],[0,.75,0],34], prear:[[0,1.3,-5.4],[0,.75,0],30], pside:[[5.6,1.0,.3],[0,.75,.3],42]};   // about where the owner's photos were taken
 if(q.get('cam')){ const c=q.get('cam').split(',').map(Number); VIEWS.cam=[c.slice(0,3),c.slice(3,6),c[6]||30]; }   // &cam=x,y,z,tx,ty,tz,fov
 const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true}); R.setSize(VW*cols,VH*rows); R.setScissorTest(true);
@@ -39,7 +40,7 @@ function draw(){const lab=document.getElementById('lab');lab.innerHTML='';
    R.setViewport(0,0,VW,VH); R.setScissor(0,0,VW,VH); R.setClearColor(0xffffff,0); R.clear(); R.render(S,c);
    const im=document.createElement('img'); im.id='ref'; im.src=REF; im.style.width=CSSW+'px'; im.style.height=CSSW*VH/VW+'px'; im.style.opacity=q.get('o')||.5; document.body.appendChild(im); return; }
  names.forEach((n,i)=>{const v=VIEWS[n];if(!v)return;const cx=(i%cols)*VW, cy=Math.floor(i/cols)*VH;
-  const c=new THREE.PerspectiveCamera(v[2],VW/VH,.05,100); c.position.set(...v[0]); c.lookAt(...v[1]);
+  const c=v[2]<0?new THREE.OrthographicCamera(v[2]*VW/VH,-v[2]*VW/VH,-v[2],v[2],.1,60):new THREE.PerspectiveCamera(v[2],VW/VH,.05,100); c.position.set(...v[0]); c.lookAt(...v[1]);
   const y=R.domElement.height-(cy+VH); R.setViewport(cx,y,VW,VH); R.setScissor(cx,y,VW,VH); R.setClearColor(0x9aa3ab,1); R.render(S,c);
   const t=document.createElement('div');t.textContent=n;t.style.left=cx+4+'px';t.style.top=cy+4+'px';lab.appendChild(t);});}
 </script></body></html>
