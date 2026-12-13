@@ -564,8 +564,7 @@ function modelYBadges(root,env){ const c=document.createElement('canvas'); c.wid
   const g=x.createLinearGradient(0,0,128,128); [[0,'#ffffff'],[.3,'#aab2bb'],[.55,'#f3f6f9'],[.8,'#7f8892'],[1,'#e8ecf0']].forEach(([o,k])=>g.addColorStop(o,k));
   const rr=(i,r)=>{ x.beginPath(); x.moveTo(i+r,i); x.arcTo(128-i,i,128-i,128-i,r); x.arcTo(128-i,128-i,i,128-i,r); x.arcTo(i,128-i,i,i,r); x.arcTo(i,i,128-i,i,r); x.closePath(); };
   x.fillStyle=g; rr(4,30); x.fill(); x.fillStyle='#1b1f24'; rr(15,22); x.fill();
-  x.strokeStyle=g; x.lineWidth=9; x.lineCap='round';
-  for(const dy of [-15,15]){ x.beginPath(); x.moveTo(30,64+dy); x.bezierCurveTo(46,64+dy-22,60,64+dy-22,64,64+dy); x.bezierCurveTo(68,64+dy+22,82,64+dy+22,98,64+dy); x.stroke(); }
+  x.fillStyle=g; x.beginPath(); x.moveTo(30,36); x.lineTo(98,36); x.lineTo(90,54); x.lineTo(73,54); x.lineTo(73,96); x.lineTo(55,96); x.lineTo(55,54); x.lineTo(38,54); x.closePath(); x.fill();
   const tx=new THREE.CanvasTexture(c); tx.anisotropy=4;
   const mk=(z,y,ry,sz)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(sz,sz),new THREE.MeshStandardMaterial({map:tx,transparent:true,alphaTest:.3,metalness:.6,roughness:.35,envMap:env,envMapIntensity:1,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));
     m.position.set(0,y,z); m.rotation.y=ry; m.name='Badge'; root.add(m); };
