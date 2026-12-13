@@ -931,13 +931,14 @@ function steeringWheel(G,P){
 // its end button goes in when the car is in park. Left = turn signals (tips with the signal) with the wiper button on its
 // end, which goes in while the wipers are on. They follow the car's real state (gearLetter, SIG.dir, wipersOn).
 function stalksEv(grp){
-  /* owner's photo (2026-12-12, "make the stalks the same exact as the picture"): a flat dark-grey wedge, thicker at the column and
-     tapering to the outer end, three small symbols on its face by the column, and a bright silver chamfered cap on the outer end,
-     which is the end button */
-  const body=M({color:0x4f5054,roughness:.45,metalness:.3,env:.6}), silver=M({color:0xdfe2e6,roughness:.22,metalness:.95,env:1.4}), dark=M({color:0x131416,roughness:.45,metalness:.1,env:.5});
-  const L=.078, sh=new THREE.Shape(); sh.moveTo(-L/2,-.0185); sh.lineTo(L/2,-.0125); sh.lineTo(L/2,.0125); sh.lineTo(-L/2,.0185); sh.closePath();
-  const geo=new THREE.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:true,bevelThickness:.007,bevelSize:.005,bevelSegments:4}); geo.translate(0,0,-.01);
-  const face=canvasTex(256,96), x=face.x; x.clearRect(0,0,256,96); x.globalAlpha=.6; x.strokeStyle=x.fillStyle='#c4c7cc'; x.lineWidth=6; x.lineCap='round';
+  /* owner's close-up (2026-12-12, "make it the same exact shape"): a rounded wedge. Its section is a soft pentagon: a broad
+     top surface, a ridge, a panel that slopes down toward the driver and carries the three symbols (darker), and a flat
+     underside. It is thick at the column and tapers to the outer end, which carries a bright silver cap with a slanted face
+     (the end button). */
+  const body=M({color:0x45464a,roughness:.5,metalness:.2,env:.3}), silver=M({color:0xdfe2e6,roughness:.22,metalness:.95,env:1.4}), dark=M({color:0x131416,roughness:.45,metalness:.1,env:.5});
+  const L=.082, SEC=new THREE.CatmullRomCurve3([[-.012,.016],[.006,.0175],[.019,-.003],[.016,-.0165],[-.012,-.0165]].map(q=>new V3(q[0],q[1],0)),true,'centripetal');   /* section as (z, y) */
+  const geo=grid(14,40,(u,v)=>{ const q=SEC.getPoint(v), k=lerp(1,.6,u*u*.6+u*.4); return [lerp(-L/2,L/2,u),q.y*k,q.x*k]; });
+  const face=canvasTex(256,96), x=face.x; x.fillStyle='#3a3b3f'; x.fillRect(0,0,256,96); x.globalAlpha=.7; x.strokeStyle=x.fillStyle='#c4c7cc'; x.lineWidth=6; x.lineCap='round';
   x.beginPath(); x.arc(60,48,13,0,7); x.stroke(); x.beginPath(); x.moveTo(60,48); x.lineTo(60,35); x.stroke();                /* first symbol: a dial */
   x.beginPath(); x.moveTo(112,36); x.lineTo(138,48); x.lineTo(112,60); x.stroke(); x.beginPath(); x.moveTo(126,36); x.lineTo(152,48); x.lineTo(126,60); x.stroke();   /* two chevrons */
   x.beginPath(); x.arc(206,48,9,0,7); x.fill(); for(let k=0;k<5;k++){ const a=-.9+k*.45; x.beginPath(); x.moveTo(206+Math.cos(a)*16,48+Math.sin(a)*16); x.lineTo(206+Math.cos(a)*24,48+Math.sin(a)*24); x.stroke(); }   /* a lamp */
@@ -947,9 +948,9 @@ function stalksEv(grp){
     mesh(bar([[0,0,0],[s*.03,-.003,.012],[s*.062,-.008,.022]],.024,.02,[0,1,0],6,8),dark,piv);
     const hd=new THREE.Group(); hd.position.set(s*.105,-.012,.024); hd.rotation.z=-s*.15; piv.add(hd);
     const b=mesh(geo,body,hd); b.scale.x=s;
-    const pl=mesh(new THREE.PlaneGeometry(.062,.03),new THREE.MeshBasicMaterial({map:face.t,transparent:true,depthWrite:false}),hd,false,false); pl.position.set(-s*.012,0,.0175); pl.renderOrder=6;
+    const pl=mesh(new THREE.PlaneGeometry(.056,.0275),new THREE.MeshBasicMaterial({map:face.t}),hd,false,false); pl.rotation.x=-.52; pl.position.set(-s*.004,.0095,.0172); pl.renderOrder=6;
     const btn=new THREE.Group(); btn.position.set(s*(L/2+.008),0,0); hd.add(btn);
-    const cp=mesh(rbox(.032,.036,.032,.012,.012),silver,btn); cp.rotation.z=-s*.5; cp.position.x=s*.004;   /* slanted outer face like the photo */
+    const cp=mesh(rbox(.032,.034,.03,.012,.012),silver,btn); cp.rotation.z=-s*.5; cp.position.x=s*.004;   /* slanted outer face like the photo */
     const ridge=mesh(new THREE.BoxGeometry(.002,.018,.026),dark,btn); ridge.position.x=s*.0165;
     if(s<0){ sigStalk={piv,k:0}; T.wip=btn; T.wx=s*(L/2+.008); } else { T.gear=piv; T.gbtn=btn; T.gx=s*(L/2+.008); }
   } }
