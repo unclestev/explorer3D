@@ -115,7 +115,7 @@ function drawNorthAurora(x,W,Hm,cx){                 /* round emblem (bridge, fu
 
 function drawPlainfield(x,W,Hm,cx){                 /* one line of spaced red capitals, PLAINFIELD, across the widest part of the tank */
   const B=D.plain.band, Z=z=>Hm-(z-B.z0); x.fillStyle='#b3262c'; x.textAlign='center'; x.textBaseline='alphabetic';
-  x.save(); x.translate(cx,Z(B.z0+1.45)); x.font='500 100px Georgia, "Times New Roman", serif'; x.letterSpacing='34px'; const w=x.measureText('PLAINFIELD').width; x.letterSpacing='0px';
+  x.save(); x.translate(cx,Z(B.z0+2.45)); x.font='500 100px Georgia, "Times New Roman", serif'; x.letterSpacing='34px'; const w=x.measureText('PLAINFIELD').width; x.letterSpacing='0px';
   x.scale(15/w,1.9/70); x.letterSpacing='34px'; x.fillText('PLAINFIELD',0,0); x.letterSpacing='0px'; x.restore();
 }
 
