@@ -1089,6 +1089,27 @@ function home315(K,P,R,L,HC){
     bx(S.glass,m,y0+h/2,w,h,.03); for(let y=y0+h-.06;y>y0+h*(blind||.55);y-=.07) bx(S.blind,m,y,w-.02,.05,.02);
     for(const e of [-1,1]) bx(S.oak,m+e*(w/2+.03),y0+h/2,.06,h+.1,.05); bx(S.oak,m,y0+h+.04,w+.16,.07,.05); bx(S.oak,m,y0-.02,w+.16,.05,.05); };
   const vAt=(u,v,sx,sz,y,m,t)=>K.box(m,u,v,y,sx,t,sz);
+  /* ---- upstairs (owner 2026-12-12: "I can't go up the stairs"): a landing over the foyer's front, a rail round the great room's open
+     side, three bedrooms. The stair top is here, the foot is downstairs (js/enh/walk.js stairTick swaps the two) ---- */
+  if(P.rec.lvl===1){
+    P.stair={u:FL+.5,v:DF-.5,ar:[FL+.5,DF+.9]};
+    const LD=DF+1.9, bed=(u,v)=>{ K.box(S.oakD,u,v,.22,1.7,.44,2.15); K.box(S.white,u,v+.04,.5,1.6,.2,2.0); K.box(S.cream,u,v-.7,.62,1.5,.08,.5); K.box(S.oakD,u,v-1.08,.7,1.75,.8,.08); K.box(S.oak,u+1.25,v-.85,.27,.5,.54,.45); blk(u-.9,v-1.15,u+1.5,v+1.1); };
+    rect(S.tan,uL,vF,uR,v1,.013,.012);
+    rect(S.carpet,uL,DF,uR,LD,.016,.012);
+    K.box(S.dark,0,(vF+DF)/2,.03,FR-FL-.12,.03,DF-vF-.12); blk(FL+.05,vF,FR-.05,DF-.05);                                                  /* the open stairwell and foyer */
+    wall('u',FL,vF,DF,[],S.cream,S.olive,EH); wall('u',FR,vF,DF,[],S.olive,S.cream,EH);
+    wall('v',DF,uL,FL,[[uL+.7,uL+1.6]],S.olive,S.cream,EH); wall('v',DF,FR,uR,[[FR+.7,FR+1.6]],S.cream,S.olive,EH);
+    wall('v',LD,uL,KU1,[[uL+1.1,uL+2.0]],S.taupe,S.cream,EH); wall('u',KU1,LD,v1,[],S.cream,S.taupe,EH);
+    skin(vF,DF,'u',uL,S.olive,EH); skin(uL,FL,'v',vF,S.olive,EH); skin(vF,DF,'u',uR,S.olive,EH); skin(FR,uR,'v',vF,S.olive,EH);
+    skin(LD,v1,'u',uL,S.taupe,EH); skin(uL,KU1,'v',v1,S.taupe,EH); skin(DF,LD,'u',uL,S.cream,EH); skin(DF,LD,'u',uR,S.cream,EH);
+    skin(KU1,uR,'v',v1,S.cream,EH); skin(LD,v1,'u',uR,S.cream,EH);
+    K.box(S.dark,(KU1+uR)/2,(LD+v1)/2,.03,uR-KU1-.3,.03,v1-LD-.3); blk(KU1+.1,LD+.05,uR,v1);                                          /* open to the great room below */
+    for(let u=KU1+.2;u<uR;u+=.14) K.box(S.oak,u,LD+.06,.55,.035,1.0,.035); K.box(S.rail,(KU1+uR)/2,LD+.06,1.06,uR-KU1,.06,.09); K.box(S.oak,uR-.05,LD+.06,.55,.09,1.1,.09);
+    for(let u=FL+1.1;u<FR;u+=.14) K.box(S.oak,u,DF-.06,.55,.035,1.0,.035); K.box(S.rail,(FL+1.1+FR)/2,DF-.06,1.06,FR-FL-1.1,.06,.09);
+    bed((uL+FL)/2+.3,vF+2.4); bed((FR+uR)/2-.2,vF+2.4); bed((uL+KU1)/2,v1-2.3);
+    K.box(S.glass,0,vF+.03,1.5,1.5,1.2,.03); K.box(S.cream,0,vF+.035,2.14,1.62,.07,.05); K.box(S.cream,0,vF+.035,.88,1.62,.07,.05); for(const e of [-.78,.78]) K.box(S.cream,e,vF+.035,1.5,.06,1.3,.05);
+    return 1; }
+  P.stair={u:FL+.5,v:1.9};
   /* ---- floors: carpets and tile laid over the house's hardwood ---- */
   rect(S.tan,uL,vF,FL,DF,.013,.012);                                                     /* sitting room carpet */
   rect(S.carpet,KU1,DF,uR,v1,.013,.012);                                                  /* great room: white berber */
@@ -1167,13 +1188,12 @@ function home315(K,P,R,L,HC){
       if(ax==='v'){ K.box(S.wain,(a+b)/2,c,.55,b-a,1.1,.03); K.box(S.oak,(a+b)/2,c,1.12,b-a,.06,.06); } else { K.box(S.wain,c,(a+b)/2,.55,.03,1.1,b-a); K.box(S.oak,c,(a+b)/2,1.12,.06,.06,b-a); } } }
   /* ---- the front door seen from inside (owner's photo): a near-black door with a half-round fan window in its top, a tall sidelight each side in cream frames, a big window over it, the stair rising on its left ---- */
   { const dw=P.door?Math.min(1.3,Math.max(.8,hyp(P.door.x1-P.door.x0,P.door.y1-P.door.y0))):.95, hw=dw/2, z=vF+.02, cr=M('#e9e3d2');
-    K.box(S.black,0,z,1.05,dw,2.1,.04);                                                                                         /* the door */
-    { const fr=.3, y0=1.62; K.box(S.black,0,z+.015,y0-.03,fr*2+.08,.05,.02);                                                      /* fan window: a half disc of glass in thin slices, dark spokes fanning out */
+    /* the door itself is the real leaf (walk.js door leaf, black for this house): it opens; only its frame, fan window and sidelights are painted */
+    { const fr=.3, y0=2.14; K.box(S.black,0,z+.015,y0-.03,fr*2+.08,.05,.02);                                                      /* fan window: a half disc of glass in thin slices, dark spokes fanning out */
       for(let i=0;i<8;i++){ const t=(i+.5)/8, hw2=fr*Math.sqrt(1-t*t); K.box(S.glass,0,z+.02,y0+t*fr,hw2*2,fr/8+.004,.012); }
       for(const a of [-1.0,-.5,0,.5,1.0]){ const x=Math.sin(a)*fr*.78, h=Math.cos(a)*fr*.92; K.box(S.black,x,z+.03,y0+h/2,.012,h,.012); }
       K.box(S.black,0,z+.03,y0+fr*.55,fr*1.3,.014,.012); }
     for(const e of [-1,1]){ const x=e*(hw+.3); K.box(S.glass,x,z,1.25,.3,1.7,.03); K.box(cr,x-.17,z+.005,1.25,.05,1.85,.05); K.box(cr,x+.17,z+.005,1.25,.05,1.85,.05); K.box(cr,x,z+.005,2.15,.4,.06,.05); K.box(cr,x,z+.005,.35,.4,.06,.05); }
-    K.box(cr,0,z+.005,2.2,dw+1.2,.08,.06);
     K.box(S.glass,0,z+.02,3.3,1.7,1.0,.03); K.box(cr,0,z+.03,3.82,1.82,.08,.05); K.box(cr,0,z+.03,2.78,1.82,.08,.05); for(const e of [-.89,.89]) K.box(cr,e,z+.03,3.3,.06,1.08,.05); K.box(cr,0,z+.03,3.3,.04,1.0,.04); }
   return 1; }
 
@@ -1201,5 +1221,5 @@ function drop(){ if(CUR){ for(const c of CUR.cars||[]) if(c.parent) c.parent.rem
 
 /* how far (m) you are from the foot of this floor's stairs (null if there are none): walk.js changes floors when you step on them */
 function stairDist(lat,lng){ if(!CUR||!CUR.P.stair) return null; const P=CUR.P, r=P.rec, q=P.uv((lng-r.cx)*r.kx,(lat-r.cy)*r.ky); return Math.hypot(q[0]-P.stair.u,q[1]-P.stair.v); }
-window.INTERIOR={storeLook:()=>({type:'grocery',fam:'aisles',label:'Grocery',name:'',floor:T.grocery.floors[0],wall:['drywall','#ddd5c0'],ceil:T.grocery.ceils[0]}),homeLook:()=>({type:'home315',fam:'home315',label:'House',name:'',floor:['planks','#b98a52'],wall:['drywall','#e6dcc0'],ceil:['stipple','#f7f6f2'],HC:4.6}),type,stairDist,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,TYPES:T,SUB,CLS,cur:()=>CUR};
+window.INTERIOR={storeLook:()=>({type:'grocery',fam:'aisles',label:'Grocery',name:'',floor:T.grocery.floors[0],wall:['drywall','#ddd5c0'],ceil:T.grocery.ceils[0]}),homeLook:lvl=>({type:'home315',fam:'home315',label:'House',name:'',floor:['planks','#b98a52'],wall:['drywall','#e6dcc0'],ceil:['stipple','#f7f6f2'],HC:lvl?2.75:4.6}),type,stairDist,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,TYPES:T,SUB,CLS,cur:()=>CUR};
 })();

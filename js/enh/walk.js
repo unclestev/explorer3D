@@ -341,7 +341,7 @@ function bizLook(r,SH){ if(SH||r.house||r.gym||!window.INTERIOR||!window.ROOFS||
   return INTERIOR.look(r,prng(seedOf(r.key+'|biz')),at); }
 function roomLook(r,SH){
   const HM=(r.house&&window.HOMES&&window.INTERIOR&&INTERIOR.homeLook&&r.kx)?safe('home',()=>HOMES.spec(r.cx,r.cy,r.area||0,r.kx,r.ky)):null;
-  const B=(HM&&HM.n==='315')?INTERIOR.homeLook():safe('biz look',()=>bizLook(r,SH));
+  const B=(HM&&HM.n==='315')?INTERIOR.homeLook(r.lvl):safe('biz look',()=>bizLook(r,SH));
   if(B){ const mk=(e,gl)=>imat(e[0],e[1],e[2]||0,e[3]||0,gl), L={kind:'biz',biz:B,trof:!B.fam||B.fam!=='home315',HC:B.HC};
     L.wallM=mk(B.wall); L.floorM=mk(B.floor,.18); L.ceilM=B.ceil[0]==='drop'?storeMat('ceil'):mk(B.ceil); return L; }
   const kind=roomKind(r,SH), R=prng(seedOf(r.key)), H=r.h||3, L={kind,trof:kind!=='house'};
@@ -471,7 +471,8 @@ function gymDecor(g,p,HC,r,TH2){
 const FH=4;
 let LVL=0, LVLCD=false, LVLBUSY=false;
 const eyeH=()=>1.62+(LVL&&IN.rec?FH:0);
-const upOf=r=>{ if(!(r&&r.furnish==='schoolrooms'&&(r.area||0)>1500)) return null; return r.up||(r.up=Object.assign({},r,{key:r.key+'|2',base:r.key,src:r,lvl:1,planDoors:r.doors,doors:[],garages:[],up:null})); };
+const is315=r=>{ if(!(r&&r.house&&r.kx&&window.HOMES&&window.INTERIOR&&INTERIOR.homeLook)) return false; if(r._is315==null) r._is315=!!safe('home',()=>{ const h=HOMES.spec(r.cx,r.cy,r.area||0,r.kx,r.ky); return h&&h.n==='315'; }); return r._is315; };
+const upOf=r=>{ if(!(r&&((r.furnish==='schoolrooms'&&(r.area||0)>1500)||is315(r)))) return null; return r.up||(r.up=Object.assign({},r,{key:r.key+'|2',base:r.key,src:r,lvl:1,planDoors:r.planDoors||r.doors,doors:[],garages:[],up:null})); };
 function buildRoom(r){
   if(LVL&&IN.rec&&r.key===IN.rec.key&&upOf(r)) r=upOf(r);
   if(ROOM.key===r.key&&ROOM.g) return; dropRoom();
@@ -530,7 +531,7 @@ function buildRoom(r){
   const SEE=()=>STX.see||(STX.see=new THREE.MeshLambertMaterial({color:0x9db4c6,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));   // clear glass
   const AUTO=!!r.store;                                              // store entrances are automatic: no knobs, they open by themselves
   for(const d of r.doors){ const W0=d.s1-d.s0, two=W0>1.5, lw=two?(W0-.06)/2:W0-.04, glass=two||AUTO;
-    const leafM=glass?rmat('glassdoor',0x2f3e4e,0x0a1420):rmat('door',0x7a5236,0x1a120c);
+    const leafM=glass?rmat('glassdoor',0x2f3e4e,0x0a1420):((LK.biz&&LK.biz.fam==='home315'&&(!r.planDoors||r.planDoors.includes(d)))?rmat('door315',0x16171a,0x08080a):rmat('door',0x7a5236,0x1a120c));
     const L=Math.hypot(d.x1-d.x0,d.y1-d.y0)||1, ux=(d.x1-d.x0)/L, uy=(d.y1-d.y0)/L;
     for(const side of two?[0,1]:[0]){
       const hx=side?d.x1-ux*.02:d.x0+ux*.02, hy=side?d.y1-uy*.02:d.y0+uy*.02;    // hinge point on the jamb
@@ -892,7 +893,7 @@ function stairTick(){ if(!IN.rec||mode!=='walk'||!upOf(IN.rec)||!window.INTERIOR
   const d=INTERIOR.stairDist(S.lat,S.lng); if(d==null) return;
   if(d>2.3){ LVLCD=false; return; }
   if(d<.9&&!LVLCD&&!LVLBUSY){ LVLBUSY=true; FADE.style.opacity=1;
-    setTimeout(()=>{ LVL=LVL?0:1; LVLCD=true; safe('level',()=>{ dropRoom(); buildRoom(IN.rec); const c=INTERIOR.cur(), P=c&&c.P, st=P&&P.stair; if(st){ const t=P.xy(st.u,st.v-1.4), r=P.rec; S.lng=r.cx+t[0]/r.kx; S.lat=r.cy+t[1]/r.ky; S.hdg=(Math.atan2(P.F[0],P.F[1])*180/Math.PI+180+360)%360; LOOK.yaw=0; } }); step.cam=null; dirty=true; FADE.style.opacity=0; LVLBUSY=false; toast(LVL?'Upstairs':'Downstairs',1200); },240); } }
+    setTimeout(()=>{ LVL=LVL?0:1; LVLCD=true; safe('level',()=>{ dropRoom(); buildRoom(IN.rec); const c=INTERIOR.cur(), P=c&&c.P, st=P&&P.stair; if(st){ const t=P.xy(st.ar?st.ar[0]:st.u,st.ar?st.ar[1]:st.v-1.4), r=P.rec; S.lng=r.cx+t[0]/r.kx; S.lat=r.cy+t[1]/r.ky; S.hdg=(Math.atan2(P.F[0],P.F[1])*180/Math.PI+(st.ar?0:180)+360)%360; LOOK.yaw=0; } }); step.cam=null; dirty=true; FADE.style.opacity=0; LVLBUSY=false; toast(LVL?'Upstairs':'Downstairs',1200); },240); } }
 function updInside(recs){
   let r=null; if(IN.rec&&inRec(IN.rec,S.lat,S.lng)) r=IN.rec; else for(const q of recs) if(inRec(q,S.lat,S.lng)&&(mode==='walk'||deepIn(q,S.lat,S.lng,2.4))){ r=q; break; }
   if((r?r.key:null)!==IN.key) setInside(r);
