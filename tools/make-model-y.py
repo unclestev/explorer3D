@@ -1,5 +1,10 @@
-# Builds models/model-y.glb: the owner's 2023 Tesla Model Y Long Range AWD (Pearl White, 20" black Induction wheels,
-# white interior). Usage: python tools/make-model-y.py models/model-y.glb
+# Older generator for a Model Y. It no longer produces the shipped models/model-y.glb: the player car is the
+# Sketchfab model prepared by tools/prep-model-y-sketchfab.py ("2021 Tesla Model Y" by tonielpro520, CC BY 4.0,
+# modified). Do not point this script at models/model-y.glb unless you mean to replace that file.
+# Usage: python tools/make-model-y.py models/model-y-generated.glb
+#
+# Originally built the owner's 2023 Tesla Model Y Long Range AWD (Pearl White, 20" black Induction wheels,
+# white interior).
 #
 # 2026-12-12 rebuild: the car is plain modelled geometry (no photo pieces pasted on). Sizes are the published ones
 # (Tesla owner's manual, 2020-2024 Model Y, "Dimensions": length 4751, width 1921 without mirrors / 2129 with,
