@@ -451,7 +451,7 @@ app('car','FordPass','🚙','linear-gradient(#2563eb,#0b2a6b)',(bd,w)=>{
 // ... open the front and the trunk"). An original dark car-controls screen in the spirit of an owner's app: the Model Y seen from above
 // with tap spots on it (frunk, lock, trunk), then Flash, Honk, Start and Vent. No brand logo or lettering. Lock / unlock share
 // PHONE.locked with the other car app and flash the lights the same way. The frunk and trunk are tracked here (PHONE.frunk,
-// PHONE.trunk) and show as open or closed in the app; the 3D car's lids do not move.
+// PHONE.trunk) and show as open or closed in the app; the front lid opens on the 3D car (game.js splitFrunk), the rear one does not.
 let TOPPIC=null;
 function topPic(){ if(TOPPIC) return TOPPIC; const M=typeof MODELS!=='undefined'?MODELS.modely:null; if(!(M&&M.g&&window.THREE)) return null;
   try{ const W=340,H=700, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
@@ -479,7 +479,7 @@ app('ycar','Model Y','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
   const note=t=>{ q('ycNote').textContent=t; clearTimeout(note.t); note.t=setTimeout(()=>{ q('ycNote').textContent=''; },2500); };
   function flash(n,chirp){ if(!SG||SG.haz) return; let k=0; const tgl=()=>{ SG.hazard(); if(++k<n*2) setTimeout(tgl,420); }; tgl(); if(chirp){ PHONE.horn=true; setTimeout(()=>{ PHONE.horn=false; },140); } }
   q('ycL').onclick=()=>{ if(PHONE.locked){ PHONE.locked=false; flash(2,false); note('Unlocked'); } else { PHONE.locked=true; flash(1,true); note('Locked'); } };
-  q('ycF').onclick=()=>{ if(PHONE.locked) return note('Unlock the car first'); PHONE.frunk=!PHONE.frunk; note(PHONE.frunk?'Front trunk open':'Front trunk closed'); };
+  q('ycF').onclick=()=>{ if(PHONE.locked) return note('Unlock the car first'); PHONE.frunk=!PHONE.frunk; note(PHONE.frunk?'Front trunk opening':'Front trunk closed'); };
   q('ycT').onclick=()=>{ if(PHONE.locked) return note('Unlock the car first'); PHONE.trunk=!PHONE.trunk; note(PHONE.trunk?'Trunk open':'Trunk closed'); };
   q('ycFl').onclick=()=>flash(2,false);
   q('ycHn').onpointerdown=()=>{ PHONE.horn=true; }; for(const e of ['onpointerup','onpointerleave','onpointercancel']) q('ycHn')[e]=()=>{ PHONE.horn=false; };
