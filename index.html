@@ -104,7 +104,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 </div>
 <script src="js/errors.js?v=4"></script>
 <script src="js/update.js?v=4"></script>
-<script src="js/game.js?v=139"></script>
+<script src="js/game.js?v=140"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -121,7 +121,7 @@ if(n<2){try{sessionStorage.setItem(K,String(n+1));}catch(e){}
 else if(l){l.textContent="The game didn't finish downloading. Check your connection, then reload.";l.style.cssText+=';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06091c;color:#fff;font:600 16px system-ui,sans-serif;z-index:9999;text-align:center;padding:20px';}
 })();</script>
 <script src="js/enh/core.js?v=4"></script>
-<script src="js/enh/controls.js?v=13"></script>
+<script src="js/enh/controls.js?v=14"></script>
 <script src="js/enh/roads.js?v=11"></script>
 <script src="js/enh/signs.js?v=20"></script>
 <script src="js/enh/nav.js?v=12"></script>
@@ -145,9 +145,9 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/towers.js?v=23"></script>
 <script src="js/enh/sound.js?v=18"></script>
 <script src="js/enh/interiors.js?v=22"></script>
-<script src="js/enh/walk.js?v=67"></script>
+<script src="js/enh/walk.js?v=68"></script>
 <script src="js/enh/look.js?v=7"></script>
-<script src="js/enh/wheel.js?v=12"></script>
+<script src="js/enh/wheel.js?v=13"></script>
 <script src="js/enh/ffb.js?v=3"></script>
 <script src="js/enh/homes.js?v=4"></script>
 <script src="js/enh/buildings.js?v=86"></script>

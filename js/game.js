@@ -1008,7 +1008,7 @@ function nearRoadGeo(){
     const ex=x1+t*dx-px, ey=y1+t*dy-py, d=Math.hypot(ex,ey);
     if(d<half+M&&d-half<bd){ bd=d-half; best=sg; }
     if(d<300) any=true; }
-  roadGeo.hit=best?{name:best[5],cls:best[6]}:null;               // nearest road under the car (name/class for the cockpit, speed limits)
+  roadGeo.hit=best?{name:best[5],cls:best[6],br:best[9]}:null;              // nearest road under the car (name/class for the cockpit, speed limits)
   if(best) return true;
   return any?false:null;                                          // nothing loaded within 300 m: data missing, not off-road
 }
@@ -1712,7 +1712,10 @@ function step(now){
     //      lng/lat), not from what happens to be drawn under a screen pixel, then debounced by time.
     if(!landCache.at || every('landcache',3) || meters(landCache.at[1],landCache.at[0],S.lat,S.lng)>400) rebuildLandCache();
     const onGeoRoad=QG&&nearRoadGeo()===true;                      // cockpit: the car's own spot is off screen, so bridges/roads come from the road lines
-    const water=inAny(landCache.water,S.lng,S.lat) && !(QG?onGeoRoad:hit(p.x,p.y,5,bridgeIds).length);
+    /* a road over water is road, not water (owner 2026-12-13: driving over a bridge slowed you to a wade): the screen check alone missed
+       often (5 px under the car), so the real road lines decide too; a tunnel under the water doesn't count */
+    const geoBridge=()=>nearRoadGeo()===true&&!(roadGeo.hit&&roadGeo.hit.br==='tunnel');
+    const water=inAny(landCache.water,S.lng,S.lat) && !(QG?geoBridge():(hit(p.x,p.y,5,bridgeIds).length||geoBridge()));
     const farm=!water && inAny(landCache.farm,S.lng,S.lat);
     const realRoad=farm && (QG?onGeoRoad:(hitRoad(p.x,p.y,4)||[]).some(f=>!/^(track|path)$/.test(String(f.properties&&f.properties.class||''))));
     if(water&&!S.inWater&&!boat&&(mode==='car'||mode==='tractor')&&!CARSPEC.sled) toast('🌊 You\'re in the water: pick 🚤 Boat in ⚙️ Car to go boating, or wade back out',3800);

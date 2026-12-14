@@ -9,9 +9,10 @@
    with the wheel, the brake only ever brakes (it holds the car at a stop) and the gas drives the way the selector says:
    D forward, R backward, N nothing. Selector = the Driving Force Shifter: 1st = D, 2nd = R, any other slot or the
    middle = N. Its button numbers are learned in ⚙️ (Shifter); before that the usual G29 numbers are tried (1st = 13,
-   2nd = 14, counting from 1). No shifter used yet: D; press both paddles together to switch between D and R.
+   2nd = 14, counting from 1). No shifter used yet: D. Both paddles together switch between D and R at any time, shifter or
+   not (owner 2026-12-14); the shifter takes over again the next time it is moved to another slot.
    Paddles (owner 2026-11-21, issue #1): the turn signals — left paddle left, right paddle right, again to cancel
-   (js/enh/signals.js). A press of both together within 0.25 s is the D/R switch instead (without a shifter).
+   (js/enh/signals.js). A press of both together within 0.25 s is the D/R switch instead.
    read() → {st, gas (pedal 0…1), brake (0…1), sel ('D','R','N'), ok}.
    Buttons (2026-11-22): every button that does something (engine, signals, wipers, horn, …) is in the layouts in
    js/enh/controls.js, shown on the Controls screen (js/enh/controls-view.js); this file passes the wheel / controller to
@@ -24,7 +25,7 @@
   let cfg={}; try{ cfg=JSON.parse(localStorage.getItem('ydWheel')||'{}')||{}; }catch(e){ cfg={}; }
   const save=()=>{ try{ localStorage.setItem('ydWheel',JSON.stringify(cfg)); }catch(e){} };
   const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||3200); };
-  let pad=null, live={}, cal=null, seen=false, learn=false, prevB=[], shLearn=null, sel='D', shUsed=false, paddleT=null;
+  let pad=null, live={}, cal=null, seen=false, learn=false, prevB=[], shLearn=null, sel='D', shUsed=false, shLast=null, paddleT=null;
 
   const isWheel=g=>g&&g.axes&&g.axes.length>=3&&g.mapping!=='standard'||/wheel|g29|g920|g923|g27|g25|driving force|racing|logitech/i.test(g&&g.id||'');
   function find(){ const ps=navigator.getGamepads(); let best=null;
@@ -103,7 +104,8 @@
       if(!shLearn&&!learn){ const C=window.CTRL, sd=C?C.buttonsFor('wheel','gearD'):[12], sr=C?C.buttonsFor('wheel','gearR'):[13];
         const dD=sd.some(down), dR=sr.some(down);
         if(dD||dR) shUsed=true;
-        if(shUsed){ const s2=dD?'D':dR?'R':'N'; if(s2!==sel){ sel=s2; if(window.SOUND&&SOUND.click) try{ SOUND.click(); }catch(e){} } }
+        /* the shifter sets the gear when it MOVES, so a D/R picked with both paddles holds until you move the lever (owner 2026-12-14) */
+        if(shUsed){ const s2=dD?'D':dR?'R':'N'; if(s2!==shLast){ shLast=s2; if(s2!==sel){ sel=s2; if(window.SOUND&&SOUND.click) try{ SOUND.click(); }catch(e){} } } }
       }
       // paddles (right = button 5, left = button 6 counting from 1): turn signals, in js/enh/controls.js
       // D-pad (owner 2026-11-21: "make those buttons move the camera angle"): held, it turns the view — up / down look
@@ -125,7 +127,7 @@
     // Drive / Reverse without a shifter (wheel: both paddles; controller: Y) — js/enh/controls.js
     toggleGear(){ const click=()=>{ if(window.SOUND&&SOUND.click) try{ SOUND.click(); }catch(e){} };
       if(active==='pad'){ psel=psel==='R'?'D':'R'; say(psel==='R'?'⏪ Reverse':'⏩ Drive',1400); click(); return; }
-      if(!shUsed){ sel=sel==='R'?'D':'R'; say(sel==='R'?'⏪ Reverse':'⏩ Drive',1400); } },
+      sel=sel==='R'?'D':'R'; say(sel==='R'?'⏪ Reverse':'⏩ Drive',1400); click(); },   /* shifter or not (owner 2026-12-14) */
     learned:id=>cfg[id||pad]||null, device:()=>{ const g=find(); if(g) return {kind:'wheel',id:g.id}; const p=findPad(); return p?{kind:'pad',id:p.id}:null; },
     setup:startCal, connected:()=>!!(find()||findPad()), gear:()=>find()&&cfg[pad]&&cfg[pad].gas?sel:(!find()&&findPad()?psel:null)
   };

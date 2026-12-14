@@ -129,7 +129,10 @@ function inBuilding(lat,lng){
   const p=map.project([lng,lat]); return hit(p.x,p.y,6,blockIds).some(f=>contains(f.geometry,lng,lat)); }
 function inWater(lat,lng){
   if(!inAny(landCache.water,lng,lat)) return false;
-  if(QGEO()){ const r=geoRoads(lng,lat,0); return !(r&&r.some(f=>f.properties.brunnel==='bridge')); }
+  /* a road or path over water is ground, like the car's check in game.js (owner 2026-12-13): the real road lines decide (1.5 m past
+     the drawn edge for the sidewalk / railing side), as well as the screen; a tunnel under the water doesn't count */
+  const r=geoRoads(lng,lat,1.5); if(r&&r.some(f=>f.properties.brunnel!=='tunnel')) return false;
+  if(QGEO()) return true;
   const p=map.project([lng,lat]); return !hit(p.x,p.y,5,bridgeIds).length; }
 const vehName=()=>PK.mode==='tractor'?'tractor':PK.mode==='boat'?'boat':(CARSPEC&&CARSPEC.name?CARSPEC.name.replace(/^\S+\s/,''):'car');
 const WX=1;                                                        // on foot everything is drawn real size

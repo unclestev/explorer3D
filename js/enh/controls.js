@@ -31,7 +31,7 @@ const A=[
   {id:'gearD',   g:'Gears',   label:'Drive',                t:'hold', dev:true},
   {id:'gearR',   g:'Gears',   label:'Reverse',              t:'hold', dev:true},
   {id:'gearN',   g:'Gears',   label:'Neutral',              t:'hold', dev:true, note:'Any other shifter slot, or the middle'},
-  {id:'gearToggle',g:'Gears', label:'Switch Drive / Reverse',t:'press', dev:true, run:()=>window.WHEEL&&WHEEL.toggleGear&&WHEEL.toggleGear(), note:'Wheel: only until the shifter has been used'},
+  {id:'gearToggle',g:'Gears', label:'Switch Drive / Reverse',t:'press', dev:true, run:()=>window.WHEEL&&WHEEL.toggleGear&&WHEEL.toggleGear(), note:'Wheel: both paddles together, even with the shifter (moving the shifter takes over again)'},
   {id:'engine',  g:'Car',     label:'Engine start / stop',  t:'press', run:()=>window.IGN&&IGN.button()},
   {id:'horn',    g:'Car',     label:'Horn',                 t:'hold'},
   {id:'wipers',  g:'Car',     label:'Wipers on / off',      t:'press', run:()=>window.COCKPIT&&COCKPIT.wiper&&COCKPIT.wiper(), note:'Automatic in the rain until switched'},
