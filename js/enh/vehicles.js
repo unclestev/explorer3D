@@ -192,8 +192,7 @@ function loadReal(key){
   const url=CARS[key].model;
   const go=()=>new THREE.GLTFLoader().load(url,gl=>{ try{ RM[key]=template(gl,key); }catch(e){ RM[key]='fail'; console.warn('traffic model '+key,e); } },
     undefined,e=>{ RM[key]='fail'; console.warn('traffic model '+key+' could not load',e); });
-  if(THREE.GLTFLoader) go();
-  else{ const s=document.createElement('script'); s.src='js/lib/GLTFLoader.js?v=1'; s.onload=go; s.onerror=()=>{ RM[key]='fail'; }; document.head.appendChild(s); }
+  (window.gltfReady?gltfReady():Promise.reject()).then(()=>{ try{ go(); }catch(e){ RM[key]='fail'; console.warn('traffic model '+key,e); } },()=>{ RM[key]='fail'; });
 }
 // what kind of surface a glTF material is (null: leave the part out)
 function rclass(m,key){ const n=m.name||'';

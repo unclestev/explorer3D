@@ -576,6 +576,20 @@ function splitFrunk(root){
   for(const sx of [-.55,.55]){ const w=new THREE.Mesh(new THREE.BoxGeometry(.03,.2,1.0),dark); w.position.set(sx,.76,1.62); root.add(w); }
   return pivot; }
 function safe0g(f){ try{ return f(); }catch(e){ console.warn('frunk',e); return null; } }
+/* The 3D model loader, fetched the first time a 3D car is needed. Shared by the player's car and traffic (vehicles.js).
+   Owner 2026-12-13: on some computers the local file loaded but THREE.GLTFLoader stayed undefined ("is not a constructor"),
+   so this checks it really arrived and otherwise tries the same r128 file from jsdelivr, then unpkg; if none works the
+   car stays the 3D SUV without an error box. */
+window.gltfReady=function(){
+  if(typeof THREE.GLTFLoader==='function') return Promise.resolve();
+  if(gltfReady.p) return gltfReady.p;
+  const srcs=['js/lib/GLTFLoader.js?v=1','https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js','https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'];
+  return gltfReady.p=new Promise((res,rej)=>{ let i=0;
+    const next=()=>{ if(typeof THREE.GLTFLoader==='function') return res();
+      if(i>0) console.warn('GLTFLoader: '+srcs[i-1]+' did not define it'+(i<srcs.length?', trying '+srcs[i]:''));
+      if(i>=srcs.length){ gltfReady.p=null; return rej(new Error('GLTFLoader unavailable')); }
+      const s=document.createElement('script'); if(/^https:/.test(srcs[i])) s.crossOrigin='anonymous'; s.src=srcs[i++]; s.onload=s.onerror=next; document.head.appendChild(s); };
+    next(); }); };
 function loadModel(key){
   const c=CARS[key]; if(!c||!c.model||MODELS[key]||loadModel.busy===key) return;
   loadModel.busy=key;
@@ -607,9 +621,7 @@ function loadModel(key){
     for(const w of wheels){ const bb=new THREE.Box3().setFromObject(w.o); r=Math.max(.15,(bb.max.y-bb.min.y)/2); }
     body.add(g); MODELS[key]={g,wheels,r,tail,head,mats:[...mats],photos,tailPhoto,lit:-1,lid,fo:0}; dirty=true;
   },undefined,e=>{ loadModel.busy=null; console.warn('car model could not load, using the 3D SUV',e); });
-  if(THREE.GLTFLoader) go();
-  else{ const s=document.createElement('script'); s.src='js/lib/GLTFLoader.js?v=1'; s.onload=go;
-    s.onerror=()=>{ loadModel.busy=null; console.warn('GLTFLoader could not load'); }; document.head.appendChild(s); }
+  gltfReady().then(()=>{ try{ go(); }catch(e){ loadModel.busy=null; console.warn('car model',e); } },()=>{ loadModel.busy=null; console.warn('GLTFLoader could not load: the 3D SUV stands in'); });
 }
 // every frame for a model car: show it (or the SUV until it has loaded), spin/steer its wheels, light its lamps
 function placeModel(braking,show){
