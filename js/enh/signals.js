@@ -69,9 +69,17 @@ const RECIPES={
   // down 20 dB in ~20 ms; tick and tock almost the same (the tock a touch lower); 0.38 s apart
   lincoln:{tick:[{f:1584,d:.0075,g:1,a:.0006},{f:2135,d:.006,g:.5,a:.0006},{f:1430,d:.0085,g:.45,a:.0006},{f:1740,d:.005,g:.25},{f:560,d:.01,g:.22,a:.001},{fc:2500,q:1.6,d:.0014,g:.5}],
            tock:[{f:1572,d:.008,g:1,a:.0006},{f:2108,d:.006,g:.45,a:.0006},{f:1364,d:.009,g:.45,a:.0006},{f:1740,d:.005,g:.2},{f:540,d:.01,g:.22,a:.001},{fc:2400,q:1.6,d:.0014,g:.47}],len:.07,vol:.55},
-  // Tesla: quiet, round, short
-  tesla:{tick:[{f:1300,d:.012,g:1,a:.001},{f:2600,d:.004,g:.25},{fc:2500,q:2,d:.0012,g:.2}],
-         tock:[{f:1000,d:.013,g:.9,a:.001},{f:2000,d:.004,g:.22},{fc:2000,q:2,d:.0012,g:.18}],len:.07,vol:.38},
+  // Tesla: measured from the owner's screen recording of a Model Y's blinker (synthesized here, not the recording itself):
+  // ONE click per beat, every 0.722 s (83 a minute); the lamps-off click is not audible (more than 30 dB under the first). The
+  // click rings mostly at 1.886 kHz with 1.69 kHz (-13 dB), 1.60 kHz (-23 dB) and 2.55 kHz (-25 dB) beside it, peaks ~2 ms in
+  // and is down 15 dB by 10 ms and 30 dB by 20 ms; a little body at 0.6 / 1.1 / 1.45 kHz (-24 dB band) and a bright
+  // top (3-12 kHz) like the clip's. Third pass: the click's WAVEFORM itself, not just its spectrum: the clip's nine clicks
+  // (aligned and averaged, they agree to 0.97-0.99) fitted with 11 damped sine waves with their phases (Prony / least squares);
+  // the dominant one 1.874 kHz (tau 4.5 ms) with a hard 0.3-0.6 ms start from 1.81 and 2.25 kHz; the synthesized click matches
+  // the averaged clip click at 0.92 correlation. Fourth pass ("a little deeper"): every pitch x0.82 (main ring 1.54 kHz, decays
+  // kept in ms) and two low body tones at 520 / 330 Hz
+  tesla:{tick:[{f:1480.4,d:.00072,g:.1267,a:.00002,ph:1.753},{f:1536.4,d:.00554,g:.0986,a:.00002,ph:4.696},{f:1841.4,d:.00039,g:.0671,a:.00002,ph:4.673},{f:7740.3,d:.00026,g:.0090,a:.00002,ph:-1.12},{f:3741.5,d:.00034,g:.0084,a:.00002,ph:-1.502},{f:10437.0,d:.00023,g:.0058,a:.00002,ph:-0.152},{f:2877.0,d:.00200,g:.0027,a:.00002,ph:-0.255},{f:7077.3,d:.00129,g:.0015,a:.00002,ph:3.398},{f:4556.3,d:.00257,g:.0010,a:.00002,ph:-0.362},{f:9577.2,d:.00138,g:.0009,a:.00002,ph:-1.351},{f:5990.3,d:.00268,g:.0007,a:.00002,ph:4.298},{f:520,d:.00700,g:.0500,a:.00002,ph:1.2},{f:330,d:.00900,g:.0300,a:.00002,ph:0.5}],
+         tock:[{f:1480.4,d:.00072,g:.1267,a:.00002,ph:1.753},{f:1536.4,d:.00554,g:.0986,a:.00002,ph:4.696},{f:1841.4,d:.00039,g:.0671,a:.00002,ph:4.673},{f:7740.3,d:.00026,g:.0090,a:.00002,ph:-1.12},{f:3741.5,d:.00034,g:.0084,a:.00002,ph:-1.502},{f:10437.0,d:.00023,g:.0058,a:.00002,ph:-0.152},{f:2877.0,d:.00200,g:.0027,a:.00002,ph:-0.255},{f:7077.3,d:.00129,g:.0015,a:.00002,ph:3.398},{f:4556.3,d:.00257,g:.0010,a:.00002,ph:-0.362},{f:9577.2,d:.00138,g:.0009,a:.00002,ph:-1.351},{f:5990.3,d:.00268,g:.0007,a:.00002,ph:4.298},{f:520,d:.00700,g:.0500,a:.00002,ph:1.2},{f:330,d:.00900,g:.0300,a:.00002,ph:0.5}],len:.06,vol:.42,tockVol:.03},
   // thermal flasher can: a loud metallic clack with a bright ring
   // thermal flasher can (1972 Javelin): a bimetal strip snaps on and off, both nearly the same click, plus a short metallic
   // ring from the can and its steel dash bracket (some went 'boing'); the beat drifts a little as the strip heats
@@ -98,7 +106,7 @@ FRAME_HOOKS.push(function signals(dt){
   if(SIG.dir&&!SIG.haz){ const st=(S.stIn||0)*SIG.dir;
     if(st>.22) SIG.armed=true; else if(SIG.armed&&st<.06){ SIG.dir=0; SIG.armed=false; sync(); } }
   if(STYLE()==='thermal'&&!SIG.jit) SIG.jit=1+(Math.random()-.5)*.12;
-  const sty=STYLE(), per=sty==='lincoln'||sty==='ford'?.76:PERIOD*(sty==='thermal'?1.12*(SIG.jit||1):1);   // the thermal can is a bit slower, and uneven; the Lincoln ~79 a minute
+  const sty=STYLE(), per=sty==='lincoln'||sty==='ford'?.76:sty==='tesla'?.722:PERIOD*(sty==='thermal'?1.12*(SIG.jit||1):1);   // the thermal can is a bit slower, and uneven; the Lincoln ~79 a minute
   SIG.t+=dt; let changed=false;
   while(SIG.t>=per/2){ SIG.t-=per/2; SIG.lit=!SIG.lit; changed=true; click(SIG.lit?'tick':'tock'); SIG.jit=0; }
   SIG.left=SIG.lit&&(SIG.haz||SIG.dir<0); SIG.right=SIG.lit&&(SIG.haz||SIG.dir>0);
