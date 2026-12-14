@@ -16,8 +16,8 @@
      (Navigator: panoramic screen across the dash, floating centre screen, two-tone leather, wood), and a 1972 muscle
      car (all three Javelins: wrap-around driver's pod with round gauges, woodgrain, chrome, thin three-spoke wheel),
      and the owner's 2023 Tesla Model Y (issue #5: no instrument cluster — speed, gear, signals and the road picture on
-     the left of the 15" landscape centre screen, the map on its right; a low flat dash with one full-width vent slot over
-     a satin aluminium trim band, thick round wheel (plain hub, scroll wheels, silver Y spoke) and column stalks, thin A pillars, white seats (or black, ⚙️),
+     the left of the 15" landscape centre screen, the map on its right; a deep, nearly horizontal black dash shelf from the
+     windshield base back to a satin trim band pitched up toward the sky, thick round wheel (plain hub, scroll wheels, silver Y spoke) with its top just under the glass, column stalks, thin A pillars, white seats (or black, ⚙️),
      and the all-glass roof: a brighter cabin with the sky overhead).
    - Live: the steering wheel turns with the input (a G29's 900° = ±450° on screen, 1:1 with your hands), speedometer,
      tach (the engine sound's own drivetrain model), gear, fuel/temp, clock, outside temperature, trip, street name,
@@ -81,14 +81,16 @@ const SPECS={
 };
 // 2023 Model Y Long Range (the owner's car): seats white or black (⚙️ Seats, saved as ydSeatsY).
 // Tub, sport seats and door cards: cabinEV(). Dash, screen, wheel, stalks and pillars stay in the shared builders.
-SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,
+SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,   /* seating left as it was: eye height and reach already match a Model Y */
     ws:{zB:-1.13,yB:1.075,hwB:.70,zT:-.05,yT:1.57,hwT:.62,bow:.05}, roof:{y:1.595,hw:.70,zR:1.85}, glassRoof:true, belt:1.03, winTop:1.50, door:.79, zBp:.30, zC:1.55,
     hood:{zr:-1.15,zf:-2.18,yr:1.085,yf:.885,hw:.90,crown:.035,gap:.80,nose:.07},
-    dash:[[1.02,-1.11],[.99,-.90],[.968,-.72],[.958,-.64],[.925,-.60],[.855,-.595],[.75,-.53],[.62,-.42]],
-    wheel:{c:[-.37,.84,-.27],r:.185,tilt:22,rim:.020,flat:false},
-    /* satin band is y .825–.955 (middle .890). Centre y .902. x .078 is 7.8 cm to the passenger side of the
-       centreline, the least that clears the wheel rim from the driver's eye, with a small margin. */
-    screen:{c:[.078,.902,-.548],w:.335,h:.205,tilt:5},
+    /* [y, z]. Shelf from the glass (z -1.12) to the satin lip (z -0.56): 56 cm, 4 cm of drop. Then the lower face. */
+    dash:[[1.048,-1.118],[1.040,-.980],[1.030,-.820],[1.018,-.680],[1.006,-.560],[.968,-.512],[.900,-.460],[.800,-.390],[.680,-.320],[.560,-.250]],
+    /* centreline .170, tube .0175: 37.5 cm outside, 3.5 cm grip. tilt is degrees from vertical (top raked toward the glass).
+       Centre is high and a little closer to the driver so the rim's top sits just under the windshield. */
+    wheel:{c:[-.37,.99,-.18],r:.170,tilt:22,rim:.0175,flat:false},
+    /* 15" screen, same size. Set back on the shelf and to the right so the rim misses its left edge. */
+    screen:{c:[.18,1.062,-.86],w:.335,h:.205,tilt:8},
     col:{dash:0x1c1c1e,top:0x18181a,trim:0x222224,lower:0x1d1d1f,seat:0xe7e4dd,head:0x2a2a2c,stitch:0,accent:'ash',carpet:0x111112},
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
 const SEATS={white:0xf2efe8,black:0x161618};
@@ -208,17 +210,26 @@ function grid(nu,nv,f){ const pos=[],uv=[],idx=[];
   for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i, b=a+1, c=a+nu+1, d=c+1; idx.push(a,c,b,b,c,d); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx); g.computeVertexNormals(); return g; }
-/* Model Y satin band: one closed profile so the dash and every door share the height, the lip and the end caps. */
+/* Model Y satin band: one closed profile so the dash and every door share the pitch, the lip and the end caps.
+   The spine is the top rear corner, on the shelf lip. The face runs toward the cabin and down. */
 function modelYBand(P){
-  const y0=.825, y1=.955, lip=.010, xd=P.door+.005, xEnd=P.door-.030;
+  const y1=1.006, y0=y1-.036, xd=P.door+.005, xEnd=P.door-.030;
   const end=x=>.10*sstep(.55,1,Math.abs(x)/xd);
-  const z0=-.598+end(xEnd)+.014, eps=.012, z1=-.598+end(xEnd-eps)+.014, dz=(z0-z1)/eps, len=Math.hypot(1,dz)||1;
-  return {y0,y1,lip,xEnd,zDoor:z0+lip/len+.010, nz:1/len};
+  const zSpine=x=>-.560+end(x);
+  return {y0,y1,xEnd,end,zSpine,zDoor:zSpine(xEnd)+.016};
 }
-/* samples: {x,z,nx,nz,d}. Profile is a flat face, a top lip toward the cabin, and a back so the ends are capped. */
+/* Plain satin, no brushed map: at this pitch a repeating texture streaks into stripes. Offset so it
+   doesn't z-fight the dash, and it does not take shadows (a grazing strip shadow-acnes into stairs). */
+function modelYSatin(){
+  const m=M({color:0xd7dadf,metalness:.62,roughness:.32,env:.9,emissive:0x8e949c,emissiveIntensity:.18});
+  m.polygonOffset=true; m.polygonOffsetFactor=-3; m.polygonOffsetUnits=-3;
+  return m;
+}
+/* samples: {x,z,nx,nz,d}. n points into the cabin. One clean slab: a short top face pitched up
+   (about 18° off horizontal, so the driver's eye sees a thin line) and a 5.5 mm thickness. No folded slivers. */
 function satinMould(mat,samples,y0,y1){
-  const L=.010, B=.008, H=.016;
-  const prof=[[0,y0],[0,y1-H],[L,y1],[L*.4,y1],[-B,y1-H*.25],[-B,y0]];
+  const D=.024, drop=.008, th=.0055, lift=.004;
+  const prof=[[0,y1+lift],[D,y1-drop+lift],[D,y1-drop-th+lift],[0,y1-th+lift]];
   const np=prof.length, ns=samples.length, pos=[], uv=[], idx=[];
   for(let i=0;i<ns;i++){ const s=samples[i];
     for(let k=0;k<np;k++){ const n=prof[k][0];
@@ -967,20 +978,22 @@ function steeringWheel(G,P){
   else if(P.xp) stalkXp(grp,colM,P);
   else if(ev) stalksEV(grp,colM);
   else for(const s of [-1,1]){ const st=mesh(bar([[s*.04,0,-.09],[s*.12,-.005,-.07],[s*.16,-.012,-.06]],.012,.012,[0,1,0],6,8),colM,grp); }
+  /* a soft fill from the driver's eyes, Model Y cabin only, so the black wheel reads without blowing out the dash */
+  if(ev){ const fill=new THREE.PointLight(0xfff4e6,.42,2.4,2); fill.position.set(P.eye[0]+.04,P.eye[1]-.04,P.eye[2]-.06); G.add(fill); }
   return spin;
 }
 
-/* Model Y rim: thick, round, matte leather. Outer width is about 2*(r+rim); the hub is 40% of that. */
+/* Model Y rim. r128's torus already lies in XY (the wheel face, normal +z toward the driver).
+   The wheel group then rakes that plane by tilt degrees from vertical. Do not add another 90°:
+   that laid the rim flat, so from the seat it was a thin horizontal oval. */
 function evRim(spin,W){
-  const pts=[]; for(let i=0;i<72;i++){ const a=i/72*Math.PI*2; pts.push(new V3(Math.cos(a)*W.r,Math.sin(a)*W.r,0)); }
-  const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal'), rad=Math.max(W.rim,.0195);
-  const rim=mesh(new THREE.TubeGeometry(curve,Q3(96,132,168),rad,Q3(8,12,14),true),M({color:0x1c1d21,roughness:.8,metalness:0,env:.32,normalMap:rep(textures().leather,20,2),normalScale:new THREE.Vector2(.5,.5)}),spin);
-  rim.scale.z=1.16; return rim;
+  const rim=mesh(new THREE.TorusGeometry(W.r,W.rim,Q3(8,10,12),Q3(48,64,80)),M({color:0x3a3c42,roughness:.62,metalness:0,env:.45,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)}),spin);
+  return rim;
 }
 /* plain airbag: a large rounded square, no badge. The front face is domed a little so it isn't a flat slab. */
 function evHub(spin,w,h){
-  const mat=M({color:0x1a1b1f,roughness:.7,metalness:0,env:.28,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
-  const pad=mesh(rbox(w,h,.042,.009,.040),mat,spin); pad.position.set(0,-.004,-.004);
+  const mat=M({color:0x2e3036,roughness:.58,metalness:0,env:.4,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
+  const pad=mesh(rbox(w,h,.042,.009,.040),mat,spin); pad.position.set(0,0,-.004);
   const g=pad.geometry, p=g.attributes.position; let zM=-1e9;
   for(let i=0;i<p.count;i++) if(p.getZ(i)>zM) zM=p.getZ(i);
   for(let i=0;i<p.count;i++){ const z=p.getZ(i); if(z<zM-.006) continue;
@@ -988,49 +1001,72 @@ function evHub(spin,w,h){
     p.setZ(i,z+.005*Math.max(0,1-e2)); }
   p.needsUpdate=true; g.computeVertexNormals(); return pad;
 }
-/* horizontal spokes with a round scroll wheel set into each, and a lower spoke that forks into a Y with a satin accent. */
+/* Rim, hub, spokes and scroll wheels are all children of `spin`. Steering turns that one group (cockpit update).
+   Horizontal spokes run from the hub out into the rim; the lower spoke reaches the bottom of the rim. */
 function evWheel(spin,W){
-  const hubW=Math.min(.168,(W.r+W.rim)*2*.40), hubH=hubW*.90;
+  const join=W.r-W.rim*.2;
+  const hubW=Math.min((W.r+W.rim)*2*.42, join*1.15), hubH=hubW*.90;
   evHub(spin,hubW,hubH);
-  const leather=M({color:0x17181c,roughness:.74,metalness:0,env:.3,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.22,.22)});
+  const leather=M({color:0x2a2c32,roughness:.6,metalness:0,env:.4,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
   const sat=M({color:0xc5c9ce,metalness:.82,roughness:.30,env:1.25});
   const ns=Q3(6,8,10);
   for(const s of [-1,1]){
-    const sp=mesh(rbox(.112,.040,.022,.008,.014),leather,spin); sp.position.set(s*.108,-.006,-.012);
+    const x0=hubW*.32, x1=join, w=x1-x0;
+    const sp=mesh(rbox(w,.034,.018,.005,.010),leather,spin); sp.position.set(s*(x0+x1)*.5,0,-.006);
+    const sx=s*(x0+x1)*.55;
     const sw=mesh(new THREE.CylinderGeometry(.011,.011,.007,Q3(12,16,20)),M({color:0x3a3d44,roughness:.38,metalness:.45,env:.8}),spin);
-    sw.rotation.x=Math.PI/2; sw.position.set(s*.112,-.006,.006);
-    const ring=mesh(new THREE.TorusGeometry(.0125,.0015,Q3(4,5,6),Q3(12,16,18)),sat,spin); ring.position.set(s*.112,-.006,.008);
+    sw.rotation.x=Math.PI/2; sw.position.set(sx,0,.004);
+    const ring=mesh(new THREE.TorusGeometry(.0125,.0015,Q3(4,5,6),Q3(12,16,18)),sat,spin); ring.position.set(sx,0,.006);
   }
-  { const sh=new THREE.Shape(), P=[[-.046,-.050],[-.070,-.108],[-.082,-.156],[-.026,-.172],[-.010,-.104],[.010,-.104],[.026,-.172],[.082,-.156],[.070,-.108],[.046,-.050]], N=P.length, rad=.014;
+  { const k=join/.172, sh=new THREE.Shape(), P=[[-.046,-.050],[-.070,-.108],[-.082,-.156],[-.026,-.172],[-.010,-.104],[.010,-.104],[.026,-.172],[.082,-.156],[.070,-.108],[.046,-.050]].map(([x,y])=>[x*k,y*k]), N=P.length, rad=.014*k;
     for(let i=0;i<N;i++){ const [x,y]=P[i], A=P[(i+N-1)%N], B=P[(i+1)%N], da=Math.hypot(A[0]-x,A[1]-y)||1, db=Math.hypot(B[0]-x,B[1]-y)||1;
       const ra=Math.min(rad,da*.45)/da, rb=Math.min(rad,db*.45)/db, p0=[x+(A[0]-x)*ra,y+(A[1]-y)*ra], p1=[x+(B[0]-x)*rb,y+(B[1]-y)*rb];
       i?sh.lineTo(p0[0],p0[1]):sh.moveTo(p0[0],p0[1]); sh.quadraticCurveTo(x,y,p1[0],p1[1]); }
     sh.closePath();
-    const geo=new THREE.ExtrudeGeometry(sh,{depth:.018,bevelEnabled:true,bevelThickness:.004,bevelSize:.003,bevelSegments:2,curveSegments:4});
-    geo.translate(0,0,-.016); mesh(geo,leather,spin); }
-  mesh(bar([[-.004,-.100,.002],[-.016,-.164,.004]],.008,.0035,[0,0,1],ns,6),sat,spin);
-  mesh(bar([[.004,-.100,.002],[.016,-.164,.004]],.008,.0035,[0,0,1],ns,6),sat,spin);
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:.016,bevelEnabled:true,bevelThickness:.003,bevelSize:.0025,bevelSegments:2,curveSegments:4});
+    geo.translate(0,0,-.014); mesh(geo,leather,spin); }
+  mesh(bar([[-.004,-.09*join/.172,.002],[-.014,-join,.003]],.007,.003,[0,0,1],ns,6),sat,spin);
+  mesh(bar([[.004,-.09*join/.172,.002],[.014,-join,.003]],.007,.003,[0,0,1],ns,6),sat,spin);
 }
 /* stalks leave the column behind the wheel, just under the spokes. Left tips with the turn signal (sigStalk).
    Right is the drive selector: a satin band at the tip, and it holds D down / R up (gearStalk). */
 function stalksEV(grp,colM){
-  const blk=M({color:0x1a1c20,roughness:.46,metalness:.1,env:.65});
-  const chrome=M({color:0xd8dce0,metalness:.92,roughness:.24,env:1.45});
-  const nu=Q3(8,10,12);
+  const blk=M({color:0x14161a,roughness:.5,metalness:.06,env:.5});
+  const btnM=M({color:0x2a2c31,roughness:.34,metalness:.18,env:.8});
+  const chrome=M({color:0xd5d9de,metalness:.94,roughness:.2,env:1.55});
+  const nu=Q3(10,14,18), nv=Q3(12,16,20);
   function arm(s,kind){
-    const mnt=new THREE.Group(); mnt.position.set(s*.040,-.020,-.096); grp.add(mnt);
-    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.62; mnt.rotation.z=s*-.28;
+    /* above the horizontal spoke, in the opening under the upper rim. rotation.z = s*positive lifts both tips. */
+    const mnt=new THREE.Group(); mnt.position.set(s*.055,.038,-.045); grp.add(mnt);
+    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.15; mnt.rotation.z=s*.42;
     /* mirror Y so a left signal (positive piv rotation) drops the tip, the same way the other cars' stalks do */
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
     const piv=new THREE.Group(); flip.add(piv);
-    const len=.108;
-    const shaft=mesh(new THREE.CylinderGeometry(.0046,.0056,len,nu),blk,piv); shaft.rotation.z=Math.PI/2; shaft.position.x=s*len*.5;
+    const len=.092;
+    /* flattened oval: narrow where it leaves the column, thicker toward a blunt rounded tip. Local x runs outward. */
+    const rad=t=>{ const k=Math.pow(clamp(t,0,1),.65); return [lerp(.0034,.0088,k), lerp(.0021,.0050,k)]; };
+    const oval=(a,h,d)=>{ const oy=Math.sin(a), oz=Math.cos(a);
+      return [Math.sign(oy)*Math.pow(Math.abs(oy),.82)*h, Math.sign(oz)*Math.pow(Math.abs(oz),.82)*d]; };
+    mesh(grid(nu,nv,(u,v)=>{
+      const a=u*Math.PI*2, cap=v>.8, t=cap?(v-.8)/.2:v/.8;
+      const [h,d]=rad(cap?1:t), c=cap?Math.cos(t*Math.PI*.5):1;
+      const x=s*(cap?len*.86+Math.sin(t*Math.PI*.5)*.011:len*.86*t);
+      const [y,z]=oval(a,h*c,d*c);
+      return [x,y,z];
+    }),blk,piv);
     if(kind==='signal'){
-      const tip=mesh(new THREE.SphereGeometry(.0085,nu,Q3(6,8,8)),blk,piv); tip.scale.set(1.55,.48,.36); tip.position.set(s*(len+.001),0,0);
+      const b=mesh(new THREE.SphereGeometry(.0064,nu,Q3(8,10,10)),btnM,piv);
+      b.scale.set(.42,1.05,.62); b.position.x=s*(len*.86+.009);
       piv.userData.ydStalk='sig'; sigStalk={piv,k:0};
     } else {
-      const band=mesh(new THREE.CylinderGeometry(.0068,.0068,.014,nu),chrome,piv); band.rotation.z=Math.PI/2; band.position.set(s*(len*.80),0,0);
-      const tip=mesh(new THREE.SphereGeometry(.0055,nu,Q3(6,8,8)),blk,piv); tip.position.set(s*(len*.98),0,0);
+      /* thin satin band just inboard of the tip, then the end button */
+      mesh(grid(nu,2,(u,v)=>{
+        const a=u*Math.PI*2, x=s*(len*.72+v*.007);
+        const [y,z]=oval(a,.0096,.0056);
+        return [x,y,z];
+      }),chrome,piv);
+      const b=mesh(new THREE.SphereGeometry(.0060,nu,Q3(8,10,10)),btnM,piv);
+      b.scale.set(.4,1.02,.6); b.position.x=s*(len*.86+.008);
       piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
     }
   }
@@ -1725,7 +1761,7 @@ function explorerStack(G,P,parts,fz,xd,upM,loM){
    sills or the gaps around the seats. Sport front seats and a 60/40 rear bench, lofted so the bolsters and
    headrests are smooth. The driver's headrest is two wings: the eye orbits 10 cm rearward when you look
    around, and a full headrest there would fill the screen and clip the camera. Segment counts follow QL.
-   The satin trim band is the same closed strip on the dash and the doors (y 0.825 to 0.955). */
+   The satin trim band is the same closed strip on the dash and the doors (top on the shelf lip, face pitched up). */
 function cabinEV(G,P,doorM,sillM){
   const T=textures(), q=(a,b,c)=>Q3(a,b,c);
   const white=CK.seats!=='black';
@@ -1935,7 +1971,7 @@ function cabinEV(G,P,doorM,sillM){
       for(let i=0;i<=n;i++){ const z=lerp(zA,zB,i/n), x=s*(B.xEnd+.016);
         if(i) d+=Math.abs(z-samp[i-1].z);
         samp.push({x,z,nx:-s,nz:0,d}); }
-      mesh(satinMould(trimM,samp,B.y0,B.y1),trimM,G,false); }
+      mesh(satinMould(null,samp,B.y0,B.y1),modelYSatin(),G,false,false); }
     mesh(bar([[s*(P.door-.02),P.belt+.006,z0+.04],[s*(P.door-.028),P.belt+.012,(z0+z1)/2],[s*(P.door-.02),P.belt+.006,z1-.04]],.055,.022,[0,1,0],q(6,8,12),q(4,6,8)),sillM,G);
     /* a solid cap on the belt so the window sill has no slit onto the sky */
     mesh(grid(q(6,10,16),2,(u,v)=>[s*lerp(P.door-.07,P.door+.02,v), P.belt+.006, lerp(z0-.04,z1+.04,u)]),sillM,G,false);
@@ -1962,31 +1998,37 @@ function cabinEV(G,P,doorM,sillM){
   }
 }
 function dashEV(G,P,parts){
-  // Model Y: a low, flat dash — soft black top, one air-vent slot across the whole width over a wood strip, the 15" screen
-  // sitting on the dash (its mount is inside the dash, not a stalk under the glass), and a console with two phone pads in front of the armrest
+  /* Deep black shelf from the windshield base to the satin lip (~0.56 m, a few centimetres of drop), then the lower face.
+     The 15" screen sits on the lip (its mount is inside the dash). Linear sections: a spline bowed the shelf up. */
   const T=textures();
   const upM=M({color:P.col.top,roughness:.82,normalMap:rep(T.grain,16,4),normalScale:new THREE.Vector2(.5,.5)});
   const loM=M({color:P.col.lower,roughness:.75,normalMap:rep(T.grain,10,4),normalScale:new THREE.Vector2(.5,.5)});
-  const xd=P.door+.005, end=x=>.10*sstep(.55,1,Math.abs(x)/xd), n=P.dash.length-1;
-  loftDash(G,P,upM,-xd,xd,P.dash.slice(0,5),(x,v)=>[end(x)*sstep(.2,.6,v),0]);
-  loftDash(G,P,loM,-xd,xd,P.dash.slice(4),(x,v)=>[end(x),0]);
-  const sp=new THREE.SplineCurve(P.dash.map(p=>new THREE.Vector2(p[1],p[0])));
-  const band=(i0,i1,mat,out,nv)=>{ const a=sp.getPoint(i0/n), b=sp.getPoint(i1/n);
-    return mesh(grid(60,nv||2,(u,v)=>{ const x=lerp(-xd+.035,xd-.035,u), q=a.clone().lerp(b,v), o=end(x); return [x,q.y,q.x+o+out]; }),mat,G); };
-  band(4.02,4.22,M({color:0x030303,roughness:1}),.002);                     // the vent slot (dark)
-  band(4.02,4.04,M({color:0x2a2a2c,roughness:.5,metalness:.3}),.006,1);     // its upper lip
-  /* closed satin strip. Stops short of the door so the door band can continue it with a small gap. */
+  const B=modelYBand(P), sec=P.dash, xd=P.door+.005, n=sec.length-1, lip=4;
+  const nu=Q3(24,40,56);
+  const surf=(mat,i0,i1,nv)=>mesh(grid(nu,nv,(u,v)=>{
+    const x=lerp(-xd,xd,u), f=lerp(i0,i1,v), i=Math.min(i1-1,Math.floor(f)), t=f-i;
+    const y=lerp(sec[i][0],sec[i+1][0],t), z=lerp(sec[i][1],sec[i+1][1],t);
+    return [x, y, z+B.end(x)*sstep(.06,.40,f/n)];
+  }),mat,G);
+  surf(upM,0,lip,Q3(8,14,18));
+  surf(loM,lip,n,Q3(8,12,16));
+  /* thin vent slot on the shelf, just ahead of the lip, full width inside the door sweep */
+  { const vm=M({color:0x050506,roughness:.95});
+    mesh(grid(Q3(16,28,40),2,(u,v)=>{ const x=lerp(-xd+.08,xd-.08,u), o=B.end(x)*sstep(.06,.40,3.2/n);
+      const y=lerp(1.014,1.008,v), z=lerp(-.64,-.605,v)+o-(v>.4&&v<.7?.004:0);
+      return [x,y,z]; }),vm,G,false); }
+  /* closed satin strip on the shelf lip. Stops short of the door so the door band continues it across a small gap. */
   { const trimM=M({map:rep(T.alu,1,1),color:0xffffff,metalness:.55,roughness:.34,env:1.15,emissive:0x9aa3ac,emissiveIntensity:.72});
-    const B=modelYBand(P), ns=Q3(20,36,48), samp=[];
-    for(let i=0;i<=ns;i++){ const x=lerp(-B.xEnd,B.xEnd,i/ns); samp.push({x,z:-.598+end(x)+.014,nx:0,nz:1,d:0}); }
+    const ns=Q3(20,36,48), samp=[];
+    for(let i=0;i<=ns;i++){ const x=lerp(-B.xEnd,B.xEnd,i/ns); samp.push({x,z:B.zSpine(x),nx:0,nz:1,d:0}); }
     for(let i=0;i<=ns;i++){ const a=samp[Math.max(0,i-1)], b=samp[Math.min(ns,i+1)];
       const tx=b.x-a.x, tz=b.z-a.z, len=Math.hypot(tx,tz)||1;
       samp[i].nx=-tz/len; samp[i].nz=tx/len;
       samp[i].d=i?samp[i-1].d+Math.hypot(samp[i].x-samp[i-1].x,samp[i].z-samp[i-1].z):0; }
-    mesh(satinMould(trimM,samp,B.y0,B.y1),trimM,G,false);
+    mesh(satinMould(null,samp,B.y0,B.y1),modelYSatin(),G,false,false);
   }
-  // footwell front wall under the dash (otherwise the road shows through between the dash and the floor)
-  mesh(grid(12,2,(u,v)=>[lerp(-xd,xd,u),lerp(P.dash[n][0]+.01,.30,v),lerp(P.dash[n][1]+.01,P.ws.zB+.2,v)]),M({color:P.col.carpet,roughness:1,normalMap:rep(T.carpet,8,4)}),G);
+  /* footwell front wall under the dash (otherwise the road shows through between the dash and the floor) */
+  mesh(grid(12,2,(u,v)=>{ const x=lerp(-xd,xd,u); return [x,lerp(sec[n][0]+.01,.30,v),lerp(sec[n][1]+B.end(x),P.ws.zB+.2,v)]; }),M({color:P.col.carpet,roughness:1,normalMap:rep(T.carpet,8,4)}),G);
   // the screen. No stalk under it: the real tablet's mount is hidden in the dash, and a neck here hung below the bezel
   const C=P.screen; parts.screen=screenMesh(G,C.c,C.w,C.h,C.tilt,1024,null);
   // centre console, matched to the white-interior photos: grey tray, silver frame, figure-8 cups, black lid
@@ -2707,7 +2749,19 @@ CK.view=function(dt){
   const KH=id=>!!(window.CTRL&&CTRL.held(id)), kl=(KH('lookL')?-1:0)+(KH('lookR')?1:0); CK.look+=(kl*80-CK.look)*Math.min(1,dt*7);
   const yaw=clamp(LOOK.yaw,-140,140)+CK.look, yr=yaw*DEG;
   S.camB=((S.hdg+yaw)%360+360)%360;
-  const want=P.pitch+LOOK.pitch*.6, pitch=clamp(want,50,85), fov=CK.fov;   // default a little below level (more road, less sky); drag up to raise it
+  const want=P.pitch+LOOK.pitch*.6, pitch=clamp(want,50,85);
+  /* Cockpit view only. The saved fov is the vertical field. On a wide phone that opens the
+     horizontal view so far that, looking straight ahead, the far A-pillar and the passenger
+     mirror come into frame. Hold the horizontal field at what 1440×900 sees with this same
+     vertical setting. Chase view and the other cameras are not touched. */
+  let fov=CK.fov;
+  /* Cockpit only. Horizontal field matches a 1440×900 window, and is at least 74° so the centre
+     screen can sit clear of the wheel. A wider window (a landscape phone) does not open any
+     further, which was pulling the passenger mirror and the far pillar into a straight-ahead view.
+     Chase view is unchanged. The ⚙️ view-angle slider still widens this when it asks for more than 74°. */
+  { const asp=W/Math.max(1,H), hRef=2*Math.atan(Math.tan(CK.fov*DEG/2)*(1440/900)), hCap=Math.max(hRef,74*DEG);
+    const hNow=2*Math.atan(Math.tan(fov*DEG/2)*asp);
+    if(Math.abs(hNow-hCap)>.01) fov=2*Math.atan(Math.tan(hCap/2)/asp)/DEG; }
   // the map can't tilt past 85°, so looking higher than that (owner 2026-11-21: "move my screen so I can look higher")
   // slides the whole picture down instead, like raising your eyes: map, cars and cabin all shift together
   const lift=Math.round(.5*H/Math.tan(fov*DEG/2)*Math.tan(clamp(want-85,0,14)*DEG));
