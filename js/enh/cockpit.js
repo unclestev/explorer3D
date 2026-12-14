@@ -17,7 +17,7 @@
      car (all three Javelins: wrap-around driver's pod with round gauges, woodgrain, chrome, thin three-spoke wheel),
      and the owner's 2023 Tesla Model Y (issue #5: no instrument cluster — speed, gear, signals and the road picture on
      the left of the 15" landscape centre screen, the map on its right; a low flat dash with one full-width vent slot over
-     a satin aluminium trim band, round two-spoke wheel with scroll wheels, thin A pillars, white seats (or black, ⚙️),
+     a satin aluminium trim band, thick round wheel (plain hub, scroll wheels, silver Y spoke) and column stalks, thin A pillars, white seats (or black, ⚙️),
      and the all-glass roof: a brighter cabin with the sky overhead).
    - Live: the steering wheel turns with the input (a G29's 900° = ±450° on screen, 1:1 with your hands), speedometer,
      tach (the engine sound's own drivetrain model), gear, fuel/temp, clock, outside temperature, trip, street name,
@@ -85,8 +85,10 @@ SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,
     ws:{zB:-1.13,yB:1.075,hwB:.70,zT:-.05,yT:1.57,hwT:.62,bow:.05}, roof:{y:1.595,hw:.70,zR:1.85}, glassRoof:true, belt:1.03, winTop:1.50, door:.79, zBp:.30, zC:1.55,
     hood:{zr:-1.15,zf:-2.18,yr:1.085,yf:.885,hw:.90,crown:.035,gap:.80,nose:.07},
     dash:[[1.02,-1.11],[.99,-.90],[.968,-.72],[.958,-.64],[.925,-.60],[.855,-.595],[.75,-.53],[.62,-.42]],
-    wheel:{c:[-.37,.84,-.27],r:.185,tilt:22,rim:.017,flat:false},
-    screen:{c:[.02,1.085,-.60],w:.335,h:.205,tilt:6},
+    wheel:{c:[-.37,.84,-.27],r:.185,tilt:22,rim:.020,flat:false},
+    /* driver's eye: top of the rim stays in the satin band; the screen comes down onto the dash so its top
+       is just above that brow and its bottom meets the wheel, instead of floating in the windshield */
+    screen:{c:[-.03,1.015,-.56],w:.335,h:.205,tilt:5},
     col:{dash:0x1c1c1e,top:0x18181a,trim:0x222224,lower:0x1d1d1f,seat:0xe7e4dd,head:0x2a2a2c,stitch:0,accent:'ash',carpet:0x111112},
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
 const SEATS={white:0xf2efe8,black:0x161618};
@@ -924,7 +926,7 @@ function steeringWheel(G,P){
   const pts=[]; for(let i=0;i<64;i++){ const a=i/64*Math.PI*2; let x=Math.cos(a)*W.r, y=Math.sin(a)*W.r;
     if(W.flat&&y<-W.r*.80){ y=-W.r*.80-.006*(1-Math.abs(x)/W.r); } pts.push(new V3(x,y,0)); }
   const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal');
-  if(P.xp) xpRim(spin,W); else { const rim=mesh(new THREE.TubeGeometry(curve,160,W.rim,14,true),P.ex?perfLeather():rimM,spin); rim.scale.z=1.25; }
+  if(P.xp) xpRim(spin,W); else if(P.style==='ev') evRim(spin,W); else { const rim=mesh(new THREE.TubeGeometry(curve,160,W.rim,14,true),P.ex?perfLeather():rimM,spin); rim.scale.z=1.25; }
   if(P.style==='classic'){ for(let i=0;i<24;i++){ const a=i/24*Math.PI*2+.13, b=mesh(new THREE.SphereGeometry(W.rim*.6,8,6),rimM,spin); b.position.set(Math.cos(a)*(W.r-W.rim*.85),Math.sin(a)*(W.r-W.rim*.85),0); } }   // finger grips
   if(P.col.stitch&&P.style==='sport'){ const st=M({color:0x5a0a14,roughness:.8}); for(const s of [-1,1]){ const sp=[]; for(let i=0;i<=40;i++){ const a=(s>0?-.55:Math.PI-.55)+i/40*1.1; sp.push(new V3(Math.cos(a)*(W.r),Math.sin(a)*(W.r),W.rim*1.21)); }
       mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp),60,.0016,5,false),st,spin,false); } }
@@ -934,15 +936,7 @@ function steeringWheel(G,P){
       for(let k=0;k<3;k++){ const h=mesh(new THREE.CircleGeometry(.007,12),M({color:0x050505}),spin,false); h.position.set(Math.cos(r)*(.06+k*.03),Math.sin(r)*(.06+k*.03),-.0085); } }
     const hub=mesh(new THREE.CylinderGeometry(.045,.05,.03,32),cap,spin); hub.rotation.x=Math.PI/2; hub.position.z=-.005;
     const ring=mesh(new THREE.TorusGeometry(.046,.004,8,32),M({color:0xd9dde2,metalness:1,roughness:.1,out:true}),spin); ring.position.z=.011;
-  } else if(P.style==='ev'){
-    // Model Y: round rim, an oval hub pad and two horizontal spokes, each with a scroll wheel by the hub (no bottom spoke)
-    const hubM=M({color:0x151517,roughness:.55,normalMap:rep(textures().leather,6,6),normalScale:new THREE.Vector2(.18,.18)});
-    const pad=mesh(rbox(.118,.088,.05,.02,.036),hubM,spin); pad.position.set(0,-.004,-.014);
-    const gloss=M({color:0x0c0c0d,roughness:.18,metalness:.25});
-    for(const s of [-1,1]){ const len=W.r-.058, sp=mesh(rbox(len,.036,.02,.008,.014),hubM,spin); sp.position.set(s*(.058+len/2-.004),-.012,-.019);
-      const bez=mesh(rbox(.038,.03,.008,.003,.008),gloss,spin); bez.position.set(s*.086,-.012,-.008);          // glossy surround
-      const sw=mesh(new THREE.CylinderGeometry(.0105,.0105,.014,20),M({color:0x2a2b2e,roughness:.45,metalness:.5,normalMap:rep(textures().grain,1,4)}),spin);
-      sw.rotation.z=Math.PI/2; sw.position.set(s*.086,-.012,-.0035); }                                       // the scroll wheel (axis across)
+  } else if(P.style==='ev'){ evWheel(spin,W);
   } else if(P.ex){ stWheel(spin,W);
   } else if(P.xp){ xpWheel(spin,W);
   } else {
@@ -965,18 +959,88 @@ function steeringWheel(G,P){
   }
   // column shroud and stalks (stay put while the wheel turns)
   const colM=M({color:0x0f0f10,roughness:.7,normalMap:rep(textures().grain,3,3)});
-  const sh=mesh(rbox(.11,.10,.26,.03,.04),colM,grp); sh.position.set(0,-.01,-.17);
-  sigStalk=null;
+  const ev=P.style==='ev';
+  const sh=mesh(rbox(ev?.078:.11, ev?.064:.10, ev?.20:.26, ev?.016:.03, ev?.028:.04),colM,grp);
+  sh.position.set(0, ev?-.032:-.01, ev?-.19:-.17);
+  sigStalk=null; gearStalk=null;
   if(P.ex) stalksEx(grp,colM);
   else if(P.xp) stalkXp(grp,colM,P);
+  else if(ev) stalksEV(grp,colM);
   else for(const s of [-1,1]){ const st=mesh(bar([[s*.04,0,-.09],[s*.12,-.005,-.07],[s*.16,-.012,-.06]],.012,.012,[0,1,0],6,8),colM,grp); }
   return spin;
+}
+
+/* Model Y rim: thick, round, matte leather. Outer width is about 2*(r+rim); the hub is 40% of that. */
+function evRim(spin,W){
+  const pts=[]; for(let i=0;i<72;i++){ const a=i/72*Math.PI*2; pts.push(new V3(Math.cos(a)*W.r,Math.sin(a)*W.r,0)); }
+  const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal'), rad=Math.max(W.rim,.0195);
+  const rim=mesh(new THREE.TubeGeometry(curve,Q3(96,132,168),rad,Q3(8,12,14),true),M({color:0x1c1d21,roughness:.8,metalness:0,env:.32,normalMap:rep(textures().leather,20,2),normalScale:new THREE.Vector2(.5,.5)}),spin);
+  rim.scale.z=1.16; return rim;
+}
+/* plain airbag: a large rounded square, no badge. The front face is domed a little so it isn't a flat slab. */
+function evHub(spin,w,h){
+  const mat=M({color:0x1a1b1f,roughness:.7,metalness:0,env:.28,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
+  const pad=mesh(rbox(w,h,.042,.009,.040),mat,spin); pad.position.set(0,-.004,-.004);
+  const g=pad.geometry, p=g.attributes.position; let zM=-1e9;
+  for(let i=0;i<p.count;i++) if(p.getZ(i)>zM) zM=p.getZ(i);
+  for(let i=0;i<p.count;i++){ const z=p.getZ(i); if(z<zM-.006) continue;
+    const e2=p.getX(i)*p.getX(i)/(.07*.07)+p.getY(i)*p.getY(i)/(.064*.064);
+    p.setZ(i,z+.005*Math.max(0,1-e2)); }
+  p.needsUpdate=true; g.computeVertexNormals(); return pad;
+}
+/* horizontal spokes with a round scroll wheel set into each, and a lower spoke that forks into a Y with a satin accent. */
+function evWheel(spin,W){
+  const hubW=Math.min(.168,(W.r+W.rim)*2*.40), hubH=hubW*.90;
+  evHub(spin,hubW,hubH);
+  const leather=M({color:0x17181c,roughness:.74,metalness:0,env:.3,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.22,.22)});
+  const sat=M({color:0xc5c9ce,metalness:.82,roughness:.30,env:1.25});
+  const ns=Q3(6,8,10);
+  for(const s of [-1,1]){
+    const sp=mesh(rbox(.112,.040,.022,.008,.014),leather,spin); sp.position.set(s*.108,-.006,-.012);
+    const sw=mesh(new THREE.CylinderGeometry(.011,.011,.007,Q3(12,16,20)),M({color:0x3a3d44,roughness:.38,metalness:.45,env:.8}),spin);
+    sw.rotation.x=Math.PI/2; sw.position.set(s*.112,-.006,.006);
+    const ring=mesh(new THREE.TorusGeometry(.0125,.0015,Q3(4,5,6),Q3(12,16,18)),sat,spin); ring.position.set(s*.112,-.006,.008);
+  }
+  { const sh=new THREE.Shape(), P=[[-.046,-.050],[-.070,-.108],[-.082,-.156],[-.026,-.172],[-.010,-.104],[.010,-.104],[.026,-.172],[.082,-.156],[.070,-.108],[.046,-.050]], N=P.length, rad=.014;
+    for(let i=0;i<N;i++){ const [x,y]=P[i], A=P[(i+N-1)%N], B=P[(i+1)%N], da=Math.hypot(A[0]-x,A[1]-y)||1, db=Math.hypot(B[0]-x,B[1]-y)||1;
+      const ra=Math.min(rad,da*.45)/da, rb=Math.min(rad,db*.45)/db, p0=[x+(A[0]-x)*ra,y+(A[1]-y)*ra], p1=[x+(B[0]-x)*rb,y+(B[1]-y)*rb];
+      i?sh.lineTo(p0[0],p0[1]):sh.moveTo(p0[0],p0[1]); sh.quadraticCurveTo(x,y,p1[0],p1[1]); }
+    sh.closePath();
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:.018,bevelEnabled:true,bevelThickness:.004,bevelSize:.003,bevelSegments:2,curveSegments:4});
+    geo.translate(0,0,-.016); mesh(geo,leather,spin); }
+  mesh(bar([[-.004,-.100,.002],[-.016,-.164,.004]],.008,.0035,[0,0,1],ns,6),sat,spin);
+  mesh(bar([[.004,-.100,.002],[.016,-.164,.004]],.008,.0035,[0,0,1],ns,6),sat,spin);
+}
+/* stalks leave the column behind the wheel, just under the spokes. Left tips with the turn signal (sigStalk).
+   Right is the drive selector: a satin band at the tip, and it holds D down / R up (gearStalk). */
+function stalksEV(grp,colM){
+  const blk=M({color:0x1a1c20,roughness:.46,metalness:.1,env:.65});
+  const chrome=M({color:0xd8dce0,metalness:.92,roughness:.24,env:1.45});
+  const nu=Q3(8,10,12);
+  function arm(s,kind){
+    const mnt=new THREE.Group(); mnt.position.set(s*.040,-.020,-.096); grp.add(mnt);
+    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.62; mnt.rotation.z=s*-.28;
+    /* mirror Y so a left signal (positive piv rotation) drops the tip, the same way the other cars' stalks do */
+    const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
+    const piv=new THREE.Group(); flip.add(piv);
+    const len=.108;
+    const shaft=mesh(new THREE.CylinderGeometry(.0046,.0056,len,nu),blk,piv); shaft.rotation.z=Math.PI/2; shaft.position.x=s*len*.5;
+    if(kind==='signal'){
+      const tip=mesh(new THREE.SphereGeometry(.0085,nu,Q3(6,8,8)),blk,piv); tip.scale.set(1.55,.48,.36); tip.position.set(s*(len+.001),0,0);
+      piv.userData.ydStalk='sig'; sigStalk={piv,k:0};
+    } else {
+      const band=mesh(new THREE.CylinderGeometry(.0068,.0068,.014,nu),chrome,piv); band.rotation.z=Math.PI/2; band.position.set(s*(len*.80),0,0);
+      const tip=mesh(new THREE.SphereGeometry(.0055,nu,Q3(6,8,8)),blk,piv); tip.position.set(s*(len*.98),0,0);
+      piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
+    }
+  }
+  arm(-1,'signal'); arm(1,'gear');
 }
 
 // Explorer stalks (owner 2026-11-21, two photos of the real ones): a slim arm out of the column that swells into a chunky
 // black end with the symbols on the face toward you. Left: turn signals and lights (auto-high-beam, headlamp, ⇦ ⇨),
 // and it tips up / down with the signal. Right: wipers, with the ridged roller round the stalk and the wiper symbols.
-let sigStalk=null;
+let sigStalk=null, gearStalk=null;
 function stalksEx(grp,colM){
   const head=M({color:0x1e1f22,roughness:.38,metalness:.1,env:.9,normalMap:rep(textures().grain,4,2),normalScale:new THREE.Vector2(.2,.2)});   // a soft sheen, so they read against the dark dash as in the photos
   const armM=M({color:0x1a1b1e,roughness:.42,metalness:.1,env:.8});
@@ -1104,8 +1168,10 @@ function stalkXp(grp,colM,P){
     lathe([[d0,.0136],[d0,Rr(d0)-.0003],[d0+.0003,Rr(d0)]],blk);
     const rA=Rr(dA); lathe([[dA,rA],[dA+.0011,rA-.0002],[dA+.0019,rA-.0007],[dA+.0025,rA-.0019],[dA+.0028,rA-.0042],[dA+.0030,rA-.008],[dA+.0031,0]],blk); }
   sigStalk={piv,k:0}; }
-function stalkStep(dt){ const st=sigStalk; if(!st) return; const d=window.SIG?SIG.dir:0;
-  st.k+=(d-st.k)*Math.min(1,dt*14); st.piv.rotation.z=-.2*st.k; }   // right signal: the lever swings up; left: down (owner: "show the lever shift up or down")
+function stalkStep(dt){ const st=sigStalk; if(st){ const d=window.SIG?SIG.dir:0;
+  st.k+=(d-st.k)*Math.min(1,dt*14); st.piv.rotation.z=-.2*st.k; }   /* right signal: the lever swings up; left: down */
+  const gs=gearStalk; if(!gs) return; const L=gearLetter(), want=L==='R'?1:L==='D'?-1:0;
+  gs.k+=(want-gs.k)*Math.min(1,dt*10); gs.piv.rotation.z=gs.up*gs.k; }
 // Explorer ST wheel (owner 2026-11-21, a photo of the real one): thick round rim in perforated leather; a big airbag pad,
 // wider at the top, with the blue oval; a button panel on each side spoke framed in silver; a silver lower spoke round an
 // open trapezoid, with the red ST badge at the bottom
@@ -1923,7 +1989,8 @@ function dashEV(G,P,parts){
   mesh(grid(12,2,(u,v)=>[lerp(-xd,xd,u),lerp(P.dash[n][0]+.01,.30,v),lerp(P.dash[n][1]+.01,P.ws.zB+.2,v)]),M({color:P.col.carpet,roughness:1,normalMap:rep(T.carpet,8,4)}),G);
   // the screen and its stem
   const C=P.screen; parts.screen=screenMesh(G,C.c,C.w,C.h,C.tilt,1024,null);
-  const stem=mesh(rbox(.06,.05,.025,.008,.01),M({color:0x0b0b0c,roughness:.4}),G); stem.position.set(C.c[0],C.c[1]-C.h/2-.005,C.c[2]-.035);
+  const neck=.075; const stem=mesh(rbox(.048,neck,.03,.01,.012),M({color:0x0c0c0e,roughness:.42,metalness:.12}),G);
+  stem.position.set(C.c[0],C.c[1]-C.h/2-neck*.42,C.c[2]-.018);
   // centre console, matched to the white-interior photos: grey tray, silver frame, figure-8 cups, black lid
   { const topM=M({color:0x9aa1a8,roughness:.72,metalness:.08,env:.35});
     const side=M({color:0x2a2c30,roughness:.7,normalMap:rep(T.grain,3,4),normalScale:new THREE.Vector2(.25,.25)});
