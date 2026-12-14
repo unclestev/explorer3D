@@ -1963,7 +1963,7 @@ function cabinEV(G,P,doorM,sillM){
 }
 function dashEV(G,P,parts){
   // Model Y: a low, flat dash — soft black top, one air-vent slot across the whole width over a wood strip, the 15" screen
-  // floating on a short stem, and a console with two phone pads in front of the armrest
+  // sitting on the dash (its mount is inside the dash, not a stalk under the glass), and a console with two phone pads in front of the armrest
   const T=textures();
   const upM=M({color:P.col.top,roughness:.82,normalMap:rep(T.grain,16,4),normalScale:new THREE.Vector2(.5,.5)});
   const loM=M({color:P.col.lower,roughness:.75,normalMap:rep(T.grain,10,4),normalScale:new THREE.Vector2(.5,.5)});
@@ -1987,10 +1987,8 @@ function dashEV(G,P,parts){
   }
   // footwell front wall under the dash (otherwise the road shows through between the dash and the floor)
   mesh(grid(12,2,(u,v)=>[lerp(-xd,xd,u),lerp(P.dash[n][0]+.01,.30,v),lerp(P.dash[n][1]+.01,P.ws.zB+.2,v)]),M({color:P.col.carpet,roughness:1,normalMap:rep(T.carpet,8,4)}),G);
-  // the screen and its stem
+  // the screen. No stalk under it: the real tablet's mount is hidden in the dash, and a neck here hung below the bezel
   const C=P.screen; parts.screen=screenMesh(G,C.c,C.w,C.h,C.tilt,1024,null);
-  const neck=.075; const stem=mesh(rbox(.048,neck,.03,.01,.012),M({color:0x0c0c0e,roughness:.42,metalness:.12}),G);
-  stem.position.set(C.c[0],C.c[1]-C.h/2-neck*.42,C.c[2]-.018);
   // centre console, matched to the white-interior photos: grey tray, silver frame, figure-8 cups, black lid
   { const topM=M({color:0x9aa1a8,roughness:.72,metalness:.08,env:.35});
     const side=M({color:0x2a2c30,roughness:.7,normalMap:rep(T.grain,3,4),normalScale:new THREE.Vector2(.25,.25)});
