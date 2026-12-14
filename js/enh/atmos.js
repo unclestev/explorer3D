@@ -210,7 +210,7 @@ window.LIGHTS={get mode(){ return lightMode; }, on:lightsOn,
     if(typeof toast==='function') toast(lightMode==='auto'?'💡 Headlights: Auto':lightMode==='on'?'💡 Headlights: On':'Headlights: Off',1400);
     safe('carlight',()=>{ headM.color.setHex(lightsOn()?0xfffbe6:0xf4f8ff); tailOff.color.setHex(lightsOn()?0xc01820:0x8a1216); });
     if(!AT.beams) safe('beams',()=>{ AT.beams=makeBeams(); }); updateBeams(); dirty=true; } };
-function updateBeams(){ let b=AT.beams; if(!b) return; const on=lightsOn()&&(mode==='car'||mode==='tractor');
+function updateBeams(){ let b=AT.beams; if(!b) return; const on=lightsOn()&&(mode==='car'||mode==='tractor')&&!(typeof carDark==='function'&&carDark());   /* switched off: no headlights */
   const ck=!!(window.COCKPIT&&COCKPIT.on&&COCKPIT.lamps);
   if(!!b.userData.ck!==ck||ck&&b.userData.key!==COCKPIT.lamps().key){   // into / out of the cockpit, or another car: the other kind of beam
     car.remove(b); b.geometry.dispose(); b.material.map.dispose(); b.material.dispose(); b=AT.beams=makeBeams(); if(ck) b.userData.key=COCKPIT.lamps().key; }
