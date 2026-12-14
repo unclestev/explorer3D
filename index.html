@@ -100,9 +100,24 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="pedal gas" id="sp"><div class="fill"></div><span>GAS</span></div>
   </div>
 </div>
-<script src="js/errors.js?v=3"></script>
+<script src="js/errors.js?v=4"></script>
 <script src="js/update.js?v=4"></script>
 <script src="js/game.js?v=136"></script>
+<script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
+   load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
+   ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
+(function(){var K='ydGameRetry',ok=false,n=0;
+try{ok=typeof mpp==='function';}catch(e){ok=true;/* it ran and then stopped: a real bug, let the errors show */}
+if(typeof maplibregl==='undefined'||typeof THREE==='undefined')ok=false;   /* a library didn't download either (same cure) */
+try{n=+(sessionStorage.getItem(K)||0);if(ok)sessionStorage.removeItem(K);}catch(e){}
+if(ok)return; window.YD_HALT=true;
+var l=document.getElementById('load');
+if(n<2){try{sessionStorage.setItem(K,String(n+1));}catch(e){}
+  if(l)l.textContent='Loading again…';
+  var u;try{u=new URL(location.href);u.searchParams.set('upd',String(Date.now()));u=u.toString();}catch(e){u=location.pathname+'?upd='+Date.now();}
+  setTimeout(function(){location.replace(u);},400);}
+else if(l){l.textContent="The game didn't finish downloading. Check your connection, then reload.";l.style.cssText+=';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06091c;color:#fff;font:600 16px system-ui,sans-serif;z-index:9999;text-align:center;padding:20px';}
+})();</script>
 <script src="js/enh/core.js?v=4"></script>
 <script src="js/enh/controls.js?v=13"></script>
 <script src="js/enh/roads.js?v=11"></script>
