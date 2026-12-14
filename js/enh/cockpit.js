@@ -86,8 +86,9 @@ SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,   /* seating left as i
     hood:{zr:-1.15,zf:-2.18,yr:1.085,yf:.885,hw:.90,crown:.035,gap:.80,nose:.07},
     /* [y, z]. Shelf from the glass (z -1.12) to the satin lip (z -0.56): 56 cm, 4 cm of drop. Then the lower face. */
     dash:[[1.048,-1.118],[1.040,-.980],[1.030,-.820],[1.018,-.680],[1.006,-.560],[.968,-.512],[.900,-.460],[.800,-.390],[.680,-.320],[.560,-.250]],
-    /* centreline radius .170, tube radius .0175: outer diameter 37.5 cm, grip 3.5 cm. Top of the rim sits just under the glass. */
-    wheel:{c:[-.37,1.016,-.235],r:.170,tilt:22,rim:.0175,flat:false},
+    /* centreline .170, tube .0175: 37.5 cm outside, 3.5 cm grip. tilt is degrees from vertical (top raked toward the glass).
+       Centre is high and a little closer to the driver so the rim's top sits just under the windshield. */
+    wheel:{c:[-.37,.99,-.18],r:.170,tilt:22,rim:.0175,flat:false},
     /* 15" screen, same size. Set back on the shelf and to the right so the rim misses its left edge. */
     screen:{c:[.18,1.062,-.86],w:.335,h:.205,tilt:8},
     col:{dash:0x1c1c1e,top:0x18181a,trim:0x222224,lower:0x1d1d1f,seat:0xe7e4dd,head:0x2a2a2c,stitch:0,accent:'ash',carpet:0x111112},
@@ -977,18 +978,21 @@ function steeringWheel(G,P){
   else if(P.xp) stalkXp(grp,colM,P);
   else if(ev) stalksEV(grp,colM);
   else for(const s of [-1,1]){ const st=mesh(bar([[s*.04,0,-.09],[s*.12,-.005,-.07],[s*.16,-.012,-.06]],.012,.012,[0,1,0],6,8),colM,grp); }
+  /* a soft fill from the driver's eyes, Model Y cabin only, so the black wheel reads without blowing out the dash */
+  if(ev){ const fill=new THREE.PointLight(0xfff4e6,.42,2.4,2); fill.position.set(P.eye[0]+.04,P.eye[1]-.04,P.eye[2]-.06); G.add(fill); }
   return spin;
 }
 
-/* Model Y rim: a torus centred on the wheel origin, so the hub and spokes (same group) meet it.
-   W.r is the centreline radius, W.rim the tube radius. TorusGeometry circles Y; turn it into the wheel plane. */
+/* Model Y rim. r128's torus already lies in XY (the wheel face, normal +z toward the driver).
+   The wheel group then rakes that plane by tilt degrees from vertical. Do not add another 90°:
+   that laid the rim flat, so from the seat it was a thin horizontal oval. */
 function evRim(spin,W){
-  const rim=mesh(new THREE.TorusGeometry(W.r,W.rim,Q3(8,10,12),Q3(48,64,80)),M({color:0x1c1d21,roughness:.8,metalness:0,env:.32,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.35,.35)}),spin);
-  rim.rotation.x=Math.PI/2; return rim;
+  const rim=mesh(new THREE.TorusGeometry(W.r,W.rim,Q3(8,10,12),Q3(48,64,80)),M({color:0x3a3c42,roughness:.62,metalness:0,env:.45,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)}),spin);
+  return rim;
 }
 /* plain airbag: a large rounded square, no badge. The front face is domed a little so it isn't a flat slab. */
 function evHub(spin,w,h){
-  const mat=M({color:0x1a1b1f,roughness:.7,metalness:0,env:.28,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
+  const mat=M({color:0x2e3036,roughness:.58,metalness:0,env:.4,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
   const pad=mesh(rbox(w,h,.042,.009,.040),mat,spin); pad.position.set(0,0,-.004);
   const g=pad.geometry, p=g.attributes.position; let zM=-1e9;
   for(let i=0;i<p.count;i++) if(p.getZ(i)>zM) zM=p.getZ(i);
@@ -1003,7 +1007,7 @@ function evWheel(spin,W){
   const join=W.r-W.rim*.2;
   const hubW=Math.min((W.r+W.rim)*2*.42, join*1.15), hubH=hubW*.90;
   evHub(spin,hubW,hubH);
-  const leather=M({color:0x17181c,roughness:.74,metalness:0,env:.3,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.22,.22)});
+  const leather=M({color:0x2a2c32,roughness:.6,metalness:0,env:.4,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
   const sat=M({color:0xc5c9ce,metalness:.82,roughness:.30,env:1.25});
   const ns=Q3(6,8,10);
   for(const s of [-1,1]){
