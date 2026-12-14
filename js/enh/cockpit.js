@@ -86,9 +86,8 @@ SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,
     hood:{zr:-1.15,zf:-2.18,yr:1.085,yf:.885,hw:.90,crown:.035,gap:.80,nose:.07},
     dash:[[1.02,-1.11],[.99,-.90],[.968,-.72],[.958,-.64],[.925,-.60],[.855,-.595],[.75,-.53],[.62,-.42]],
     wheel:{c:[-.37,.84,-.27],r:.185,tilt:22,rim:.020,flat:false},
-    /* driver's eye: top of the rim stays in the satin band; the screen comes down onto the dash so its top
-       is just above that brow and its bottom meets the wheel, instead of floating in the windshield */
-    screen:{c:[-.03,1.015,-.56],w:.335,h:.205,tilt:5},
+    /* satin band is y .825–.955 (middle .890). The screen's centre sits just above that, in front of the strip. */
+    screen:{c:[-.03,.902,-.548],w:.335,h:.205,tilt:5},
     col:{dash:0x1c1c1e,top:0x18181a,trim:0x222224,lower:0x1d1d1f,seat:0xe7e4dd,head:0x2a2a2c,stitch:0,accent:'ash',carpet:0x111112},
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
 const SEATS={white:0xf2efe8,black:0x161618};

@@ -197,6 +197,7 @@ Plus (2026-11-29/30): black houses after a network drop fixed (images re-added, 
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-12-14 — Model Y screen straddles the satin band (cockpit.js v121): the tablet's centre is just above the middle of the strip (band y .825–.955). Same size and tilt, still in front of the dash, no stand.
 - 2026-12-14 — Model Y screen mount hidden (cockpit.js v120): the neck under the centre screen is gone. The tablet's bezel sits on the dash; nothing hangs below it. Wheel and stalks unchanged.
 - 2026-12-14 — Model Y wheel, stalks and screen height (cockpit.js v119, review branch): the round wheel is a thick matte rim, a plain squarish hub (no badge), horizontal spokes with a round scroll wheel each, and a lower spoke that forks into a Y with a satin accent. The turn-signal stalk and the drive stalk come out of the column behind the spokes; the signal still tips through `sigStalk` / `stalkStep`, and the drive stalk tips with the gear (`gearLetter`). The centre screen is lowered onto the dash so its top sits just above the brow and its bottom meets the wheel, instead of floating in the windshield. Screen drawing, taps and the overlay quad are the same mesh.
 - 2026-12-13 — Pushed to `main` (owner: "Push"): the half-loaded-page recovery below.
