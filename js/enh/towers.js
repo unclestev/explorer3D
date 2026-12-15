@@ -152,9 +152,10 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
+const OSW_PROF=[[20.5,3.6],[21.19,4.35],[22.01,5.3],[22.83,6.25],[23.66,7.3],[24.48,8.3],[25.3,9.3],[26.12,10.3],[26.95,10.9],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
 function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, traced from the owner's photo (coordinates only, no photo pixels):
-     across the tank as angles from the tank's outline in the photo (x here = angle x Rref), up it in metres (crown 37.9 m to the column 18.9 m). */
-  const Z=z=>Hm-(z-24.0), NAVY='#20263a', BLUE='#2b84c6', GREEN='#3f9a48', TEAL='#2c8a74', TAN='#cfae7a';
+     across the tank as angles from the tank's outline in the photo (x here = angle x Rref), up it in metres at 28.42 px/m, mapped onto the traced tank (30.4 px/m) by Z. */
+  const Z=z=>Hm-((38.13-.9349*(37.9-z))-25.2), NAVY='#20263a', BLUE='#2b84c6', GREEN='#3f9a48', TEAL='#2c8a74', TAN='#cfae7a';
   const word=(s,font,left,right,base,top,ref)=>{ x.save(); x.font=font; const m=x.measureText(s), mr=x.measureText(ref), asc=mr.actualBoundingBoxAscent||70, l0=m.actualBoundingBoxLeft||0, w=(m.actualBoundingBoxRight||m.width)+l0;
     x.translate(left,base); x.scale((right-left)/w,(base-top)/asc); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(s,l0,0); x.restore(); };
   /* the river (traced outline): starts at a point by the O's foot, runs down to the right just under the letters, steps down in a hook under "e"/"g", then sweeps up to a point past the "o" */
@@ -246,30 +247,33 @@ const D={
         f.push(F([[[cx-.12/k,cy-.12/111320],[cx+.12/k,cy-.12/111320],[cx+.12/k,cy+.12/111320],[cx-.12/k,cy+.12/111320],[cx-.12/k,cy-.12/111320]]],53.8,56.2,'#cfd5dc')); } }
   },
   osw:{
-    // wide onion tank (24 m) tapering into a plain column, on a low pedestal; ~38 m tall. Logo redrawn in code to match the
-    // owner's photo (2026-12-14): big "O" with cattails and green blades at its left, "swego" after it, small "Village Of" above
-    // "swego", a blue river swoosh under the name with a little S-bend under the "g". Two copies round the tank.
-    r(z){ if(z<0.9) return 4.2; if(z<1.5) return 3.3; if(z<18.9) return 2.8;
-      if(z<30.8){ const t=(30.8-z)/11.9; return 2.8+9.2*Math.pow(Math.max(0,1-t*t),1.15); }
-      const t=Math.min(1,(z-30.8)/7.1); return 12*Math.pow(Math.max(0,1-Math.pow(t,2.1)),1/2.1); },
-    top:37.9, light:43.4,
-    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,18.9,17.4],[18.9,24.0,.45],[35.4,37.9,.4]],
-    band:{z0:24.0,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
+    // Tank outline traced from the owner's photo (2026-12-14): radius at each height, 30.4 px/m (the tank 24 m across), crown at
+    // 37.9 m with a broad flat top, widest 12 m at ~31 m, tapering to a 3.6 m flange at 20.5 m on a 4.8 m column.
+    r(z){ if(z<0.9) return 3.6; if(z<1.5) return 3.0; if(z<19.9) return 2.4; if(z<20.5) return 3.55;
+      const P=OSW_PROF; if(z>=P[P.length-1][0]) return P[P.length-1][1];
+      for(let i=1;i<P.length;i++) if(z<P[i][0]){ const a=P[Math.max(0,i-2)][1], b=P[i-1][1], c=P[i][1], d=P[Math.min(P.length-1,i+1)][1], u=(z-P[i-1][0])/(P[i][0]-P[i-1][0]);   /* smooth (Catmull-Rom) through the traced points */
+        return .5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u); } return 0; },
+    top:37.9, light:46.3,
+    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,19.9,18.4],[19.9,20.5,.6],[20.5,25.2,.4],[35.4,36.6,.3],[36.6,37.9,.2]],
+    band:{z0:25.2,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
       pal:['#f2f4f6','#20263a','#2b84c6','#3f9a48','#2c8a74','#cfae7a'],
       draw(x,W,Hm,cx){ drawOswego(x,Hm,cx); }},
-    extras(t,f){                                                                        /* the railed platform on the crown, as in the photo */
+    extras(t,f){                                                                        /* the platform on the flat crown, as in the photo */
       const k=kx(t), P=(dx,dy)=>[t.lng+dx/k,t.lat+dy/111320], box=(dx,dy,hx,hy,z0,z1,c)=>f.push(F([[P(dx-hx,dy-hy),P(dx+hx,dy-hy),P(dx+hx,dy+hy),P(dx-hx,dy+hy),P(dx-hx,dy-hy)]],z0,z1,c));
-      f.push(F([circle(t,3.5,32)],37.55,37.75,RAIL));                                 /* deck */
-      f.push(F([circle(t,3.45,32),circle(t,3.32,32).reverse()],37.75,37.95,RAIL));    /* toe board */
-      f.push(F([circle(t,3.45,32),circle(t,3.33,32).reverse()],38.3,38.4,RAIL));      /* mid rail */
-      f.push(F([circle(t,3.47,32),circle(t,3.3,32).reverse()],38.75,38.9,RAIL));      /* top rail */
-      for(let i=0;i<32;i++){ const a=i/32*2*Math.PI; box(Math.cos(a)*3.4,Math.sin(a)*3.4,.045,.045,37.75,38.9,RAIL); }   /* posts */
-      for(const [a,h] of [[.4,.45],[1.5,.35],[2.6,.5],[3.7,.4],[4.8,.35],[5.7,.45]]) box(Math.cos(a)*2.7,Math.sin(a)*2.7,.07,.07,37.7,38.9+h,'#dfe3e8');   /* short antenna stubs just over the rail */
-      box(-1.1,.6,.35,.25,37.7,38.5,'#cfd5dc'); box(.9,-1.0,.3,.3,37.7,38.3,'#cfd5dc'); /* equipment boxes */
-      f.push(F([circle(t,.5,10)],37.6,38.6,RAIL));                                    /* hatch */
-      box(-.9,1.7,.18,.14,38.55,39.05,'#c0262d');                                     /* red box at the back of the rail */
-      box(.25,0,.06,.06,37.7,43.1,RAIL);                                               /* tall thin mast, just off centre */
-      box(.25,0,.13,.13,43.1,43.35,'#c0262d'); }                                       /* red obstruction light */
+      const RW='#e3e6e9', DK='#4f555c';
+      f.push(F([circle(t,3.7,32)],37.8,37.95,WHITE));                                  /* deck */
+      f.push(F([circle(t,3.35,36),circle(t,3.22,36).reverse()],37.95,38.12,RW));      /* toe board */
+      f.push(F([circle(t,3.35,36),circle(t,3.24,36).reverse()],38.5,38.58,RW));       /* mid rail */
+      f.push(F([circle(t,3.37,36),circle(t,3.22,36).reverse()],38.95,39.05,RW));      /* top rail */
+      for(let i=0;i<36;i++){ const a=i/36*2*Math.PI; box(Math.cos(a)*3.3,Math.sin(a)*3.3,.04,.04,37.95,39.05,RW); }   /* white posts */
+      box(.36,.3,.07,.07,37.95,46.0,DK);                                               /* tall dark mast, just right of centre */
+      box(.36,.3,.13,.13,46.0,46.25,'#c0262d');                                        /* red light on it (the beacon) */
+      box(-1.3,1.4,.04,.04,37.95,39.6,DK); box(-1.3,1.4,.16,.07,39.6,40.0,'#a8262c');  /* small red box on a post */
+      box(-3.05,.4,.04,.04,37.95,39.9,DK);                                             /* short pole at the left end */
+      for(const [dx,dy,h] of [[1.6,.9,42.2],[2.0,.5,41.6],[2.35,1.2,42.6],[2.7,.2,41.2],[2.95,-.5,41.9]]) box(dx,dy,.03,.03,37.95,h,DK);   /* thin whip antennas on the right */
+      box(-2.5,.8,.22,.2,37.95,38.35,DK);                                              /* dark boxes at the base of the rail */
+      for(const dx of [1.7,2.1,2.5,2.85]) box(dx,-1.3,.16,.12,37.95,38.25,DK);
+      f.push(F([circle(t,.5,10)],37.9,38.6,RW)); }                                    /* hatch */
   },
   naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9.4,rowH:.2,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
   napA:(()=>{ const d=mkTank({colR:3.2,colH:20,H:17,R:11,wide:9,dp:2.4,bz:5.8,bh:10,rowH:.2,M:520,Rref:10.8,copies:2,pal:['#f2f4f6','#1c2f5e'],mast:1,draw:drawNapA}), base=d.extras;
