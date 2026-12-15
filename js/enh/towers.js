@@ -255,7 +255,7 @@ const D={
         return .5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u); } return 0; },
     top:37.9, light:46.3, smooth:true, widest:31.06, bowl:19.9,
     rings:[[0,.9,.9],[.9,1.5,.6],[1.5,19.9,18.4],[19.9,20.5,.15],[20.5,25.2,.4],[35.4,36.6,.3],[36.6,37.9,.2]],
-    band:{z0:25.2,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
+    band:{z0:25.2,z1:35.4,rowH:.12,M:960,P:32,Rref:11.4,copies:2,
       pal:['#f2f4f6','#20263a','#2b84c6','#3f9a48','#2c8a74','#cfae7a'],
       draw(x,W,Hm,cx){ drawOswego(x,Hm,cx); }},
     extras(t,f){                                                                        /* the platform on the flat crown, as in the photo */
@@ -297,7 +297,7 @@ const D={
 function hexRGB(h){ const n=parseInt(h.slice(1),16); return [n>>16&255,n>>8&255,n&255]; }
 function bandRuns(d){
   const B=d.band; if(B.runs) return B.runs;
-  const P=20, circ=2*Math.PI*B.Rref, Hm=B.z1-B.z0, W=Math.ceil(circ*P), H=Math.ceil(Hm*P);
+  const P=B.P||20, circ=2*Math.PI*B.Rref, Hm=B.z1-B.z0, W=Math.ceil(circ*P), H=Math.ceil(Hm*P);
   const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
   x.scale(P,P);
   for(let i=0;i<B.copies;i++) for(const sh of [-circ,0,circ]){ x.save(); B.draw(x,circ,Hm,circ*(i+.5)/B.copies+sh); x.restore(); }   // wrap round the seam
@@ -341,7 +341,7 @@ function decalRects(d){
   }
   return (C.rects={rects,cols,w:cols*C.cell});
 }
-function shell(t,ri,ro,a0,a1){ const k=kx(t), n=Math.max(1,Math.ceil((a1-a0)/(4*DEG))), ring=[];
+function shell(t,ri,ro,a0,a1,st){ const k=kx(t), n=Math.max(1,Math.ceil((a1-a0)/((st||4)*DEG))), ring=[];
   for(let i=0;i<=n;i++){ const a=a0+(a1-a0)*i/n; ring.push([t.lng+Math.cos(a)*ro/k,t.lat+Math.sin(a)*ro/111320]); }
   for(let i=n;i>=0;i--){ const a=a0+(a1-a0)*i/n; ring.push([t.lng+Math.cos(a)*ri/k,t.lat+Math.sin(a)*ri/111320]); }
   ring.push(ring[0]); return [ring]; }
@@ -443,18 +443,24 @@ function shape(t){
   /* d.smooth (Oswego, owner 2026-12-14: "not have the lines all over the water tower… smooth like the picture"): close up, the tank is
      built from many thin rings (.12 m where the outline curves) with 120 sides, and the lettering's wedges are cut finer, so the steps
      and flat faces that read as lines are too small to see */
-  const fine=!!(d.smooth&&detail), SG=r=>fine?Math.max(120,segs(r)):segs(r);
+  const fine=!!(d.smooth&&detail), SG=r=>fine?Math.max(96,segs(r)):segs(r);
   /* below the widest point each ring is carried up to that point (hidden inside the wider rings above), so looking up from the road
      you see the next ring's wall in each step instead of the open underside of a ring */
   const zW=fine?d.widest:0, up=(z0,z1)=>fine&&z1<=zW+1e-6&&z0>=d.bowl?zW:z1;
   const ring=(z0,z1)=>{ const r=d.r((z0+z1)/2); if(r>.15) f.push(F([circle(t,r,SG(r))],z0,up(z0,z1),WHITE)); };
+  /* lettering rows are pie slices: carried up only two rows (not to the widest point), or their cut sides would show as long flaps */
+  const upB=(z0,z1)=>fine&&z1<=zW+1e-6?Math.min(zW,z1+B.rowH):z1;
   for(const [z0,z1,dz] of d.rings){ const st=fine&&dz<1?Math.min(dz,.12):dz; for(let z=z0;z<z1-1e-6;z+=st) ring(z,Math.min(z1,z+st)); }
   if(!detail){ for(let z=B.z0;z<B.z1-1e-6;z+=.7) ring(z,Math.min(B.z1,z+.7)); }
   else{
     const runs=bandRuns(d), rot=hash(t.id||t.lng)*2*Math.PI, dA=2*Math.PI/B.M;
     runs.forEach((rr,i)=>{ const z0=B.z0+i*B.rowH, z1=z0+B.rowH, r=d.r((z0+z1)/2);
-      if(rr.length===1){ f.push(F([circle(t,r,SG(r))],z0,up(z0,z1),B.pal[rr[0][0]])); return; }
-      for(const [ci,j0,j1] of rr) f.push(F(wedge(t,r,rot+j0*dA,rot+j1*dA,fine?1.5:5),z0,up(z0,z1),B.pal[ci])); });
+      if(fine&&z1<=zW+1e-6&&rr.length>1){       /* below the widest point: a white core carried up, and the lettering as a .6 m-deep skin round it (no pie slices: their cut sides showed as flaps from below) */
+        f.push(F([circle(t,r-.6,SG(r))],z0,up(z0,z1),WHITE));
+        for(const [ci,j0,j1] of rr) f.push(F(shell(t,r-.6,r,rot+j0*dA,rot+j1*dA,2),z0,upB(z0,z1),B.pal[ci]));
+        return; }
+      if(rr.length===1){ f.push(F([circle(t,r,SG(r))],z0,upB(z0,z1),B.pal[rr[0][0]])); return; }
+      for(const [ci,j0,j1] of rr) f.push(F(wedge(t,r,rot+j0*dA,rot+j1*dA,fine?2:5),z0,upB(z0,z1),B.pal[ci])); });
     if(d.decal) decal(t,d,rot,f);
   }
   d.extras(t,f);
