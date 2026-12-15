@@ -152,7 +152,7 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
-const OSW_PROF=[[20.5,3.6],[21.19,4.35],[22.01,5.3],[22.83,6.25],[23.66,7.3],[24.48,8.3],[25.3,9.3],[26.12,10.3],[26.95,10.9],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
+const OSW_PROF=[[19.9,2.4],[20.15,2.72],[20.5,3.6],[21.19,4.35],[22.01,5.3],[22.83,6.25],[23.66,7.3],[24.48,8.3],[25.3,9.3],[26.12,10.3],[26.95,10.9],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
 function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, traced from the owner's photo (coordinates only, no photo pixels):
      across the tank as angles from the tank's outline in the photo (x here = angle x Rref), up it in metres at 28.42 px/m, mapped onto the traced tank (30.4 px/m) by Z. */
   const Z=z=>Hm-((38.13-.9349*(37.9-z))-25.2), NAVY='#20263a', BLUE='#2b84c6', GREEN='#3f9a48', TEAL='#2c8a74', TAN='#cfae7a';
@@ -248,13 +248,13 @@ const D={
   },
   osw:{
     // Tank outline traced from the owner's photo (2026-12-14): radius at each height, 30.4 px/m (the tank 24 m across), crown at
-    // 37.9 m with a broad flat top, widest 12 m at ~31 m, tapering to a 3.6 m flange at 20.5 m on a 4.8 m column.
-    r(z){ if(z<0.9) return 3.6; if(z<1.5) return 3.0; if(z<19.9) return 2.4; if(z<20.5) return 3.55;
+    // 37.9 m with a broad flat top, widest 12 m at ~31 m, tapering and curving in under the bowl straight onto a 4.8 m column at 19.9 m.
+    r(z){ if(z<0.9) return 3.6; if(z<1.5) return 3.0; if(z<19.9) return 2.4;
       const P=OSW_PROF; if(z>=P[P.length-1][0]) return P[P.length-1][1];
       for(let i=1;i<P.length;i++) if(z<P[i][0]){ const a=P[Math.max(0,i-2)][1], b=P[i-1][1], c=P[i][1], d=P[Math.min(P.length-1,i+1)][1], u=(z-P[i-1][0])/(P[i][0]-P[i-1][0]);   /* smooth (Catmull-Rom) through the traced points */
         return .5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u); } return 0; },
     top:37.9, light:46.3,
-    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,19.9,18.4],[19.9,20.5,.6],[20.5,25.2,.4],[35.4,36.6,.3],[36.6,37.9,.2]],
+    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,19.9,18.4],[19.9,20.5,.15],[20.5,25.2,.4],[35.4,36.6,.3],[36.6,37.9,.2]],
     band:{z0:25.2,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
       pal:['#f2f4f6','#20263a','#2b84c6','#3f9a48','#2c8a74','#cfae7a'],
       draw(x,W,Hm,cx){ drawOswego(x,Hm,cx); }},
@@ -273,7 +273,13 @@ const D={
       for(const [dx,dy,h] of [[1.6,.9,42.2],[2.0,.5,41.6],[2.35,1.2,42.6],[2.7,.2,41.2],[2.95,-.5,41.9]]) box(dx,dy,.03,.03,37.95,h,DK);   /* thin whip antennas on the right */
       box(-2.5,.8,.22,.2,37.95,38.35,DK);                                              /* dark boxes at the base of the rail */
       for(const dx of [1.7,2.1,2.5,2.85]) box(dx,-1.3,.16,.12,37.95,38.25,DK);
-      f.push(F([circle(t,.5,10)],37.9,38.6,RW)); }                                    /* hatch */
+      f.push(F([circle(t,.5,10)],37.9,38.6,RW));                                                                                /* hatch */
+      /* where the column meets the bowl, as in the photo: a thin hoop rail round the neck, weld seams down the column, and two rows of small rings on it */
+      f.push(F([circle(t,3.75,40),circle(t,3.66,40).reverse()],20.22,20.32,RW));
+      for(let i=0;i<10;i++){ const a=i/10*2*Math.PI+.2; box(Math.cos(a)*(2.4+3.7)/2,Math.sin(a)*(2.4+3.7)/2,.035,.035,20.22,20.3,RW); }   /* little arms holding the hoop */
+      for(let z=19.25;z>2;z-=1.3) f.push(F([circle(t,2.45,24),circle(t,2.36,24).reverse()],z,z+.08,'#eceef1'));
+      for(const z of [18.55,17.35]) for(let i=0;i<14;i++){ const a=i/14*2*Math.PI, c=Math.cos(a), s=Math.sin(a);
+        box(c*2.5,s*2.5,.06,.06,z-.17,z+.17,RW); box(c*2.55,s*2.55,.04,.04,z-.2,z-.13,RW); box(c*2.55,s*2.55,.04,.04,z+.13,z+.2,RW); } }
   },
   naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9.4,rowH:.2,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
   napA:(()=>{ const d=mkTank({colR:3.2,colH:20,H:17,R:11,wide:9,dp:2.4,bz:5.8,bh:10,rowH:.2,M:520,Rref:10.8,copies:2,pal:['#f2f4f6','#1c2f5e'],mast:1,draw:drawNapA}), base=d.extras;
