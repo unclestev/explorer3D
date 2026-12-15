@@ -1043,12 +1043,13 @@ function evWheel(spin,W){
    Signal and gear tipping unchanged (sigStalk / gearStalk). */
 function stalksEV(grp,colM){
   const bodyM=M({vertexColors:true,roughness:.55,metalness:.05,env:.6});
-  const capM=M({color:0x141619,roughness:.45,metalness:.05,env:.6});
-  const btnM=M({color:0xaeb3b9,roughness:.55,metalness:.15,env:.9});   /* frosted light grey button face (photo 3) */
+  const capM=M({color:0x131417,roughness:.3,metalness:.05,env:.9});
+  const faceM=M({color:0x131417,roughness:.16,metalness:.1,env:1.2});   /* glossy black face panel on the driver's side (photos 1 and 2) */
+  const btnM=M({color:0x9a9fa6,roughness:.5,metalness:.25,env:1.0});   /* frosted light grey button face (photo 3) */
   const nu=Q3(20,28,36), nv=Q3(24,32,40);
   const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#e4e7eb'; x.strokeStyle='#e4e7eb'; x.lineJoin='round'; x.lineCap='round'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
   const sec=(a,hy,hz,e)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),e)*hy, Math.sign(c)*Math.pow(Math.abs(c),e)*hz]; };
-  const BLK=[.075,.08,.088], GRY=[.20,.21,.225];   /* black body, lighter matte grey top (linear colours) */
+  const BLK=[.10,.10,.11], GRY=[.36,.37,.41];   /* soft-touch black on the arm and underside, mid-grey matte over the top and round the face panel (photo 2: ~105,108,118) */
   function arm(s,kind){
     const mnt=new THREE.Group(); mnt.position.set(s*.050,.054,-.115); grp.add(mnt);
     mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.28; mnt.rotation.z=s*-.06;
@@ -1065,9 +1066,13 @@ function stalksEV(grp,colM){
     const yc=t=>(topY(t)+botY(t))/2;
     const g=grid(nu,nv,(u,v)=>{ const [hy,hz,e]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz,e); return [s*L0*v,y+yc(v),z]; });
     /* two-tone: grey over the top, its edge sweeping down the sides toward the end (photos 1 and 2) */
-    const col=[]; for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const v=j/nv, sn=Math.sin(i/nu*Math.PI*2), up=-Math.sign(sn)*Math.pow(Math.abs(sn),.6);
-      const th=lerp(1.2,-.15,sstep(.30,.80,v)), k=sstep(th-.08,th+.08,up); col.push(...BLK.map((c,n)=>lerp(c,GRY[n],k))); }
+    const col=[]; for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const v=j/nv, ny=-Math.sin(i/nu*Math.PI*2);   /* ny: +1 on top, -1 underneath */
+      const th=lerp(1.1,-.5,sstep(.12,.55,v)), k=sstep(th-.15,th+.15,ny); col.push(...BLK.map((c,n)=>lerp(c,GRY[n],k))); }
     g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); mesh(g,bodyM,piv);
+    /* glossy black face panel on the driver's side: from a diagonal edge at the root side (top t .34, bottom t .62) to the end, from near the top edge down to ~half way; it follows the body's surface 0.4 mm proud */
+    { const FT=-.80, FB=.46, NY=Q3(8,10,12), NX=Q3(14,18,22);
+      mesh(grid(NX,NY,(u,w)=>{ const fy=lerp(FT,FB,w), t0=.34+.28*(fy-FT)/(FB-FT), t=lerp(t0,.955,u), [hy,hz,e]=size(t);
+          const zz=hz*Math.pow(Math.max(0,1-Math.pow(Math.abs(fy),2/e)),e/2)+.0004; return [s*L0*t,yc(t)+hy*fy,zz]; }),faceM,piv); }
     /* black end rim: rounds over to a flat face that leans (bottom further out, photo 1) */
     const [hy,hz,e]=size(1), lean=.0026, yo=yc(1), endX=(y,r)=>L0+r+lean*(y/hy);
     mesh(grid(nu,Q3(8,10,12),(u,v)=>{ let sc,r; if(v<.45){ const a=v/.45*Math.PI/2; sc=1-.12*(1-Math.cos(a)); r=capL*Math.sin(a); } else { sc=.88*(1-(v-.45)/.55); r=capL; }
@@ -1091,7 +1096,7 @@ function stalksEV(grp,colM){
         wiper(670,141); for(const [dx,dy] of [[-24,-50],[-6,-58],[12,-56],[28,-48],[-14,-40],[10,-42]]){ x.beginPath(); x.arc(670+dx,141+dy,4,0,7); x.fill(); }
         const arw=(cx,d)=>{ x.beginPath(); x.moveTo(cx+d*30,141); x.lineTo(cx,118); x.lineTo(cx,128); x.lineTo(cx-d*20,128); x.lineTo(cx-d*20,154); x.lineTo(cx,154); x.lineTo(cx,164); x.closePath(); x.stroke(); };
         arw(500,-1); arw(575,1); }),piv);
-      m.position.set(s*L0/2,yc(.8),size(.55)[1]+.0004); m.scale.y=-1; if(s<0) m.scale.x=-1;
+      m.position.set(s*L0/2,yc(.8),size(.55)[1]+.0012); m.scale.y=-1; if(s<0) m.scale.x=-1;
       piv.userData.ydStalk='sig'; sigStalk={piv,k:0,btn:press};
     } else {
       /* R N D and the cruise mark stepping down the side, P < by the end (photo 1) */
@@ -1099,7 +1104,7 @@ function stalksEV(grp,colM){
         x.fillText('R',550,118); x.fillText('N',600,143); x.fillText('D',640,168);
         x.lineWidth=5; x.beginPath(); x.arc(700,196,19,Math.PI*.75,Math.PI*2.25); x.stroke(); x.beginPath(); x.moveTo(700,196); x.lineTo(688,180); x.stroke();
         x.fillText('P',890,127); x.lineWidth=5; x.beginPath(); x.moveTo(936,111); x.lineTo(920,127); x.lineTo(936,143); x.stroke(); }),piv);
-      top.position.set(s*L0/2,yc(.8),size(.55)[1]+.0004); top.scale.y=-1; if(s<0) top.scale.x=-1;
+      top.position.set(s*L0/2,yc(.8),size(.55)[1]+.0012); top.scale.y=-1; if(s<0) top.scale.x=-1;
       piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30,btn:press};
     }
   }
