@@ -81,16 +81,15 @@ const SPECS={
 };
 // 2023 Model Y Long Range (the owner's car): seats white or black (⚙️ Seats, saved as ydSeatsY).
 // Tub, sport seats and door cards: cabinEV(). Dash, screen, wheel, stalks and pillars stay in the shared builders.
-SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,   /* seating left as it was: eye height and reach already match a Model Y */
+SPECS.modely={style:'ev', eye:[-.37,1.29,.37], pitch:81,   /* owner 2026-12-14: further back. Eye ~30 cm under the glass roof (41" front headroom) and ~60 cm behind the wheel's centre */
     ws:{zB:-1.13,yB:1.075,hwB:.70,zT:-.05,yT:1.57,hwT:.62,bow:.05}, roof:{y:1.595,hw:.70,zR:1.85}, glassRoof:true, belt:1.03, winTop:1.50, door:.79, zBp:.30, zC:1.55,
     hood:{zr:-1.15,zf:-2.18,yr:1.085,yf:.885,hw:.90,crown:.035,gap:.80,nose:.07},
     /* [y, z]. Shelf from the glass (z -1.12) to the satin lip (z -0.56): 56 cm, 4 cm of drop. Then the lower face. */
     dash:[[1.048,-1.118],[1.040,-.980],[1.030,-.820],[1.018,-.680],[1.006,-.560],[.968,-.512],[.900,-.460],[.800,-.390],[.680,-.320],[.560,-.250]],
     /* centreline .170, tube .0175: 37.5 cm outside, 3.5 cm grip. tilt is degrees from vertical (top raked toward the glass).
        Centre is high and a little closer to the driver so the rim's top sits just under the windshield. */
-    wheel:{c:[-.37,.99,-.18],r:.170,tilt:22,rim:.0175,flat:false},
-    /* 15" screen, same size. Set back on the shelf and to the right so the rim misses its left edge. */
-    screen:{c:[.18,1.062,-.86],w:.335,h:.205,tilt:8},
+    wheel:{c:[-.37,1.03,-.30],r:.170,tilt:22,rim:.0175,flat:false},   /* owner 2026-12-14: "positioned closer to the dashboard"; ~36 cm across like the real ~14" wheel */
+    screen:{c:[.06,1.135,-.66],w:.355,h:.21,tilt:8},   /* 15.4" 16:9 (34 x 19 cm glass, bezel 1 cm), standing on the shelf with its foot just above it, near the centreline */
     col:{dash:0x1c1c1e,top:0x18181a,trim:0x222224,lower:0x1d1d1f,seat:0xe7e4dd,head:0x2a2a2c,stitch:0,accent:'ash',carpet:0x111112},
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
 const SEATS={white:0xf2efe8,black:0x161618};
@@ -365,7 +364,7 @@ function shell(G,P,mats){
   if(P.ex||P.xp) overheadEx(G,P,ws);
   // rear-view mirror
   { const hm=M({color:0x111112,roughness:.5}), mir=M({color:0xffffff,metalness:1,roughness:.04,out:true,env:1.15});
-    const cx=0, cy=ws.yT-(P.style==='classic'?.085:.125), vg=(cy+.05-ws.yB)/(ws.yT-ws.yB), zg=lerp(ws.zB,ws.zT,vg)-ws.bow*Math.sin(Math.PI*(.3+.7*vg)), cz=zg+.075;
+    const cx=0, cy=ws.yT-(P.style==='classic'?.085:P.style==='ev'?.155:.125), vg=(cy+.05-ws.yB)/(ws.yT-ws.yB), zg=lerp(ws.zB,ws.zT,vg)-ws.bow*Math.sin(Math.PI*(.3+.7*vg)), cz=zg+.075;
     const grp=new THREE.Group(); grp.position.set(cx,cy,cz); G.add(grp);
     const mw=P.style==='classic'?.225:.255, mh=P.style==='classic'?.05:.06;
     // the glass follows the housing's rounded corners (owner 2026-11-21: "the rearview mirror ... very rectangular not
@@ -987,12 +986,12 @@ function steeringWheel(G,P){
    The wheel group then rakes that plane by tilt degrees from vertical. Do not add another 90°:
    that laid the rim flat, so from the seat it was a thin horizontal oval. */
 function evRim(spin,W){
-  const rim=mesh(new THREE.TorusGeometry(W.r,W.rim,Q3(8,10,12),Q3(48,64,80)),M({color:0x3a3c42,roughness:.62,metalness:0,env:.45,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)}),spin);
+  const rim=mesh(new THREE.TorusGeometry(W.r,W.rim,Q3(8,10,12),Q3(48,64,80)),M({color:0x1a1b1e,roughness:.6,metalness:0,env:.35,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)}),spin);
   return rim;
 }
 /* plain airbag: a large rounded square, no badge. The front face is domed a little so it isn't a flat slab. */
 function evHub(spin,w,h){
-  const mat=M({color:0x2e3036,roughness:.58,metalness:0,env:.4,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
+  const mat=M({color:0x1c1d21,roughness:.58,metalness:0,env:.35,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
   const pad=mesh(rbox(w,h,.042,.009,.040),mat,spin); pad.position.set(0,0,-.004);
   const g=pad.geometry, p=g.attributes.position; let zM=-1e9;
   for(let i=0;i<p.count;i++) if(p.getZ(i)>zM) zM=p.getZ(i);
@@ -1007,16 +1006,16 @@ function evWheel(spin,W){
   const join=W.r-W.rim*.2;
   const hubW=Math.min((W.r+W.rim)*2*.42, join*1.15), hubH=hubW*.90;
   evHub(spin,hubW,hubH);
-  const leather=M({color:0x2a2c32,roughness:.6,metalness:0,env:.4,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
+  const leather=M({color:0x1c1d21,roughness:.6,metalness:0,env:.35,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
   const sat=M({color:0xc5c9ce,metalness:.82,roughness:.30,env:1.25});
   const ns=Q3(6,8,10);
   for(const s of [-1,1]){
     const x0=hubW*.32, x1=join, w=x1-x0;
     const sp=mesh(rbox(w,.034,.018,.005,.010),leather,spin); sp.position.set(s*(x0+x1)*.5,0,-.006);
     const sx=s*(x0+x1)*.55;
-    const sw=mesh(new THREE.CylinderGeometry(.011,.011,.007,Q3(12,16,20)),M({color:0x3a3d44,roughness:.38,metalness:.45,env:.8}),spin);
+    const sw=mesh(new THREE.CylinderGeometry(.011,.011,.007,Q3(12,16,20)),M({color:0x202226,roughness:.45,metalness:.3,env:.5}),spin);
     sw.rotation.x=Math.PI/2; sw.position.set(sx,0,.004);
-    const ring=mesh(new THREE.TorusGeometry(.0125,.0015,Q3(4,5,6),Q3(12,16,18)),sat,spin); ring.position.set(sx,0,.006);
+    const ring=mesh(new THREE.TorusGeometry(.0125,.0015,Q3(4,5,6),Q3(12,16,18)),M({color:0x7a7f86,metalness:.8,roughness:.35,env:.7}),spin); ring.position.set(sx,0,.006);
   }
   { const k=join/.172, sh=new THREE.Shape(), P=[[-.046,-.050],[-.070,-.108],[-.082,-.156],[-.026,-.172],[-.010,-.104],[.010,-.104],[.026,-.172],[.082,-.156],[.070,-.108],[.046,-.050]].map(([x,y])=>[x*k,y*k]), N=P.length, rad=.014*k;
     for(let i=0;i<N;i++){ const [x,y]=P[i], A=P[(i+N-1)%N], B=P[(i+1)%N], da=Math.hypot(A[0]-x,A[1]-y)||1, db=Math.hypot(B[0]-x,B[1]-y)||1;
@@ -1042,7 +1041,7 @@ function stalksEV(grp,colM){
     /* mirror Y so a left signal (positive piv rotation) drops the tip, the same way the other cars' stalks do */
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
     const piv=new THREE.Group(); flip.add(piv);
-    const len=.092;
+    const len=.115;   /* owner 2026-12-14: both stalks the same length and angle */
     /* flattened oval: narrow where it leaves the column, thicker toward a blunt rounded tip. Local x runs outward. */
     const rad=t=>{ const k=Math.pow(clamp(t,0,1),.65); return [lerp(.0034,.0088,k), lerp(.0021,.0050,k)]; };
     const oval=(a,h,d)=>{ const oy=Math.sin(a), oz=Math.cos(a);
@@ -1207,7 +1206,8 @@ function stalkXp(grp,colM,P){
 function stalkStep(dt){ const st=sigStalk; if(st){ const d=window.SIG?SIG.dir:0;
   st.k+=(d-st.k)*Math.min(1,dt*14); st.piv.rotation.z=-.2*st.k; }   /* right signal: the lever swings up; left: down */
   const gs=gearStalk; if(!gs) return; const L=gearLetter(), want=L==='R'?1:L==='D'?-1:0;
-  gs.k+=(want-gs.k)*Math.min(1,dt*10); gs.piv.rotation.z=gs.up*gs.k; }
+  if(L!==gs.L){ if(gs.L!==undefined&&want) gs.t=.45; gs.L=L; gs.d=want; } gs.t=Math.max(0,(gs.t||0)-dt);   /* the real selector springs back to the middle: it only moves while shifting */
+  gs.k+=((gs.t>0?gs.d:0)-gs.k)*Math.min(1,dt*10); gs.piv.rotation.z=gs.up*gs.k; }
 // Explorer ST wheel (owner 2026-11-21, a photo of the real one): thick round rim in perforated leather; a big airbag pad,
 // wider at the top, with the blue oval; a button panel on each side spoke framed in silver; a silver lower spoke round an
 // open trapezoid, with the red ST badge at the bottom
