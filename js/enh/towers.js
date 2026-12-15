@@ -274,10 +274,9 @@ const D={
       box(-2.5,.8,.22,.2,37.95,38.35,DK);                                              /* dark boxes at the base of the rail */
       for(const dx of [1.7,2.1,2.5,2.85]) box(dx,-1.3,.16,.12,37.95,38.25,DK);
       f.push(F([circle(t,.5,10)],37.9,38.6,RW));                                                                                /* hatch */
-      /* where the column meets the bowl, as in the photo: one big hoop rail round the neck, two smaller hoops round the pole below it, faint weld seams */
+      /* where the column meets the bowl, as in the photo: one big hoop rail round the neck and two smaller hoops round the pole below it (owner: no other rings) */
       f.push(F([circle(t,3.75,40),circle(t,3.66,40).reverse()],20.22,20.32,RW));
       for(let i=0;i<10;i++){ const a=i/10*2*Math.PI+.2; box(Math.cos(a)*(2.4+3.7)/2,Math.sin(a)*(2.4+3.7)/2,.035,.035,20.22,20.3,RW); }   /* little arms holding the hoop */
-      for(let z=19.25;z>2;z-=1.3) f.push(F([circle(t,2.45,24),circle(t,2.36,24).reverse()],z,z+.08,'#eceef1'));
       for(const z of [18.55,17.35]){ f.push(F([circle(t,2.68,32),circle(t,2.6,32).reverse()],z-.05,z+.05,RW));   /* two smaller hoop rings round the pole below the big one */
         for(let i=0;i<8;i++){ const a=i/8*2*Math.PI+.4; box(Math.cos(a)*2.53,Math.sin(a)*2.53,.03,.03,z-.04,z+.03,RW); } }}
   },
