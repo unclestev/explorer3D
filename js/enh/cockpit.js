@@ -1046,7 +1046,7 @@ function stalksEV(grp,colM){
   const nu=Q3(16,20,24), nv=Q3(10,14,18);
   const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#d9dce1'; x.strokeStyle='#d9dce1'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
   /* section (photo close-ups): flat sides, top and bottom with tight rounded corners, ~2 cm tall x 2.6 cm deep at the end */
-  const sec=(a,hy,hz)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),.22)*hy, Math.sign(c)*Math.pow(Math.abs(c),.22)*hz]; };
+  const sec=(a,hy,hz)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),.32)*hy, Math.sign(c)*Math.pow(Math.abs(c),.32)*hz]; };   /* softer corners: the photo's stalks are rounded, not square */
   function arm(s,kind){
     const mnt=new THREE.Group(); mnt.position.set(s*.050,.054,-.115);   /* the column sits ~11 cm behind the rim: from the photo's angle the left cap clears the rim, the right one stops at it */   /* high enough that a gap of dash shows between the stalk and the spoke, as in the photo */ grp.add(mnt);
     mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.28; mnt.rotation.z=s*-.06;   /* level from the photo's angle (it had risen ~20°) */
@@ -1055,16 +1055,15 @@ function stalksEV(grp,colM){
     const len=.140, capL=.010, L0=len-capL-.0008;   /* photo: the right stalk ends at the rim's inner edge, the left one's cap just clears the rim */
     const size=t=>{ const q=sstep(0,.45,t); return [lerp(.0050,.0100,q), lerp(.0068,.0130,q)]; };   /* slim out of the column, swelling over the first half, then a straight block to the end */
     mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz); return [s*L0*v,y,z]; }),blk,piv);
-    /* the end tile: a satin slab across the whole end, a hair larger than the stalk, cut at a slant so its face turns toward the driver
-       (photo: the left one shows its whole end face), softly rounded over at the edges, a dark seam before it */
-    { const [hy,hz]=size(1), sl=z=>s*.009*(1-z/hz)*.5;   /* the back of the tile reaches further out than the front */
-      const xe=s*(L0+.0008+capL+.0018);
-      mesh(grid(nu,Q3(8,10,12),(u,v)=>{ const r=v>.6?(v-.6)/.4:0, sh=1.04-.10*(1-Math.cos(r*Math.PI*.5)), x0=s*(L0+.0008+capL*Math.min(v/.6,1)+.0018*Math.sin(r*Math.PI*.5));
-        const [y,z]=sec(u*Math.PI*2,hy*sh,hz*sh); return [x0+sl(z/sh),y,z]; }),capM,piv);
-      /* the flat end face, on the same slant */
-      const fs=new THREE.Shape(), w=hz*.94, h=hy*.94, rr=Math.min(w,h)*.35;
-      fs.moveTo(-w+rr,-h); fs.lineTo(w-rr,-h); fs.quadraticCurveTo(w,-h,w,-h+rr); fs.lineTo(w,h-rr); fs.quadraticCurveTo(w,h,w-rr,h); fs.lineTo(-w+rr,h); fs.quadraticCurveTo(-w,h,-w,h-rr); fs.lineTo(-w,-h+rr); fs.quadraticCurveTo(-w,-h,-w+rr,-h);
-      const face=mesh(new THREE.ShapeGeometry(fs,6),capM,piv); face.rotation.order='YXZ'; face.rotation.y=s*Math.PI/2+Math.atan2(.009,2*hz)*(s>0?1:-1)*-1; face.position.set(xe+s*.0045,0,0); }
+    /* the end tile (photo: a soft, rounded satin end, not a square block): its edges round over all the way into a domed face; seen from
+       the driver's side it is a rounded trapezoid, the lower edge reaching further out than the top, its face turned a little toward the driver */
+    { const [hy,hz]=size(1), N=Q3(16,24,32);
+      mesh(grid(Q3(24,32,48),N,(u,v)=>{ const a=u*Math.PI*2, cA=Math.cos(a), sA=Math.sin(a);
+          const q=v<.35?0:(v-.35)/.65, sh=Math.cos(q*Math.PI*.5), ex=lerp(.32,.55,q);              /* section softens as it rounds over */
+          const y=Math.sign(sA)*Math.pow(Math.abs(sA),ex)*hy*1.04*sh, z=Math.sign(cA)*Math.pow(Math.abs(cA),ex)*hz*1.04*sh;
+          const reach=capL*Math.min(v/.35,1)+.006*Math.sin(q*Math.PI*.5);                       /* the dome stands ~6 mm proud */
+          const lean=.0045*(y/hy)*(v>.2?1:v/.2)-.003*(z/hz)*(v>.2?1:v/.2);                       /* lower edge further out, back edge further out */
+          return [s*(L0+.0008+reach+lean),y,z]; }),capM,piv); }
     /* satin strip along the bottom edge on the driver's side, the length of the full-size part (photo: a bright line under the body) */
     mesh(bar([.40,.6,.8,1].map(t=>{ const [hy,hz]=size(t); return [s*L0*t,hy*.86,hz*.82]; }),.0022,.0016,[0,1,0],Q3(8,12,16),5),edgeM,piv);
     /* satin swoosh on top near the column: along the top front edge, then curving down the side toward the root (photo, right stalk) */
