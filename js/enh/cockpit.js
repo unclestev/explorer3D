@@ -1035,51 +1035,67 @@ function evWheel(spin,W){
     const wh=mesh(new THREE.CylinderGeometry(.0105*k,.0105*k,.012,Q3(14,18,24)),knM,spin); wh.rotation.z=Math.PI/2; wh.position.set(sx,sy,.006);
     for(const d of [-1,1]){ const cx=sx+d*.0215*k; mesh(bar([[cx-d*.0025*k,sy+.0035*k,.0015],[cx,sy,.0015],[cx-d*.0025*k,sy-.0035*k,.0015]],.0011,.0006,[0,0,1],6,4),markM,spin); } }
 }
-/* stalks (owner's photo IMG_4472, close crops of both): flat blades, not rods. A rounded-rectangle section that widens from the column
-   (1.6 x 1.1 cm) to the end (2.6 x 1.6 cm), charcoal, nearly level, ending in a squared satin-aluminium cap. Left (turn signal) has the
-   wiper mark and ">" printed on its driver-facing side by the cap; right (drive selector) has R N D stepping diagonally across its top face
-   and "P <" by the cap. Signal and gear tipping unchanged (sigStalk / gearStalk); both the same length and angle (owner 2026-12-14). */
+/* stalks (owner 2026-12-15, three photos of his own car): black, a slim round arm out of the column that rises in an S into a flat
+   paddle (~2 cm tall x 2.8 cm deep); the paddle's top is a lighter matte grey whose edge sweeps down the side toward the end; the end is
+   a black rim with a light grey button set into it (a rounded shape, flat top and bottom, its lower front corner reaching further forward,
+   the end leaning so the bottom stands further out). Left: "> wiper", wash and the arrows on the driver's side; right: R N D and the
+   cruise mark stepping down the side, "P <" by the end. The right button presses in and back out when the car goes into Park.
+   Signal and gear tipping unchanged (sigStalk / gearStalk). */
 function stalksEV(grp,colM){
-  const blk=M({color:0x24272b,roughness:.42,metalness:.1,env:.7});   /* photo: the stalk body is dark charcoal, darker than the airbag cover, with the light satin end against it */                     /* the photo's stalks read a little lighter than the wheel's charcoal */
-  const capM=M({color:0xd3d8de,roughness:.36,metalness:.3,env:1.1});   /* light satin, as bright as the photo's end tiles */
-  const edgeM=M({color:0xc9d0d8,roughness:.3,metalness:.65,env:1.3});
-  const nu=Q3(16,20,24), nv=Q3(10,14,18);
-  const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#d9dce1'; x.strokeStyle='#d9dce1'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
-  /* section (photo close-ups): flat sides, top and bottom with tight rounded corners, ~2 cm tall x 2.6 cm deep at the end */
-  const sec=(a,hy,hz)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),.32)*hy, Math.sign(c)*Math.pow(Math.abs(c),.32)*hz]; };   /* softer corners: the photo's stalks are rounded, not square */
+  const bodyM=M({vertexColors:true,roughness:.55,metalness:.05,env:.6});
+  const capM=M({color:0x141619,roughness:.45,metalness:.05,env:.6});
+  const btnM=M({color:0xaeb3b9,roughness:.55,metalness:.15,env:.9});   /* frosted light grey button face (photo 3) */
+  const nu=Q3(20,28,36), nv=Q3(24,32,40);
+  const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#e4e7eb'; x.strokeStyle='#e4e7eb'; x.lineJoin='round'; x.lineCap='round'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
+  const sec=(a,hy,hz,e)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),e)*hy, Math.sign(c)*Math.pow(Math.abs(c),e)*hz]; };
+  const BLK=[.075,.08,.088], GRY=[.20,.21,.225];   /* black body, lighter matte grey top (linear colours) */
   function arm(s,kind){
-    const mnt=new THREE.Group(); mnt.position.set(s*.050,.054,-.115);   /* the column sits ~11 cm behind the rim: from the photo's angle the left cap clears the rim, the right one stops at it */   /* high enough that a gap of dash shows between the stalk and the spoke, as in the photo */ grp.add(mnt);
-    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.28; mnt.rotation.z=s*-.06;   /* level from the photo's angle (it had risen ~20°) */
+    const mnt=new THREE.Group(); mnt.position.set(s*.050,.054,-.115); grp.add(mnt);
+    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.28; mnt.rotation.z=s*-.06;
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
     const piv=new THREE.Group(); flip.add(piv);   /* in piv: x out along the stalk, +y is DOWN (flip), +z toward the driver */
-    const len=.140, capL=.010, L0=len-capL-.0008;   /* photo: the right stalk ends at the rim's inner edge, the left one's cap just clears the rim */
-    const size=t=>{ const q=sstep(0,.45,t); return [lerp(.0050,.0100,q), lerp(.0068,.0130,q)]; };   /* slim out of the column, swelling over the first half, then a straight block to the end */
-    mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz); return [s*L0*v,y,z]; }),blk,piv);
-    /* the end tile (photo: a soft, rounded satin end, not a square block): its edges round over all the way into a domed face; seen from
-       the driver's side it is a rounded trapezoid, the lower edge reaching further out than the top, its face turned a little toward the driver */
-    { const [hy,hz]=size(1), N=Q3(16,24,32);
-      mesh(grid(Q3(24,32,48),N,(u,v)=>{ const a=u*Math.PI*2, cA=Math.cos(a), sA=Math.sin(a);
-          const q=v<.35?0:(v-.35)/.65, sh=Math.cos(q*Math.PI*.5), ex=lerp(.32,.55,q);              /* section softens as it rounds over */
-          const y=Math.sign(sA)*Math.pow(Math.abs(sA),ex)*hy*1.04*sh, z=Math.sign(cA)*Math.pow(Math.abs(cA),ex)*hz*1.04*sh;
-          const reach=capL*Math.min(v/.35,1)+.006*Math.sin(q*Math.PI*.5);                       /* the dome stands ~6 mm proud */
-          const lean=.0045*(y/hy)*(v>.2?1:v/.2)-.003*(z/hz)*(v>.2?1:v/.2);                       /* lower edge further out, back edge further out */
-          return [s*(L0+.0008+reach+lean),y,z]; }),capM,piv); }
-    /* satin strip along the bottom edge on the driver's side, the length of the full-size part (photo: a bright line under the body) */
-    mesh(bar([.40,.6,.8,1].map(t=>{ const [hy,hz]=size(t); return [s*L0*t,hy*.86,hz*.82]; }),.0022,.0016,[0,1,0],Q3(8,12,16),5),edgeM,piv);
-    /* satin swoosh on top near the column: along the top front edge, then curving down the side toward the root (photo, right stalk) */
-    mesh(bar([[.10,-.2,.1],[.22,-.85,.6],[.34,-.95,.85],[.46,-.9,.95]].map(([t,fy,fz])=>{ const [hy,hz]=size(t); return [s*L0*t,hy*fy,hz*fz]; }),[.0016,.0050],.0016,[0,1,0],Q3(10,14,18),5),edgeM,piv);
+    const len=.140, capL=.0035, L0=len-capL-.003;
+    /* photo 1: a round arm ~1.1 cm through the first third, then the top rises in an S into the paddle (the bottom barely moves) */
+    const size=t=>{ const q=sstep(.26,.56,t), r=sstep(.18,.56,t); return [lerp(.0055,.0105,q), lerp(.0058,.0140,r), lerp(.5,1.6,r)]; };   /* hy, hz, roundness: round arm, then a soft rounded box */
+    const yc=t=>-.0048*sstep(.26,.56,t);                                                                                        /* centre rises with the top edge */
+    const g=grid(nu,nv,(u,v)=>{ const [hy,hz,e]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz,1/e); return [s*L0*v,y+yc(v),z]; });
+    /* two-tone: grey over the top, its edge sweeping down the sides toward the end (photos 1 and 2) */
+    const col=[]; for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const v=j/nv, sn=Math.sin(i/nu*Math.PI*2), up=-Math.sign(sn)*Math.pow(Math.abs(sn),.6);
+      const th=lerp(1.2,-.15,sstep(.30,.80,v)), k=sstep(th-.08,th+.08,up); col.push(...BLK.map((c,n)=>lerp(c,GRY[n],k))); }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); mesh(g,bodyM,piv);
+    /* black end rim: rounds over to a flat face that leans (bottom further out, photo 1) */
+    const [hy,hz,e]=size(1), lean=.0026, yo=yc(1), endX=(y,r)=>L0+r+lean*(y/hy);
+    mesh(grid(nu,Q3(8,10,12),(u,v)=>{ let sc,r; if(v<.45){ const a=v/.45*Math.PI/2; sc=1-.12*(1-Math.cos(a)); r=capL*Math.sin(a); } else { sc=.88*(1-(v-.45)/.55); r=capL; }
+        const [y,z]=sec(u*Math.PI*2,hy*sc,hz*sc,1/e); return [s*endX(y,r),y+yo,z]; }),capM,piv);
+    /* the button (photo 3): flat top and bottom, the driver's side near-upright, the front side sloping so its lower corner reaches further
+       forward; set into the rim, which is a little thicker across the top and the driver's side */
+    const bg=new THREE.Group(); bg.position.set(s*(L0+capL),yo+.0010,-.0008); bg.scale.x=s; bg.rotation.z=-s*Math.atan(lean/hy); piv.add(bg);
+    const press=new THREE.Group(); bg.add(press);
+    const sh=evShape([[-.0098,.0066],[.0098,.0062],[.0100,-.0060],[-.0122,-.0066]],[.0045,.0030,.0030,.0050]);   /* (z toward the driver, y up) */
+    const bgeo=new THREE.ExtrudeGeometry(sh,{depth:.0012,bevelEnabled:true,bevelThickness:.0009,bevelSize:.0008,bevelSegments:3,curveSegments:Q3(6,8,10)});
+    bgeo.applyMatrix4(new THREE.Matrix4().set(0,0,1,0, 0,-1,0,0, 1,0,0,-.0012, 0,0,0,1)); bgeo.computeVertexNormals();
+    mesh(bgeo,btnM,press);
     if(kind==='signal'){
-      /* wiper mark and ">" on the side that faces the driver, just inboard of the cap */
-      const m=mesh(new THREE.PlaneGeometry(.016,.008),glyph(160,80,x=>{ x.lineWidth=5; x.beginPath(); x.moveTo(14,30); x.lineTo(30,42); x.lineTo(14,54); x.stroke();
-        x.beginPath(); x.arc(100,70,40,Math.PI*1.12,Math.PI*1.9); x.stroke(); x.beginPath(); x.moveTo(100,70); x.lineTo(124,24); x.stroke(); for(const k of [0,1,2]){ x.beginPath(); x.moveTo(78+k*12,34); x.lineTo(84+k*12,22); x.stroke(); } }),piv);
-      m.position.set(s*(L0-.0085),0,size(.92)[1]+.0004); m.scale.y=-1;   /* upright through the flip, reading > then the wiper as in the photo */
-      piv.userData.ydStalk='sig'; sigStalk={piv,k:0};
+      /* "> wiper", "k wash", "<> arrows" along the driver's side (photo 2), the arrows nearest the column */
+      const m=mesh(new THREE.PlaneGeometry(.060,.012),glyph(600,120,x=>{ x.lineWidth=6;
+        const chev=(cx,cy,d)=>{ x.beginPath(); x.moveTo(cx-6*d,cy-10); x.lineTo(cx+6*d,cy); x.lineTo(cx-6*d,cy+10); x.stroke(); };
+        const wiper=(cx,cy)=>{ x.beginPath(); x.moveTo(cx-34,cy+26); x.lineTo(cx-28,cy-22); x.quadraticCurveTo(cx,cy-30,cx+28,cy-22); x.lineTo(cx+34,cy+26); x.closePath(); x.stroke();
+          x.beginPath(); x.moveTo(cx-6,cy+26); x.lineTo(cx+16,cy-20); x.stroke(); };
+        chev(560,60,-1); wiper(490,62);                                    /* by the end: > and the wiper */
+        x.font='700 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('k',408,62);
+        wiper(350,66); for(const [dx,dy] of [[-18,-40],[-4,-46],[10,-44],[22,-38],[-10,-32],[8,-34]]){ x.beginPath(); x.arc(350+dx,66+dy,3,0,7); x.fill(); }
+        const arw=(cx,d)=>{ x.beginPath(); x.moveTo(cx+d*22,60); x.lineTo(cx,44); x.lineTo(cx,52); x.lineTo(cx-d*14,52); x.lineTo(cx-d*14,68); x.lineTo(cx,68); x.lineTo(cx,76); x.closePath(); x.stroke(); };
+        arw(232,-1); arw(286,1); }),piv);
+      m.position.set(s*(L0-.032),yc(1)-.0012,size(1)[1]+.0004); m.scale.y=-1; if(s<0) m.scale.x=-1;
+      piv.userData.ydStalk='sig'; sigStalk={piv,k:0,btn:press};
     } else {
-      /* R N D stepping across the top face, P < by the cap */
-      const top=mesh(new THREE.PlaneGeometry(.052,.020),glyph(400,160,x=>{ x.font='600 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#f2f4f7';
-        x.fillText('R',120,46); x.fillText('N',158,70); x.fillText('D',196,94); x.fillText('P',356,76); x.fillText('<',382,76); }),piv);
-      top.position.set(s*(L0-.026),0,size(.8)[1]+.0005); top.scale.y=-1; if(s<0) top.scale.x=-1;   /* on the side toward the driver, R N D stepping down, P < by the cap */
-      piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
+      /* R N D and the cruise mark stepping down the side, P < by the end (photo 1) */
+      const top=mesh(new THREE.PlaneGeometry(.064,.020),glyph(640,200,x=>{ x.font='500 40px Arial'; x.textAlign='center'; x.textBaseline='middle';
+        x.fillText('R',150,52); x.fillText('N',196,82); x.fillText('D',242,112);
+        x.lineWidth=4; x.beginPath(); x.arc(290,140,15,Math.PI*.75,Math.PI*2.25); x.stroke(); x.beginPath(); x.moveTo(290,140); x.lineTo(280,128); x.stroke();
+        x.fillText('P',548,70); x.lineWidth=4; x.beginPath(); x.moveTo(588,58); x.lineTo(574,70); x.lineTo(588,82); x.stroke(); }),piv);
+      top.position.set(s*(L0-.030),yc(1),size(1)[1]+.0004); top.scale.y=-1; if(s<0) top.scale.x=-1;
+      piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30,btn:press};
     }
   }
   arm(-1,'signal'); arm(1,'gear');
@@ -1220,7 +1236,9 @@ function stalkStep(dt){ const st=sigStalk; if(st){ const d=window.SIG?SIG.dir:0;
   st.k+=(d-st.k)*Math.min(1,dt*14); st.piv.rotation.z=-.2*st.k; }   /* right signal: the lever swings up; left: down */
   const gs=gearStalk; if(!gs) return; const L=gearLetter(), want=L==='R'?1:L==='D'?-1:0;
   if(L!==gs.L){ if(gs.L!==undefined&&want) gs.t=.45; gs.L=L; gs.d=want; } gs.t=Math.max(0,(gs.t||0)-dt);   /* the real selector springs back to the middle: it only moves while shifting */
-  gs.k+=((gs.t>0?gs.d:0)-gs.k)*Math.min(1,dt*10); gs.piv.rotation.z=gs.up*gs.k; }
+  gs.k+=((gs.t>0?gs.d:0)-gs.k)*Math.min(1,dt*10); gs.piv.rotation.z=gs.up*gs.k;
+  if(gs.btn){ if(L==='P'&&gs.LP!=='P'&&gs.LP!==undefined) gs.pt=0; gs.LP=L;   /* Park: the end button presses in and springs back out */
+    if(gs.pt!=null){ gs.pt+=dt; const t=gs.pt, d=t<.09?t/.09:t<.22?1:t<.40?1-(t-.22)/.18:0; gs.btn.position.x=-.0024*d; if(t>.4) gs.pt=null; } } }
 // Explorer ST wheel (owner 2026-11-21, a photo of the real one): thick round rim in perforated leather; a big airbag pad,
 // wider at the top, with the blue oval; a button panel on each side spoke framed in silver; a silver lower spoke round an
 // open trapezoid, with the red ST badge at the bottom
