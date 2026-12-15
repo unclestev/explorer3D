@@ -81,16 +81,15 @@ const SPECS={
 };
 // 2023 Model Y Long Range (the owner's car): seats white or black (⚙️ Seats, saved as ydSeatsY).
 // Tub, sport seats and door cards: cabinEV(). Dash, screen, wheel, stalks and pillars stay in the shared builders.
-SPECS.modely={style:'ev', eye:[-.37,1.235,.20], pitch:81,   /* seating left as it was: eye height and reach already match a Model Y */
+SPECS.modely={style:'ev', eye:[-.37,1.29,.31], pitch:79.5, yaw0:6, hfov:86, vmax:58,   /* owner 2026-12-14: aimed 6° toward the middle, the whole right side of the windshield and the driver's mirror in view, not much below the wheel */   /* eye ~30 cm under the glass roof (41" front headroom), ~60 cm behind the wheel's centre */
     ws:{zB:-1.13,yB:1.075,hwB:.70,zT:-.05,yT:1.57,hwT:.62,bow:.05}, roof:{y:1.595,hw:.70,zR:1.85}, glassRoof:true, belt:1.03, winTop:1.50, door:.79, zBp:.30, zC:1.55,
     hood:{zr:-1.15,zf:-2.18,yr:1.085,yf:.885,hw:.90,crown:.035,gap:.80,nose:.07},
     /* [y, z]. Shelf from the glass (z -1.12) to the satin lip (z -0.56): 56 cm, 4 cm of drop. Then the lower face. */
-    dash:[[1.048,-1.118],[1.040,-.980],[1.030,-.820],[1.018,-.680],[1.006,-.560],[.968,-.512],[.900,-.460],[.800,-.390],[.680,-.320],[.560,-.250]],
+    dash:[[1.048,-1.118],[1.040,-.980],[1.030,-.820],[1.018,-.680],[1.006,-.560],[.968,-.512],[.920,-.500],[.860,-.520],[.780,-.570],[.700,-.640]],   /* owner 2026-12-14 photos: under the band the lower dash falls away forward, leaving the footwell and pedals open below the wheel */
     /* centreline .170, tube .0175: 37.5 cm outside, 3.5 cm grip. tilt is degrees from vertical (top raked toward the glass).
        Centre is high and a little closer to the driver so the rim's top sits just under the windshield. */
-    wheel:{c:[-.37,.99,-.18],r:.170,tilt:22,rim:.0175,flat:false},
-    /* 15" screen, same size. Set back on the shelf and to the right so the rim misses its left edge. */
-    screen:{c:[.18,1.062,-.86],w:.335,h:.205,tilt:8},
+    wheel:{c:[-.37,1.03,-.40],r:.165,tilt:22,rim:.0175,flat:false},   /* owner 2026-12-14: "closer to the dashboard", a quarter of the dash wide as in driver's-seat photos; ~36 cm across like the real ~14" wheel */
+    screen:{c:[.02,.985,-.43],w:.355,h:.21,tilt:8},   /* 15.4" 16:9 (34 x 19 cm glass, bezel 1 cm). Photos: it stands proud of the dash, the silver band passing behind its middle, top below the rim's top */
     col:{dash:0x1c1c1e,top:0x18181a,trim:0x222224,lower:0x1d1d1f,seat:0xe7e4dd,head:0x2a2a2c,stitch:0,accent:'ash',carpet:0x111112},
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
 const SEATS={white:0xf2efe8,black:0x161618};
@@ -365,7 +364,7 @@ function shell(G,P,mats){
   if(P.ex||P.xp) overheadEx(G,P,ws);
   // rear-view mirror
   { const hm=M({color:0x111112,roughness:.5}), mir=M({color:0xffffff,metalness:1,roughness:.04,out:true,env:1.15});
-    const cx=0, cy=ws.yT-(P.style==='classic'?.085:.125), vg=(cy+.05-ws.yB)/(ws.yT-ws.yB), zg=lerp(ws.zB,ws.zT,vg)-ws.bow*Math.sin(Math.PI*(.3+.7*vg)), cz=zg+.075;
+    const cx=0, cy=ws.yT-(P.style==='classic'?.085:P.style==='ev'?.155:.125), vg=(cy+.05-ws.yB)/(ws.yT-ws.yB), zg=lerp(ws.zB,ws.zT,vg)-ws.bow*Math.sin(Math.PI*(.3+.7*vg)), cz=zg+.075;
     const grp=new THREE.Group(); grp.position.set(cx,cy,cz); G.add(grp);
     const mw=P.style==='classic'?.225:.255, mh=P.style==='classic'?.05:.06;
     // the glass follows the housing's rounded corners (owner 2026-11-21: "the rearview mirror ... very rectangular not
@@ -987,12 +986,12 @@ function steeringWheel(G,P){
    The wheel group then rakes that plane by tilt degrees from vertical. Do not add another 90°:
    that laid the rim flat, so from the seat it was a thin horizontal oval. */
 function evRim(spin,W){
-  const rim=mesh(new THREE.TorusGeometry(W.r,W.rim,Q3(8,10,12),Q3(48,64,80)),M({color:0x3a3c42,roughness:.62,metalness:0,env:.45,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)}),spin);
+  const rim=mesh(new THREE.TorusGeometry(W.r,W.rim,Q3(8,10,12),Q3(48,64,80)),M({color:0x1a1b1e,roughness:.6,metalness:0,env:.35,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)}),spin);
   return rim;
 }
 /* plain airbag: a large rounded square, no badge. The front face is domed a little so it isn't a flat slab. */
 function evHub(spin,w,h){
-  const mat=M({color:0x2e3036,roughness:.58,metalness:0,env:.4,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
+  const mat=M({color:0x1c1d21,roughness:.58,metalness:0,env:.35,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
   const pad=mesh(rbox(w,h,.042,.009,.040),mat,spin); pad.position.set(0,0,-.004);
   const g=pad.geometry, p=g.attributes.position; let zM=-1e9;
   for(let i=0;i<p.count;i++) if(p.getZ(i)>zM) zM=p.getZ(i);
@@ -1007,16 +1006,16 @@ function evWheel(spin,W){
   const join=W.r-W.rim*.2;
   const hubW=Math.min((W.r+W.rim)*2*.42, join*1.15), hubH=hubW*.90;
   evHub(spin,hubW,hubH);
-  const leather=M({color:0x2a2c32,roughness:.6,metalness:0,env:.4,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
+  const leather=M({color:0x1c1d21,roughness:.6,metalness:0,env:.35,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
   const sat=M({color:0xc5c9ce,metalness:.82,roughness:.30,env:1.25});
   const ns=Q3(6,8,10);
   for(const s of [-1,1]){
     const x0=hubW*.32, x1=join, w=x1-x0;
     const sp=mesh(rbox(w,.034,.018,.005,.010),leather,spin); sp.position.set(s*(x0+x1)*.5,0,-.006);
     const sx=s*(x0+x1)*.55;
-    const sw=mesh(new THREE.CylinderGeometry(.011,.011,.007,Q3(12,16,20)),M({color:0x3a3d44,roughness:.38,metalness:.45,env:.8}),spin);
+    const sw=mesh(new THREE.CylinderGeometry(.011,.011,.007,Q3(12,16,20)),M({color:0x202226,roughness:.45,metalness:.3,env:.5}),spin);
     sw.rotation.x=Math.PI/2; sw.position.set(sx,0,.004);
-    const ring=mesh(new THREE.TorusGeometry(.0125,.0015,Q3(4,5,6),Q3(12,16,18)),sat,spin); ring.position.set(sx,0,.006);
+    const ring=mesh(new THREE.TorusGeometry(.0125,.0015,Q3(4,5,6),Q3(12,16,18)),M({color:0x7a7f86,metalness:.8,roughness:.35,env:.7}),spin); ring.position.set(sx,0,.006);
   }
   { const k=join/.172, sh=new THREE.Shape(), P=[[-.046,-.050],[-.070,-.108],[-.082,-.156],[-.026,-.172],[-.010,-.104],[.010,-.104],[.026,-.172],[.082,-.156],[.070,-.108],[.046,-.050]].map(([x,y])=>[x*k,y*k]), N=P.length, rad=.014*k;
     for(let i=0;i<N;i++){ const [x,y]=P[i], A=P[(i+N-1)%N], B=P[(i+1)%N], da=Math.hypot(A[0]-x,A[1]-y)||1, db=Math.hypot(B[0]-x,B[1]-y)||1;
@@ -1042,7 +1041,7 @@ function stalksEV(grp,colM){
     /* mirror Y so a left signal (positive piv rotation) drops the tip, the same way the other cars' stalks do */
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
     const piv=new THREE.Group(); flip.add(piv);
-    const len=.092;
+    const len=.115;   /* owner 2026-12-14: both stalks the same length and angle */
     /* flattened oval: narrow where it leaves the column, thicker toward a blunt rounded tip. Local x runs outward. */
     const rad=t=>{ const k=Math.pow(clamp(t,0,1),.65); return [lerp(.0034,.0088,k), lerp(.0021,.0050,k)]; };
     const oval=(a,h,d)=>{ const oy=Math.sin(a), oz=Math.cos(a);
@@ -1207,7 +1206,8 @@ function stalkXp(grp,colM,P){
 function stalkStep(dt){ const st=sigStalk; if(st){ const d=window.SIG?SIG.dir:0;
   st.k+=(d-st.k)*Math.min(1,dt*14); st.piv.rotation.z=-.2*st.k; }   /* right signal: the lever swings up; left: down */
   const gs=gearStalk; if(!gs) return; const L=gearLetter(), want=L==='R'?1:L==='D'?-1:0;
-  gs.k+=(want-gs.k)*Math.min(1,dt*10); gs.piv.rotation.z=gs.up*gs.k; }
+  if(L!==gs.L){ if(gs.L!==undefined&&want) gs.t=.45; gs.L=L; gs.d=want; } gs.t=Math.max(0,(gs.t||0)-dt);   /* the real selector springs back to the middle: it only moves while shifting */
+  gs.k+=((gs.t>0?gs.d:0)-gs.k)*Math.min(1,dt*10); gs.piv.rotation.z=gs.up*gs.k; }
 // Explorer ST wheel (owner 2026-11-21, a photo of the real one): thick round rim in perforated leather; a big airbag pad,
 // wider at the top, with the blue oval; a button panel on each side spoke framed in silver; a silver lower spoke round an
 // open trapezoid, with the red ST badge at the bottom
@@ -2067,6 +2067,28 @@ function dashEV(G,P,parts){
     }),arm,G);
     mesh(grid(6,3,(u,v)=>[lerp(-hw,hw,u), lerp(.42,yT,v), z1]),side,G);
   }
+  /* owner 2026-12-14, from 2023 Model Y driver's-seat photos (arenaev.com review gallery): under the screen the console's
+     front runs up the dash face as one dark panel with the two-phone charging pad (two fabric pads side by side) in a
+     satin frame; below the wheel, drilled aluminium pedals. */
+  {
+    const panelM=M({color:0x16171a,roughness:.7,normalMap:rep(T.grain,2,3),normalScale:new THREE.Vector2(.25,.25)});
+    const padM=M({color:0x0d0e10,roughness:.95,normalMap:rep(T.carpet,3,3),normalScale:new THREE.Vector2(.6,.6)});
+    const sil=M({map:rep(T.alu,3,1),color:0xffffff,metalness:.55,roughness:.32,env:1.1,emissive:0x8e98a2,emissiveIntensity:.5});
+    const yLo=.62, yHi=.86, hw=.15, at=(x,y,o)=>[x,y,lerp(-.425,-.50,(y-.60)/.26)+o];   /* the console's front rises from the tray's front edge to behind the screen's foot */
+    mesh(grid(6,8,(u,v)=>at(lerp(-hw,hw,u),lerp(yLo,yHi,v),.012)),panelM,G);   /* the console's front panel, standing just proud of the dash face */
+    for(const cx of [-.064,.064]) mesh(grid(4,8,(u,v)=>at(cx+lerp(-.055,.055,u),lerp(yLo+.035,yHi-.03,v),.016)),padM,G,false);   /* the two phone pads */
+    const fr=[]; for(let i=0;i<=16;i++){ const y=lerp(yLo+.025,yHi-.02,i/16); fr.push(y); }
+    for(const x of [-hw+.012,hw-.012]) mesh(bar(fr.map(y=>at(x,y,.02)),.006,.004,[0,0,1],12,6),sil,G,false);
+    mesh(bar([at(-hw+.012,yHi-.02,.02),at(hw-.012,yHi-.02,.02)],.006,.004,[0,1,0],8,6),sil,G,false);
+    mesh(bar([at(0,yLo+.03,.019),at(0,yHi-.035,.019)],.004,.003,[0,0,1],8,6),panelM,G,false);   /* divider between the pads */
+    /* pedals: brushed aluminium with black rubber strips (brake wide, accelerator tall), on the driver's side */
+    const pc=canvasTex(128,256), px=pc.x; px.fillStyle='#b9bec4'; px.fillRect(0,0,128,256); px.fillStyle='#16171a';
+    for(let i=0;i<9;i++) px.fillRect(18,22+i*25,92,11);
+    const alu=M({map:pc.t,metalness:.75,roughness:.35,env:1.1});
+    const ex=P.eye[0];
+    for(const [dx,w,h,y,zr] of [[-.06,.10,.08,.47,-.66],[.11,.065,.17,.44,-.72]]){
+      const g=mesh(new THREE.BoxGeometry(w,h,.012),alu,G,false); g.position.set(ex+dx,y,zr); g.rotation.x=-.55; }
+  }
 }
 function dashClassic(G,P,parts){
   const T=textures();
@@ -2747,7 +2769,7 @@ CK.view=function(dt){
   if(W!==CK.W||H!==CK.H){ CK.W=W; CK.H=H; renderer.setSize(W,H,false); }
   // glance left / right with Q / E (held), on top of a drag on the screen
   const KH=id=>!!(window.CTRL&&CTRL.held(id)), kl=(KH('lookL')?-1:0)+(KH('lookR')?1:0); CK.look+=(kl*80-CK.look)*Math.min(1,dt*7);
-  const yaw=clamp(LOOK.yaw,-140,140)+CK.look, yr=yaw*DEG;
+  const yaw=clamp(LOOK.yaw,-140,140)+CK.look+(P.yaw0||0), yr=yaw*DEG;   /* yaw0: a car's resting gaze, turned a little toward the windshield's middle */
   S.camB=((S.hdg+yaw)%360+360)%360;
   const want=P.pitch+LOOK.pitch*.6, pitch=clamp(want,50,85);
   /* Cockpit view only. The saved fov is the vertical field. On a wide phone that opens the
@@ -2759,9 +2781,10 @@ CK.view=function(dt){
      screen can sit clear of the wheel. A wider window (a landscape phone) does not open any
      further, which was pulling the passenger mirror and the far pillar into a straight-ahead view.
      Chase view is unchanged. The ⚙️ view-angle slider still widens this when it asks for more than 74°. */
-  { const asp=W/Math.max(1,H), hRef=2*Math.atan(Math.tan(CK.fov*DEG/2)*(1440/900)), hCap=Math.max(hRef,74*DEG);
+  { const asp=W/Math.max(1,H), hRef=2*Math.atan(Math.tan(CK.fov*DEG/2)*(1440/900)), hCap=Math.max(hRef,(P.hfov||74)*DEG);   /* P.hfov: a car's own wider resting view */
     const hNow=2*Math.atan(Math.tan(fov*DEG/2)*asp);
-    if(Math.abs(hNow-hCap)>.01) fov=2*Math.atan(Math.tan(hCap/2)/asp)/DEG; }
+    if(Math.abs(hNow-hCap)>.01) fov=2*Math.atan(Math.tan(hCap/2)/asp)/DEG;
+    if(P.vmax&&fov>P.vmax) fov=P.vmax; }   /* a narrow window: don't open downward past vmax (owner: "so much below" the wheel) */
   // the map can't tilt past 85°, so looking higher than that (owner 2026-11-21: "move my screen so I can look higher")
   // slides the whole picture down instead, like raising your eyes: map, cars and cabin all shift together
   const lift=Math.round(.5*H/Math.tan(fov*DEG/2)*Math.tan(clamp(want-85,0,14)*DEG));
