@@ -1041,36 +1041,45 @@ function evWheel(spin,W){
    and "P <" by the cap. Signal and gear tipping unchanged (sigStalk / gearStalk); both the same length and angle (owner 2026-12-14). */
 function stalksEV(grp,colM){
   const blk=M({color:0x575b62,roughness:.45,metalness:.1,env:.7});                     /* the photo's stalks read a little lighter than the wheel's charcoal */
-  const capM=M({color:0xc3c9d1,roughness:.28,metalness:.7,env:1.3});
+  const capM=M({color:0xd3d8de,roughness:.36,metalness:.3,env:1.1});   /* light satin, as bright as the photo's end tiles */
   const edgeM=M({color:0xc9d0d8,roughness:.3,metalness:.65,env:1.3});
   const nu=Q3(16,20,24), nv=Q3(10,14,18);
   const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#d9dce1'; x.strokeStyle='#d9dce1'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
-  /* superellipse section: squarish with well-rounded edges */
-  const sec=(a,hy,hz)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),.38)*hy, Math.sign(c)*Math.pow(Math.abs(c),.38)*hz]; };
+  /* section (photo close-ups): flat sides, top and bottom with tight rounded corners, ~2 cm tall x 2.6 cm deep at the end */
+  const sec=(a,hy,hz)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),.22)*hy, Math.sign(c)*Math.pow(Math.abs(c),.22)*hz]; };
   function arm(s,kind){
-    const mnt=new THREE.Group(); mnt.position.set(s*.055,.054,-.042);   /* high enough that a gap of dash shows between the stalk and the spoke, as in the photo */ grp.add(mnt);
-    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.12; mnt.rotation.z=s*.06;
+    const mnt=new THREE.Group(); mnt.position.set(s*.050,.054,-.115);   /* the column sits ~11 cm behind the rim: from the photo's angle the left cap clears the rim, the right one stops at it */   /* high enough that a gap of dash shows between the stalk and the spoke, as in the photo */ grp.add(mnt);
+    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.28; mnt.rotation.z=s*-.06;   /* level from the photo's angle (it had risen ~20°) */
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
-    const piv=new THREE.Group(); flip.add(piv);
-    const len=.115, capL=kind==='signal'?.016:.011, L0=len-capL;   /* photo: the right stalk ends at the rim's inner edge, the left one's cap just clears the rim */
-    const size=t=>{ const q=sstep(0,.48,t); return [lerp(.0055,.0140,q), lerp(.0075,.0155,q)]; };   /* photo: slim out of the column, swelling over the first half, then a full-size paddle to the end */   /* chunky, as in the photo: ~2.3 cm tall x 3 cm deep at the end */   /* half thickness (up), half width (fore-aft) */
+    const piv=new THREE.Group(); flip.add(piv);   /* in piv: x out along the stalk, +y is DOWN (flip), +z toward the driver */
+    const len=.140, capL=.010, L0=len-capL-.0008;   /* photo: the right stalk ends at the rim's inner edge, the left one's cap just clears the rim */
+    const size=t=>{ const q=sstep(0,.45,t); return [lerp(.0050,.0100,q), lerp(.0068,.0130,q)]; };   /* slim out of the column, swelling over the first half, then a straight block to the end */
     mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz); return [s*L0*v,y,z]; }),blk,piv);
-    /* the bright satin edge along the top, on the side toward the driver (outer two thirds), as in the photo */
-    mesh(bar([.34,.55,.78,1].map(t=>{ const [hy,hz]=size(t); return [s*L0*t,-hy*.80,hz*.80]; }),.0026,.0018,[0,1,0],Q3(8,12,16),5),edgeM,piv);
-    /* the cap: same section, a touch larger, its end face rounded over */
-    mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(1), e=v>.8?(v-.8)/.2:0, sh=1.03*Math.cos(e*Math.PI*.30), x=s*(L0+capL*Math.min(v/.7,1)+.004*Math.sin(e*Math.PI*.5));
-      const [y,z]=sec(u*Math.PI*2,hy*sh,hz*sh); return [x,y,z]; }),capM,piv);
+    /* the end tile: a satin slab across the whole end, a hair larger than the stalk, cut at a slant so its face turns toward the driver
+       (photo: the left one shows its whole end face), softly rounded over at the edges, a dark seam before it */
+    { const [hy,hz]=size(1), sl=z=>s*.009*(1-z/hz)*.5;   /* the back of the tile reaches further out than the front */
+      const xe=s*(L0+.0008+capL+.0018);
+      mesh(grid(nu,Q3(8,10,12),(u,v)=>{ const r=v>.6?(v-.6)/.4:0, sh=1.04-.10*(1-Math.cos(r*Math.PI*.5)), x0=s*(L0+.0008+capL*Math.min(v/.6,1)+.0018*Math.sin(r*Math.PI*.5));
+        const [y,z]=sec(u*Math.PI*2,hy*sh,hz*sh); return [x0+sl(z/sh),y,z]; }),capM,piv);
+      /* the flat end face, on the same slant */
+      const fs=new THREE.Shape(), w=hz*.94, h=hy*.94, rr=Math.min(w,h)*.35;
+      fs.moveTo(-w+rr,-h); fs.lineTo(w-rr,-h); fs.quadraticCurveTo(w,-h,w,-h+rr); fs.lineTo(w,h-rr); fs.quadraticCurveTo(w,h,w-rr,h); fs.lineTo(-w+rr,h); fs.quadraticCurveTo(-w,h,-w,h-rr); fs.lineTo(-w,-h+rr); fs.quadraticCurveTo(-w,-h,-w+rr,-h);
+      const face=mesh(new THREE.ShapeGeometry(fs,6),capM,piv); face.rotation.order='YXZ'; face.rotation.y=s*Math.PI/2+Math.atan2(.009,2*hz)*(s>0?1:-1)*-1; face.position.set(xe+s*.0045,0,0); }
+    /* satin strip along the bottom edge on the driver's side, the length of the full-size part (photo: a bright line under the body) */
+    mesh(bar([.40,.6,.8,1].map(t=>{ const [hy,hz]=size(t); return [s*L0*t,hy*.86,hz*.82]; }),.0022,.0016,[0,1,0],Q3(8,12,16),5),edgeM,piv);
+    /* satin swoosh on top near the column: along the top front edge, then curving down the side toward the root (photo, right stalk) */
+    mesh(bar([[.10,-.2,.1],[.22,-.85,.6],[.34,-.95,.85],[.46,-.9,.95]].map(([t,fy,fz])=>{ const [hy,hz]=size(t); return [s*L0*t,hy*fy,hz*fz]; }),[.0016,.0050],.0016,[0,1,0],Q3(10,14,18),5),edgeM,piv);
     if(kind==='signal'){
       /* wiper mark and ">" on the side that faces the driver, just inboard of the cap */
-      const m=mesh(new THREE.PlaneGeometry(.018,.009),glyph(160,80,x=>{ x.lineWidth=5; x.beginPath(); x.moveTo(14,30); x.lineTo(30,42); x.lineTo(14,54); x.stroke();
+      const m=mesh(new THREE.PlaneGeometry(.016,.008),glyph(160,80,x=>{ x.lineWidth=5; x.beginPath(); x.moveTo(14,30); x.lineTo(30,42); x.lineTo(14,54); x.stroke();
         x.beginPath(); x.arc(100,70,40,Math.PI*1.12,Math.PI*1.9); x.stroke(); x.beginPath(); x.moveTo(100,70); x.lineTo(124,24); x.stroke(); for(const k of [0,1,2]){ x.beginPath(); x.moveTo(78+k*12,34); x.lineTo(84+k*12,22); x.stroke(); } }),piv);
-      m.position.set(s*(L0-.011),0,size(.92)[1]+.0004); if(s<0) m.scale.x=-1;
+      m.position.set(s*(L0-.0085),0,size(.92)[1]+.0004); m.scale.y=-1;   /* upright through the flip, reading > then the wiper as in the photo */
       piv.userData.ydStalk='sig'; sigStalk={piv,k:0};
     } else {
       /* R N D stepping across the top face, P < by the cap */
-      const top=mesh(new THREE.PlaneGeometry(.060,.022),glyph(400,160,x=>{ x.font='600 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#f2f4f7';
+      const top=mesh(new THREE.PlaneGeometry(.052,.020),glyph(400,160,x=>{ x.font='600 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#f2f4f7';
         x.fillText('R',120,46); x.fillText('N',158,70); x.fillText('D',196,94); x.fillText('P',356,76); x.fillText('<',382,76); }),piv);
-      top.position.set(s*(L0-.030),0,size(.8)[1]+.0005); top.scale.y=-1; if(s<0) top.scale.x=-1;   /* on the side toward the driver, R N D stepping down, P < by the cap */
+      top.position.set(s*(L0-.026),0,size(.8)[1]+.0005); top.scale.y=-1; if(s<0) top.scale.x=-1;   /* on the side toward the driver, R N D stepping down, P < by the cap */
       piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
     }
   }
