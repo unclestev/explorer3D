@@ -1075,13 +1075,13 @@ function stalksEV(grp,colM){
           const zz=hz*Math.pow(Math.max(0,1-Math.pow(Math.abs(fy),2/e)),e/2)+.0004; return [s*L0*t,yc(t)+hy*fy,zz]; }),faceM,piv); }
     /* black end rim: rounds over to a flat face that leans (bottom further out, photo 1) */
     const [hy,hz,e]=size(1), lean=.0026, yo=yc(1), endX=(y,r)=>L0+r+lean*(y/hy);
-    mesh(grid(nu,Q3(8,10,12),(u,v)=>{ let sc,r; if(v<.45){ const a=v/.45*Math.PI/2; sc=1-.12*(1-Math.cos(a)); r=capL*Math.sin(a); } else { sc=.88*(1-(v-.45)/.55); r=capL; }
+    mesh(grid(nu,Q3(8,10,12),(u,v)=>{ let sc,r; if(v<.45){ const a=v/.45*Math.PI/2; sc=1-.05*(1-Math.cos(a)); r=capL*Math.sin(a); } else { sc=.95*(1-(v-.45)/.55); r=capL; }
         const [y,z]=sec(u*Math.PI*2,hy*sc,hz*sc,e); return [s*endX(y,r),y+yo,z]; }),capM,piv);
     /* the button (photo 3): flat top and bottom, the driver's side near-upright, the front side sloping so its lower corner reaches further
        forward; set into the rim, which is a little thicker across the top and the driver's side */
-    const bg=new THREE.Group(); bg.position.set(s*(L0+capL),yo+.0010,-.0008); bg.scale.x=s; bg.rotation.z=-s*Math.atan(lean/hy); piv.add(bg);
+    const bg=new THREE.Group(); bg.position.set(s*(L0+capL-.0004),yo-.0010,-.0008); bg.scale.x=s; bg.rotation.z=-s*Math.atan(lean/hy); piv.add(bg);
     const press=new THREE.Group(); bg.add(press);
-    const sh=evShape([[-.0110,.0098],[.0102,.0092],[.0104,-.0090],[-.0120,-.0098]],[.0065,.0042,.0042,.0065]);   /* (z toward the driver, y up) */
+    const sh=evShape([[-.0102,.0088],[.0096,.0082],[.0098,-.0070],[-.0108,-.0078]],[.0060,.0040,.0040,.0060]);   /* (z toward the driver, y up) */
     const bgeo=new THREE.ExtrudeGeometry(sh,{depth:.0012,bevelEnabled:true,bevelThickness:.0009,bevelSize:.0008,bevelSegments:3,curveSegments:Q3(6,8,10)});
     bgeo.applyMatrix4(new THREE.Matrix4().set(0,0,1,0, 0,-1,0,0, 1,0,0,-.0012, 0,0,0,1)); bgeo.computeVertexNormals();
     mesh(bgeo,btnM,press);
