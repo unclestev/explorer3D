@@ -19,7 +19,7 @@ const WHITE='#f2f4f6', RAIL='#9aa3ad', DEG=Math.PI/180;
 // ---------- geometry helpers (metres around the tower -> lng/lat) ----------
 function kx(t){ return 111320*Math.cos(t.lat*DEG); }
 function circle(t,r,n){ const k=kx(t), ring=[]; for(let i=0;i<=n;i++){ const a=(i%n)/n*2*Math.PI; ring.push([t.lng+Math.cos(a)*r/k,t.lat+Math.sin(a)*r/111320]); } return ring; }
-function wedge(t,r,a0,a1){ const k=kx(t), ring=[[t.lng,t.lat]], n=Math.max(1,Math.ceil((a1-a0)/(5*DEG)));
+function wedge(t,r,a0,a1,st){ const k=kx(t), ring=[[t.lng,t.lat]], n=Math.max(1,Math.ceil((a1-a0)/((st||5)*DEG)));
   for(let i=0;i<=n;i++){ const a=a0+(a1-a0)*i/n; ring.push([t.lng+Math.cos(a)*r/k,t.lat+Math.sin(a)*r/111320]); }
   ring.push([t.lng,t.lat]); return [ring]; }
 const F=(geom,b,h,c)=>({type:'Feature',properties:{k:'tw',b:+b.toFixed(2),h:+h.toFixed(2),c},geometry:{type:'Polygon',coordinates:geom}});
@@ -253,7 +253,7 @@ const D={
       const P=OSW_PROF; if(z>=P[P.length-1][0]) return P[P.length-1][1];
       for(let i=1;i<P.length;i++) if(z<P[i][0]){ const a=P[Math.max(0,i-2)][1], b=P[i-1][1], c=P[i][1], d=P[Math.min(P.length-1,i+1)][1], u=(z-P[i-1][0])/(P[i][0]-P[i-1][0]);   /* smooth (Catmull-Rom) through the traced points */
         return .5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u); } return 0; },
-    top:37.9, light:46.3,
+    top:37.9, light:46.3, smooth:true,
     rings:[[0,.9,.9],[.9,1.5,.6],[1.5,19.9,18.4],[19.9,20.5,.15],[20.5,25.2,.4],[35.4,36.6,.3],[36.6,37.9,.2]],
     band:{z0:25.2,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
       pal:['#f2f4f6','#20263a','#2b84c6','#3f9a48','#2c8a74','#cfae7a'],
@@ -440,14 +440,18 @@ function shape(t){
   if(t.std) return standpipe(t);
   const k=kind(t); if(!k) return null;
   const d=D[k], f=[], B=d.band, detail=near(t);
-  const ring=(z0,z1)=>{ const r=d.r((z0+z1)/2); if(r>.15) f.push(F([circle(t,r,segs(r))],z0,z1,WHITE)); };
-  for(const [z0,z1,dz] of d.rings) for(let z=z0;z<z1-1e-6;z+=dz) ring(z,Math.min(z1,z+dz));
+  /* d.smooth (Oswego, owner 2026-12-14: "not have the lines all over the water tower… smooth like the picture"): close up, the tank is
+     built from many thin rings (.12 m where the outline curves) with 120 sides, and the lettering's wedges are cut finer, so the steps
+     and flat faces that read as lines are too small to see */
+  const fine=!!(d.smooth&&detail), SG=r=>fine?Math.max(120,segs(r)):segs(r);
+  const ring=(z0,z1)=>{ const r=d.r((z0+z1)/2); if(r>.15) f.push(F([circle(t,r,SG(r))],z0,z1,WHITE)); };
+  for(const [z0,z1,dz] of d.rings){ const st=fine&&dz<1?Math.min(dz,.12):dz; for(let z=z0;z<z1-1e-6;z+=st) ring(z,Math.min(z1,z+st)); }
   if(!detail){ for(let z=B.z0;z<B.z1-1e-6;z+=.7) ring(z,Math.min(B.z1,z+.7)); }
   else{
     const runs=bandRuns(d), rot=hash(t.id||t.lng)*2*Math.PI, dA=2*Math.PI/B.M;
     runs.forEach((rr,i)=>{ const z0=B.z0+i*B.rowH, z1=z0+B.rowH, r=d.r((z0+z1)/2);
-      if(rr.length===1){ f.push(F([circle(t,r,segs(r))],z0,z1,B.pal[rr[0][0]])); return; }
-      for(const [ci,j0,j1] of rr) f.push(F(wedge(t,r,rot+j0*dA,rot+j1*dA),z0,z1,B.pal[ci])); });
+      if(rr.length===1){ f.push(F([circle(t,r,SG(r))],z0,z1,B.pal[rr[0][0]])); return; }
+      for(const [ci,j0,j1] of rr) f.push(F(wedge(t,r,rot+j0*dA,rot+j1*dA,fine?1.5:5),z0,z1,B.pal[ci])); });
     if(d.decal) decal(t,d,rot,f);
   }
   d.extras(t,f);
