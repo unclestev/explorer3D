@@ -152,33 +152,30 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
-function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, redrawn in code from the owner's photo (no photo pixels).
-     Sizes measured off the photo: across the tank as angles (x here = angle x Rref), up it in metres. */
-  const Z=z=>Hm-(z-22.9), NAVY='#1c2638', BLUE='#2b84c6', GREEN='#3f9a48', TAN='#b8863f';
-  const FONT='500 100px Optima, Candara, "Palatino Linotype", Georgia, serif';
-  const word=(s,left,base,wm,hm,ref)=>{ x.save(); x.font=FONT; const m=x.measureText(s), mr=x.measureText(ref||s), asc=mr.actualBoundingBoxAscent||70;
-    x.translate(left,base); x.scale(wm/m.width,hm/asc); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(s,0,0); x.restore(); };
-  /* the river: a blue swoosh wholly below the name, thick at the left, an S-bend before the "g" (its tail passes over it), thin at the right */
-  const C=[[-12.4,24.75],[-10,24.55],[-6,24.35],[-2,24.2],[1.8,24.1],[3.4,24.0],[3.9,23.55],[4.4,23.85],[5.0,23.45],[6.5,23.35],[9,23.6],[11.7,24.4]];
-  const th=u=>u<.5?.85-.5*u:u<.8?.6-.7*(u-.5):.39-.3*(u-.8)/.2;
-  const cr=(p0,p1,p2,p3,u)=>[0,1].map(i=>.5*(2*p1[i]+(-p0[i]+p2[i])*u+(2*p0[i]-5*p1[i]+4*p2[i]-p3[i])*u*u+(-p0[i]+3*p1[i]-3*p2[i]+p3[i])*u*u*u));
-  const pts=[]; for(let i=0;i<C.length-1;i++) for(let j=0;j<12;j++){ const u=j/12; pts.push(cr(C[Math.max(0,i-1)],C[i],C[i+1],C[Math.min(C.length-1,i+2)],u)); } pts.push(C[C.length-1]);
-  const up=[], lo=[]; for(let i=0;i<pts.length;i++){ const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz)||1, nx=-dz/L, nz=dx/L, h=th(i/(pts.length-1))/2;
-    up.push([pts[i][0]+nx*h,pts[i][1]+nz*h]); lo.push([pts[i][0]-nx*h,pts[i][1]-nz*h]); }
-  x.fillStyle=BLUE; x.beginPath(); up.forEach((p,i)=>i?x.lineTo(cx+p[0],Z(p[1])):x.moveTo(cx+p[0],Z(p[1]))); for(let i=lo.length-1;i>=0;i--) x.lineTo(cx+lo[i][0],Z(lo[i][1])); x.closePath(); x.fill();
-  /* cattails: two stems with brown heads above the O's top-left, leaning a touch to the right */
-  x.strokeStyle=TAN; x.lineCap='round'; x.lineWidth=.17;
-  for(const [bx,bz,tx,tz] of [[-11.6,26.2,-10.9,35.0],[-11.1,26.2,-9.6,34.6]]){ x.beginPath(); x.moveTo(cx+bx,Z(bz)); x.quadraticCurveTo(cx+bx+.15,Z((bz+tz)/2),cx+tx,Z(tz)); x.stroke(); }
-  x.fillStyle=TAN; for(const [hx,hz,rot] of [[-11.05,33.4,.12],[-9.8,33.2,.2]]){ x.beginPath(); x.ellipse(cx+hx,Z(hz),.36,1.15,rot,0,7); x.fill(); }
-  /* green blades fanning up from the swoosh's left end across the O's lower left */
-  x.fillStyle=GREEN; const blade=(bx,bz,tx,tz,w,bend)=>{ x.beginPath(); x.moveTo(cx+bx-w,Z(bz)); x.quadraticCurveTo(cx+(bx+tx)/2-w+bend,Z((bz+tz)/2),cx+tx,Z(tz));
-    x.quadraticCurveTo(cx+(bx+tx)/2+w+bend,Z((bz+tz)/2),cx+bx+w,Z(bz)); x.closePath(); x.fill(); };
-  blade(-12.0,25.0,-12.6,29.6,.22,-.3); blade(-11.7,25.0,-11.4,30.4,.24,-.2); blade(-11.3,25.0,-10.2,29.0,.24,.1); blade(-11.0,25.0,-9.3,27.9,.2,.3); blade(-10.6,25.0,-9.7,27.2,.17,0);
-  /* the name, dark navy: "O" 6.3 m tall, "swego" with a 3.5 m x-height on the same line, "Village Of" (1.15 m capitals) above "swe" */
+function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, traced from the owner's photo (coordinates only, no photo pixels):
+     across the tank as angles from the tank's outline in the photo (x here = angle x Rref), up it in metres (crown 37.9 m to the column 18.9 m). */
+  const Z=z=>Hm-(z-24.0), NAVY='#20263a', BLUE='#2b84c6', GREEN='#3f9a48', TEAL='#2c8a74', TAN='#cfae7a';
+  const word=(s,font,left,right,base,top,ref)=>{ x.save(); x.font=font; const m=x.measureText(s), mr=x.measureText(ref), asc=mr.actualBoundingBoxAscent||70, l0=m.actualBoundingBoxLeft||0, w=(m.actualBoundingBoxRight||m.width)+l0;
+    x.translate(left,base); x.scale((right-left)/w,(base-top)/asc); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(s,l0,0); x.restore(); };
+  /* the river (traced outline): starts at a point by the O's foot, runs down to the right just under the letters, steps down in a hook under "e"/"g", then sweeps up to a point past the "o" */
+  const R=[[-10.77,27.04],[-10.14,26.83],[-7.61,26.66],[-7.25,26.55],[-6.87,26.55],[-5.68,26.38],[-5.36,26.27],[-5.08,26.27],[-4.87,26.17],[-4.35,26.09],[-4.13,25.95],[-3.8,25.92],[-3.35,25.74],[-2.89,25.71],[-2.67,25.53],[-1.53,25.43],[-1.25,25.32],[0.27,25.29],[0.47,25.14],[0.47,25.0],[0.38,24.9],[0.38,24.58],[0.55,24.41],[0.82,24.27],[2.83,24.02],[3.53,24.02],[4.62,24.19],[5.06,24.19],[5.82,24.34],[6.14,24.48],[6.66,24.58],[7.23,24.9],[7.62,24.97],[8.74,25.85],[8.94,25.92],[9.28,26.27],[10.4,26.62],[10.4,26.69],[10.14,26.73],[10.25,26.94],[9.9,26.94],[8.27,26.34],[7.19,25.71],[6.89,25.64],[6.45,25.39],[5.98,25.29],[5.65,25.04],[4.57,24.79],[3.12,24.69],[2.74,24.72],[2.56,24.9],[2.54,25.07],[2.69,25.29],[2.79,25.67],[2.61,25.99],[2.24,26.09],[1.7,26.13],[1.28,26.06],[0.02,26.06],[-0.08,26.13],[-1.47,26.17],[-2.99,26.55],[-4.97,26.83],[-5.15,26.94],[-5.79,27.04],[-6.87,27.08],[-8.92,27.29],[-9.37,27.29],[-9.47,27.22],[-9.75,27.29]];
+  x.fillStyle=BLUE; x.beginPath(); R.forEach((p,i)=>i?x.lineTo(cx+p[0],Z(p[1])):x.moveTo(cx+p[0],Z(p[1]))); x.closePath(); x.fill();
+  /* three pale cattail heads over the O's top-left, leaning right, thin stems down to the O's foot */
+  x.strokeStyle=TAN; x.lineCap='round'; x.lineWidth=.12;
+  const tails=[[-11.07,32.25,.5,.17,.15],[-9.62,32.85,.72,.19,.56],[-9.0,32.62,.62,.19,.9]];
+  for(const [hx,hz,,,rot] of tails){ x.beginPath(); x.moveTo(cx-10.95,Z(27.3)); x.quadraticCurveTo(cx-10.95+(hx+10.95)*.15,Z(30),cx+hx-Math.sin(rot)*.5,Z(hz-Math.cos(rot)*.5)); x.stroke(); }
+  x.fillStyle=TAN; for(const [hx,hz,l,w,rot] of tails){ x.save(); x.translate(cx+hx,Z(hz)); x.rotate(rot); x.beginPath(); x.ellipse(0,0,w,l,0,0,7); x.fill();
+    x.beginPath(); x.moveTo(-.04,-l+.05); x.lineTo(0,-l-.35); x.lineTo(.04,-l+.05); x.fill(); x.restore(); }
+  /* green blades up and to the left of the O's foot, and the teal arrow leaf inside the O */
+  x.fillStyle=GREEN; const blade=(bx,bz,tx,tz,w)=>{ x.beginPath(); x.moveTo(cx+bx-w,Z(bz)); x.quadraticCurveTo(cx+(bx+tx)/2-w*.6,Z((bz+tz)/2),cx+tx,Z(tz)); x.quadraticCurveTo(cx+(bx+tx)/2+w*.6,Z((bz+tz)/2),cx+bx+w,Z(bz)); x.closePath(); x.fill(); };
+  blade(-10.9,27.2,-12.35,30.95,.2); blade(-10.85,27.2,-11.75,29.4,.18); blade(-10.75,27.2,-11.2,28.3,.16); blade(-10.6,27.2,-10.3,28.0,.12);
+  x.fillStyle=TEAL; x.beginPath(); x.moveTo(cx-10.35,Z(27.3)); x.lineTo(cx-10.3,Z(29.2)); x.lineTo(cx-10.55,Z(29.0)); x.lineTo(cx-10.07,Z(30.0)); x.lineTo(cx-9.75,Z(28.95)); x.lineTo(cx-9.98,Z(29.15)); x.lineTo(cx-10.0,Z(27.3)); x.closePath(); x.fill();
+  /* the name: "Oswego" in a plain serif (O 4.45 m tall, x-height 2.8 m), "Village Of" in a light sans above "swe" */
   x.fillStyle=NAVY;
-  word('O',-11.2+cx,Z(25.45),5.05,6.3,'O');
-  word('swego',-6.25+cx,Z(25.45),17.6,3.5,'swe');
-  word('Village Of',-6.2+cx,Z(30.9),6.7,1.15,'V');
+  const SERIF='400 100px "Times New Roman", Times, "Liberation Serif", Georgia, serif', SANS='400 100px Optima, Candara, "Segoe UI", Arial, sans-serif';
+  word('O',SERIF,-11.07+cx,-6.66+cx,Z(27.3),Z(31.8),'O');
+  word('swego',SERIF,-6.13+cx,10.8+cx,Z(27.3),Z(30.05),'swe');
+  word('Village Of',SANS,-6.17+cx,0.13+cx,Z(30.97),Z(32.09),'V');
 }
 // ---------- the designs (heights in metres from the ground; measured off the photos) ----------
 const D={
@@ -256,9 +253,9 @@ const D={
       if(z<30.8){ const t=(30.8-z)/11.9; return 2.8+9.2*Math.pow(Math.max(0,1-t*t),1.15); }
       const t=Math.min(1,(z-30.8)/7.1); return 12*Math.pow(Math.max(0,1-Math.pow(t,2.1)),1/2.1); },
     top:37.9, light:43.4,
-    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,18.9,17.4],[18.9,22.9,.45],[35.4,37.9,.4]],
-    band:{z0:22.9,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
-      pal:['#f2f4f6','#1c2638','#2b84c6','#3f9a48','#b8863f'],
+    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,18.9,17.4],[18.9,24.0,.45],[35.4,37.9,.4]],
+    band:{z0:24.0,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
+      pal:['#f2f4f6','#20263a','#2b84c6','#3f9a48','#2c8a74','#cfae7a'],
       draw(x,W,Hm,cx){ drawOswego(x,Hm,cx); }},
     extras(t,f){                                                                        /* the railed platform on the crown, as in the photo */
       const k=kx(t), P=(dx,dy)=>[t.lng+dx/k,t.lat+dy/111320], box=(dx,dy,hx,hy,z0,z1,c)=>f.push(F([[P(dx-hx,dy-hy),P(dx+hx,dy-hy),P(dx+hx,dy+hy),P(dx-hx,dy+hy),P(dx-hx,dy-hy)]],z0,z1,c));
