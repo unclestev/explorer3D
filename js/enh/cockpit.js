@@ -1048,17 +1048,17 @@ function stalksEV(grp,colM){
   /* superellipse section: squarish with well-rounded edges */
   const sec=(a,hy,hz)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),.38)*hy, Math.sign(c)*Math.pow(Math.abs(c),.38)*hz]; };
   function arm(s,kind){
-    const mnt=new THREE.Group(); mnt.position.set(s*.055,.040,-.045); grp.add(mnt);
+    const mnt=new THREE.Group(); mnt.position.set(s*.055,.054,-.042);   /* high enough that a gap of dash shows between the stalk and the spoke, as in the photo */ grp.add(mnt);
     mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.12; mnt.rotation.z=s*.06;
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
     const piv=new THREE.Group(); flip.add(piv);
-    const len=.135, capL=.019, L0=len-capL;
-    const size=t=>{ const q=Math.pow(clamp(t,0,1),.6); return [lerp(.0055,.0080,q), lerp(.0080,.0130,q)]; };   /* half thickness (up), half width (fore-aft) */
+    const len=.135, capL=.024, L0=len-capL;
+    const size=t=>{ const q=Math.pow(clamp(t,0,1),.6); return [lerp(.0068,.0115,q), lerp(.0095,.0150,q)]; };   /* chunky, as in the photo: ~2.3 cm tall x 3 cm deep at the end */   /* half thickness (up), half width (fore-aft) */
     mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz); return [s*L0*v,y,z]; }),blk,piv);
     /* the bright satin edge along the top, on the side toward the driver (outer two thirds), as in the photo */
     mesh(bar([.34,.55,.78,1].map(t=>{ const [hy,hz]=size(t); return [s*L0*t,-hy*.80,hz*.80]; }),.0026,.0018,[0,1,0],Q3(8,12,16),5),edgeM,piv);
     /* the cap: same section, a touch larger, its end face rounded over */
-    mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(1), e=v>.7?(v-.7)/.3:0, sh=1.04*Math.cos(e*Math.PI*.42), x=s*(L0+capL*Math.min(v/.7,1)+.004*Math.sin(e*Math.PI*.5));
+    mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(1), e=v>.8?(v-.8)/.2:0, sh=1.03*Math.cos(e*Math.PI*.30), x=s*(L0+capL*Math.min(v/.7,1)+.004*Math.sin(e*Math.PI*.5));
       const [y,z]=sec(u*Math.PI*2,hy*sh,hz*sh); return [x,y,z]; }),capM,piv);
     if(kind==='signal'){
       /* wiper mark and ">" on the side that faces the driver, just inboard of the cap */
@@ -1068,9 +1068,9 @@ function stalksEV(grp,colM){
       piv.userData.ydStalk='sig'; sigStalk={piv,k:0};
     } else {
       /* R N D stepping across the top face, P < by the cap */
-      const top=mesh(new THREE.PlaneGeometry(.060,.024),glyph(400,160,x=>{ x.font='600 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#f2f4f7';
+      const top=mesh(new THREE.PlaneGeometry(.060,.022),glyph(400,160,x=>{ x.font='600 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#f2f4f7';
         x.fillText('R',120,46); x.fillText('N',158,70); x.fillText('D',196,94); x.fillText('P',356,76); x.fillText('<',382,76); }),piv);
-      top.rotation.x=Math.PI/2; top.position.set(s*(L0-.026),-size(.85)[0]-.0004,0); if(s<0) top.rotation.z=Math.PI;
+      top.position.set(s*(L0-.026),0,size(.8)[1]+.0005); top.scale.y=-1; if(s<0) top.scale.x=-1;   /* on the side toward the driver, R N D stepping down, P < by the cap */
       piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
     }
   }
