@@ -1,6 +1,6 @@
 /* Realistic Oswego, Yorkville and Sugar Grove water towers, modelled on the owner's photos.
    - Oswego: wide white "onion" tank on a plain white column, with the Village of Oswego logo
-     (cattails, small "Village Of", navy "Oswego", blue swoosh) three times around the tank.
+     (cattails, small "Village Of", navy "Oswego", blue swoosh) twice around the tank, and a railed antenna platform and mast on top.
    - Yorkville: round white tank on a tall slim column that flares at the ground, two thin red bands
      with red "YORKVILLE" between them twice around the tank, and the red Yorkville Foxes fox head centred between the two names.
    - Sugar Grove: white egg-shaped tank (widest above the middle, tapering into a short flared neck) on a slim column,
@@ -152,6 +152,32 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
+const OSW_PROF=[[19.9,2.4],[20.15,2.68],[20.5,3.15],[21.19,3.75],[22.01,4.55],[22.83,5.45],[23.66,6.5],[24.48,7.6],[25.3,8.75],[26.12,9.85],[26.95,10.7],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
+function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, traced from the owner's photo (coordinates only, no photo pixels):
+     across the tank as angles from the tank's outline in the photo (x here = angle x Rref), up it in metres at 28.42 px/m, mapped onto the traced tank (30.4 px/m) by Z. */
+  const Z=z=>Hm-((38.13-.9349*(37.9-z))-25.2), NAVY='#20263a', BLUE='#2b84c6', GREEN='#3f9a48', TEAL='#2c8a74', TAN='#cfae7a';
+  const word=(s,font,left,right,base,top,ref)=>{ x.save(); x.font=font; const m=x.measureText(s), mr=x.measureText(ref), asc=mr.actualBoundingBoxAscent||70, l0=m.actualBoundingBoxLeft||0, w=(m.actualBoundingBoxRight||m.width)+l0;
+    x.translate(left,base); x.scale((right-left)/w,(base-top)/asc); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(s,l0,0); x.restore(); };
+  /* the river (traced outline): starts at a point by the O's foot, runs down to the right just under the letters, steps down in a hook under "e"/"g", then sweeps up to a point past the "o" */
+  const R=[[-10.77,27.04],[-10.14,26.83],[-7.61,26.66],[-7.25,26.55],[-6.87,26.55],[-5.68,26.38],[-5.36,26.27],[-5.08,26.27],[-4.87,26.17],[-4.35,26.09],[-4.13,25.95],[-3.8,25.92],[-3.35,25.74],[-2.89,25.71],[-2.67,25.53],[-1.53,25.43],[-1.25,25.32],[0.27,25.29],[0.47,25.14],[0.47,25.0],[0.38,24.9],[0.38,24.58],[0.55,24.41],[0.82,24.27],[2.83,24.02],[3.53,24.02],[4.62,24.19],[5.06,24.19],[5.82,24.34],[6.14,24.48],[6.66,24.58],[7.23,24.9],[7.62,24.97],[8.74,25.85],[8.94,25.92],[9.28,26.27],[10.4,26.62],[10.4,26.69],[10.14,26.73],[10.25,26.94],[9.9,26.94],[8.27,26.34],[7.19,25.71],[6.89,25.64],[6.45,25.39],[5.98,25.29],[5.65,25.04],[4.57,24.79],[3.12,24.69],[2.74,24.72],[2.56,24.9],[2.54,25.07],[2.69,25.29],[2.79,25.67],[2.61,25.99],[2.24,26.09],[1.7,26.13],[1.28,26.06],[0.02,26.06],[-0.08,26.13],[-1.47,26.17],[-2.99,26.55],[-4.97,26.83],[-5.15,26.94],[-5.79,27.04],[-6.87,27.08],[-8.92,27.29],[-9.37,27.29],[-9.47,27.22],[-9.75,27.29]];
+  x.fillStyle=BLUE; x.beginPath(); R.forEach((p,i)=>i?x.lineTo(cx+p[0],Z(p[1])):x.moveTo(cx+p[0],Z(p[1]))); x.closePath(); x.fill();
+  /* three pale cattail heads over the O's top-left, leaning right, thin stems down to the O's foot */
+  x.strokeStyle=TAN; x.lineCap='round'; x.lineWidth=.12;
+  const tails=[[-11.07,32.25,.5,.17,.15],[-9.62,32.85,.72,.19,.56],[-9.0,32.62,.62,.19,.9]];
+  for(const [hx,hz,,,rot] of tails){ x.beginPath(); x.moveTo(cx-10.95,Z(27.3)); x.quadraticCurveTo(cx-10.95+(hx+10.95)*.15,Z(30),cx+hx-Math.sin(rot)*.5,Z(hz-Math.cos(rot)*.5)); x.stroke(); }
+  x.fillStyle=TAN; for(const [hx,hz,l,w,rot] of tails){ x.save(); x.translate(cx+hx,Z(hz)); x.rotate(rot); x.beginPath(); x.ellipse(0,0,w,l,0,0,7); x.fill();
+    x.beginPath(); x.moveTo(-.04,-l+.05); x.lineTo(0,-l-.35); x.lineTo(.04,-l+.05); x.fill(); x.restore(); }
+  /* green blades up and to the left of the O's foot, and the teal arrow leaf inside the O */
+  x.fillStyle=GREEN; const blade=(bx,bz,tx,tz,w)=>{ x.beginPath(); x.moveTo(cx+bx-w,Z(bz)); x.quadraticCurveTo(cx+(bx+tx)/2-w*.6,Z((bz+tz)/2),cx+tx,Z(tz)); x.quadraticCurveTo(cx+(bx+tx)/2+w*.6,Z((bz+tz)/2),cx+bx+w,Z(bz)); x.closePath(); x.fill(); };
+  blade(-10.9,27.2,-12.35,30.95,.2); blade(-10.85,27.2,-11.75,29.4,.18); blade(-10.75,27.2,-11.2,28.3,.16); blade(-10.6,27.2,-10.3,28.0,.12);
+  x.fillStyle=TEAL; x.beginPath(); x.moveTo(cx-10.35,Z(27.3)); x.lineTo(cx-10.3,Z(29.2)); x.lineTo(cx-10.55,Z(29.0)); x.lineTo(cx-10.07,Z(30.0)); x.lineTo(cx-9.75,Z(28.95)); x.lineTo(cx-9.98,Z(29.15)); x.lineTo(cx-10.0,Z(27.3)); x.closePath(); x.fill();
+  /* the name: "Oswego" in a plain serif (O 4.45 m tall, x-height 2.8 m), "Village Of" in a light sans above "swe" */
+  x.fillStyle=NAVY;
+  const SERIF='400 100px "Times New Roman", Times, "Liberation Serif", Georgia, serif', SANS='400 100px Optima, Candara, "Segoe UI", Arial, sans-serif';
+  word('O',SERIF,-11.07+cx,-6.66+cx,Z(27.3),Z(31.8),'O');
+  word('swego',SERIF,-6.13+cx,10.8+cx,Z(27.3),Z(30.05),'swe');
+  word('Village Of',SANS,-6.17+cx,0.13+cx,Z(30.97),Z(32.09),'V');
+}
 // ---------- the designs (heights in metres from the ground; measured off the photos) ----------
 const D={
   york:{
@@ -221,33 +247,38 @@ const D={
         f.push(F([[[cx-.12/k,cy-.12/111320],[cx+.12/k,cy-.12/111320],[cx+.12/k,cy+.12/111320],[cx-.12/k,cy+.12/111320],[cx-.12/k,cy-.12/111320]]],53.8,56.2,'#cfd5dc')); } }
   },
   osw:{
-    // wide onion tank (24 m) tapering into a plain column, on a low pedestal; ~38 m tall
-    r(z){ if(z<0.9) return 4.2; if(z<1.5) return 3.3; if(z<18.9) return 2.8;
-      if(z<30.8){ const t=(30.8-z)/11.9; return 2.8+9.2*Math.pow(Math.max(0,1-t*t),1.15); }
-      const t=Math.min(1,(z-30.8)/7.1); return 12*Math.pow(Math.max(0,1-Math.pow(t,2.1)),1/2.1); },
-    top:37.9, light:39.15,
-    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,18.9,17.4],[18.9,24.5,.45],[35,37.9,.4]],
-    band:{z0:24.5,z1:35,rowH:.35,M:480,Rref:11.3,copies:3,
-      pal:['#f2f4f6','#233a5e','#2f86cc','#4c9a3c','#c9741f'],
-      draw(x,W,Hm,cx){
-        const Z=z=>Hm-(z-24.5);                                   // height above ground -> canvas y
-        // blue swoosh under the name: thick on the left, thin on the right, dipping in the middle
-        x.fillStyle='#2f86cc'; x.beginPath();
-        x.moveTo(cx-8.2,Z(28.4)); x.bezierCurveTo(cx-3,Z(26.9),cx+3,Z(26.9),cx+8.4,Z(28.0));
-        x.bezierCurveTo(cx+3,Z(25.9),cx-4,Z(25.2),cx-8.2,Z(26.6)); x.closePath(); x.fill();
-        // cattails: green blades and orange heads to the left of the name
-        x.strokeStyle='#4c9a3c'; x.lineCap='round'; x.lineWidth=.38;
-        for(const [bx,tx,tz] of [[-7.6,-8.4,32.6],[-7.2,-6.6,33.4],[-7.0,-5.4,31.6]]){ x.beginPath(); x.moveTo(cx+bx,Z(28.2)); x.quadraticCurveTo(cx+bx,Z(30.5),cx+tx,Z(tz)); x.stroke(); }
-        x.fillStyle='#c9741f';
-        for(const [hx,hz] of [[-7.9,32.9],[-6.6,33.9]]){ x.beginPath(); x.ellipse(cx+hx,Z(hz),.42,.95,0,0,7); x.fill(); }
-        // "Village Of" (small) and "Oswego" (large), navy
-        x.fillStyle='#233a5e'; x.textAlign='left'; x.textBaseline='alphabetic';
-        x.save(); x.translate(cx-4.2,Z(32.3)); x.font='600 100px Optima, Candara, "Segoe UI", Georgia, serif';
-        let w=x.measureText('Village Of').width; x.scale(5.4/w,1.35/70); x.fillText('Village Of',0,0); x.restore();
-        x.save(); x.translate(cx-6.9,Z(28.9)); x.font='600 100px Optima, Candara, "Segoe UI", Georgia, serif';
-        w=x.measureText('Oswego').width; x.scale(14.8/w,3.3/70); x.fillText('Oswego',0,0); x.restore(); }},
-    extras(t,f){ f.push(F([circle(t,3.25,24),circle(t,3.0,24).reverse()],37.4,38.5,RAIL));
-      f.push(F([circle(t,.5,10)],37.6,39.0,RAIL)); }
+    // Tank outline traced from the owner's photo (2026-12-14): radius at each height, 30.4 px/m (the tank 24 m across), crown at
+    // 37.9 m with a broad flat top, widest 12 m at ~31 m, tapering and curving in under the bowl straight onto a 4.8 m column at 19.9 m.
+    r(z){ if(z<0.9) return 3.6; if(z<1.5) return 3.0; if(z<19.9) return 2.4;
+      const P=OSW_PROF; if(z>=P[P.length-1][0]) return P[P.length-1][1];
+      for(let i=1;i<P.length;i++) if(z<P[i][0]){ const a=P[Math.max(0,i-2)][1], b=P[i-1][1], c=P[i][1], d=P[Math.min(P.length-1,i+1)][1], u=(z-P[i-1][0])/(P[i][0]-P[i-1][0]);   /* smooth (Catmull-Rom) through the traced points */
+        return .5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u); } return 0; },
+    top:37.9, light:46.3,
+    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,19.9,18.4],[19.9,20.5,.15],[20.5,25.2,.4],[35.4,36.6,.3],[36.6,37.9,.2]],
+    band:{z0:25.2,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
+      pal:['#f2f4f6','#20263a','#2b84c6','#3f9a48','#2c8a74','#cfae7a'],
+      draw(x,W,Hm,cx){ drawOswego(x,Hm,cx); }},
+    extras(t,f){                                                                        /* the platform on the flat crown, as in the photo */
+      const k=kx(t), P=(dx,dy)=>[t.lng+dx/k,t.lat+dy/111320], box=(dx,dy,hx,hy,z0,z1,c)=>f.push(F([[P(dx-hx,dy-hy),P(dx+hx,dy-hy),P(dx+hx,dy+hy),P(dx-hx,dy+hy),P(dx-hx,dy-hy)]],z0,z1,c));
+      const RW='#e3e6e9', DK='#4f555c';
+      f.push(F([circle(t,3.7,32)],37.8,37.95,WHITE));                                  /* deck */
+      f.push(F([circle(t,3.35,36),circle(t,3.22,36).reverse()],37.95,38.12,RW));      /* toe board */
+      f.push(F([circle(t,3.35,36),circle(t,3.24,36).reverse()],38.5,38.58,RW));       /* mid rail */
+      f.push(F([circle(t,3.37,36),circle(t,3.22,36).reverse()],38.95,39.05,RW));      /* top rail */
+      for(let i=0;i<36;i++){ const a=i/36*2*Math.PI; box(Math.cos(a)*3.3,Math.sin(a)*3.3,.04,.04,37.95,39.05,RW); }   /* white posts */
+      box(.36,.3,.07,.07,37.95,46.0,DK);                                               /* tall dark mast, just right of centre */
+      box(.36,.3,.13,.13,46.0,46.25,'#c0262d');                                        /* red light on it (the beacon) */
+      box(-1.3,1.4,.04,.04,37.95,39.6,DK); box(-1.3,1.4,.16,.07,39.6,40.0,'#a8262c');  /* small red box on a post */
+      box(-3.05,.4,.04,.04,37.95,39.9,DK);                                             /* short pole at the left end */
+      for(const [dx,dy,h] of [[1.6,.9,42.2],[2.0,.5,41.6],[2.35,1.2,42.6],[2.7,.2,41.2],[2.95,-.5,41.9]]) box(dx,dy,.03,.03,37.95,h,DK);   /* thin whip antennas on the right */
+      box(-2.5,.8,.22,.2,37.95,38.35,DK);                                              /* dark boxes at the base of the rail */
+      for(const dx of [1.7,2.1,2.5,2.85]) box(dx,-1.3,.16,.12,37.95,38.25,DK);
+      f.push(F([circle(t,.5,10)],37.9,38.6,RW));                                                                                /* hatch */
+      /* where the column meets the bowl, as in the photo: one big hoop rail round the neck and two smaller hoops round the pole below it (owner: no other rings) */
+      f.push(F([circle(t,3.5,40),circle(t,3.41,40).reverse()],20.22,20.32,RW));
+      for(let i=0;i<10;i++){ const a=i/10*2*Math.PI+.2; box(Math.cos(a)*(2.4+3.45)/2,Math.sin(a)*(2.4+3.45)/2,.035,.035,20.22,20.3,RW); }   /* little arms holding the hoop */
+      for(const z of [18.55,17.35]){ f.push(F([circle(t,2.68,32),circle(t,2.6,32).reverse()],z-.05,z+.05,RW));   /* two smaller hoop rings round the pole below the big one */
+        for(let i=0;i<8;i++){ const a=i/8*2*Math.PI+.4; box(Math.cos(a)*2.53,Math.sin(a)*2.53,.03,.03,z-.04,z+.03,RW); } }}
   },
   naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9.4,rowH:.2,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
   napA:(()=>{ const d=mkTank({colR:3.2,colH:20,H:17,R:11,wide:9,dp:2.4,bz:5.8,bh:10,rowH:.2,M:520,Rref:10.8,copies:2,pal:['#f2f4f6','#1c2f5e'],mast:1,draw:drawNapA}), base=d.extras;
