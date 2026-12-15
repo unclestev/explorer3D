@@ -1006,23 +1006,23 @@ function evRim(spin,W){
 }
 function evWheel(spin,W){
   const k=W.r/EVW, P2=pts=>pts.map(([x,y])=>[x*k,y*k]);
-  const leather=M({color:0x26282c,roughness:.6,metalness:0,env:.4,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
-  const padM=M({color:0x2a2c30,roughness:.62,metalness:0,env:.32,normalMap:rep(textures().leather,4,4),normalScale:new THREE.Vector2(.035,.035)});   /* smooth matte, as in the photo */
+  const leather=M({color:0x303338,roughness:.6,metalness:0,env:.45,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
+  const padM=M({color:0x34373c,roughness:.62,metalness:0,env:.32,normalMap:rep(textures().leather,4,4),normalScale:new THREE.Vector2(.035,.035)});   /* smooth matte, as in the photo */
   const sat=M({color:0xb9bec5,metalness:.78,roughness:.34,env:1.2});
   /* spokes and lower spoke: one black piece. Horizontal arms from rim to rim (~6 cm deep, a little deeper by the hub), a lower spoke that
      narrows from the hub to the bottom of the rim */
   { const R=W.r/k;
-    const body=P2([[-R,.026],[-.09,.030],[-.06,.036],[.06,.036],[.09,.030],[R,.026],[R,-.030],[.09,-.034],[.066,-.040],[.052,-.070],[.042,-.118],[.032,-R],
-                   [-.032,-R],[-.042,-.118],[-.052,-.070],[-.066,-.040],[-.09,-.034],[-R,-.030]]);
+    const body=P2([[-R,.034],[-.09,.038],[-.06,.044],[.06,.044],[.09,.038],[R,.034],[R,-.036],[.09,-.040],[.066,-.044],[.052,-.070],[.042,-.118],[.032,-R],
+                   [-.032,-R],[-.042,-.118],[-.052,-.070],[-.066,-.044],[-.09,-.040],[-R,-.036]]);
     const g=new THREE.ExtrudeGeometry(evShape(body,.006*k),{depth:.014,bevelEnabled:true,bevelThickness:.003,bevelSize:.0025,bevelSegments:2,curveSegments:4});
     g.translate(0,0,-.016); mesh(g,leather,spin); }
   /* the satin strip: under each horizontal arm, then down both sides of the lower spoke to the rim */
   for(const s of [-1,1]){
-    const pts=P2([[s*(W.r/k-.004),-.032],[s*.10,-.035],[s*.072,-.041],[s*.058,-.060],[s*.048,-.100],[s*.040,-.142],[s*.035,-W.r/k+.004]]).map(([x,y])=>[x,y,.002]);
+    const pts=P2([[s*(W.r/k-.004),-.038],[s*.10,-.041],[s*.072,-.046],[s*.058,-.060],[s*.048,-.100],[s*.040,-.142],[s*.035,-W.r/k+.004]]).map(([x,y])=>[x,y,.002]);
     mesh(bar(pts,[.008*k,.015*k],.004,[0,0,1],Q3(20,28,36),6),sat,spin); }   /* a narrow lip under the arm, a broad satin face down the lower spoke */
   /* airbag cover: a shield, wide and flat across the top, rounded top corners, sides drawn in to a rounded point at the bottom; domed face */
-  { const hub=P2([[-.064,.058],[.064,.058],[.069,.010],[.050,-.040],[.024,-.074],[-.024,-.074],[-.050,-.040],[-.069,.010]]);   /* + the .009 m bevel all round: ~15.6 x 15 cm, as in the photo */
-    const g=new THREE.ExtrudeGeometry(evShape(hub,[.028,.028,.030,.030,.024,.024,.030,.030].map(r=>r*k)),{depth:.030,bevelEnabled:true,bevelThickness:.011,bevelSize:.009,bevelSegments:Q3(3,4,5),curveSegments:Q3(6,8,10)});
+  { const hub=P2([[-.066,.058],[0,.068],[.066,.058],[.073,.036],[.071,.006],[.054,-.040],[.026,-.075],[-.026,-.075],[-.054,-.040],[-.071,.006],[-.073,.036]]);   /* the top bows up and the sides bulge out, as in the photo */   /* + the .009 m bevel all round: ~17 x 16.6 cm: 42 % of the rim's width, as in the photo */
+    const g=new THREE.ExtrudeGeometry(evShape(hub,[.026,.06,.026,.016,.03,.03,.024,.024,.03,.03,.016].map(r=>r*k)),{depth:.026,bevelEnabled:true,bevelThickness:.015,bevelSize:.013,bevelSegments:Q3(3,4,5),curveSegments:Q3(6,8,10)});
     const p=g.attributes.position; let zM=-1e9; for(let i=0;i<p.count;i++) zM=Math.max(zM,p.getZ(i));
     for(let i=0;i<p.count;i++){ const z=p.getZ(i); if(z<zM-.004) continue; const e2=Math.pow(p.getX(i)/(.075*k),2)+Math.pow((p.getY(i)+.006*k)/(.07*k),2); p.setZ(i,z+.006*Math.max(0,1-e2)); }
     p.needsUpdate=true; g.computeVertexNormals(); g.translate(0,0,-.008); mesh(g,padM,spin); }
@@ -1040,7 +1040,7 @@ function evWheel(spin,W){
    wiper mark and ">" printed on its driver-facing side by the cap; right (drive selector) has R N D stepping diagonally across its top face
    and "P <" by the cap. Signal and gear tipping unchanged (sigStalk / gearStalk); both the same length and angle (owner 2026-12-14). */
 function stalksEV(grp,colM){
-  const blk=M({color:0x4d5158,roughness:.45,metalness:.1,env:.7});                     /* the photo's stalks read a little lighter than the wheel's charcoal */
+  const blk=M({color:0x575b62,roughness:.45,metalness:.1,env:.7});                     /* the photo's stalks read a little lighter than the wheel's charcoal */
   const capM=M({color:0xc3c9d1,roughness:.28,metalness:.7,env:1.3});
   const edgeM=M({color:0xc9d0d8,roughness:.3,metalness:.65,env:1.3});
   const nu=Q3(16,20,24), nv=Q3(10,14,18);
@@ -1053,7 +1053,7 @@ function stalksEV(grp,colM){
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
     const piv=new THREE.Group(); flip.add(piv);
     const len=.115, capL=kind==='signal'?.016:.011, L0=len-capL;   /* photo: the right stalk ends at the rim's inner edge, the left one's cap just clears the rim */
-    const size=t=>{ const q=sstep(0,.48,t); return [lerp(.0048,.0115,q), lerp(.0070,.0150,q)]; };   /* photo: slim out of the column, swelling over the first half, then a full-size paddle to the end */   /* chunky, as in the photo: ~2.3 cm tall x 3 cm deep at the end */   /* half thickness (up), half width (fore-aft) */
+    const size=t=>{ const q=sstep(0,.48,t); return [lerp(.0055,.0140,q), lerp(.0075,.0155,q)]; };   /* photo: slim out of the column, swelling over the first half, then a full-size paddle to the end */   /* chunky, as in the photo: ~2.3 cm tall x 3 cm deep at the end */   /* half thickness (up), half width (fore-aft) */
     mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz); return [s*L0*v,y,z]; }),blk,piv);
     /* the bright satin edge along the top, on the side toward the driver (outer two thirds), as in the photo */
     mesh(bar([.34,.55,.78,1].map(t=>{ const [hy,hz]=size(t); return [s*L0*t,-hy*.80,hz*.80]; }),.0026,.0018,[0,1,0],Q3(8,12,16),5),edgeM,piv);
