@@ -433,7 +433,7 @@ function napKind(t){ const h=hash(t.id||(t.lng+','+t.lat)); return h<.34?'napA':
    (within 1.5 km) gets the Orchard look whatever town it falls in; if none is mapped there, one is added at the spot */
 const ORCH={lat:41.6990,lng:-88.3850,r:1500};
 function orchId(){ if(typeof towers==='undefined') return null; let best=null, bd=ORCH.r;
-  for(const q of towers){ if(q.std) continue; const m=meters(q.lat,q.lng,ORCH.lat,ORCH.lng); if(m<bd){ bd=m; best=q.id||(q.lng+','+q.lat); } } return best; }
+  for(const q of towers){ if(q.std||q.cell) continue; const m=meters(q.lat,q.lng,ORCH.lat,ORCH.lng); if(m<bd){ bd=m; best=q.id||(q.lng+','+q.lat); } } return best; }
 function addOrch(){ if(typeof towers==='undefined'||typeof towerAt==='undefined'||!towerAt||orchId()) return;
   if(meters(towerAt[1],towerAt[0],ORCH.lat,ORCH.lng)>15000) return;              /* only once the towers round here have been asked for */
   towers.push({lng:ORCH.lng,lat:ORCH.lat,name:'Oswego Orchard water tower',cls:'water tower',id:'osw-orchard',op:'Village of Oswego',raw:'Oswego',city:'Oswego'});
@@ -441,6 +441,7 @@ function addOrch(){ if(typeof towers==='undefined'||typeof towerAt==='undefined'
 const cache=new Map();
 function kind(t){
   if(t.std) return 'std';
+  if(t.cell) return 'cell';
   const id=t.id||(t.lng+','+t.lat); if(cache.has(id)) return cache.get(id);
   let k=null;
   if(meters(t.lat,t.lng,ORCH.lat,ORCH.lng)<ORCH.r&&orchId()===id) return 'osw2';   /* not cached: the nearest can change as towers arrive */
@@ -497,8 +498,64 @@ function standpipe(t){
   f.push(F([circle(t,.7,8)],STD.h+3.3,STD.h+4.2,'#9aa3ad'));                                                          // roof vent
   return f; }
 
+/* ---------- cell phone tower on Minkler Road (owner's photo IMG_4464, 2026-12-15: "on Minkler road before you pass Hunt club… in the field on the
+   right when you're going straight past Orchard"): the FCC antenna-structure registration at 3925 Minkler Rd (41.663806,-88.377917, 76.2 m overall,
+   Crown Castle / STC Two) — one extra entry in the tower list, like the Yorkville standpipe. A three-legged galvanised lattice tower traced from the
+   photo at 20 px/m (taken from the straight top section, 28 px = 1.4 m across, and the 76.2 m overall height): faces 6.33 m wide at the ground
+   narrowing 7.65 cm a metre to 1.42 m at 64.2 m, straight from there to 74.2 m; three antenna rings (44-47 m, 7.9 m across; 53.2-55.5 m and
+   70.2-72 m, ~5.3 m across), a lightning rod and the beacon at the top, a fenced gravel compound with an equipment shelter at the foot. ---------- */
+const CELL={lng:-88.377917,lat:41.663806,h:76.2,rot:17*DEG};
+const STEEL='#a3a9b0', STEEL2='#8d939a', ANT='#cfd2d5', RADIO='#5d6368';
+const cellW=z=>z<64.2?6.33-.0765*z:1.42;                               // face width (m) at height z
+function cellTower(t){
+  const f=[], k=kx(t), detail=near(t), ca=Math.cos(CELL.rot), sa=Math.sin(CELL.rot);
+  const P=(x,y)=>[t.lng+(x*ca-y*sa)/k, t.lat+(x*sa+y*ca)/111320];
+  const box=(x0,y0,x1,y1,b,h,c)=>f.push(F([[P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1),P(x0,y0)]],b,h,c));
+  const sq=(x,y,r,b,h,c)=>box(x-r,y-r,x+r,y+r,b,h,c);
+  const bar=(ax,ay,bx,by,th,b,h,c)=>{ const dx=bx-ax, dy=by-ay, L=Math.hypot(dx,dy)||1e-6, nx=-dy/L*th/2, ny=dx/L*th/2;     /* a thin bar from a to b, th thick */
+    f.push(F([[P(ax+nx,ay+ny),P(bx+nx,by+ny),P(bx-nx,by-ny),P(ax-nx,ay-ny),P(ax+nx,ay+ny)]],b,h,c)); };
+  const corner=(i,z)=>{ const R=cellW(z)/Math.sqrt(3), a=(90+120*i)*DEG; return [Math.cos(a)*R, Math.sin(a)*R]; };
+  const onFace=(i,u,z)=>{ const A=corner(i,z), B=corner((i+1)%3,z); return [A[0]+(B[0]-A[0])*u, A[1]+(B[1]-A[1])*u]; };
+  /* the compound: gravel, chain-link posts and rails, gate, shelter and cabinets, the three leg piers */
+  box(-8,-8,8,8,0,.06,'#a8a397');
+  for(let i=0;i<=8;i++){ const q=-8+i*2; for(const [x,y] of [[q,-8],[q,8],[-8,q],[8,q]]) if(!(y===-8&&x>-1.6&&x<1.6)) sq(x,y,.04,0,2.2,'#9ba1a7'); }
+  for(const [ax,ay,bx,by] of [[-8,8,8,8],[-8,-8,-8,8],[8,-8,8,8],[-8,-8,-1.6,-8],[1.6,-8,8,-8]]){ bar(ax,ay,bx,by,.05,2.1,2.16,'#9ba1a7'); bar(ax,ay,bx,by,.05,1.05,1.1,'#9ba1a7'); }
+  box(-6.8,3.2,-3,6.4,.06,2.9,'#c9c2b4'); box(-7,3,-2.8,6.6,2.9,3.05,'#7f858b');                    // equipment shelter and its roof
+  box(3.2,4.6,4.6,5.4,.06,1.8,'#c4c8cc'); box(5,4.6,6.4,5.4,.06,1.8,'#c4c8cc');                     // carrier cabinets
+  bar(-3,4.8,0,1.6,.45,2.6,2.85,'#7a8087');                                                         // cable bridge to the tower
+  for(let i=0;i<3;i++){ const [x,y]=corner(i,0); sq(x,y,.45,0,.45,'#b5b0a6'); }
+  /* legs: three angle-steel legs in 1 m pieces (2 m far off) leaning in as the faces narrow */
+  const LS=detail?1:2;
+  for(let z=0;z<74.2-1e-6;z+=LS){ const z1=Math.min(74.2,z+LS), w=.11+.05*(1-z/74.2);
+    for(let i=0;i<3;i++){ const [x,y]=corner(i,(z+z1)/2); sq(x,y,w,z,z1,STEEL); } }
+  /* panels: a horizontal strut on each face, and close up an X brace (each diagonal built from short steps, too small to see from the road) */
+  let z=0; const ZT=74.2;
+  while(z<ZT-.3){ const H=Math.min(ZT-z,Math.max(1.4,Math.min(5.5,cellW(z)*.85))), z1=z+H;
+    for(let i=0;i<3;i++){ const A=corner(i,z), B=corner((i+1)%3,z); bar(A[0],A[1],B[0],B[1],.09,z,z+.12,STEEL); }
+    if(detail){ const n=Math.max(4,Math.ceil(H/.3));
+      for(let i=0;i<3;i++) for(const dir of [0,1]) for(let s=0;s<n;s++){
+        const za=z+H*s/n, zb=z+H*(s+1)/n, ua=dir?1-s/n:s/n, ub=dir?1-(s+1)/n:(s+1)/n, a=onFace(i,ua,za), b=onFace(i,ub,zb);
+        bar(a[0],a[1],b[0],b[1],.07,za,zb+.02,STEEL2); } }
+    z=z1; }
+  for(let i=0;i<3;i++){ const A=corner(i,ZT), B=corner((i+1)%3,ZT); bar(A[0],A[1],B[0],B[1],.12,ZT-.15,ZT,STEEL); }
+  /* antenna rings: a triangular frame on stand-offs, panel antennas round it, radios behind them */
+  const ring=(z0,z1,R,per)=>{ const cz=(z0+z1)/2, Cn=[0,1,2].map(i=>{ const a=(90+120*i)*DEG; return [Math.cos(a)*R,Math.sin(a)*R]; });
+    for(let i=0;i<3;i++){ const A=Cn[i], B=Cn[(i+1)%3], L=corner(i,cz);
+      for(const zz of [z0+.25,z1-.35]) bar(A[0],A[1],B[0],B[1],.1,zz,zz+.1,STEEL);
+      bar(L[0],L[1],A[0],A[1],.1,z0+.25,z0+.35,STEEL); bar(L[0],L[1],A[0],A[1],.1,z1-.35,z1-.25,STEEL);
+      const dx=B[0]-A[0], dy=B[1]-A[1], len=Math.hypot(dx,dy), ox=dy/len, oy=-dx/len;                   // outward from this face
+      for(let j=0;j<per;j++){ const u=(j+.5)/per, x=A[0]+dx*u+ox*.14, y=A[1]+dy*u+oy*.14, tx=dx/len*.16, ty=dy/len*.16, hz=(j%2?.25:0);
+        f.push(F([[P(x-tx-ox*.06,y-ty-oy*.06),P(x+tx-ox*.06,y+ty-oy*.06),P(x+tx+ox*.06,y+ty+oy*.06),P(x-tx+ox*.06,y-ty+oy*.06),P(x-tx-ox*.06,y-ty-oy*.06)]],z0+hz,z1-(.25-hz),ANT));
+        if(detail) sq(x-ox*.28,y-oy*.28,.13,cz-.45,cz+.05,RADIO); } } };
+  ring(44,47,4.75,5); ring(53.2,55.5,3.15,4); ring(70.2,72,3.3,4);                                   /* frame sizes so each ring is as wide as in the photo (7.9 / 5.2 / 5.4 m) */
+  /* the top: lightning rod and the beacon (the flashing light is the shared tower beacon) */
+  sq(0,0,.05,ZT,CELL.h-.35,STEEL); sq(0,0,.16,CELL.h-.35,CELL.h,'#a3372c');
+  return f; }
+function addCell(){ if(typeof towers==='undefined'||towers.some(q=>q.cell)) return; towers.push({lng:CELL.lng,lat:CELL.lat,name:'Cell tower',cls:'cell tower',id:'cell-minkler',op:'Crown Castle',raw:'',city:'Oswego',cell:true}); if(typeof drawTowers==='function') drawTowers(); }
+
 function shape(t){
   if(t.std) return standpipe(t);
+  if(t.cell) return cellTower(t);
   const k=kind(t); if(!k) return null;
   const d=D[k], f=[], B=d.band, detail=near(t);
   /* d.smooth (Oswego, owner 2026-12-14: "not have the lines all over the water tower… smooth like the picture"): close up, the tank is
@@ -532,11 +589,11 @@ function shape(t){
 }
 
 window.TOWER_SHAPE=t=>safe('tower shape',()=>shape(t))||null;
-const lightAt=t=>{ if(t.std) return STD.h+4.4; const k=kind(t); return k?D[k].light:52.7; };     // generic tower (game.js): finial top at 52.5 m
+const lightAt=t=>{ if(t.std) return STD.h+4.4; if(t.cell) return CELL.h; const k=kind(t); return k?D[k].light:52.7; };     // generic tower (game.js): finial top at 52.5 m
 
 let shown='';
 function addStd(){ if(typeof towers==='undefined'||towers.some(q=>q.std)) return; towers.push({lng:STD.lng,lat:STD.lat,name:'Yorkville water tower (new)',cls:'water tower',id:'yvl-south-std',op:'City of Yorkville',raw:'Yorkville',city:'Yorkville',std:true}); if(typeof drawTowers==='function') drawTowers(); }
-function refresh(){ if(typeof towers==='undefined'||typeof drawTowers!=='function') return; addStd(); addOrch();
+function refresh(){ if(typeof towers==='undefined'||typeof drawTowers!=='function') return; addStd(); addCell(); addOrch();
   const key=towers.filter(t=>kind(t)&&near(t)).map(t=>t.id+kind(t)).join(',');   // redraw only when the set of close towers changes
   if(key!==shown){ shown=key; drawTowers(); } }
 
