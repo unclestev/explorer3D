@@ -493,14 +493,17 @@ function shape(t){
   /* d.smooth (Oswego, owner 2026-12-14: "not have the lines all over the water tower… smooth like the picture"): close up, the tank is
      built from many thin rings (.12 m where the outline curves) with 120 sides, and the lettering's wedges are cut finer, so the steps
      and flat faces that read as lines are too small to see */
-  const fine=!!(d.smooth&&detail), SG=r=>fine?Math.max(96,segs(r)):segs(r);
+  const fine=!!(d.smooth&&detail), SG=r=>fine?Math.max(Math.round(14*r),48,segs(r)):segs(r);   /* ~14 sides a metre of radius (168 at the widest): narrower flat faces, so no vertical shading bands */
   /* below the widest point each ring is carried up to that point (hidden inside the wider rings above), so looking up from the road
      you see the next ring's wall in each step instead of the open underside of a ring */
   const zW=fine?d.widest:0, up=(z0,z1)=>fine&&z1<=zW+1e-6&&z0>=d.bowl?zW:z1;
   const ring=(z0,z1)=>{ const r=d.r((z0+z1)/2); if(r>.15) f.push(F([circle(t,r,SG(r))],z0,up(z0,z1),WHITE)); };
   /* lettering rows are pie slices: carried up only two rows (not to the widest point), or their cut sides would show as long flaps */
   const upB=(z0,z1)=>fine&&z1<=zW+1e-6?Math.min(zW,z1+B.rowH):z1;
-  for(const [z0,z1,dz] of d.rings){ const st=fine&&dz<1?Math.min(dz,.12):dz; for(let z=z0;z<z1-1e-6;z+=st) ring(z,Math.min(z1,z+st)); }
+  /* where the outline is nearly flat (crown, shoulders, neck) a .12 m ring still steps out a long way: there the rings get thinner
+     so each step is under ~4 cm (owner 2026-12-15: "make the water tower smooth don't have it have the lines") */
+  const stepAt=(z,st)=>{ if(!fine||st>.13) return st; const dr=Math.abs(d.r(z+.05)-d.r(z-.05))/.1; return Math.max(.03,Math.min(st,.04/Math.max(dr,1e-3))); };
+  for(const [z0,z1,dz] of d.rings){ const st0=fine&&dz<1?Math.min(dz,.12):dz; for(let z=z0;z<z1-1e-6;){ const st=stepAt(z,st0), ze=Math.min(z1,z+st); ring(z,ze); z=ze; } }
   if(!detail){ for(let z=B.z0;z<B.z1-1e-6;z+=.7) ring(z,Math.min(B.z1,z+.7)); }
   else{
     const runs=bandRuns(d), rot=hash(t.id||t.lng)*2*Math.PI, dA=2*Math.PI/B.M;
