@@ -428,11 +428,22 @@ const PARKSIDE={lat:41.7893,lng:-88.2640};
 function auroraKind(t){ return meters(t.lat,t.lng,PARKSIDE.lat,PARKSIDE.lng)<1500?'aurS':'aurT'; }
 /* Naperville has three looks (owner's three photos); each tower is given one of them, always the same one */
 function napKind(t){ const h=hash(t.id||(t.lng+','+t.lat)); return h<.34?'napA':h<.67?'napB':'napC'; }
+/* Oswego's Orchard tower (Well 11, off Tuscany Trail, west of Orchard Road, north of the Dunkin' at 3300 Orchard Rd; owner 2026-12-15: "off of Orchard Road
+   passed the Dunkin on the other side a little far down"). A best-guess spot from public addresses, not surveyed: the mapped tower nearest it
+   (within 1.5 km) gets the Orchard look whatever town it falls in; if none is mapped there, one is added at the spot */
+const ORCH={lat:41.6990,lng:-88.3850,r:1500};
+function orchId(){ if(typeof towers==='undefined') return null; let best=null, bd=ORCH.r;
+  for(const q of towers){ if(q.std) continue; const m=meters(q.lat,q.lng,ORCH.lat,ORCH.lng); if(m<bd){ bd=m; best=q.id||(q.lng+','+q.lat); } } return best; }
+function addOrch(){ if(typeof towers==='undefined'||typeof towerAt==='undefined'||!towerAt||orchId()) return;
+  if(meters(towerAt[1],towerAt[0],ORCH.lat,ORCH.lng)>15000) return;              /* only once the towers round here have been asked for */
+  towers.push({lng:ORCH.lng,lat:ORCH.lat,name:'Oswego Orchard water tower',cls:'water tower',id:'osw-orchard',op:'Village of Oswego',raw:'Oswego',city:'Oswego'});
+  cache.clear(); if(typeof drawTowers==='function') drawTowers(); }
 const cache=new Map();
 function kind(t){
   if(t.std) return 'std';
   const id=t.id||(t.lng+','+t.lat); if(cache.has(id)) return cache.get(id);
   let k=null;
+  if(meters(t.lat,t.lng,ORCH.lat,ORCH.lng)<ORCH.r&&orchId()===id) return 'osw2';   /* not cached: the nearest can change as towers arrive */
   if(LIMITS.osw&&inside(t.lng,t.lat,LIMITS.osw)) k='osw';
   else if(LIMITS.york&&inside(t.lng,t.lat,LIMITS.york)) k='york';
   else if(LIMITS.sg&&inside(t.lng,t.lat,LIMITS.sg)) k='sg';
@@ -525,7 +536,7 @@ const lightAt=t=>{ if(t.std) return STD.h+4.4; const k=kind(t); return k?D[k].li
 
 let shown='';
 function addStd(){ if(typeof towers==='undefined'||towers.some(q=>q.std)) return; towers.push({lng:STD.lng,lat:STD.lat,name:'Yorkville water tower (new)',cls:'water tower',id:'yvl-south-std',op:'City of Yorkville',raw:'Yorkville',city:'Yorkville',std:true}); if(typeof drawTowers==='function') drawTowers(); }
-function refresh(){ if(typeof towers==='undefined'||typeof drawTowers!=='function') return; addStd();
+function refresh(){ if(typeof towers==='undefined'||typeof drawTowers!=='function') return; addStd(); addOrch();
   const key=towers.filter(t=>kind(t)&&near(t)).map(t=>t.id+kind(t)).join(',');   // redraw only when the set of close towers changes
   if(key!==shown){ shown=key; drawTowers(); } }
 
