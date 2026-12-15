@@ -85,11 +85,11 @@ SPECS.modely={style:'ev', eye:[-.37,1.29,.31], pitch:79.5, yaw0:6, hfov:86, vmax
     ws:{zB:-1.13,yB:1.075,hwB:.70,zT:-.05,yT:1.57,hwT:.62,bow:.05}, roof:{y:1.595,hw:.70,zR:1.85}, glassRoof:true, belt:1.03, winTop:1.50, door:.79, zBp:.30, zC:1.55,
     hood:{zr:-1.15,zf:-2.18,yr:1.085,yf:.885,hw:.90,crown:.035,gap:.80,nose:.07},
     /* [y, z]. Shelf from the glass (z -1.12) to the satin lip (z -0.56): 56 cm, 4 cm of drop. Then the lower face. */
-    dash:[[1.048,-1.118],[1.040,-.980],[1.030,-.820],[1.018,-.680],[1.006,-.560],[.968,-.512],[.900,-.460],[.800,-.390],[.680,-.320],[.560,-.250]],
+    dash:[[1.048,-1.118],[1.040,-.980],[1.030,-.820],[1.018,-.680],[1.006,-.560],[.968,-.512],[.920,-.500],[.860,-.520],[.780,-.570],[.700,-.640]],   /* owner 2026-12-14 photos: under the band the lower dash falls away forward, leaving the footwell and pedals open below the wheel */
     /* centreline .170, tube .0175: 37.5 cm outside, 3.5 cm grip. tilt is degrees from vertical (top raked toward the glass).
        Centre is high and a little closer to the driver so the rim's top sits just under the windshield. */
-    wheel:{c:[-.37,1.03,-.30],r:.170,tilt:22,rim:.0175,flat:false},   /* owner 2026-12-14: "positioned closer to the dashboard"; ~36 cm across like the real ~14" wheel */
-    screen:{c:[.06,1.135,-.66],w:.355,h:.21,tilt:8},   /* 15.4" 16:9 (34 x 19 cm glass, bezel 1 cm), standing on the shelf with its foot just above it, near the centreline */
+    wheel:{c:[-.37,1.03,-.40],r:.165,tilt:22,rim:.0175,flat:false},   /* owner 2026-12-14: "closer to the dashboard", a quarter of the dash wide as in driver's-seat photos; ~36 cm across like the real ~14" wheel */
+    screen:{c:[.02,.985,-.43],w:.355,h:.21,tilt:8},   /* 15.4" 16:9 (34 x 19 cm glass, bezel 1 cm). Photos: it stands proud of the dash, the silver band passing behind its middle, top below the rim's top */
     col:{dash:0x1c1c1e,top:0x18181a,trim:0x222224,lower:0x1d1d1f,seat:0xe7e4dd,head:0x2a2a2c,stitch:0,accent:'ash',carpet:0x111112},
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
 const SEATS={white:0xf2efe8,black:0x161618};
@@ -2066,6 +2066,28 @@ function dashEV(G,P,parts){
       return [s*(hw-.01)*(1-.05*e), yT+.06-.012*e-nose, z];
     }),arm,G);
     mesh(grid(6,3,(u,v)=>[lerp(-hw,hw,u), lerp(.42,yT,v), z1]),side,G);
+  }
+  /* owner 2026-12-14, from 2023 Model Y driver's-seat photos (arenaev.com review gallery): under the screen the console's
+     front runs up the dash face as one dark panel with the two-phone charging pad (two fabric pads side by side) in a
+     satin frame; below the wheel, drilled aluminium pedals. */
+  {
+    const panelM=M({color:0x16171a,roughness:.7,normalMap:rep(T.grain,2,3),normalScale:new THREE.Vector2(.25,.25)});
+    const padM=M({color:0x0d0e10,roughness:.95,normalMap:rep(T.carpet,3,3),normalScale:new THREE.Vector2(.6,.6)});
+    const sil=M({map:rep(T.alu,3,1),color:0xffffff,metalness:.55,roughness:.32,env:1.1,emissive:0x8e98a2,emissiveIntensity:.5});
+    const yLo=.62, yHi=.86, hw=.15, at=(x,y,o)=>[x,y,lerp(-.425,-.50,(y-.60)/.26)+o];   /* the console's front rises from the tray's front edge to behind the screen's foot */
+    mesh(grid(6,8,(u,v)=>at(lerp(-hw,hw,u),lerp(yLo,yHi,v),.012)),panelM,G);   /* the console's front panel, standing just proud of the dash face */
+    for(const cx of [-.064,.064]) mesh(grid(4,8,(u,v)=>at(cx+lerp(-.055,.055,u),lerp(yLo+.035,yHi-.03,v),.016)),padM,G,false);   /* the two phone pads */
+    const fr=[]; for(let i=0;i<=16;i++){ const y=lerp(yLo+.025,yHi-.02,i/16); fr.push(y); }
+    for(const x of [-hw+.012,hw-.012]) mesh(bar(fr.map(y=>at(x,y,.02)),.006,.004,[0,0,1],12,6),sil,G,false);
+    mesh(bar([at(-hw+.012,yHi-.02,.02),at(hw-.012,yHi-.02,.02)],.006,.004,[0,1,0],8,6),sil,G,false);
+    mesh(bar([at(0,yLo+.03,.019),at(0,yHi-.035,.019)],.004,.003,[0,0,1],8,6),panelM,G,false);   /* divider between the pads */
+    /* pedals: brushed aluminium with black rubber strips (brake wide, accelerator tall), on the driver's side */
+    const pc=canvasTex(128,256), px=pc.x; px.fillStyle='#b9bec4'; px.fillRect(0,0,128,256); px.fillStyle='#16171a';
+    for(let i=0;i<9;i++) px.fillRect(18,22+i*25,92,11);
+    const alu=M({map:pc.t,metalness:.75,roughness:.35,env:1.1});
+    const ex=P.eye[0];
+    for(const [dx,w,h,y,zr] of [[-.06,.10,.08,.47,-.66],[.11,.065,.17,.44,-.72]]){
+      const g=mesh(new THREE.BoxGeometry(w,h,.012),alu,G,false); g.position.set(ex+dx,y,zr); g.rotation.x=-.55; }
   }
 }
 function dashClassic(G,P,parts){
