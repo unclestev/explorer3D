@@ -152,7 +152,11 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
+const YK_PROF=[[24.6,2.03],[25.45,2.12],[26.18,2.41],[26.91,3.02],[27.64,3.9],[28.36,4.77],[29.09,5.64],[29.82,6.48],[30.55,7.37],[31.28,8.26],[32.01,8.96],[32.74,9.4],[33.47,9.74],[34.2,9.88],[34.93,9.96],[35.66,10.0],[36.39,9.93],[37.12,9.74],[37.85,9.46],[38.58,9.01],[39.31,8.36],[40.04,7.43],[40.77,6.19],[40.92,5.87],[41.07,5.56],[41.21,5.11],[41.36,4.69],[41.5,4.16],[41.65,3.61],[41.8,2.99],[42.0,2.4]];
 const OSW_PROF=[[19.9,2.4],[20.15,2.68],[20.5,3.15],[21.19,3.75],[22.01,4.55],[22.83,5.45],[23.66,6.5],[24.48,7.6],[25.3,8.75],[26.12,9.85],[26.95,10.7],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
+function profR(P,z){ if(z<=P[0][0]) return P[0][1]; if(z>=P[P.length-1][0]) return P[P.length-1][1];   /* Catmull-Rom through traced (z, r) points */
+  for(let i=1;i<P.length;i++) if(z<P[i][0]){ const a=P[Math.max(0,i-2)][1], b=P[i-1][1], c=P[i][1], d=P[Math.min(P.length-1,i+1)][1], u=(z-P[i-1][0])/(P[i][0]-P[i-1][0]);
+    return .5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u); } return 0; }
 function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, traced from the owner's photo (coordinates only, no photo pixels):
      across the tank as angles from the tank's outline in the photo (x here = angle x Rref), up it in metres at 28.42 px/m, mapped onto the traced tank (30.4 px/m) by Z. */
   const Z=z=>Hm-((38.13-.9349*(37.9-z))-25.2), NAVY='#20263a', BLUE='#2b84c6', GREEN='#3f9a48', TEAL='#2c8a74', TAN='#cfae7a';
@@ -181,25 +185,37 @@ function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, t
 // ---------- the designs (heights in metres from the ground; measured off the photos) ----------
 const D={
   york:{
-    // round tank (20 m wide) on a slim column that flares at the base; ~42 m tall
-    r(z){ if(z<0.6) return 2.7; if(z<2.2) return 2.7-(z-.6)/1.6*.8;
-      const C=34.2, a=10, b=7.8, sph=Math.abs(z-C)<b?a*Math.sqrt(1-((z-C)/b)**2):0;
-      const neck=z<25.5?1.9:z<29?1.9+(z-25.5)*.9:0;
-      return Math.max(sph,neck,z<26?1.9:0); },
-    top:42.0, light:42.95,
-    rings:[[0,.6,.6],[.6,2.2,.4],[2.2,25.5,23.3],[25.5,32,.5],[38.4,42,.4]],
-    band:{z0:32,z1:38.4,rowH:.32,M:420,Rref:9.7,copies:2,
+    // Traced from the owner's photo (2026-12-14, 34.25 px/m, tank 20 m across): rounded crown, widest 10 m at 35.7 m, the bowl curving
+    // in to a 4.1 m column at 24.6 m, two hoop rings and a hatch on the column under the bowl, and a tall cone flaring out to 6.7 m at
+    // the ground from 7 m up. Two thin red bands with red "YORKVILLE" between them twice round the tank, the fox head between the names.
+    r(z){ if(z<6.96) return 2.03+1.32*Math.pow((6.96-z)/6.96,1.3); if(z<24.6) return 2.03; return profR(YK_PROF,z); },
+    top:42.0, light:43.3, smooth:true, widest:35.66, bowl:24.6,
+    rings:[[0,6.96,.3],[6.96,24.6,17.64],[24.6,33.65,.4],[38.44,42,.3]],
+    band:{z0:33.65,z1:38.44,rowH:.12,M:960,P:32,Rref:9.9,copies:2,
       pal:['#f2f4f6','#c8202a'],
       draw(x,W,Hm,cx){                                            // x: canvas scaled to metres; y = 0 at the top of the band
-        x.fillStyle='#c8202a';
-        x.fillRect(0,Hm-(37.95-32),W,.48); x.fillRect(0,Hm-(32.65-32),W,.48);   // the two red bands, all the way round
-        x.save(); x.translate(cx,Hm-(33.5-32)); x.font='700 100px Arial, Helvetica, sans-serif';
-        const w=x.measureText('YORKVILLE').width; x.scale(14.5/w,3.3/72); x.textAlign='center'; x.textBaseline='alphabetic';
-        x.fillText('YORKVILLE',0,0); x.restore(); }},
-    // the Yorkville Foxes fox head, centred between the two YORKVILLEs (front and back): a finer picture laid just outside the band (see decalRects)
-    decal:{x:'mid',z0:32.85,z1:37.25,cell:.033,color:'#c8202a',units:[96,142],draw:drawFox},
-    extras(t,f){ f.push(F([circle(t,2.8,24),circle(t,2.6,24).reverse()],41.3,42.2,RAIL));     // railing round the hatch
-      f.push(F([circle(t,.6,10)],41.9,42.8,RAIL)); }
+        const Z=z=>Hm-(z-33.65); x.fillStyle='#c8202a';
+        x.fillRect(0,Z(38.44),W,.5); x.fillRect(0,Z(34.17),W,.52);   // the two red bands, all the way round (photo: .5 m each)
+        x.save(); x.font='500 100px Arial, Helvetica, sans-serif'; const m=x.measureText('YORKVILLE'), asc=x.measureText('Y').actualBoundingBoxAscent||72,
+          l0=m.actualBoundingBoxLeft||0, w=(m.actualBoundingBoxRight||m.width)+l0;
+        x.translate(cx-8.2,Z(34.7)); x.scale(16.4/w,2.77/asc); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText('YORKVILLE',l0,0); x.restore(); }},
+    // the Yorkville Foxes fox head, centred between the two YORKVILLEs (front and back), filling the space between the bands
+    decal:{x:'mid',z0:33.97,z1:37.45,cell:.033,color:'#c8202a',units:[96,142],draw:drawFox},
+    extras(t,f){
+      const k=kx(t), P=(dx,dy)=>[t.lng+dx/k,t.lat+dy/111320], box=(dx,dy,hx,hy,z0,z1,c)=>f.push(F([[P(dx-hx,dy-hy),P(dx+hx,dy-hy),P(dx+hx,dy+hy),P(dx-hx,dy+hy),P(dx-hx,dy-hy)]],z0,z1,c));
+      const cyl=(dx,dy,r,z0,z1,c)=>{ const q={lng:t.lng+dx/k,lat:t.lat+dy/111320}; f.push(F([circle(q,r,16)],z0,z1,c)); }, W2='#eef0f2', DK='#4f555c';
+      /* roof vent like the photo: a two-tier mushroom cap just off centre */
+      cyl(.4,0,.42,41.95,42.35,W2); cyl(.4,0,.62,42.35,42.45,W2); cyl(.4,0,.44,42.45,42.7,W2); cyl(.4,0,.6,42.7,42.8,W2); cyl(.4,0,.25,42.8,42.9,W2);
+      box(-.3,0,.3,.2,41.95,42.2,DK);                                                     /* dark box beside it */
+      box(-.33,.05,.03,.03,42.2,43.1,DK); box(-.33,.05,.1,.1,43.1,43.3,'#c0262d');         /* red light on a thin post (the beacon) */
+      box(-.12,.15,.05,.05,41.95,42.6,W2);                                                /* white pipe */
+      box(-2.2,0,.04,.04,41.6,43.6,DK); box(-2.2,.1,.07,.04,42.3,42.9,'#cfd5dc'); box(-2.2,-.1,.07,.04,42.5,43.0,'#cfd5dc');   /* antenna mast at the left */
+      box(2.2,0,.04,.04,41.6,42.8,W2); box(2.45,.15,.04,.04,41.5,42.7,W2);                /* two short white posts at the right */
+      /* under the bowl, as in the photo: two hoop rings round the column on little arms, a square hatch between them */
+      for(const z of [24.8,23.46]){ f.push(F([circle(t,2.27,40),circle(t,2.2,40).reverse()],z-.05,z+.05,W2));
+        for(let i=0;i<8;i++){ const a=i/8*2*Math.PI+.3; box(Math.cos(a)*2.12,Math.sin(a)*2.12,.03,.03,z-.04,z+.03,W2); } }
+      box(0,-2.05,.33,.04,23.75,24.4,'#dfe2e6');
+      f.push(F([circle(t,2.07,40),circle(t,2.0,40).reverse()],6.9,7.0,'#e4e7ea')); }   /* seam where the base cone starts */
   },
   sg:{
     // egg tank (19 m wide, widest ~7 m below the top) tapering into a short flared neck on a slim column; ~45 m to the
