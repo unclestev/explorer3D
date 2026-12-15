@@ -996,7 +996,7 @@ function evShape(pts,rad){ const sh=new THREE.Shape(), N=pts.length;
   sh.closePath(); return sh; }
 function evRim(spin,W){
   const smooth=M({color:0x1b1c1f,roughness:.58,metalness:0,env:.35,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)});
-  const perf=perfLeather(); perf.color.setHex(0x1b1c1f);
+  const perf=perfLeather(); perf.color.setHex(0x1b1c1f); perf.bumpScale=.0035;
   const rs=Q3(8,10,14), ts=Q3(14,18,24);
   /* perforated grips at the sides (about 9 and 3 o'clock, ±48°), smooth leather over the top and bottom */
   for(const [a0,len,m] of [[-48,96,perf],[132,96,perf],[48,84,smooth],[228,84,smooth]]){
@@ -1007,19 +1007,19 @@ function evRim(spin,W){
 function evWheel(spin,W){
   const k=W.r/EVW, P2=pts=>pts.map(([x,y])=>[x*k,y*k]);
   const leather=M({color:0x26282c,roughness:.6,metalness:0,env:.4,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
-  const padM=M({color:0x2a2c30,roughness:.62,metalness:0,env:.32,normalMap:rep(textures().leather,4,4),normalScale:new THREE.Vector2(.1,.1)});
+  const padM=M({color:0x2a2c30,roughness:.62,metalness:0,env:.32,normalMap:rep(textures().leather,4,4),normalScale:new THREE.Vector2(.035,.035)});   /* smooth matte, as in the photo */
   const sat=M({color:0xb9bec5,metalness:.78,roughness:.34,env:1.2});
   /* spokes and lower spoke: one black piece. Horizontal arms from rim to rim (~6 cm deep, a little deeper by the hub), a lower spoke that
      narrows from the hub to the bottom of the rim */
   { const R=W.r/k;
-    const body=P2([[-R,.026],[-.09,.030],[-.06,.036],[.06,.036],[.09,.030],[R,.026],[R,-.030],[.09,-.034],[.062,-.040],[.046,-.070],[.034,-.118],[.026,-R],
-                   [-.026,-R],[-.034,-.118],[-.046,-.070],[-.062,-.040],[-.09,-.034],[-R,-.030]]);
+    const body=P2([[-R,.026],[-.09,.030],[-.06,.036],[.06,.036],[.09,.030],[R,.026],[R,-.030],[.09,-.034],[.066,-.040],[.052,-.070],[.042,-.118],[.032,-R],
+                   [-.032,-R],[-.042,-.118],[-.052,-.070],[-.066,-.040],[-.09,-.034],[-R,-.030]]);
     const g=new THREE.ExtrudeGeometry(evShape(body,.006*k),{depth:.014,bevelEnabled:true,bevelThickness:.003,bevelSize:.0025,bevelSegments:2,curveSegments:4});
     g.translate(0,0,-.016); mesh(g,leather,spin); }
   /* the satin strip: under each horizontal arm, then down both sides of the lower spoke to the rim */
   for(const s of [-1,1]){
-    const pts=P2([[s*(W.r/k-.004),-.032],[s*.10,-.035],[s*.068,-.040],[s*.052,-.060],[s*.041,-.100],[s*.032,-.142],[s*.028,-W.r/k+.004]]).map(([x,y])=>[x,y,.002]);
-    mesh(bar(pts,.011*k,.004,[0,0,1],Q3(20,28,36),6),sat,spin); }
+    const pts=P2([[s*(W.r/k-.004),-.032],[s*.10,-.035],[s*.072,-.041],[s*.058,-.060],[s*.048,-.100],[s*.040,-.142],[s*.035,-W.r/k+.004]]).map(([x,y])=>[x,y,.002]);
+    mesh(bar(pts,[.008*k,.015*k],.004,[0,0,1],Q3(20,28,36),6),sat,spin); }   /* a narrow lip under the arm, a broad satin face down the lower spoke */
   /* airbag cover: a shield, wide and flat across the top, rounded top corners, sides drawn in to a rounded point at the bottom; domed face */
   { const hub=P2([[-.064,.058],[.064,.058],[.069,.010],[.050,-.040],[.024,-.074],[-.024,-.074],[-.050,-.040],[-.069,.010]]);   /* + the .009 m bevel all round: ~15.6 x 15 cm, as in the photo */
     const g=new THREE.ExtrudeGeometry(evShape(hub,[.028,.028,.030,.030,.024,.024,.030,.030].map(r=>r*k)),{depth:.030,bevelEnabled:true,bevelThickness:.011,bevelSize:.009,bevelSegments:Q3(3,4,5),curveSegments:Q3(6,8,10)});
@@ -1035,36 +1035,39 @@ function evWheel(spin,W){
     const wh=mesh(new THREE.CylinderGeometry(.0105*k,.0105*k,.012,Q3(14,18,24)),knM,spin); wh.rotation.z=Math.PI/2; wh.position.set(sx,sy,.006);
     for(const d of [-1,1]){ const cx=sx+d*.0215*k; mesh(bar([[cx-d*.0025*k,sy+.0035*k,.0015],[cx,sy,.0015],[cx-d*.0025*k,sy-.0035*k,.0015]],.0011,.0006,[0,0,1],6,4),markM,spin); } }
 }
-/* stalks (owner's photo): long flat arms out of the column above the spokes, nearly level, the outer third satin grey. Left is the turn signal
-   with a wiper mark on its end and tips with the signal (sigStalk); right is the drive selector with R N D along its top and P on the end
-   button, and tips with the gear (gearStalk). Both the same length and angle (owner 2026-12-14). */
+/* stalks (owner's photo IMG_4472, close crops of both): flat blades, not rods. A rounded-rectangle section that widens from the column
+   (1.6 x 1.1 cm) to the end (2.6 x 1.6 cm), charcoal, nearly level, ending in a squared satin-aluminium cap. Left (turn signal) has the
+   wiper mark and ">" printed on its driver-facing side by the cap; right (drive selector) has R N D stepping diagonally across its top face
+   and "P <" by the cap. Signal and gear tipping unchanged (sigStalk / gearStalk); both the same length and angle (owner 2026-12-14). */
 function stalksEV(grp,colM){
-  const blk=M({color:0x2a2c30,roughness:.46,metalness:.08,env:.55});
-  const tipM=M({color:0x9da2a9,roughness:.32,metalness:.55,env:1.1});
-  const nu=Q3(10,14,18), nv=Q3(12,16,20);
-  const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#e8eaee'; x.strokeStyle='#e8eaee'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
+  const blk=M({color:0x45484e,roughness:.48,metalness:.08,env:.6});
+  const capM=M({color:0xb4b9c0,roughness:.3,metalness:.7,env:1.2});
+  const nu=Q3(16,20,24), nv=Q3(10,14,18);
+  const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#d9dce1'; x.strokeStyle='#d9dce1'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
+  /* superellipse section: squarish with well-rounded edges */
+  const sec=(a,hy,hz)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),.38)*hy, Math.sign(c)*Math.pow(Math.abs(c),.38)*hz]; };
   function arm(s,kind){
     const mnt=new THREE.Group(); mnt.position.set(s*.055,.040,-.045); grp.add(mnt);
     mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.12; mnt.rotation.z=s*.06;
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
     const piv=new THREE.Group(); flip.add(piv);
-    const len=.135;
-    /* a flat oval, slim at the column and wider toward the end (about 2.3 x 1.2 cm), with a rounded end */
-    const rad=t=>{ const q=Math.pow(clamp(t,0,1),.55); return [lerp(.0050,.0118,q), lerp(.0036,.0084,q)]; };
-    const oval=(a,h,d)=>{ const oy=Math.sin(a), oz=Math.cos(a); return [Math.sign(oy)*Math.pow(Math.abs(oy),.7)*d, Math.sign(oz)*Math.pow(Math.abs(oz),.7)*h]; };
-    const body=(t0,t1,cap,m)=>mesh(grid(nu,nv,(u,v)=>{ const a=u*Math.PI*2, c=cap&&v>.75, t=c?1:lerp(t0,t1,cap?v/.75:v), q=c?(v-.75)/.25:0;
-        const [h,d]=rad(t), sc=c?Math.cos(q*Math.PI*.5):1, x=s*(c?len*t1+Math.sin(q*Math.PI*.5)*.008:len*t);
-        const [y,z]=oval(a,h*sc,d*sc); return [x,y,z]; }),m,piv);
-    body(0,.66,false,blk); body(.66,1,true,tipM);
+    const len=.135, capL=.019, L0=len-capL;
+    const size=t=>{ const q=Math.pow(clamp(t,0,1),.6); return [lerp(.0055,.0080,q), lerp(.0080,.0130,q)]; };   /* half thickness (up), half width (fore-aft) */
+    mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz); return [s*L0*v,y,z]; }),blk,piv);
+    /* the cap: same section, a touch larger, its end face rounded over */
+    mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(1), e=v>.7?(v-.7)/.3:0, sh=1.04*Math.cos(e*Math.PI*.42), x=s*(L0+capL*Math.min(v/.7,1)+.004*Math.sin(e*Math.PI*.5));
+      const [y,z]=sec(u*Math.PI*2,hy*sh,hz*sh); return [x,y,z]; }),capM,piv);
     if(kind==='signal'){
-      const e=mesh(new THREE.PlaneGeometry(.010,.007),glyph(64,48,x=>{ x.lineWidth=4; x.beginPath(); x.arc(32,46,26,Math.PI*1.15,Math.PI*1.85); x.stroke(); x.beginPath(); x.moveTo(32,46); x.lineTo(46,16); x.stroke(); }),piv);
-      e.rotation.y=s*Math.PI/2; e.position.x=s*(len+.0082);
+      /* wiper mark and ">" on the side that faces the driver, just inboard of the cap */
+      const m=mesh(new THREE.PlaneGeometry(.018,.009),glyph(160,80,x=>{ x.lineWidth=5; x.beginPath(); x.moveTo(14,30); x.lineTo(30,42); x.lineTo(14,54); x.stroke();
+        x.beginPath(); x.arc(100,70,40,Math.PI*1.12,Math.PI*1.9); x.stroke(); x.beginPath(); x.moveTo(100,70); x.lineTo(124,24); x.stroke(); for(const k of [0,1,2]){ x.beginPath(); x.moveTo(78+k*12,34); x.lineTo(84+k*12,22); x.stroke(); } }),piv);
+      m.position.set(s*(L0-.011),0,size(.92)[1]+.0004); if(s<0) m.scale.x=-1;
       piv.userData.ydStalk='sig'; sigStalk={piv,k:0};
     } else {
-      const top=mesh(new THREE.PlaneGeometry(.036,.007),glyph(256,48,x=>{ x.font='bold 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('R',60,26); x.fillText('N',128,26); x.fillText('D',196,26); }),piv);
-      top.rotation.x=Math.PI/2; top.position.set(s*len*.80,-.0086,0); if(s<0) top.rotation.z=Math.PI;
-      const e=mesh(new THREE.PlaneGeometry(.008,.008),glyph(48,48,x=>{ x.font='bold 36px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('P',24,26); }),piv);
-      e.rotation.y=s*Math.PI/2; e.position.x=s*(len+.0082);
+      /* R N D stepping across the top face, P < by the cap */
+      const top=mesh(new THREE.PlaneGeometry(.060,.024),glyph(400,160,x=>{ x.font='600 30px Arial'; x.textAlign='center'; x.textBaseline='middle';
+        x.fillText('R',120,46); x.fillText('N',158,70); x.fillText('D',196,94); x.fillText('P',356,76); x.fillText('<',382,76); }),piv);
+      top.rotation.x=Math.PI/2; top.position.set(s*(L0-.026),-size(.85)[0]-.0004,0); if(s<0) top.rotation.z=Math.PI;
       piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
     }
   }
