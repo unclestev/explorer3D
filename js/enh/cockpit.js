@@ -1040,7 +1040,7 @@ function evWheel(spin,W){
    wiper mark and ">" printed on its driver-facing side by the cap; right (drive selector) has R N D stepping diagonally across its top face
    and "P <" by the cap. Signal and gear tipping unchanged (sigStalk / gearStalk); both the same length and angle (owner 2026-12-14). */
 function stalksEV(grp,colM){
-  const blk=M({color:0x575b62,roughness:.45,metalness:.1,env:.7});                     /* the photo's stalks read a little lighter than the wheel's charcoal */
+  const blk=M({color:0x24272b,roughness:.42,metalness:.1,env:.7});   /* photo: the stalk body is dark charcoal, darker than the airbag cover, with the light satin end against it */                     /* the photo's stalks read a little lighter than the wheel's charcoal */
   const capM=M({color:0xd3d8de,roughness:.36,metalness:.3,env:1.1});   /* light satin, as bright as the photo's end tiles */
   const edgeM=M({color:0xc9d0d8,roughness:.3,metalness:.65,env:1.3});
   const nu=Q3(16,20,24), nv=Q3(10,14,18);
