@@ -274,12 +274,12 @@ const D={
       box(-2.5,.8,.22,.2,37.95,38.35,DK);                                              /* dark boxes at the base of the rail */
       for(const dx of [1.7,2.1,2.5,2.85]) box(dx,-1.3,.16,.12,37.95,38.25,DK);
       f.push(F([circle(t,.5,10)],37.9,38.6,RW));                                                                                /* hatch */
-      /* where the column meets the bowl, as in the photo: a thin hoop rail round the neck, weld seams down the column, and two rows of small rings on it */
+      /* where the column meets the bowl, as in the photo: one big hoop rail round the neck, two smaller hoops round the pole below it, faint weld seams */
       f.push(F([circle(t,3.75,40),circle(t,3.66,40).reverse()],20.22,20.32,RW));
       for(let i=0;i<10;i++){ const a=i/10*2*Math.PI+.2; box(Math.cos(a)*(2.4+3.7)/2,Math.sin(a)*(2.4+3.7)/2,.035,.035,20.22,20.3,RW); }   /* little arms holding the hoop */
       for(let z=19.25;z>2;z-=1.3) f.push(F([circle(t,2.45,24),circle(t,2.36,24).reverse()],z,z+.08,'#eceef1'));
-      for(const z of [18.55,17.35]) for(let i=0;i<14;i++){ const a=i/14*2*Math.PI, c=Math.cos(a), s=Math.sin(a);
-        box(c*2.5,s*2.5,.06,.06,z-.17,z+.17,RW); box(c*2.55,s*2.55,.04,.04,z-.2,z-.13,RW); box(c*2.55,s*2.55,.04,.04,z+.13,z+.2,RW); } }
+      for(const z of [18.55,17.35]){ f.push(F([circle(t,2.68,32),circle(t,2.6,32).reverse()],z-.05,z+.05,RW));   /* two smaller hoop rings round the pole below the big one */
+        for(let i=0;i<8;i++){ const a=i/8*2*Math.PI+.4; box(Math.cos(a)*2.53,Math.sin(a)*2.53,.03,.03,z-.04,z+.03,RW); } }}
   },
   naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9.4,rowH:.2,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
   napA:(()=>{ const d=mkTank({colR:3.2,colH:20,H:17,R:11,wide:9,dp:2.4,bz:5.8,bh:10,rowH:.2,M:520,Rref:10.8,copies:2,pal:['#f2f4f6','#1c2f5e'],mast:1,draw:drawNapA}), base=d.extras;
