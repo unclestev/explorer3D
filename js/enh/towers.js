@@ -152,7 +152,7 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
-const OSW_PROF=[[19.9,2.4],[20.15,2.72],[20.5,3.6],[21.19,4.35],[22.01,5.3],[22.83,6.25],[23.66,7.3],[24.48,8.3],[25.3,9.3],[26.12,10.3],[26.95,10.9],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
+const OSW_PROF=[[19.9,2.4],[20.15,2.68],[20.5,3.15],[21.19,3.75],[22.01,4.55],[22.83,5.45],[23.66,6.5],[24.48,7.6],[25.3,8.75],[26.12,9.85],[26.95,10.7],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
 function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, traced from the owner's photo (coordinates only, no photo pixels):
      across the tank as angles from the tank's outline in the photo (x here = angle x Rref), up it in metres at 28.42 px/m, mapped onto the traced tank (30.4 px/m) by Z. */
   const Z=z=>Hm-((38.13-.9349*(37.9-z))-25.2), NAVY='#20263a', BLUE='#2b84c6', GREEN='#3f9a48', TEAL='#2c8a74', TAN='#cfae7a';
@@ -275,8 +275,8 @@ const D={
       for(const dx of [1.7,2.1,2.5,2.85]) box(dx,-1.3,.16,.12,37.95,38.25,DK);
       f.push(F([circle(t,.5,10)],37.9,38.6,RW));                                                                                /* hatch */
       /* where the column meets the bowl, as in the photo: one big hoop rail round the neck and two smaller hoops round the pole below it (owner: no other rings) */
-      f.push(F([circle(t,3.75,40),circle(t,3.66,40).reverse()],20.22,20.32,RW));
-      for(let i=0;i<10;i++){ const a=i/10*2*Math.PI+.2; box(Math.cos(a)*(2.4+3.7)/2,Math.sin(a)*(2.4+3.7)/2,.035,.035,20.22,20.3,RW); }   /* little arms holding the hoop */
+      f.push(F([circle(t,3.5,40),circle(t,3.41,40).reverse()],20.22,20.32,RW));
+      for(let i=0;i<10;i++){ const a=i/10*2*Math.PI+.2; box(Math.cos(a)*(2.4+3.45)/2,Math.sin(a)*(2.4+3.45)/2,.035,.035,20.22,20.3,RW); }   /* little arms holding the hoop */
       for(const z of [18.55,17.35]){ f.push(F([circle(t,2.68,32),circle(t,2.6,32).reverse()],z-.05,z+.05,RW));   /* two smaller hoop rings round the pole below the big one */
         for(let i=0;i<8;i++){ const a=i/8*2*Math.PI+.4; box(Math.cos(a)*2.53,Math.sin(a)*2.53,.03,.03,z-.04,z+.03,RW); } }}
   },
