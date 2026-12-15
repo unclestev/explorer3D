@@ -1040,8 +1040,9 @@ function evWheel(spin,W){
    wiper mark and ">" printed on its driver-facing side by the cap; right (drive selector) has R N D stepping diagonally across its top face
    and "P <" by the cap. Signal and gear tipping unchanged (sigStalk / gearStalk); both the same length and angle (owner 2026-12-14). */
 function stalksEV(grp,colM){
-  const blk=M({color:0x45484e,roughness:.48,metalness:.08,env:.6});
-  const capM=M({color:0xb4b9c0,roughness:.3,metalness:.7,env:1.2});
+  const blk=M({color:0x4d5158,roughness:.45,metalness:.1,env:.7});                     /* the photo's stalks read a little lighter than the wheel's charcoal */
+  const capM=M({color:0xc3c9d1,roughness:.28,metalness:.7,env:1.3});
+  const edgeM=M({color:0xc9d0d8,roughness:.3,metalness:.65,env:1.3});
   const nu=Q3(16,20,24), nv=Q3(10,14,18);
   const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#d9dce1'; x.strokeStyle='#d9dce1'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
   /* superellipse section: squarish with well-rounded edges */
@@ -1054,6 +1055,8 @@ function stalksEV(grp,colM){
     const len=.135, capL=.019, L0=len-capL;
     const size=t=>{ const q=Math.pow(clamp(t,0,1),.6); return [lerp(.0055,.0080,q), lerp(.0080,.0130,q)]; };   /* half thickness (up), half width (fore-aft) */
     mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz); return [s*L0*v,y,z]; }),blk,piv);
+    /* the bright satin edge along the top, on the side toward the driver (outer two thirds), as in the photo */
+    mesh(bar([.34,.55,.78,1].map(t=>{ const [hy,hz]=size(t); return [s*L0*t,-hy*.80,hz*.80]; }),.0026,.0018,[0,1,0],Q3(8,12,16),5),edgeM,piv);
     /* the cap: same section, a touch larger, its end face rounded over */
     mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(1), e=v>.7?(v-.7)/.3:0, sh=1.04*Math.cos(e*Math.PI*.42), x=s*(L0+capL*Math.min(v/.7,1)+.004*Math.sin(e*Math.PI*.5));
       const [y,z]=sec(u*Math.PI*2,hy*sh,hz*sh); return [x,y,z]; }),capM,piv);
@@ -1065,7 +1068,7 @@ function stalksEV(grp,colM){
       piv.userData.ydStalk='sig'; sigStalk={piv,k:0};
     } else {
       /* R N D stepping across the top face, P < by the cap */
-      const top=mesh(new THREE.PlaneGeometry(.060,.024),glyph(400,160,x=>{ x.font='600 30px Arial'; x.textAlign='center'; x.textBaseline='middle';
+      const top=mesh(new THREE.PlaneGeometry(.060,.024),glyph(400,160,x=>{ x.font='600 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#f2f4f7';
         x.fillText('R',120,46); x.fillText('N',158,70); x.fillText('D',196,94); x.fillText('P',356,76); x.fillText('<',382,76); }),piv);
       top.rotation.x=Math.PI/2; top.position.set(s*(L0-.026),-size(.85)[0]-.0004,0); if(s<0) top.rotation.z=Math.PI;
       piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
