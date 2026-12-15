@@ -81,7 +81,7 @@ const SPECS={
 };
 // 2023 Model Y Long Range (the owner's car): seats white or black (⚙️ Seats, saved as ydSeatsY).
 // Tub, sport seats and door cards: cabinEV(). Dash, screen, wheel, stalks and pillars stay in the shared builders.
-SPECS.modely={style:'ev', eye:[-.37,1.29,.37], pitch:81,   /* owner 2026-12-14: further back. Eye ~30 cm under the glass roof (41" front headroom) and ~60 cm behind the wheel's centre */
+SPECS.modely={style:'ev', eye:[-.37,1.29,.31], pitch:79.5, yaw0:6, hfov:86, vmax:58,   /* owner 2026-12-14: aimed 6° toward the middle, the whole right side of the windshield and the driver's mirror in view, not much below the wheel */   /* eye ~30 cm under the glass roof (41" front headroom), ~60 cm behind the wheel's centre */
     ws:{zB:-1.13,yB:1.075,hwB:.70,zT:-.05,yT:1.57,hwT:.62,bow:.05}, roof:{y:1.595,hw:.70,zR:1.85}, glassRoof:true, belt:1.03, winTop:1.50, door:.79, zBp:.30, zC:1.55,
     hood:{zr:-1.15,zf:-2.18,yr:1.085,yf:.885,hw:.90,crown:.035,gap:.80,nose:.07},
     /* [y, z]. Shelf from the glass (z -1.12) to the satin lip (z -0.56): 56 cm, 4 cm of drop. Then the lower face. */
@@ -2747,7 +2747,7 @@ CK.view=function(dt){
   if(W!==CK.W||H!==CK.H){ CK.W=W; CK.H=H; renderer.setSize(W,H,false); }
   // glance left / right with Q / E (held), on top of a drag on the screen
   const KH=id=>!!(window.CTRL&&CTRL.held(id)), kl=(KH('lookL')?-1:0)+(KH('lookR')?1:0); CK.look+=(kl*80-CK.look)*Math.min(1,dt*7);
-  const yaw=clamp(LOOK.yaw,-140,140)+CK.look, yr=yaw*DEG;
+  const yaw=clamp(LOOK.yaw,-140,140)+CK.look+(P.yaw0||0), yr=yaw*DEG;   /* yaw0: a car's resting gaze, turned a little toward the windshield's middle */
   S.camB=((S.hdg+yaw)%360+360)%360;
   const want=P.pitch+LOOK.pitch*.6, pitch=clamp(want,50,85);
   /* Cockpit view only. The saved fov is the vertical field. On a wide phone that opens the
@@ -2759,9 +2759,10 @@ CK.view=function(dt){
      screen can sit clear of the wheel. A wider window (a landscape phone) does not open any
      further, which was pulling the passenger mirror and the far pillar into a straight-ahead view.
      Chase view is unchanged. The ⚙️ view-angle slider still widens this when it asks for more than 74°. */
-  { const asp=W/Math.max(1,H), hRef=2*Math.atan(Math.tan(CK.fov*DEG/2)*(1440/900)), hCap=Math.max(hRef,74*DEG);
+  { const asp=W/Math.max(1,H), hRef=2*Math.atan(Math.tan(CK.fov*DEG/2)*(1440/900)), hCap=Math.max(hRef,(P.hfov||74)*DEG);   /* P.hfov: a car's own wider resting view */
     const hNow=2*Math.atan(Math.tan(fov*DEG/2)*asp);
-    if(Math.abs(hNow-hCap)>.01) fov=2*Math.atan(Math.tan(hCap/2)/asp)/DEG; }
+    if(Math.abs(hNow-hCap)>.01) fov=2*Math.atan(Math.tan(hCap/2)/asp)/DEG;
+    if(P.vmax&&fov>P.vmax) fov=P.vmax; }   /* a narrow window: don't open downward past vmax (owner: "so much below" the wheel) */
   // the map can't tilt past 85°, so looking higher than that (owner 2026-11-21: "move my screen so I can look higher")
   // slides the whole picture down instead, like raising your eyes: map, cars and cabin all shift together
   const lift=Math.round(.5*H/Math.tan(fov*DEG/2)*Math.tan(clamp(want-85,0,14)*DEG));
