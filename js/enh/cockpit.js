@@ -1056,9 +1056,13 @@ function stalksEV(grp,colM){
     const piv=new THREE.Group(); flip.add(piv);   /* in piv: x out along the stalk, +y is DOWN (flip), +z toward the driver */
     const len=.140, capL=.0035, L0=len-capL-.003;
     /* photo 1: a round arm ~1.1 cm through the first third, then the top rises in an S into the paddle (the bottom barely moves) */
-    /* photo 1 measured (920 px = the stalk): arm 7.6 % thick, rising on a diagonal over the first 40 % (the top 2.6 cm, the bottom 1.4 cm), then a paddle 19 % tall; the bottom edge stays nearly level */
-    const size=t=>{ const q=sstep(.30,.46,t), r=sstep(.22,.48,t); return [lerp(.0068,.0172,q), lerp(.0070,.0150,r), lerp(1,.45,sstep(.25,.5,t))]; };   /* hy, hz, exponent: round arm, then a soft rounded box */
-    const yc=t=>-.0270*Math.min(1,Math.max(0,(t-.06)/.34))*(1-.12*sstep(.3,.4,t));                                                                                        /* centre rises: the arm climbs into the paddle */
+    /* photo 1, outline measured edge by edge (920 px = the stalk, .000152 m/px, y down): the TOP climbs 2.7 cm on a straight diagonal over t .05-.38, then runs flat;
+       the BOTTOM climbs 1.2 cm more slowly (t .12-.62, the paddle's sloping underside) then stays level; arm 1.3 cm thick, paddle 2.8 cm */
+    const ramp=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
+    const topY=t=>-.0065-.0266*ramp(t,.05,.38)*(1-.03*sstep(.38,.5,t));
+    const botY=t=>.0065-.0215*ramp(t,.05,.30)+.0090*sstep(.30,.62,t)-.002*sstep(.7,1,t);   /* the arm's underside climbs with its top, then the paddle's underside swoops back down */
+    const size=t=>[(botY(t)-topY(t))/2, lerp(.0070,.0150,sstep(.2,.5,t))*(1-.1*sstep(.7,1,t)), lerp(1,.45,sstep(.25,.5,t))];   /* hy, hz, exponent: round arm, then a soft rounded box */
+    const yc=t=>(topY(t)+botY(t))/2;
     const g=grid(nu,nv,(u,v)=>{ const [hy,hz,e]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz,e); return [s*L0*v,y+yc(v),z]; });
     /* two-tone: grey over the top, its edge sweeping down the sides toward the end (photos 1 and 2) */
     const col=[]; for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const v=j/nv, sn=Math.sin(i/nu*Math.PI*2), up=-Math.sign(sn)*Math.pow(Math.abs(sn),.6);
@@ -1072,7 +1076,7 @@ function stalksEV(grp,colM){
        forward; set into the rim, which is a little thicker across the top and the driver's side */
     const bg=new THREE.Group(); bg.position.set(s*(L0+capL),yo+.0010,-.0008); bg.scale.x=s; bg.rotation.z=-s*Math.atan(lean/hy); piv.add(bg);
     const press=new THREE.Group(); bg.add(press);
-    const sh=evShape([[-.0116,.0128],[.0108,.0120],[.0112,-.0118],[-.0128,-.0128]],[.0070,.0045,.0045,.0070]);   /* (z toward the driver, y up) */
+    const sh=evShape([[-.0110,.0098],[.0102,.0092],[.0104,-.0090],[-.0120,-.0098]],[.0065,.0042,.0042,.0065]);   /* (z toward the driver, y up) */
     const bgeo=new THREE.ExtrudeGeometry(sh,{depth:.0012,bevelEnabled:true,bevelThickness:.0009,bevelSize:.0008,bevelSegments:3,curveSegments:Q3(6,8,10)});
     bgeo.applyMatrix4(new THREE.Matrix4().set(0,0,1,0, 0,-1,0,0, 1,0,0,-.0012, 0,0,0,1)); bgeo.computeVertexNormals();
     mesh(bgeo,btnM,press);
@@ -1087,7 +1091,7 @@ function stalksEV(grp,colM){
         wiper(670,141); for(const [dx,dy] of [[-24,-50],[-6,-58],[12,-56],[28,-48],[-14,-40],[10,-42]]){ x.beginPath(); x.arc(670+dx,141+dy,4,0,7); x.fill(); }
         const arw=(cx,d)=>{ x.beginPath(); x.moveTo(cx+d*30,141); x.lineTo(cx,118); x.lineTo(cx,128); x.lineTo(cx-d*20,128); x.lineTo(cx-d*20,154); x.lineTo(cx,154); x.lineTo(cx,164); x.closePath(); x.stroke(); };
         arw(500,-1); arw(575,1); }),piv);
-      m.position.set(s*L0/2,yc(.8),size(1)[1]+.0004); m.scale.y=-1; if(s<0) m.scale.x=-1;
+      m.position.set(s*L0/2,yc(.8),size(.55)[1]+.0004); m.scale.y=-1; if(s<0) m.scale.x=-1;
       piv.userData.ydStalk='sig'; sigStalk={piv,k:0,btn:press};
     } else {
       /* R N D and the cruise mark stepping down the side, P < by the end (photo 1) */
@@ -1095,7 +1099,7 @@ function stalksEV(grp,colM){
         x.fillText('R',550,118); x.fillText('N',600,143); x.fillText('D',640,168);
         x.lineWidth=5; x.beginPath(); x.arc(700,196,19,Math.PI*.75,Math.PI*2.25); x.stroke(); x.beginPath(); x.moveTo(700,196); x.lineTo(688,180); x.stroke();
         x.fillText('P',890,127); x.lineWidth=5; x.beginPath(); x.moveTo(936,111); x.lineTo(920,127); x.lineTo(936,143); x.stroke(); }),piv);
-      top.position.set(s*L0/2,yc(.8),size(1)[1]+.0004); top.scale.y=-1; if(s<0) top.scale.x=-1;
+      top.position.set(s*L0/2,yc(.8),size(.55)[1]+.0004); top.scale.y=-1; if(s<0) top.scale.x=-1;
       piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30,btn:press};
     }
   }
