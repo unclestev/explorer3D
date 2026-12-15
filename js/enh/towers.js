@@ -152,34 +152,34 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
-function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, redrawn in code from the owner's photo (no photo pixels) */
-  const Z=z=>Hm-(z-23.6), NAVY='#1c2638', BLUE='#2b84c6', GREEN='#3f9a48', TAN='#b8863f';
+function drawOswego(x,Hm,cx){                       /* Village of Oswego logo, redrawn in code from the owner's photo (no photo pixels).
+     Sizes measured off the photo: across the tank as angles (x here = angle x Rref), up it in metres. */
+  const Z=z=>Hm-(z-22.9), NAVY='#1c2638', BLUE='#2b84c6', GREEN='#3f9a48', TAN='#b8863f';
   const FONT='500 100px Optima, Candara, "Palatino Linotype", Georgia, serif';
   const word=(s,left,base,wm,hm,ref)=>{ x.save(); x.font=FONT; const m=x.measureText(s), mr=x.measureText(ref||s), asc=mr.actualBoundingBoxAscent||70;
     x.translate(left,base); x.scale(wm/m.width,hm/asc); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(s,0,0); x.restore(); };
-  /* the river: a blue swoosh from under the cattails to the right end, thick at the left, an S-bend under the "g", thin at the end */
-  const C=[[-10.4,27.7],[-7.5,26.7],[-3.5,25.6],[0,25.0],[1.9,24.55],[2.9,24.9],[3.5,25.35],[4.4,24.75],[5.6,24.5],[8,24.9],[10.6,26.6]];
-  const th=u=>u<.5?.78-.36*u:u<.8?.6-.6*(u-.5):.42-.36*(u-.8)/.2;
+  /* the river: a blue swoosh wholly below the name, thick at the left, an S-bend before the "g" (its tail passes over it), thin at the right */
+  const C=[[-12.4,24.75],[-10,24.55],[-6,24.35],[-2,24.2],[1.8,24.1],[3.4,24.0],[3.9,23.55],[4.4,23.85],[5.0,23.45],[6.5,23.35],[9,23.6],[11.7,24.4]];
+  const th=u=>u<.5?.85-.5*u:u<.8?.6-.7*(u-.5):.39-.3*(u-.8)/.2;
   const cr=(p0,p1,p2,p3,u)=>[0,1].map(i=>.5*(2*p1[i]+(-p0[i]+p2[i])*u+(2*p0[i]-5*p1[i]+4*p2[i]-p3[i])*u*u+(-p0[i]+3*p1[i]-3*p2[i]+p3[i])*u*u*u));
   const pts=[]; for(let i=0;i<C.length-1;i++) for(let j=0;j<12;j++){ const u=j/12; pts.push(cr(C[Math.max(0,i-1)],C[i],C[i+1],C[Math.min(C.length-1,i+2)],u)); } pts.push(C[C.length-1]);
   const up=[], lo=[]; for(let i=0;i<pts.length;i++){ const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz)||1, nx=-dz/L, nz=dx/L, h=th(i/(pts.length-1))/2;
     up.push([pts[i][0]+nx*h,pts[i][1]+nz*h]); lo.push([pts[i][0]-nx*h,pts[i][1]-nz*h]); }
   x.fillStyle=BLUE; x.beginPath(); up.forEach((p,i)=>i?x.lineTo(cx+p[0],Z(p[1])):x.moveTo(cx+p[0],Z(p[1]))); for(let i=lo.length-1;i>=0;i--) x.lineTo(cx+lo[i][0],Z(lo[i][1])); x.closePath(); x.fill();
-  /* cattails: two tall stems with brown heads and a little spike, leaning a touch to the right, behind the O */
-  x.strokeStyle=TAN; x.lineCap='round'; x.lineWidth=.16;
-  for(const [bx,bz,tx,tz] of [[-9.2,28.4,-8.5,34.6],[-8.6,28.6,-7.4,34.0]]){ x.beginPath(); x.moveTo(cx+bx,Z(bz)); x.quadraticCurveTo(cx+bx+.1,Z((bz+tz)/2),cx+tx,Z(tz)); x.stroke(); }
-  x.fillStyle=TAN; for(const [hx,hz,rot] of [[-8.62,33.5,.13],[-7.56,33.0,.2]]){ x.beginPath(); x.ellipse(cx+hx,Z(hz),.32,1.05,rot,0,7); x.fill(); }
-  /* green blades fanning up from the swoosh's left end, two of them running through the O */
+  /* cattails: two stems with brown heads above the O's top-left, leaning a touch to the right */
+  x.strokeStyle=TAN; x.lineCap='round'; x.lineWidth=.17;
+  for(const [bx,bz,tx,tz] of [[-11.6,26.2,-10.9,35.0],[-11.1,26.2,-9.6,34.6]]){ x.beginPath(); x.moveTo(cx+bx,Z(bz)); x.quadraticCurveTo(cx+bx+.15,Z((bz+tz)/2),cx+tx,Z(tz)); x.stroke(); }
+  x.fillStyle=TAN; for(const [hx,hz,rot] of [[-11.05,33.4,.12],[-9.8,33.2,.2]]){ x.beginPath(); x.ellipse(cx+hx,Z(hz),.36,1.15,rot,0,7); x.fill(); }
+  /* green blades fanning up from the swoosh's left end across the O's lower left */
   x.fillStyle=GREEN; const blade=(bx,bz,tx,tz,w,bend)=>{ x.beginPath(); x.moveTo(cx+bx-w,Z(bz)); x.quadraticCurveTo(cx+(bx+tx)/2-w+bend,Z((bz+tz)/2),cx+tx,Z(tz));
     x.quadraticCurveTo(cx+(bx+tx)/2+w+bend,Z((bz+tz)/2),cx+bx+w,Z(bz)); x.closePath(); x.fill(); };
-  blade(-9.6,27.6,-10.3,31.6,.2,-.3); blade(-9.3,27.6,-9.0,32.2,.22,-.2); blade(-8.9,27.4,-7.9,30.8,.22,.1); blade(-8.6,27.3,-6.9,29.6,.2,.3); blade(-8.2,27.2,-7.3,28.9,.16,0);
-  /* the name: a big "O", then "swego" (lowercase), "Village Of" small above it, all dark navy */
+  blade(-12.0,25.0,-12.6,29.6,.22,-.3); blade(-11.7,25.0,-11.4,30.4,.24,-.2); blade(-11.3,25.0,-10.2,29.0,.24,.1); blade(-11.0,25.0,-9.3,27.9,.2,.3); blade(-10.6,25.0,-9.7,27.2,.17,0);
+  /* the name, dark navy: "O" 6.3 m tall, "swego" with a 3.5 m x-height on the same line, "Village Of" (1.15 m capitals) above "swe" */
   x.fillStyle=NAVY;
-  word('O',-8.4+cx,Z(25.35),3.9,5.7,'O');
-  word('swego',-4.2+cx,Z(25.35),14.7,3.55,'swe');
-  word('Village Of',-3.8+cx,Z(30.55),6.4,1.2,'V');
+  word('O',-11.2+cx,Z(25.45),5.05,6.3,'O');
+  word('swego',-6.25+cx,Z(25.45),17.6,3.5,'swe');
+  word('Village Of',-6.2+cx,Z(30.9),6.7,1.15,'V');
 }
-
 // ---------- the designs (heights in metres from the ground; measured off the photos) ----------
 const D={
   york:{
@@ -256,24 +256,23 @@ const D={
       if(z<30.8){ const t=(30.8-z)/11.9; return 2.8+9.2*Math.pow(Math.max(0,1-t*t),1.15); }
       const t=Math.min(1,(z-30.8)/7.1); return 12*Math.pow(Math.max(0,1-Math.pow(t,2.1)),1/2.1); },
     top:37.9, light:43.4,
-    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,18.9,17.4],[18.9,23.6,.45],[35.4,37.9,.4]],
-    band:{z0:23.6,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
+    rings:[[0,.9,.9],[.9,1.5,.6],[1.5,18.9,17.4],[18.9,22.9,.45],[35.4,37.9,.4]],
+    band:{z0:22.9,z1:35.4,rowH:.22,M:640,Rref:11.4,copies:2,
       pal:['#f2f4f6','#1c2638','#2b84c6','#3f9a48','#b8863f'],
       draw(x,W,Hm,cx){ drawOswego(x,Hm,cx); }},
-    extras(t,f){
+    extras(t,f){                                                                        /* the railed platform on the crown, as in the photo */
       const k=kx(t), P=(dx,dy)=>[t.lng+dx/k,t.lat+dy/111320], box=(dx,dy,hx,hy,z0,z1,c)=>f.push(F([[P(dx-hx,dy-hy),P(dx+hx,dy-hy),P(dx+hx,dy+hy),P(dx-hx,dy+hy),P(dx-hx,dy-hy)]],z0,z1,c));
-      f.push(F([circle(t,3.5,28)],37.55,37.75,RAIL));                                 /* deck on the crown */
-      f.push(F([circle(t,3.45,28),circle(t,3.3,28).reverse()],38.75,38.9,RAIL));      /* top rail */
-      f.push(F([circle(t,3.45,28),circle(t,3.33,28).reverse()],38.15,38.25,RAIL));    /* mid rail */
-      for(let i=0;i<20;i++){ const a=i/20*2*Math.PI; box(Math.cos(a)*3.4,Math.sin(a)*3.4,.05,.05,37.7,38.9,RAIL); }   /* rail posts */
-      for(let i=0;i<6;i++){ const a=i/6*2*Math.PI+.3, ux=Math.cos(a), uy=Math.sin(a), cx=ux*2.6, cy=uy*2.6;   /* panel antennas on pipe mounts */
-        f.push(F([[P(cx-uy*.16-ux*.06,cy+ux*.16-uy*.06),P(cx+uy*.16-ux*.06,cy-ux*.16-uy*.06),P(cx+uy*.16+ux*.06,cy-ux*.16+uy*.06),P(cx-uy*.16+ux*.06,cy+ux*.16+uy*.06),P(cx-uy*.16-ux*.06,cy+ux*.16-uy*.06)]],38.2,39.9,'#dfe3e8'));
-        box(cx-ux*.18,cy-uy*.18,.04,.04,37.7,40.1,RAIL); }
-      box(-1.1,.6,.35,.25,37.7,38.5,'#cfd5dc'); box(.9,-1.0,.3,.3,37.7,38.3,'#cfd5dc');   /* equipment boxes */
+      f.push(F([circle(t,3.5,32)],37.55,37.75,RAIL));                                 /* deck */
+      f.push(F([circle(t,3.45,32),circle(t,3.32,32).reverse()],37.75,37.95,RAIL));    /* toe board */
+      f.push(F([circle(t,3.45,32),circle(t,3.33,32).reverse()],38.3,38.4,RAIL));      /* mid rail */
+      f.push(F([circle(t,3.47,32),circle(t,3.3,32).reverse()],38.75,38.9,RAIL));      /* top rail */
+      for(let i=0;i<32;i++){ const a=i/32*2*Math.PI; box(Math.cos(a)*3.4,Math.sin(a)*3.4,.045,.045,37.75,38.9,RAIL); }   /* posts */
+      for(const [a,h] of [[.4,.45],[1.5,.35],[2.6,.5],[3.7,.4],[4.8,.35],[5.7,.45]]) box(Math.cos(a)*2.7,Math.sin(a)*2.7,.07,.07,37.7,38.9+h,'#dfe3e8');   /* short antenna stubs just over the rail */
+      box(-1.1,.6,.35,.25,37.7,38.5,'#cfd5dc'); box(.9,-1.0,.3,.3,37.7,38.3,'#cfd5dc'); /* equipment boxes */
       f.push(F([circle(t,.5,10)],37.6,38.6,RAIL));                                    /* hatch */
-      box(0,0,.08,.08,37.7,43.1,RAIL);                                                 /* tall mast */
-      box(0,0,.16,.16,43.1,43.35,'#c0262d');                                           /* red obstruction light */
-      box(1.6,.9,.12,.12,38.9,39.2,'#c0262d'); }                                       /* second red light on the rail */
+      box(-.9,1.7,.18,.14,38.55,39.05,'#c0262d');                                     /* red box at the back of the rail */
+      box(.25,0,.06,.06,37.7,43.1,RAIL);                                               /* tall thin mast, just off centre */
+      box(.25,0,.13,.13,43.1,43.35,'#c0262d'); }                                       /* red obstruction light */
   },
   naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9.4,rowH:.2,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
   napA:(()=>{ const d=mkTank({colR:3.2,colH:20,H:17,R:11,wide:9,dp:2.4,bz:5.8,bh:10,rowH:.2,M:520,Rref:10.8,copies:2,pal:['#f2f4f6','#1c2f5e'],mast:1,draw:drawNapA}), base=d.extras;
