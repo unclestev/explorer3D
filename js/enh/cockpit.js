@@ -982,90 +982,89 @@ function steeringWheel(G,P){
   return spin;
 }
 
-/* Model Y rim. r128's torus already lies in XY (the wheel face, normal +z toward the driver).
-   The wheel group then rakes that plane by tilt degrees from vertical. Do not add another 90°:
-   that laid the rim flat, so from the seat it was a thin horizontal oval. */
+/* Model Y wheel and stalks traced from the owner's photo (IMG_4472, 2026-12-15: "make the steering wheel in the Tesla look the same exact with
+   the same exact stalks"), measured in the wheel's own plane (rim centre line = W.r): thick round rim, perforated on the sides and smooth over
+   the top and bottom with a seam at six o'clock; a shield-shaped airbag cover, wide and flat across the top, narrowing to a rounded point and
+   standing well proud of the spokes (no badge, §2); two deep horizontal spokes with a knurled scroll wheel each between < and > marks; a satin
+   strip under each spoke that bends down the sides of the lower spoke to the bottom of the rim. r128's torus already lies in XY (the wheel face,
+   normal +z toward the driver): do not add another 90° (that laid the rim flat). */
+const EVW=0.165;   /* the shapes below are in metres for a rim centre line of 16.5 cm and scaled to W.r */
+function evShape(pts,rad){ const sh=new THREE.Shape(), N=pts.length;
+  for(let i=0;i<N;i++){ const [x,y]=pts[i], A=pts[(i+N-1)%N], B=pts[(i+1)%N], da=Math.hypot(A[0]-x,A[1]-y)||1, db=Math.hypot(B[0]-x,B[1]-y)||1, r=Array.isArray(rad)?rad[i]:rad;
+    const ra=Math.min(r,da*.45)/da, rb=Math.min(r,db*.45)/db, p0=[x+(A[0]-x)*ra,y+(A[1]-y)*ra], p1=[x+(B[0]-x)*rb,y+(B[1]-y)*rb];
+    i?sh.lineTo(p0[0],p0[1]):sh.moveTo(p0[0],p0[1]); sh.quadraticCurveTo(x,y,p1[0],p1[1]); }
+  sh.closePath(); return sh; }
 function evRim(spin,W){
-  const rim=mesh(new THREE.TorusGeometry(W.r,W.rim,Q3(8,10,12),Q3(48,64,80)),M({color:0x1a1b1e,roughness:.6,metalness:0,env:.35,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)}),spin);
-  return rim;
+  const smooth=M({color:0x1b1c1f,roughness:.58,metalness:0,env:.35,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)});
+  const perf=perfLeather(); perf.color.setHex(0x1b1c1f);
+  const rs=Q3(8,10,14), ts=Q3(14,18,24);
+  /* perforated grips at the sides (about 9 and 3 o'clock, ±48°), smooth leather over the top and bottom */
+  for(const [a0,len,m] of [[-48,96,perf],[132,96,perf],[48,84,smooth],[228,84,smooth]]){
+    const t=mesh(new THREE.TorusGeometry(W.r,W.rim,rs,ts,len*DEG),m,spin); t.rotation.z=a0*DEG; }
+  /* the seam at six o'clock */
+  const seam=mesh(new THREE.TorusGeometry(W.rim*1.005,.0008,4,Q3(12,16,20)),M({color:0x0c0c0d,roughness:.7}),spin); seam.rotation.y=Math.PI/2; seam.position.set(0,-W.r,0);
 }
-/* plain airbag: a large rounded square, no badge. The front face is domed a little so it isn't a flat slab. */
-function evHub(spin,w,h){
-  const mat=M({color:0x1c1d21,roughness:.58,metalness:0,env:.35,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
-  const pad=mesh(rbox(w,h,.042,.009,.040),mat,spin); pad.position.set(0,0,-.004);
-  const g=pad.geometry, p=g.attributes.position; let zM=-1e9;
-  for(let i=0;i<p.count;i++) if(p.getZ(i)>zM) zM=p.getZ(i);
-  for(let i=0;i<p.count;i++){ const z=p.getZ(i); if(z<zM-.006) continue;
-    const e2=p.getX(i)*p.getX(i)/(.07*.07)+p.getY(i)*p.getY(i)/(.064*.064);
-    p.setZ(i,z+.005*Math.max(0,1-e2)); }
-  p.needsUpdate=true; g.computeVertexNormals(); return pad;
-}
-/* Rim, hub, spokes and scroll wheels are all children of `spin`. Steering turns that one group (cockpit update).
-   Horizontal spokes run from the hub out into the rim; the lower spoke reaches the bottom of the rim. */
 function evWheel(spin,W){
-  const join=W.r-W.rim*.2;
-  const hubW=Math.min((W.r+W.rim)*2*.42, join*1.15), hubH=hubW*.90;
-  evHub(spin,hubW,hubH);
-  const leather=M({color:0x1c1d21,roughness:.6,metalness:0,env:.35,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
-  const sat=M({color:0xc5c9ce,metalness:.82,roughness:.30,env:1.25});
-  const ns=Q3(6,8,10);
+  const k=W.r/EVW, P2=pts=>pts.map(([x,y])=>[x*k,y*k]);
+  const leather=M({color:0x26282c,roughness:.6,metalness:0,env:.4,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
+  const padM=M({color:0x2a2c30,roughness:.62,metalness:0,env:.32,normalMap:rep(textures().leather,4,4),normalScale:new THREE.Vector2(.1,.1)});
+  const sat=M({color:0xb9bec5,metalness:.78,roughness:.34,env:1.2});
+  /* spokes and lower spoke: one black piece. Horizontal arms from rim to rim (~6 cm deep, a little deeper by the hub), a lower spoke that
+     narrows from the hub to the bottom of the rim */
+  { const R=W.r/k;
+    const body=P2([[-R,.026],[-.09,.030],[-.06,.036],[.06,.036],[.09,.030],[R,.026],[R,-.030],[.09,-.034],[.062,-.040],[.046,-.070],[.034,-.118],[.026,-R],
+                   [-.026,-R],[-.034,-.118],[-.046,-.070],[-.062,-.040],[-.09,-.034],[-R,-.030]]);
+    const g=new THREE.ExtrudeGeometry(evShape(body,.006*k),{depth:.014,bevelEnabled:true,bevelThickness:.003,bevelSize:.0025,bevelSegments:2,curveSegments:4});
+    g.translate(0,0,-.016); mesh(g,leather,spin); }
+  /* the satin strip: under each horizontal arm, then down both sides of the lower spoke to the rim */
   for(const s of [-1,1]){
-    const x0=hubW*.32, x1=join, w=x1-x0;
-    const sp=mesh(rbox(w,.034,.018,.005,.010),leather,spin); sp.position.set(s*(x0+x1)*.5,0,-.006);
-    const sx=s*(x0+x1)*.55;
-    const sw=mesh(new THREE.CylinderGeometry(.011,.011,.007,Q3(12,16,20)),M({color:0x202226,roughness:.45,metalness:.3,env:.5}),spin);
-    sw.rotation.x=Math.PI/2; sw.position.set(sx,0,.004);
-    const ring=mesh(new THREE.TorusGeometry(.0125,.0015,Q3(4,5,6),Q3(12,16,18)),M({color:0x7a7f86,metalness:.8,roughness:.35,env:.7}),spin); ring.position.set(sx,0,.006);
-  }
-  { const k=join/.172, sh=new THREE.Shape(), P=[[-.046,-.050],[-.070,-.108],[-.082,-.156],[-.026,-.172],[-.010,-.104],[.010,-.104],[.026,-.172],[.082,-.156],[.070,-.108],[.046,-.050]].map(([x,y])=>[x*k,y*k]), N=P.length, rad=.014*k;
-    for(let i=0;i<N;i++){ const [x,y]=P[i], A=P[(i+N-1)%N], B=P[(i+1)%N], da=Math.hypot(A[0]-x,A[1]-y)||1, db=Math.hypot(B[0]-x,B[1]-y)||1;
-      const ra=Math.min(rad,da*.45)/da, rb=Math.min(rad,db*.45)/db, p0=[x+(A[0]-x)*ra,y+(A[1]-y)*ra], p1=[x+(B[0]-x)*rb,y+(B[1]-y)*rb];
-      i?sh.lineTo(p0[0],p0[1]):sh.moveTo(p0[0],p0[1]); sh.quadraticCurveTo(x,y,p1[0],p1[1]); }
-    sh.closePath();
-    const geo=new THREE.ExtrudeGeometry(sh,{depth:.016,bevelEnabled:true,bevelThickness:.003,bevelSize:.0025,bevelSegments:2,curveSegments:4});
-    geo.translate(0,0,-.014); mesh(geo,leather,spin); }
-  mesh(bar([[-.004,-.09*join/.172,.002],[-.014,-join,.003]],.007,.003,[0,0,1],ns,6),sat,spin);
-  mesh(bar([[.004,-.09*join/.172,.002],[.014,-join,.003]],.007,.003,[0,0,1],ns,6),sat,spin);
+    const pts=P2([[s*(W.r/k-.004),-.032],[s*.10,-.035],[s*.068,-.040],[s*.052,-.060],[s*.041,-.100],[s*.032,-.142],[s*.028,-W.r/k+.004]]).map(([x,y])=>[x,y,.002]);
+    mesh(bar(pts,.011*k,.004,[0,0,1],Q3(20,28,36),6),sat,spin); }
+  /* airbag cover: a shield, wide and flat across the top, rounded top corners, sides drawn in to a rounded point at the bottom; domed face */
+  { const hub=P2([[-.064,.058],[.064,.058],[.069,.010],[.050,-.040],[.024,-.074],[-.024,-.074],[-.050,-.040],[-.069,.010]]);   /* + the .009 m bevel all round: ~15.6 x 15 cm, as in the photo */
+    const g=new THREE.ExtrudeGeometry(evShape(hub,[.028,.028,.030,.030,.024,.024,.030,.030].map(r=>r*k)),{depth:.030,bevelEnabled:true,bevelThickness:.011,bevelSize:.009,bevelSegments:Q3(3,4,5),curveSegments:Q3(6,8,10)});
+    const p=g.attributes.position; let zM=-1e9; for(let i=0;i<p.count;i++) zM=Math.max(zM,p.getZ(i));
+    for(let i=0;i<p.count;i++){ const z=p.getZ(i); if(z<zM-.004) continue; const e2=Math.pow(p.getX(i)/(.075*k),2)+Math.pow((p.getY(i)+.006*k)/(.07*k),2); p.setZ(i,z+.006*Math.max(0,1-e2)); }
+    p.needsUpdate=true; g.computeVertexNormals(); g.translate(0,0,-.008); mesh(g,padM,spin); }
+  /* scroll wheels: knurled, in a dark cup, with a small < and > either side */
+  const knurl=canvasTex(128,32), kx=knurl.x; kx.fillStyle='#3a3d42'; kx.fillRect(0,0,128,32); kx.strokeStyle='#8a8f96'; kx.lineWidth=2;
+  for(let i=-4;i<36;i++){ kx.beginPath(); kx.moveTo(i*4,0); kx.lineTo(i*4+12,32); kx.stroke(); kx.beginPath(); kx.moveTo(i*4+12,0); kx.lineTo(i*4,32); kx.stroke(); }
+  const knM=M({map:knurl.t,metalness:.55,roughness:.4,env:.8}), cupM=M({color:0x0d0e10,roughness:.4}), markM=M({color:0x8d9198,roughness:.5});
+  for(const s of [-1,1]){ const sx=s*.101*k, sy=-.002*k;
+    const cup=mesh(new THREE.CylinderGeometry(.0145*k,.0145*k,.004,Q3(14,18,24)),cupM,spin); cup.rotation.x=Math.PI/2; cup.position.set(sx,sy,.0015);
+    const wh=mesh(new THREE.CylinderGeometry(.0105*k,.0105*k,.012,Q3(14,18,24)),knM,spin); wh.rotation.z=Math.PI/2; wh.position.set(sx,sy,.006);
+    for(const d of [-1,1]){ const cx=sx+d*.0215*k; mesh(bar([[cx-d*.0025*k,sy+.0035*k,.0015],[cx,sy,.0015],[cx-d*.0025*k,sy-.0035*k,.0015]],.0011,.0006,[0,0,1],6,4),markM,spin); } }
 }
-/* stalks leave the column behind the wheel, just under the spokes. Left tips with the turn signal (sigStalk).
-   Right is the drive selector: a satin band at the tip, and it holds D down / R up (gearStalk). */
+/* stalks (owner's photo): long flat arms out of the column above the spokes, nearly level, the outer third satin grey. Left is the turn signal
+   with a wiper mark on its end and tips with the signal (sigStalk); right is the drive selector with R N D along its top and P on the end
+   button, and tips with the gear (gearStalk). Both the same length and angle (owner 2026-12-14). */
 function stalksEV(grp,colM){
-  const blk=M({color:0x14161a,roughness:.5,metalness:.06,env:.5});
-  const btnM=M({color:0x2a2c31,roughness:.34,metalness:.18,env:.8});
-  const chrome=M({color:0xd5d9de,metalness:.94,roughness:.2,env:1.55});
+  const blk=M({color:0x2a2c30,roughness:.46,metalness:.08,env:.55});
+  const tipM=M({color:0x9da2a9,roughness:.32,metalness:.55,env:1.1});
   const nu=Q3(10,14,18), nv=Q3(12,16,20);
+  const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#e8eaee'; x.strokeStyle='#e8eaee'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
   function arm(s,kind){
-    /* above the horizontal spoke, in the opening under the upper rim. rotation.z = s*positive lifts both tips. */
-    const mnt=new THREE.Group(); mnt.position.set(s*.055,.038,-.045); grp.add(mnt);
-    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.15; mnt.rotation.z=s*.42;
-    /* mirror Y so a left signal (positive piv rotation) drops the tip, the same way the other cars' stalks do */
+    const mnt=new THREE.Group(); mnt.position.set(s*.055,.040,-.045); grp.add(mnt);
+    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.12; mnt.rotation.z=s*.06;
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
     const piv=new THREE.Group(); flip.add(piv);
-    const len=.115;   /* owner 2026-12-14: both stalks the same length and angle */
-    /* flattened oval: narrow where it leaves the column, thicker toward a blunt rounded tip. Local x runs outward. */
-    const rad=t=>{ const k=Math.pow(clamp(t,0,1),.65); return [lerp(.0034,.0088,k), lerp(.0021,.0050,k)]; };
-    const oval=(a,h,d)=>{ const oy=Math.sin(a), oz=Math.cos(a);
-      return [Math.sign(oy)*Math.pow(Math.abs(oy),.82)*h, Math.sign(oz)*Math.pow(Math.abs(oz),.82)*d]; };
-    mesh(grid(nu,nv,(u,v)=>{
-      const a=u*Math.PI*2, cap=v>.8, t=cap?(v-.8)/.2:v/.8;
-      const [h,d]=rad(cap?1:t), c=cap?Math.cos(t*Math.PI*.5):1;
-      const x=s*(cap?len*.86+Math.sin(t*Math.PI*.5)*.011:len*.86*t);
-      const [y,z]=oval(a,h*c,d*c);
-      return [x,y,z];
-    }),blk,piv);
+    const len=.135;
+    /* a flat oval, slim at the column and wider toward the end (about 2.3 x 1.2 cm), with a rounded end */
+    const rad=t=>{ const q=Math.pow(clamp(t,0,1),.55); return [lerp(.0050,.0118,q), lerp(.0036,.0084,q)]; };
+    const oval=(a,h,d)=>{ const oy=Math.sin(a), oz=Math.cos(a); return [Math.sign(oy)*Math.pow(Math.abs(oy),.7)*d, Math.sign(oz)*Math.pow(Math.abs(oz),.7)*h]; };
+    const body=(t0,t1,cap,m)=>mesh(grid(nu,nv,(u,v)=>{ const a=u*Math.PI*2, c=cap&&v>.75, t=c?1:lerp(t0,t1,cap?v/.75:v), q=c?(v-.75)/.25:0;
+        const [h,d]=rad(t), sc=c?Math.cos(q*Math.PI*.5):1, x=s*(c?len*t1+Math.sin(q*Math.PI*.5)*.008:len*t);
+        const [y,z]=oval(a,h*sc,d*sc); return [x,y,z]; }),m,piv);
+    body(0,.66,false,blk); body(.66,1,true,tipM);
     if(kind==='signal'){
-      const b=mesh(new THREE.SphereGeometry(.0064,nu,Q3(8,10,10)),btnM,piv);
-      b.scale.set(.42,1.05,.62); b.position.x=s*(len*.86+.009);
+      const e=mesh(new THREE.PlaneGeometry(.010,.007),glyph(64,48,x=>{ x.lineWidth=4; x.beginPath(); x.arc(32,46,26,Math.PI*1.15,Math.PI*1.85); x.stroke(); x.beginPath(); x.moveTo(32,46); x.lineTo(46,16); x.stroke(); }),piv);
+      e.rotation.y=s*Math.PI/2; e.position.x=s*(len+.0082);
       piv.userData.ydStalk='sig'; sigStalk={piv,k:0};
     } else {
-      /* thin satin band just inboard of the tip, then the end button */
-      mesh(grid(nu,2,(u,v)=>{
-        const a=u*Math.PI*2, x=s*(len*.72+v*.007);
-        const [y,z]=oval(a,.0096,.0056);
-        return [x,y,z];
-      }),chrome,piv);
-      const b=mesh(new THREE.SphereGeometry(.0060,nu,Q3(8,10,10)),btnM,piv);
-      b.scale.set(.4,1.02,.6); b.position.x=s*(len*.86+.008);
+      const top=mesh(new THREE.PlaneGeometry(.036,.007),glyph(256,48,x=>{ x.font='bold 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('R',60,26); x.fillText('N',128,26); x.fillText('D',196,26); }),piv);
+      top.rotation.x=Math.PI/2; top.position.set(s*len*.80,-.0086,0); if(s<0) top.rotation.z=Math.PI;
+      const e=mesh(new THREE.PlaneGeometry(.008,.008),glyph(48,48,x=>{ x.font='bold 36px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('P',24,26); }),piv);
+      e.rotation.y=s*Math.PI/2; e.position.x=s*(len+.0082);
       piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
     }
   }
