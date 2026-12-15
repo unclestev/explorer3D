@@ -1052,8 +1052,8 @@ function stalksEV(grp,colM){
     mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.12; mnt.rotation.z=s*.06;
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
     const piv=new THREE.Group(); flip.add(piv);
-    const len=.135, capL=.024, L0=len-capL;
-    const size=t=>{ const q=Math.pow(clamp(t,0,1),.6); return [lerp(.0068,.0115,q), lerp(.0095,.0150,q)]; };   /* chunky, as in the photo: ~2.3 cm tall x 3 cm deep at the end */   /* half thickness (up), half width (fore-aft) */
+    const len=.115, capL=kind==='signal'?.016:.011, L0=len-capL;   /* photo: the right stalk ends at the rim's inner edge, the left one's cap just clears the rim */
+    const size=t=>{ const q=sstep(0,.48,t); return [lerp(.0048,.0115,q), lerp(.0070,.0150,q)]; };   /* photo: slim out of the column, swelling over the first half, then a full-size paddle to the end */   /* chunky, as in the photo: ~2.3 cm tall x 3 cm deep at the end */   /* half thickness (up), half width (fore-aft) */
     mesh(grid(nu,nv,(u,v)=>{ const [hy,hz]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz); return [s*L0*v,y,z]; }),blk,piv);
     /* the bright satin edge along the top, on the side toward the driver (outer two thirds), as in the photo */
     mesh(bar([.34,.55,.78,1].map(t=>{ const [hy,hz]=size(t); return [s*L0*t,-hy*.80,hz*.80]; }),.0026,.0018,[0,1,0],Q3(8,12,16),5),edgeM,piv);
@@ -1070,7 +1070,7 @@ function stalksEV(grp,colM){
       /* R N D stepping across the top face, P < by the cap */
       const top=mesh(new THREE.PlaneGeometry(.060,.022),glyph(400,160,x=>{ x.font='600 34px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#f2f4f7';
         x.fillText('R',120,46); x.fillText('N',158,70); x.fillText('D',196,94); x.fillText('P',356,76); x.fillText('<',382,76); }),piv);
-      top.position.set(s*(L0-.026),0,size(.8)[1]+.0005); top.scale.y=-1; if(s<0) top.scale.x=-1;   /* on the side toward the driver, R N D stepping down, P < by the cap */
+      top.position.set(s*(L0-.030),0,size(.8)[1]+.0005); top.scale.y=-1; if(s<0) top.scale.x=-1;   /* on the side toward the driver, R N D stepping down, P < by the cap */
       piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
     }
   }
