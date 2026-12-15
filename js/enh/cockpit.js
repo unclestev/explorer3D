@@ -1021,8 +1021,8 @@ function evWheel(spin,W){
     const pts=P2([[s*(W.r/k-.004),-.038],[s*.10,-.041],[s*.072,-.046],[s*.058,-.060],[s*.048,-.100],[s*.040,-.142],[s*.035,-W.r/k+.004]]).map(([x,y])=>[x,y,.002]);
     mesh(bar(pts,[.008*k,.015*k],.004,[0,0,1],Q3(20,28,36),6),sat,spin); }   /* a narrow lip under the arm, a broad satin face down the lower spoke */
   /* airbag cover: a shield, wide and flat across the top, rounded top corners, sides drawn in to a rounded point at the bottom; domed face */
-  { const hub=P2([[-.066,.058],[0,.068],[.066,.058],[.073,.036],[.071,.006],[.054,-.040],[.026,-.075],[-.026,-.075],[-.054,-.040],[-.071,.006],[-.073,.036]]);   /* the top bows up and the sides bulge out, as in the photo */   /* + the .009 m bevel all round: ~17 x 16.6 cm: 42 % of the rim's width, as in the photo */
-    const g=new THREE.ExtrudeGeometry(evShape(hub,[.026,.06,.026,.016,.03,.03,.024,.024,.03,.03,.016].map(r=>r*k)),{depth:.026,bevelEnabled:true,bevelThickness:.015,bevelSize:.013,bevelSegments:Q3(3,4,5),curveSegments:Q3(6,8,10)});
+  { const hub=P2([[-.058,.058],[.058,.058],[.072,.022],[.070,-.006],[.058,-.032],[.036,-.060],[.013,-.077],[-.013,-.077],[-.036,-.060],[-.058,-.032],[-.070,-.006],[-.072,.022]]);   /* widths read off the photo row by row (+ the 1.3 cm bevel): flat wide top, widest a third of the way down, then a V to a rounded point */   /* + the .009 m bevel all round: ~17 x 16.6 cm: 42 % of the rim's width, as in the photo */
+    const g=new THREE.ExtrudeGeometry(evShape(hub,[.022,.022,.020,.03,.03,.03,.014,.014,.03,.03,.03,.020].map(r=>r*k)),{depth:.026,bevelEnabled:true,bevelThickness:.015,bevelSize:.013,bevelSegments:Q3(3,4,5),curveSegments:Q3(6,8,10)});
     const p=g.attributes.position; let zM=-1e9; for(let i=0;i<p.count;i++) zM=Math.max(zM,p.getZ(i));
     for(let i=0;i<p.count;i++){ const z=p.getZ(i); if(z<zM-.004) continue; const e2=Math.pow(p.getX(i)/(.075*k),2)+Math.pow((p.getY(i)+.006*k)/(.07*k),2); p.setZ(i,z+.006*Math.max(0,1-e2)); }
     p.needsUpdate=true; g.computeVertexNormals(); g.translate(0,0,-.008); mesh(g,padM,spin); }
