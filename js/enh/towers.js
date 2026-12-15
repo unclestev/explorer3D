@@ -153,6 +153,7 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
 }
 
 const YK_PROF=[[24.6,2.03],[25.45,2.12],[26.18,2.41],[26.91,3.02],[27.64,3.9],[28.36,4.77],[29.09,5.64],[29.82,6.48],[30.55,7.37],[31.28,8.26],[32.01,8.96],[32.74,9.4],[33.47,9.74],[34.2,9.88],[34.93,9.96],[35.66,10.0],[36.39,9.93],[37.12,9.74],[37.85,9.46],[38.58,9.01],[39.31,8.36],[40.04,7.43],[40.77,6.19],[40.92,5.87],[41.07,5.56],[41.21,5.11],[41.36,4.69],[41.5,4.16],[41.65,3.61],[41.8,2.99],[42.0,2.4]];
+const OSW2_PROF=[[19.14,2.65],[20.05,2.98],[20.95,3.52],[22.75,5.5],[24.56,7.49],[26.36,9.2],[28.17,10.65],[29.97,11.6],[31.78,11.95],[32.5,12.0],[33.58,11.91],[35.39,11.37],[37.19,9.48],[38.64,6.5],[39.0,4.5]];
 const OSW_PROF=[[19.9,2.4],[20.15,2.68],[20.5,3.15],[21.19,3.75],[22.01,4.55],[22.83,5.45],[23.66,6.5],[24.48,7.6],[25.3,8.75],[26.12,9.85],[26.95,10.7],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
 function profR(P,z){ if(z<=P[0][0]) return P[0][1]; if(z>=P[P.length-1][0]) return P[P.length-1][1];   /* Catmull-Rom through traced (z, r) points */
   for(let i=1;i<P.length;i++) if(z<P[i][0]){ const a=P[Math.max(0,i-2)][1], b=P[i-1][1], c=P[i][1], d=P[Math.min(P.length-1,i+1)][1], u=(z-P[i-1][0])/(P[i][0]-P[i-1][0]);
@@ -296,6 +297,32 @@ const D={
       for(const z of [18.55,17.35]){ f.push(F([circle(t,2.68,32),circle(t,2.6,32).reverse()],z-.05,z+.05,RW));   /* two smaller hoop rings round the pole below the big one */
         for(let i=0;i<8;i++){ const a=i/8*2*Math.PI+.4; box(Math.cos(a)*2.53,Math.sin(a)*2.53,.03,.03,z-.04,z+.03,RW); } }}
   },
+  osw2:{
+    // Oswego's tower off Orchard Road, traced from the owner's photo (2026-12-15, 27.7 px/m, tank 24 m across): a taller egg-shaped bowl
+    // (widest 12 m at 32.5 m) tapering into a 5.1 m column at 19 m, two hoop rings near the top of the column, and the column flaring
+    // out into a cone at the foot (8.6 m across at the ground, from 8.3 m up). Same village logo as the other Oswego tower, at the
+    // photo's size (65 % of it), twice round the tank; a rectangular railed platform on the flat crown.
+    r(z){ if(z<8.3) return 2.56+(4.3-2.56)*Math.pow((8.3-z)/8.3,1.15); if(z<19.14) return 2.56; return profR(OSW2_PROF,z); },
+    top:39.0, light:40.9, smooth:true, widest:32.5, bowl:19.14,
+    rings:[[0,8.3,.3],[8.3,19.14,10.84],[19.14,29.0,.4],[35.4,39.0,.3]],
+    band:{z0:29.0,z1:35.4,rowH:.12,M:960,P:32,Rref:11.4,copies:2,
+      pal:['#f2f4f6','#20263a','#2b84c6','#3f9a48','#2c8a74','#cfae7a'],
+      draw(x,W,Hm,cx){ x.save(); x.translate(cx,Hm-(31.06-29.0)); x.scale(.65,.65); x.translate(-cx,-7.18); drawOswego(x,10.2,cx); x.restore(); }},
+    extras(t,f){                                                                        /* rectangular railed platform on the crown, as in the photo */
+      const k=kx(t), P=(dx,dy)=>[t.lng+dx/k,t.lat+dy/111320], box=(dx,dy,hx,hy,z0,z1,c)=>f.push(F([[P(dx-hx,dy-hy),P(dx+hx,dy-hy),P(dx+hx,dy+hy),P(dx-hx,dy+hy),P(dx-hx,dy-hy)]],z0,z1,c));
+      const RW='#e3e6e9', DK='#4f555c', HX=3.05, HY=1.8, T=39.0;
+      box(0,0,HX+.1,HY+.1,T-.15,T+.05,'#f2f4f6');                                      /* deck */
+      for(const [z0,z1] of [[T+.05,T+.2],[T+.5,T+.58],[T+.92,T+1.02]]){                /* toe board, mid and top rail, all four sides */
+        box(0,HY,HX,.05,z0,z1,RW); box(0,-HY,HX,.05,z0,z1,RW); box(HX,0,.05,HY,z0,z1,RW); box(-HX,0,.05,HY,z0,z1,RW); }
+      for(let i=0;i<=8;i++){ const x0=-HX+i*2*HX/8; box(x0,HY,.04,.04,T,T+1.02,RW); box(x0,-HY,.04,.04,T,T+1.02,RW); }
+      for(let i=1;i<4;i++){ const y0=-HY+i*2*HY/4; box(HX,y0,.04,.04,T,T+1.02,RW); box(-HX,y0,.04,.04,T,T+1.02,RW); }
+      box(-1.8,.6,.32,.32,T,T+.55,DK);                                                  /* small dark dish / light housing */
+      box(-.1,.2,.035,.035,T,T+1.8,DK); box(-.1,.2,.11,.11,T+1.8,T+1.95,'#c0262d');     /* thin mast with the red beacon */
+      f.push(F([circle(t,.5,10)],T,T+.6,RW));                                           /* hatch */
+      for(const z of [18.6,17.16]){ f.push(F([circle(t,2.82,40),circle(t,2.74,40).reverse()],z-.05,z+.05,RW));   /* two hoop rings round the column */
+        for(let i=0;i<8;i++){ const a=i/8*2*Math.PI+.3; box(Math.cos(a)*2.66,Math.sin(a)*2.66,.03,.03,z-.04,z+.03,RW); } }
+      f.push(F([circle(t,2.62,40),circle(t,2.54,40).reverse()],8.25,8.35,'#e4e7ea')); } /* seam where the foot starts to flare */
+  },
   naur:mkTank({colR:3.5,colH:22,H:16,R:11.5,wide:9.3,bz:5.4,bh:9.4,rowH:.2,M:520,Rref:11.2,copies:3,pal:['#f2f4f6','#14274e','#1f78c8'],mast:1,draw:drawNorthAurora}),
   napA:(()=>{ const d=mkTank({colR:3.2,colH:20,H:17,R:11,wide:9,dp:2.4,bz:5.8,bh:10,rowH:.2,M:520,Rref:10.8,copies:2,pal:['#f2f4f6','#1c2f5e'],mast:1,draw:drawNapA}), base=d.extras;
     d.extras=(t,f)=>{ base(t,f); let zr=d.top; while(zr>20&&d.r(zr)<6.2) zr-=.25; f.push(F([circle(t,6.3,32),circle(t,6.15,32).reverse()],zr,zr+1.1,RAIL)); }; return d; })(),
@@ -373,13 +400,15 @@ function decal(t,d,rot,f){
 // ---------- which design a tower gets ----------
 // Real village/city limits of Oswego, Yorkville and Sugar Grove (OpenStreetMap, via the same Overpass servers game.js uses).
 // Until they arrive (or if they can't be fetched) rough boxes stand in.
-const LIMITS={osw:null,york:null,sg:null,naur:null,aur:null,plain:null,nap:null,mont:null,tried:0,busy:false};
+const LIMITS={orch:null,osw:null,york:null,sg:null,naur:null,aur:null,plain:null,nap:null,mont:null,tried:0,busy:false};
 const haveLimits=()=>!!(LIMITS.osw||LIMITS.york||LIMITS.sg||LIMITS.naur||LIMITS.aur||LIMITS.plain||LIMITS.nap||LIMITS.mont);
 function loadLimits(ep=0){
   if(LIMITS.busy||haveLimits()||typeof OVERPASS==='undefined') return; LIMITS.busy=true; LIMITS.tried=Date.now();
-  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove|Aurora|City of Aurora|North Aurora|Village of North Aurora|Plainfield|Village of Plainfield|Naperville|City of Naperville|Montgomery|Village of Montgomery)$"](41.45,-88.75,41.95,-87.95);out geom;';
+  const q='[out:json][timeout:25];rel["boundary"="administrative"]["admin_level"="8"]["name"~"^(Oswego|Yorkville|United City of Yorkville|Sugar Grove|Village of Sugar Grove|Aurora|City of Aurora|North Aurora|Village of North Aurora|Plainfield|Village of Plainfield|Naperville|City of Naperville|Montgomery|Village of Montgomery)$"](41.45,-88.75,41.95,-87.95);out geom;way["highway"]["name"="Orchard Road"](41.60,-88.45,41.80,-88.30);out geom;';
   ovFetch(q)
-    .then(j=>{ for(const el of j.elements||[]){ const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':/montgomery/.test(nm)?'mont':/naperville/.test(nm)?'nap':/plainfield/.test(nm)?'plain':/north aurora/.test(nm)?'naur':/aurora/.test(nm)?'aur':null;
+    .then(j=>{ const orch=[]; for(const el of j.elements||[]) if(el.type==='way'&&el.geometry) for(let i=1;i<el.geometry.length;i++){ const a=el.geometry[i-1], b=el.geometry[i]; orch.push([a.lon,a.lat,b.lon,b.lat]); }
+      if(orch.length) LIMITS.orch=orch;
+      for(const el of j.elements||[]){ if(el.type!=='relation') continue; const nm=((el.tags||{}).name||'').toLowerCase(), key=/oswego/.test(nm)?'osw':/yorkville/.test(nm)?'york':/sugar grove/.test(nm)?'sg':/montgomery/.test(nm)?'mont':/naperville/.test(nm)?'nap':/plainfield/.test(nm)?'plain':/north aurora/.test(nm)?'naur':/aurora/.test(nm)?'aur':null;
         if(!key) continue; const edges=[];
         for(const m of el.members||[]) if(m.type==='way'&&m.geometry&&(m.role==='outer'||m.role==='inner'||!m.role))
           for(let i=1;i<m.geometry.length;i++){ const a=m.geometry[i-1], b=m.geometry[i]; edges.push([a.lon,a.lat,b.lon,b.lat]); }
@@ -388,6 +417,9 @@ function loadLimits(ep=0){
     .catch(e=>{ console.warn('town limits',e); })
     .finally(()=>{ LIMITS.busy=false; });
 }
+function nearLine(lng,lat,edges){ const kx_=111320*Math.cos(lat*Math.PI/180); let best=1e9;   /* metres to the nearest segment */
+  for(const [x1,y1,x2,y2] of edges){ const ax=(x1-lng)*kx_, ay=(y1-lat)*111320, bx=(x2-lng)*kx_, by=(y2-lat)*111320, dx=bx-ax, dy=by-ay, L=dx*dx+dy*dy||1e-9, u=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L));
+    best=Math.min(best,Math.hypot(ax+u*dx,ay+u*dy)); } return best; }
 function inside(lng,lat,edges){ let c=false; for(const e of edges){ const [x1,y1,x2,y2]=e;
   if((y1>lat)!==(y2>lat)&&lng<(x2-x1)*(lat-y1)/(y2-y1)+x1) c=!c; } return c; }
 /* Aurora's towers: the short squat one near Parkside at Countryside (Scott Lane, west of Eola Rd, south of Butterfield Rd; a best-guess spot,
@@ -415,6 +447,8 @@ function kind(t){
       if(t.lat>41.735&&t.lat<41.81&&t.lng>-88.52&&t.lng<-88.40) k='sg';
       else if(t.lat>41.62&&t.lat<41.74&&t.lng>-88.42&&t.lng<-88.26) k='osw';
       else if(t.lat>41.57&&t.lat<41.73&&t.lng>-88.56&&t.lng<=-88.42) k='york'; } }
+  /* Oswego's tower off Orchard Road has its own look (owner's photo 2026-12-15): an Oswego tower within 600 m of Orchard Road */
+  if(k==='osw'&&LIMITS.orch&&nearLine(t.lng,t.lat,LIMITS.orch)<600) k='osw2';
   if(haveLimits()) cache.set(id,k);                    // final once the real limits are known
   return k;
 }
