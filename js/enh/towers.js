@@ -152,6 +152,7 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
+const YK2_PROF=[[26.0,1.9],[26.4,2.05],[26.9,2.5],[27.5,3.2],[28.0,4.0],[28.6,4.77],[29.1,5.54],[29.65,6.3],[30.2,7.1],[31.0,8.2],[32.1,9.2],[33.3,9.7],[34.5,9.93],[35.66,10.0],[36.7,9.75],[38.0,9.4],[39.5,8.85],[40.8,7.65],[41.5,6.7],[42.2,5.25],[42.55,4.5],[42.9,3.7]];
 const YK_PROF=[[24.6,2.03],[25.45,2.12],[26.18,2.41],[26.91,3.02],[27.64,3.9],[28.36,4.77],[29.09,5.64],[29.82,6.48],[30.55,7.37],[31.28,8.26],[32.01,8.96],[32.74,9.4],[33.47,9.74],[34.2,9.88],[34.93,9.96],[35.66,10.0],[36.39,9.93],[37.12,9.74],[37.85,9.46],[38.58,9.01],[39.31,8.36],[40.04,7.43],[40.77,6.19],[40.92,5.87],[41.07,5.56],[41.21,5.11],[41.36,4.69],[41.5,4.16],[41.65,3.61],[41.8,2.99],[42.0,2.4]];
 const OSW2_PROF=[[19.14,2.65],[19.87,2.95],[20.59,3.3],[21.31,3.95],[22.03,4.71],[22.75,5.47],[23.48,6.23],[24.2,7.0],[24.92,7.8],[25.64,8.6],[26.36,9.4],[27.08,10.16],[27.81,10.81],[28.53,11.28],[29.25,11.64],[29.97,11.86],[30.7,11.97],[31.5,12.0],[32.2,11.97],[32.86,11.91],[33.58,11.73],[34.31,11.41],[35.03,11.01],[35.75,10.45],[36.47,9.75],[37.19,8.74],[37.92,6.9],[38.3,5.6],[38.64,4.1],[39.0,2.5]];
 const OSW_PROF=[[19.9,2.4],[20.15,2.68],[20.5,3.15],[21.19,3.75],[22.01,4.55],[22.83,5.45],[23.66,6.5],[24.48,7.6],[25.3,8.75],[26.12,9.85],[26.95,10.7],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
@@ -222,11 +223,10 @@ const D={
     // Yorkville's tower beside the high school's football field, traced from the owner's close-up photo (2026-12-15; tank 20 m across): a squashed egg,
     // broad crown, widest 10 m at 35.7 m, tapering to a plain 3.8 m column; two red bands each with a thin black line on its inside and black
     // "YORKVILLE" between them (no fox), a cell-antenna frame on the crown. Smooth like the others.
-    r(z){ if(z<6.96) return 1.9+1.32*Math.pow((6.96-z)/6.96,1.3); if(z<26.3) return 1.9;
-      if(z<=35.66){ const v=(35.66-z)/9.36, f=9.83*Math.pow(Math.max(0,1-Math.pow(v,1.6)),.625); return Math.sqrt(f*f+3.61); }      /* lower bowl: a cone curving into the column, traced from the photo */
-      const u=(z-35.66)/7.4; return Math.max(3.6,10*Math.pow(Math.max(0,1-Math.pow(u,2.4)),1/2.4)); },                              /* upper bowl: a rounded shoulder to a broad flat crown */
-    top:42.9, light:46.6, smooth:true, widest:35.66, bowl:26.3,
-    rings:[[0,6.96,.3],[6.96,26.3,19.34],[26.3,31.8,.4],[39.6,42.9,.3]],
+    r(z){ if(z<6.96) return 1.9+1.32*Math.pow((6.96-z)/6.96,1.3); if(z<26.0) return 1.9;
+      return profR(YK2_PROF,z); },                                                                                                  /* bowl outline measured off the photo, row by row */
+    top:42.9, light:46.6, smooth:true, widest:35.66, bowl:26.0,
+    rings:[[0,6.96,.3],[6.96,26.0,19.04],[26.0,31.8,.4],[39.6,42.9,.3]],
     band:{z0:31.8,z1:39.6,rowH:.12,M:960,P:32,Rref:9.9,copies:2,
       pal:['#f2f4f6','#c8202a','#17191c'],
       draw(x,W,Hm,cx){                                            // y = 0 at the top of the band
@@ -246,7 +246,7 @@ const D={
       box(1.2,.05,.48,.22,43.3,45.6,LG); box(2.9,0,.2,.1,43.3,44.5,LG); box(4.4,0,.5,.17,42.9,46.5,LG); box(4.95,.1,.14,.1,43.1,44.3,MG);
       for(const x of [-4.4,-2.6,1.2,4.4]) box(x,0,.05,.05,42.4,44.3,MG);                                  /* posts under the beam */
       box(-1.6,.25,.04,.04,44.4,46.2,DK); box(-1.6,.25,.1,.1,46.2,46.45,'#c0262d');                         /* red light on a thin post (the beacon) */
-      f.push(F([circle(t,1.95,40),circle(t,1.88,40).reverse()],26.2,26.3,'#e4e7ea'));                      /* seam where the bowl meets the column */
+      f.push(F([circle(t,1.95,40),circle(t,1.88,40).reverse()],25.9,26.0,'#e4e7ea'));                      /* seam where the bowl meets the column */
       f.push(F([circle(t,1.95,40),circle(t,1.88,40).reverse()],6.9,7.0,'#e4e7ea')); }                      /* seam where the base cone starts */
   },
   sg:{
