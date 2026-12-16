@@ -94,7 +94,7 @@ SPECS.modely={style:'ev', eye:[-.37,1.29,.31], pitch:79.5, yaw0:6, hfov:86, vmax
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
 // Tesla Model X: the cabin is the model's own (cabinX loads models/model-x-cabin.glb); the screen, column stalks, wipers,
 // rain and mirrors are the game's, placed on it. Portrait 17" screen, the windshield running up over your head.
-SPECS.modelx={style:'ev', glb:'models/model-x-cabin.bin?v=1', eye:[-.54,1.44,.02], pitch:78.5, yaw0:8, hfov:92, vmax:60,
+SPECS.modelx={style:'ev', glb:'models/model-x-cabin.bin?v=2', eye:[-.54,1.44,.02], pitch:78.5, yaw0:8, hfov:92, vmax:60,
     ws:{zB:-1.41,yB:1.13,hwB:.80,zT:.24,yT:1.68,hwT:.62,bow:.09}, belt:1.09, door:.88, glassRoof:true,
     wheel:{c:[-.544,1.035,-.617],r:.20,tilt:20.5,rim:.0175},
     screen:{c:[0,.878,-.758],w:.326,h:.405,tilt:13}, rv:[0,1.505,-.515],
@@ -2710,6 +2710,12 @@ function cabinX(G,P,parts){
         o.material=new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false,side:THREE.DoubleSide}); MIR.uv(o.geometry,left?.64:0,left?1:.36); MIR.mats.push(o.material); }
       else o.material=mat(o.material);
       o.castShadow=o.receiveShadow=true; });
+    // your own headrest wraps round your eye (you sit in it): your head moving back filled the screen with it, so it is left out
+    { const e=P.eye, v=new V3(); g.updateMatrixWorld(true);
+      g.traverse(o=>{ if(!o.isMesh||/^(Mirror|Spin)/.test(o.name)||!o.geometry.index) return; const q=o.geometry.attributes.position, ix=o.geometry.index.array, near=new Uint8Array(q.count), keep=[];
+        for(let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld); G.worldToLocal(v); near[i]=Math.abs(v.x-e[0])<.24&&v.y>e[1]-.22&&v.y<e[1]+.22&&v.z>e[2]-.12&&v.z<e[2]+.45?1:0; }
+        for(let i=0;i<ix.length;i+=3) if(!(near[ix[i]]||near[ix[i+1]]||near[ix[i+2]])) keep.push(ix[i],ix[i+1],ix[i+2]);
+        if(keep.length<ix.length) o.geometry.setIndex(keep); }); }
     const spin=g.getObjectByName('Spin'); if(spin){ parts.wheel=spin; }
     // the inside mirror's glass (the file has only its body)
     const rv=mesh(MIR.uv(new THREE.PlaneGeometry(.19,.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
@@ -2975,10 +2981,14 @@ CK.view=function(dt){
      screen can sit clear of the wheel. A wider window (a landscape phone) does not open any
      further, which was pulling the passenger mirror and the far pillar into a straight-ahead view.
      Chase view is unchanged. The ⚙️ view-angle slider still widens this when it asks for more than 74°. */
-  { const asp=W/Math.max(1,H), hRef=2*Math.atan(Math.tan(CK.fov*DEG/2)*(1440/900)), hCap=Math.max(hRef,(P.hfov||74)*DEG);   /* P.hfov: a car's own wider resting view */
+  /* Both ⚙️ controls scale that resting view: the view angle (45° = as built) and the camera zoom (also a pinch). Before, a car
+     with its own wide view ignored the angle and every cockpit ignored the zoom (owner 2026-12-15). */
+  { const k=Math.tan(CK.fov*DEG/2)/Math.tan(45*DEG/2)*clamp(Math.pow(2,-zoomOff*.5),.6,1.5);
+    const asp=W/Math.max(1,H), base=Math.max(2*Math.atan(Math.tan(45*DEG/2)*(1440/900)),(P.hfov||74)*DEG), hCap=Math.min(130*DEG,2*Math.atan(Math.tan(base/2)*k));   /* P.hfov: a car's own wider resting view */
+    fov=45;
     const hNow=2*Math.atan(Math.tan(fov*DEG/2)*asp);
     if(Math.abs(hNow-hCap)>.01) fov=2*Math.atan(Math.tan(hCap/2)/asp)/DEG;
-    if(P.vmax&&fov>P.vmax) fov=P.vmax; }   /* a narrow window: don't open downward past vmax (owner: "so much below" the wheel) */
+    { const vm=P.vmax&&2*Math.atan(Math.tan(P.vmax*DEG/2)*k)/DEG; if(vm&&fov>vm) fov=vm; } fov=clamp(fov,20,100); }   /* a narrow window: don't open downward past vmax (owner: "so much below" the wheel) */
   // the map can't tilt past 85°, so looking higher than that (owner 2026-11-21: "move my screen so I can look higher")
   // slides the whole picture down instead, like raising your eyes: map, cars and cabin all shift together
   const lift=Math.round(.5*H/Math.tan(fov*DEG/2)*Math.tan(clamp(want-85,0,14)*DEG));

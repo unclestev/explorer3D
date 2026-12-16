@@ -127,11 +127,11 @@ def weld(V,F):
     q=np.round(V/2e-5).astype(np.int64); _,first,inv=np.unique(q,axis=0,return_index=True,return_inverse=True)
     F=inv.ravel()[F]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]
     return V[first],F
-def decimate(V,F,target,coarse=.02):
+def decimate(V,F,target,coarse=.02,agg=5):
     V,F=weld(V,F)
     for _i in range(3):
         if len(F)<=target*1.15: break
-        v,f=fast_simplification.simplify(V.astype('f4'),F.astype('i4'),target_reduction=min(.995,1-target/len(F)),agg=5)
+        v,f=fast_simplification.simplify(V.astype('f4'),F.astype('i4'),target_reduction=min(.995,1-target/len(F)),agg=agg)
         V,F=np.asarray(v,float),np.asarray(f,np.int64)
     # parts made of thousands of tiny shells (wipers, calipers) stop early: merge points on a grid until they give way
     cell=.003
@@ -226,6 +226,7 @@ def tyre(V,seg=48):
             F+=[(p0,q0,p1),(p1,q0,q1)]
     return P,np.array(F,np.int64)
 
+SHELL={'body':28000,'Boot_Door':22000,'Buffer_F':24000,'RearBuffermain':24000,'Door_RL':16000,'Door_RR':16000,'Buffer_R':14000,'outerblackguard':20000}
 def exterior(parts,path):
     skip=DROP+r'|Door_Interior|Interior_Door|Box0|Steer|Dashboard_Vent|Dashboard_Main|Floor_Interior|Gengon|Rim_Nut'
     names=[n for n in parts if not re.search(skip,n)]
@@ -233,10 +234,13 @@ def exterior(parts,path):
     inside=[n for n in body if material(n)=='InteriorSeat' or re.match(r'Dashboard$',n)]
     T=budget(parts,[n for n in body if n not in inside],105000,60); T.update(budget(parts,inside,9000,30))
     for n in('Buffer_F','Buffer_R','RearBuffermain','Boot_Door','body','Hood'): T[n]=max(T[n],min(len(parts[n][1]),14000))
+    # the panels are thin solids: shrunk hard, their edges tear (door gaps, wheel arches), so they keep far more and go gently
+    shell=[n for n in body if re.match(r'Buffer_|RearBuffermain|Boot_Door|body$|Hood|Door_(FL|FR|RL|RR)|outerblackguard|SideSkirt',n) and material(n) in('Paint','TrimBlack')]
+    for n in shell: T[n]=max(T[n],min(len(parts[n][1]),SHELL.get(n,12000)))
     for n in wheels: T[n]={'Tyre':2200,'TrimRim':2600,'Disc':300}.get(material(n),300)
     o=Out(); B={}; hood={}; W={}
     for n in names:
-        m=material(n); V,F=tyre(parts[n][0]) if m=='Tyre' else decimate(*parts[n],T[n])
+        m=material(n); V,F=tyre(parts[n][0]) if m=='Tyre' else decimate(*parts[n],T[n],agg=1 if n in shell else 5)
         if m in('Headlight','Taillight'):   # game.js pushes lamp meshes 3.5 cm out from the car's end: build them that much in
             V=V-np.array([0,0,np.sign((V[:,2].min()+V[:,2].max())/2)*.035])
         if n in wheels: add(W.setdefault(wheel_of(parts[n][0]),{}),m,(V,F))
