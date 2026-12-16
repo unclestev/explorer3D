@@ -1121,7 +1121,7 @@ function walkStep(dt,st,gas,now){
 
   // car layer: you at the centre, the parked vehicle where you left it (same projection as the traffic)
   const m=mpp(S.lat,S.zoom), sc=WX/m, b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
-  person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.visible=CAMX.d>.5;   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
+  person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.visible=CAMX.d>.5&&!(window.GOLF&&GOLF.hidden);   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
   if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); }
   /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
   let playing=false;

@@ -482,7 +482,9 @@ const CARS={
   // should drive like a snowmobile"): an original trail sled built in code (js/enh/sled.js), offered only while it snows or
   // snow lies on the ground (pickSled). 4-stroke triple + CVT, 0-60 in ~4 s on snow, ~95 mph; skis and a track instead of
   // tyres: grips on snow, slides its tail in fast turns, grinds and crawls on bare pavement (js/enh/feel.js snow surfaces)
-  snowmobile:{name:'Snowmobile',sled:true,proc:true,paint:0x6fc10f,W:1.22,lamp:.17,front:1.05,sound:'sled',vmax:95/2.237,perf:{t60:4.2,top:95,a0:8.5}}
+  snowmobile:{name:'Snowmobile',sled:true,proc:true,paint:0x6fc10f,W:1.22,lamp:.17,front:1.05,sound:'sled',vmax:95/2.237,perf:{t60:4.2,top:95,a0:8.5}},
+  // the golf cart, only during a round (js/enh/golfround.js): never saved as your car, not in the Car picker
+  golfcart:{name:'Golf cart',proc:true,golf:true,temp:true,paint:0xf2f4f5,W:1.24,lamp:.17,front:1.15,sound:'tesla',vmax:19/2.237}
 };
 const isTesla=k=>k==='modely'||k==='modelx';          /* what the Model Y does, the Model X does */
 let CARKEY='explorer'; try{ let k=localStorage.getItem('ydCar'); if(k==='javelin'||k==='javelin3d') k='javelin3d2'; if(CARS[k]&&!CARS[k].sled) CARKEY=k; }catch(e){}   /* the snowmobile is never saved: it's picked again in the snow */
@@ -490,7 +492,7 @@ let CARSPEC=CARS[CARKEY];
 const PHOTO={mesh:null,glow:null,lights:null,fm:null,on:!/[?&]car=3d\b/.test(location.search),key:null};
 function loadPhoto(key){
   const c=CARS[key]; if(c&&c.model){ loadModel(key); return; }
-  if(c&&c.proc){ if(window.SLED) SLED.model(key); return; }          // built in code (the snowmobile: js/enh/sled.js)
+  if(c&&c.proc){ if(c.golf){ if(window.GOLF) GOLF.cartModel(key); } else if(window.SLED) SLED.model(key); return; }          // built in code (the snowmobile: js/enh/sled.js)
   if(!PHOTO.on||!c||!c.img) return;                                   // the tractor has its own 3D model, no photo
   new THREE.TextureLoader().load(c.img,tex=>{
     if(key!==CARKEY){ tex.dispose(); return; }                     // switched again while this one was loading
@@ -537,7 +539,7 @@ function setCar(key){
   if(!CARS[key]) return;
   if(mode==='boat'||BOATPICK){ BOATPICK=false; if(mode==='boat') setMode(CARS[key].tractor?'tractor':'car'); if(S.inWater) toast('🌊 Back in the '+(CARS[key].tractor?'tractor':'car')+': wade to the shore',2400); }
   if(key===CARKEY&&PHOTO.key===key) return;
-  CARKEY=key; CARSPEC=CARS[key]; try{ if(!CARSPEC.sled) localStorage.setItem('ydCar',key); }catch(e){}
+  CARKEY=key; CARSPEC=CARS[key]; try{ if(!CARSPEC.sled&&!CARSPEC.temp) localStorage.setItem('ydCar',key); }catch(e){}
   loadPhoto(key); loadFront(key);
   if(mode==='car'||mode==='tractor'){ const m=CARSPEC.tractor?'tractor':'car'; if(m!==mode) setMode(m); }   // the tractor is picked, never switched to by the ground
   try{ if(window.onCarChange) window.onCarChange(key); }catch(e){ console.warn('car change',e); }
@@ -1565,6 +1567,7 @@ function step(now){
     if(stIn>.05||Math.abs(gas)>.05||hand||wBrake>.05) AUTO.takeover(); else { const c=AUTO.control(dt); st=c.st; gas=c.gas; wBrake=0; if(window.FFB) FFB.cmd=c.st; } }
   // engine switched off (js/enh/ignition.js): the gas does nothing; the brakes still work, the car rolls to a stop
   if(window.IGN&&!IGN.drive()&&(mode==='car'||mode==='tractor')){ if(window.AUTO&&AUTO.on) AUTO.takeover(); gas=S.v>.5?Math.min(0,gas):S.v<-.5?Math.max(0,gas):0; }
+  if(window.GOLF){ const gi=GOLF.input(st,gas,dt); if(gi){ st=gi[0]; gas=gi[1]; } }   /* standing over a golf ball (js/enh/golfplay.js): steering aims */
   S.gas=gas; S.stIn=st;                                            // pedal + steering input for add-ons (engine sound, cockpit wheel)
   if(mode==='glider'){ glideStep(dt,st,gas,now); return; }
   if(mode==='walk'&&window.WALK){ WALK.step(dt,st,gas,now); return; }   // on foot (js/enh/walk.js)

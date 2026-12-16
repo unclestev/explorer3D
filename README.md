@@ -66,6 +66,10 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `stores.js` — Meijer stores (found from the map tiles, OpenStreetMap or the place search; say "this is Meijer" to mark one): a way in through automatic glass doors (they slide open as you come up) on the parking-lot side even when the map gives the building none, and inside a high dropped ceiling with rows of parabolic-louvre troffer lights. A big overhead garage door (loading door) sits left of the entrance: open it with the garage opener (K, the 🏠 button, your phone) and drive in.
   - `traughber.js` — Traughber Junior High built to the owner's aerial photo: the traced wings are fitted onto the school's real footprint at run time, then drawn in tan-orange brick under dark flat roofs (the map's own copy is hidden; nothing changes if the plan does not fit)
   - `schools.js` — every school gets desks, lockers and a gym (inside its own walls if it has no gym building), double doors from the gym into the halls, and MAIN ENTRANCE / GYM ENTRANCE signs
+  - `golf.js` — golf courses read from OpenStreetMap when you come near one: fairways, greens, tees, bunkers, water, cart paths and flags (nothing stored per course)
+  - `golfplay.js` — the golf shot: clubs, aim, power meter, ball flight, lies and the golf cart
+  - `golfround.js` — checking in at the pro shop and playing 9 or 18 holes with a scorecard
+  - `golfrange.js` — driving range games (target rings, closest to the flag, long drive) at mapped ranges
   - `fields.js` — football, soccer, baseball / softball fields and basketball hoops wherever OpenStreetMap maps them
   - `homes.js` — photo-matched houses (315 and 317 Prairieview Dr, Oswego, from the owner's photos): finds the building by its map address tag, else by the Census geocoder point on the west side of the street, and gives it its own brick / siding, roof colour, garage doors, entry, shrubs and driveway colour; asked for by buildings.js
   - `parking.js` — parking lots: the map tiles have none, so surface lots near the car come from OpenStreetMap (Overpass) and are drawn as asphalt with painted stalls and a curb line; the tyres feel them too
