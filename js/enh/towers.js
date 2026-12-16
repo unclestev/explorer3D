@@ -382,28 +382,28 @@ const D={
 
 // ---------- unrolled tank picture -> grid of colour runs (built once per design) ----------
 function hexRGB(h){ const n=parseInt(h.slice(1),16); return [n>>16&255,n>>8&255,n&255]; }
-function bandRuns(d){
-  const B=d.band; if(B.runs) return B.runs;
-  const P=B.P||20, circ=2*Math.PI*B.Rref, Hm=B.z1-B.z0, W=Math.ceil(circ*P), H=Math.ceil(Hm*P);
+function bandRuns(d,kk){
+  kk=kk||1; const B=d.band, ck='runs'+kk; if(B[ck]) return B[ck];
+  const rowH=B.rowH*kk, M=Math.round(B.M/kk), P=(B.P||20)/kk, circ=2*Math.PI*B.Rref, Hm=B.z1-B.z0, W=Math.ceil(circ*P), H=Math.ceil(Hm*P);
   const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
   x.scale(P,P);
   for(let i=0;i<B.copies;i++) for(const sh of [-circ,0,circ]){ x.save(); B.draw(x,circ,Hm,circ*(i+.5)/B.copies+sh); x.restore(); }   // wrap round the seam
-  const px=x.getImageData(0,0,W,H).data, pal=B.pal.map(hexRGB), rows=Math.round(Hm/B.rowH), runs=[];
+  const px=x.getImageData(0,0,W,H).data, pal=B.pal.map(hexRGB), rows=Math.round(Hm/rowH), runs=[];
   for(let row=0;row<rows;row++){                                  // row 0 = lowest ring
     const y0=Math.floor(H-(row+1)*H/rows), y1=Math.max(y0+1,Math.floor(H-row*H/rows)), line=[];
-    for(let j=0;j<B.M;j++){
-      const x0=Math.floor(j*W/B.M), x1=Math.max(x0+1,Math.floor((j+1)*W/B.M));
+    for(let j=0;j<M;j++){
+      const x0=Math.floor(j*W/M), x1=Math.max(x0+1,Math.floor((j+1)*W/M));
       let r=0,g=0,b=0,a=0,n=0;
       for(let yy=y0;yy<y1;yy++) for(let xx=x0;xx<x1;xx++){ const o=(yy*W+xx)*4, al=px[o+3]/255; r+=px[o]*al; g+=px[o+1]*al; b+=px[o+2]*al; a+=al; n++; }
       let ci=0;
       if(a/n>.42){ let best=1e9; for(let p=1;p<pal.length;p++){ const q=pal[p], e=(r/a-q[0])**2+(g/a-q[1])**2+(b/a-q[2])**2; if(e<best){ best=e; ci=p; } } }
       line.push(ci);
     }
-    const rr=[]; let s=0; for(let j=1;j<=B.M;j++) if(j===B.M||line[j]!==line[s]){ rr.push([line[s],s,j]); s=j; }
-    if(rr.length>1&&rr[0][0]===rr[rr.length-1][0]){ const l=rr.pop(); rr[0]=[l[0],l[1]-B.M,rr[0][2]]; }   // join across the seam
+    const rr=[]; let s=0; for(let j=1;j<=M;j++) if(j===M||line[j]!==line[s]){ rr.push([line[s],s,j]); s=j; }
+    if(rr.length>1&&rr[0][0]===rr[rr.length-1][0]){ const l=rr.pop(); rr[0]=[l[0],l[1]-M,rr[0][2]]; }   // join across the seam
     runs.push(rr);
   }
-  return (B.runs=runs);
+  return (B[ck]=runs);
 }
 
 
@@ -543,6 +543,8 @@ function kind(t){
 }
 function hash(s){ let h=2166136261; for(const ch of String(s)) h=Math.imul(h^ch.charCodeAt(0),16777619); return (h>>>0)/4294967296; }
 const near=t=>meters(t.lat,t.lng,S.lat,S.lng)<(POWER?2000:3000);
+/* owner 2026-12-15: "make all the water towers… I can see clear and the words are clear": farther out (to 8 km, 5 on Low) a tower still gets its lettering and bands, at half the fineness (`seen`); only the nearest ones get the finest build */
+const seen=t=>meters(t.lat,t.lng,S.lat,S.lng)<(POWER?5000:8000);
 
 
 /* ---------- the new Yorkville south standpipe (owner 2026-12-12, city rendering): a plain white tube with a shallow dome, two thin red
@@ -634,11 +636,11 @@ function shape(t){
   if(t.std) return standpipe(t);
   if(t.cell) return cellTower(t);
   const k=kind(t); if(!k) return null;
-  const d=D[k], f=[], B=d.band, detail=near(t);
+  const d=D[k], f=[], B=d.band, detail=seen(t), nr=near(t), kk=nr?1:2, rowH=B.rowH*kk, MM=Math.round(B.M/kk);
   /* d.smooth (Oswego, owner 2026-12-14: "not have the lines all over the water tower… smooth like the picture"): close up, the tank is
      built from many thin rings (.12 m where the outline curves) with 120 sides, and the lettering's wedges are cut finer, so the steps
      and flat faces that read as lines are too small to see */
-  const fine=!!(d.smooth&&detail), SG=r=>fine?Math.max(Math.round(14*r),48,segs(r)):segs(r);   /* ~14 sides a metre of radius (168 at the widest): narrower flat faces, so no vertical shading bands */
+  const fine=!!(d.smooth&&nr), SG=r=>fine?Math.max(Math.round(14*r),48,segs(r)):segs(r);   /* ~14 sides a metre of radius (168 at the widest): narrower flat faces, so no vertical shading bands */
   /* below the widest point each ring is carried up to that point (hidden inside the wider rings above), so looking up from the road
      you see the next ring's wall in each step instead of the open underside of a ring */
   const zW=fine?d.widest:0, up=(z0,z1)=>fine&&z1<=zW+1e-6&&z0>=d.bowl?zW:z1;
@@ -651,15 +653,15 @@ function shape(t){
   for(const [z0,z1,dz] of d.rings){ const st0=fine&&dz<1?Math.min(dz,.12):dz; for(let z=z0;z<z1-1e-6;){ const st=stepAt(z,st0), ze=Math.min(z1,z+st); ring(z,ze); z=ze; } }
   if(!detail){ for(let z=B.z0;z<B.z1-1e-6;z+=.7) ring(z,Math.min(B.z1,z+.7)); }
   else{
-    const runs=bandRuns(d), rot=hash(t.id||t.lng)*2*Math.PI, dA=2*Math.PI/B.M;
-    runs.forEach((rr,i)=>{ const z0=B.z0+i*B.rowH, z1=i===runs.length-1?Math.max(B.z1,z0+B.rowH):z0+B.rowH, r=d.r((z0+z1)/2);   /* the top row reaches the band's top, or a sliver of sky showed as a line */
+    const runs=bandRuns(d,kk), rot=hash(t.id||t.lng)*2*Math.PI, dA=2*Math.PI/MM;
+    runs.forEach((rr,i)=>{ const z0=B.z0+i*rowH, z1=i===runs.length-1?Math.max(B.z1,z0+rowH):z0+rowH, r=d.r((z0+z1)/2);   /* the top row reaches the band's top, or a sliver of sky showed as a line */
       if(fine&&z1<=zW+1e-6&&rr.length>1){       /* below the widest point: a white core carried up, and the lettering as a .6 m-deep skin round it (no pie slices: their cut sides showed as flaps from below) */
         f.push(F([circle(t,r-.6,SG(r))],z0,up(z0,z1),WHITE));
         for(const [ci,j0,j1] of rr) f.push(F(shell(t,r-.6,r,rot+j0*dA,rot+j1*dA,2),z0,upB(z0,z1),B.pal[ci]));
         return; }
       if(rr.length===1){ f.push(F([circle(t,r,SG(r))],z0,upB(z0,z1),B.pal[rr[0][0]])); return; }
       for(const [ci,j0,j1] of rr) f.push(F(wedge(t,r,rot+j0*dA,rot+j1*dA,fine?2:5),z0,upB(z0,z1),B.pal[ci])); });
-    if(d.decal) decal(t,d,rot,f);
+    if(d.decal&&nr) decal(t,d,rot,f);
   }
   d.extras(t,f);
   return f;
@@ -671,7 +673,7 @@ const lightAt=t=>{ if(t.std) return STD.h+4.4; if(t.cell) return CELL.h; const k
 let shown='';
 function addStd(){ if(typeof towers==='undefined'||towers.some(q=>q.std)) return; towers.push({lng:STD.lng,lat:STD.lat,name:'Yorkville water tower (new)',cls:'water tower',id:'yvl-south-std',op:'City of Yorkville',raw:'Yorkville',city:'Yorkville',std:true}); if(typeof drawTowers==='function') drawTowers(); }
 function refresh(){ if(typeof towers==='undefined'||typeof drawTowers!=='function') return; addStd(); addCell(); addOrch(); addYhs();
-  const key=towers.filter(t=>kind(t)&&near(t)).map(t=>t.id+kind(t)).join(',');   // redraw only when the set of close towers changes
+  const key=towers.filter(t=>kind(t)&&seen(t)).map(t=>t.id+kind(t)+(near(t)?'n':'s')).join(',');   // redraw only when the set of close towers changes
   if(key!==shown){ shown=key; drawTowers(); } }
 
 /* ---------- obstruction beacons on top of every water tower ----------
