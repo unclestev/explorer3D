@@ -480,6 +480,30 @@ let LVL=0, LVLCD=false, LVLBUSY=false;
 const eyeH=()=>1.62+(LVL&&IN.rec?FH:0);
 const is315=r=>{ if(!(r&&r.house&&r.kx&&window.HOMES&&window.INTERIOR&&INTERIOR.homeLook)) return false; if(r._is315==null) r._is315=!!safe('home',()=>{ const h=HOMES.spec(r.cx,r.cy,r.area||0,r.kx,r.ky); return h&&h.n==='315'; }); return r._is315; };
 const upOf=r=>{ if(!(r&&((r.furnish==='schoolrooms'&&(r.area||0)>1500)||is315(r)))) return null; return r.up||(r.up=Object.assign({},r,{key:r.key+'|2',base:r.key,src:r,lvl:1,planDoors:r.planDoors||r.doors,doors:[],garages:[],up:null})); };
+/* a school's gym inside its own outline (js/enh/schools.js): block walls to the high roof, open double doors to the halls, a maple
+   floor and everything a gym has (gymDecor). Upstairs it is just walls: you go in from the ground floor */
+function gymZone(g,r,GZ,TH2){
+  const Z=GZ.ring, up=r.lvl===1, H=up?3.4:GZ.h, DH=2.12, ways=up?[]:GZ.ways;
+  const wm=rmat('gzwall',0xe7ddc6,0x4a4636), lf=rmat('gzleaf',0x8a2a22,0x2a0c08), gl=rmat('gzglass',0x9db4c6,0x2a333a), bar=rmat('gzbar',0xd0d4d8,0x40444a); wm.side=THREE.DoubleSide;
+  const wall=[];
+  for(let j=0;j<4;j++){ const a=Z[j], b=Z[(j+1)%4], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=(t,o)=>[a[0]+ux*t-nx*o,a[1]+uy*t-ny*o];
+    const gaps=ways.filter(w=>w.ei===j).sort((x,y)=>x.s0-y.s0);
+    for(const o of [0,TH2]){ let t=o; for(const q of gaps){ if(q.s0>t) quad(wall,at(t,o),at(q.s0,o),0,H); quad(wall,at(q.s0,o),at(q.s1,o),DH,H); t=Math.max(t,q.s1); } if(L-o>t) quad(wall,at(t,o),at(L-o,o),0,H); }
+    for(const q of gaps){ quad(wall,at(q.s0,0),at(q.s0,TH2),0,DH); quad(wall,at(q.s1,0),at(q.s1,TH2),0,DH);
+      if(q.ext) continue;                                                        // outside doors swing by themselves
+      for(const [s,sg] of [[q.s0,1],[q.s1,-1]]){ const w=(q.s1-q.s0)/2-.03, H2=new THREE.Group(), h=at(s,-.02);        // the two leaves, propped open into the hall
+        H2.position.set(h[0],0,-h[1]); H2.rotation.y=Math.atan2(uy,ux)+(sg>0?0:Math.PI)-sg*Math.PI*.56; g.add(H2);
+        const leaf=new THREE.Mesh(new THREE.BoxGeometry(w,DH-.04,.05),lf); leaf.position.set(w/2,(DH-.04)/2,0); H2.add(leaf);
+        const pane=new THREE.Mesh(new THREE.BoxGeometry(w*.5,.8,.06),gl); pane.position.set(w/2,1.5,0); H2.add(pane);
+        const push=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.05,.09),bar); push.position.set(w/2,1.02,0); H2.add(push); } } }
+  g.add(meshOf(wall,wm));
+  if(up) return;
+  const sh=new THREE.Shape(Z.map(q=>new THREE.Vector2(q[0],q[1])));
+  const fl=new THREE.Mesh(new THREE.ShapeGeometry(sh),imat('planks','#e0b070',0,0,.2)); fl.rotation.x=-Math.PI/2; fl.position.y=.01; g.add(fl);
+  const ce=new THREE.Mesh(new THREE.ShapeGeometry(sh),imat('deck','#e4e4e4')); ce.rotation.x=-Math.PI/2; ce.position.y=H; ce.material.side=THREE.DoubleSide; g.add(ce);
+  const gr=Object.assign({},r,{p:Z,doors:ways,win:[],gym:true});
+  safe('gym',()=>gymDecor(g,Z,H,gr,TH2));
+  if(window.HOOPGAME) safe('hoop game',()=>HOOPGAME.build(g,gr,{HC:H,court:ROOM.court,hoops:ROOM.hoops,board:ROOM.board})); }
 function buildRoom(r){
   if(LVL&&IN.rec&&r.key===IN.rec.key&&upOf(r)) r=upOf(r);
   if(ROOM.key===r.key&&ROOM.g) return; dropRoom();
@@ -489,8 +513,9 @@ function buildRoom(r){
   const wallM=LK.wallM, ceilM=LK.ceilM, trimM=rmat('trim',0xfbfaf7,0x3a3a3a), floorM=LK.floorM;
   // floor and ceiling from the outline
   const sh=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],q[1])));
-  const fl=new THREE.Mesh(new THREE.ShapeGeometry(sh),floorM); fl.rotation.x=-Math.PI/2; fl.position.y=.01; g.add(fl);   // shape (x, y=north) -> (x, z=-north)
-  const ce=new THREE.Mesh(new THREE.ShapeGeometry(sh),ceilM); ce.rotation.x=-Math.PI/2; ce.position.y=HC; g.add(ce); g.userData.ce=ce;
+  const GZ=r.gymZone, csh=sh.clone(); if(GZ&&r.lvl!==1) csh.holes.push(new THREE.Path(GZ.ring.map(q=>new THREE.Vector2(q[0],q[1]))));   /* the gym's part of a school has its own floor and high roof (js/enh/schools.js) */
+  const fl=new THREE.Mesh(new THREE.ShapeGeometry(csh),floorM); fl.rotation.x=-Math.PI/2; fl.position.y=.01; g.add(fl);   // shape (x, y=north) -> (x, z=-north)
+  const ce=new THREE.Mesh(new THREE.ShapeGeometry(csh),ceilM); ce.rotation.x=-Math.PI/2; ce.position.y=HC; g.add(ce); g.userData.ce=ce;
   // walls along the outline, with the doorways (and garage openings) cut out; jambs give them depth
   const wall=[], wuv=[], trim=[], wq=(a,b,y0,y1,u0,u1)=>{ quad(wall,a,b,y0,y1); wuv.push(u0,y0,u1,y0,u1,y1,u0,y0,u1,y1,u0,y1); }, ways=r.doors.map(d=>({d,h:DH,gar:false})).concat((r.garages||[]).map(d=>({d,h:2.2,gar:true})));
   for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue;
@@ -517,12 +542,13 @@ function buildRoom(r){
   }
   g.add(meshOf(wall,wallM,wuv)); g.add(meshOf(trim,trimM));
   if(r.gym){ safe('gym',()=>gymDecor(g,p,HC,r,TH2)); if(window.HOOPGAME) safe('hoop game',()=>HOOPGAME.build(g,r,{HC,court:ROOM.court,hoops:ROOM.hoops,board:ROOM.board})); }   /* the ball cart and shooting */
+  if(GZ) safe('gym zone',()=>gymZone(g,r,GZ,TH2));
   LKEY=r.key; { const sv=LSWS[r.key]; LSW[0]=sv?sv[0]:true; LSW[1]=sv?sv[1]:true; }     // each building keeps its own switch positions
-  ROOM.dimM=[wallM,floorM,ceilM]; ROOM.gm=r.gym&&GYMM.list?GYMM.list.concat([rmat('truss',0xeeeeea,0x2a2a28)]):null;
+  ROOM.dimM=[wallM,floorM,ceilM]; ROOM.gm=(r.gym||GZ)&&GYMM.list?GYMM.list.concat([rmat('truss',0xeeeeea,0x2a2a28)]):null;
   /* furniture for a business (js/enh/interiors.js phase 2): laid out from the door you're at / came in by; it dims with the switches */
   if(LK.biz&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
     if(res&&res.mats.length) ROOM.gm=(ROOM.gm||[]).concat(res.mats); });
-  if(LK.trof){ troffers(g,p,HC); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
+  if(LK.trof){ troffers(g,p,HC,GZ&&GZ.ring); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
   else { let cx=0,cy=0; for(const q of p){ cx+=q[0]; cy+=q[1]; } cx/=p.length; cy/=p.length;       // a ceiling light in the middle of the room
     if(inP(p,cx,cy)&&!r.gym){ const [x3,z3]=to3(cx,cy);
       const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.03,24),trimM); base.position.set(x3,HC-.015,z3); g.add(base);
@@ -685,14 +711,14 @@ function glowTex(k){ if(STX['g'+k]) return STX['g'+k]; const c=document.createEl
   else { g.addColorStop(0,'rgba(255,255,255,.85)'); g.addColorStop(.3,'rgba(255,255,255,.35)'); g.addColorStop(1,'rgba(255,255,255,0)'); }
   x.setTransform(1,0,0,2,0,0); x.fillStyle=g; x.fillRect(0,0,128,128); x.setTransform(1,0,0,1,0,0);   // stretched to the fixture's 1:2
   const t=new THREE.CanvasTexture(c); STX['g'+k]=t; return t; }
-function troffers(g,p,HC){
+function troffers(g,p,HC,skip){
   // rows along the building's long side: a 2 x 4 ft fixture every 2.44 m across and 3.66 m along (a common store layout).
   // Two switches (owner 2026-11-23): in a chequerboard pattern, every other light on the first switch and the ones between
   // on the second, so either one alone leaves the store evenly lit. A few (one in sixteen, spread out) are night lights on
   // no switch: they stay on when both switches are off (owner 2026-11-23), like a real store after hours
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
   const along=(x1-x0)>=(y1-y0), sx=along?3.66:2.44, sy=along?2.44:3.66, pts=[[],[],[]];
-  let xi=0; for(let x=x0+sx/2;x<x1;x+=sx,xi++){ let yi=0; for(let y=y0+sy/2;y<y1;y+=sy,yi++){ if(!inP(p,x,y)) continue; let ok=true;
+  let xi=0; for(let x=x0+sx/2;x<x1;x+=sx,xi++){ let yi=0; for(let y=y0+sy/2;y<y1;y+=sy,yi++){ if(!inP(p,x,y)||(skip&&inP(skip,x,y))) continue; let ok=true;
     for(const [dx,dy] of [[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8]]) if(!inP(p,x+dx,y+dy)){ ok=false; break; } if(ok) pts[xi%4===1&&yi%4===1?2:(xi+yi)%2].push([x,y]); } }
   ROOM.tro=[]; ROOM.glow=[];
   const geo=new THREE.PlaneGeometry(.61,1.22); geo.rotateX(Math.PI/2); if(along) geo.rotateY(Math.PI/2);   // facing down
@@ -1016,8 +1042,9 @@ function walkStep(dt,st,gas,now){
     const boards=!thru&&!wall&&IN.rec&&window.RINK&&RINK.arena(IN.rec)&&safe('boards',()=>RINK.blocks(IN.rec,[S.lat,S.lng],probe));      // the boards of a rink: use the gate
     const furn=!thru&&!wall&&!boards&&IN.rec&&window.INTERIOR&&INTERIOR.blocks&&safe('furn',()=>INTERIOR.blocks(IN.rec,[S.lat,S.lng],probe));   // counters, tables, kitchen walls (js/enh/interiors.js)
     const fence=!thru&&!wall&&!boards&&!furn&&!IN.rec&&!!(window.WATERPARKS&&safe('fence',()=>WATERPARKS.cross(S.lat,S.lng,probe[0],probe[1])));   /* water-park fences (js/enh/waterparks.js): use a gate */
+    const gymw=!thru&&!wall&&!!(IN.rec&&window.SCHOOLS_IN&&safe('gym wall',()=>SCHOOLS_IN.blocks(IN.rec,[S.lat,S.lng],probe)));
     const cart=!thru&&!wall&&!!(IN.rec&&window.PLAY&&safe('cart',()=>PLAY.blocks(IN.rec,[S.lat,S.lng],probe)));
-    const block=!thru&&(wall||boards||furn||fence||cart||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
+    const block=!thru&&(wall||gymw||boards||furn||fence||cart||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
     if(block){
       // walking at a wall right by a door: slide along it into the doorway
       const nd=LVL||fence?null:(wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null);
@@ -1030,7 +1057,7 @@ function walkStep(dt,st,gas,now){
         const sl=-Math.sign(nd.al)*Math.min(Math.abs(nd.al),1.2*dt*SPEEDUP), ex=nd.ux*sl/nd.r.kx, ey=nd.uy*sl/nd.r.ky;
         S.lng+=ex; S.lat+=ey; W.v*=.9;
       } else {
-        W.v=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(cart?'The ball cart: walk round it':fence?'A fence: walk round to a gate':boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
+        W.v=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(cart?'The ball cart: walk round it':gymw?'The gym wall: go through its double doors':fence?'A fence: walk round to a gate':boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
     }
     else { S.lat=n[0]; S.lng=n[1]; safe('inside',()=>updInside(recs)); }
   }

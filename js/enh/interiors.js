@@ -865,6 +865,38 @@ function openSet(K,R,ty){ const S=serviceSet(K,R,ty);
    whiteboard on one side wall, three rows of four student desks with chairs facing it, and a teacher's desk; lockers along the corridor
    side of every classroom wall; the floor left between the rooms is the hallway. Only where a corridor of free floor is left behind a room,
    so a wing is never walled off, and never over the doorways in (the plan keeps them clear). */
+/* classrooms are only kept where every bit of free floor can still be walked to from a door: a 0.3 m flood fill round the
+   classroom walls, desks and gym walls; a room next to a cut-off pocket is dropped (and the check run again) */
+function openUp(P,rooms,W){
+  const c=.3, nu=Math.ceil((P.u1-P.u0)/c), nv=Math.ceil((P.v1-P.v0)/c), HW=W/2, m=.18;
+  const base=new Uint8Array(nu*nv); for(let j=0;j<nv;j++){ const v=P.v0+(j+.5)*c, xs=[], q=P.q;
+    for(let e=0;e<q.length;e++){ const a=q[e], b=q[(e+1)%q.length]; if((a[1]>v)!==(b[1]>v)) xs.push(a[0]+(v-a[1])*(b[0]-a[0])/(b[1]-a[1])); }
+    xs.sort((x,y)=>x-y); for(let t=0;t+1<xs.length;t+=2) for(let i=Math.max(0,Math.ceil((xs[t]-P.u0)/c-.5));i<nu&&P.u0+(i+.5)*c<=xs[t+1];i++) base[j*nu+i]=1; }
+  const rect=(g,cu,cv,len,dep,a)=>{ const ca=Math.cos(a), sa=Math.sin(a), hl=len/2+m, hd=dep/2+m, ex=Math.abs(ca)*hl+Math.abs(sa)*hd, ey=Math.abs(sa)*hl+Math.abs(ca)*hd;
+    for(let j=Math.max(0,Math.floor((cv-ey-P.v0)/c));j<=Math.min(nv-1,Math.floor((cv+ey-P.v0)/c));j++) for(let i=Math.max(0,Math.floor((cu-ex-P.u0)/c));i<=Math.min(nu-1,Math.floor((cu+ex-P.u0)/c));i++){
+      const du=P.u0+(i+.5)*c-cu, dv=P.v0+(j+.5)*c-cv; if(Math.abs(du*ca+dv*sa)<hl&&Math.abs(-du*sa+dv*ca)<hd) g[j*nu+i]=0; } };
+  const seg=(g,a,b)=>rect(g,(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(b[0]-a[0],b[1]-a[1]),.14,Math.atan2(b[1]-a[1],b[0]-a[0]));
+  const seeds=[]; for(const d of (P.rec.planDoors||[]).concat(P.rec.doors||[])){ const q=P.uv((d.x0+d.x1)/2-d.nx*.8,(d.y0+d.y1)/2-d.ny*.8); seeds.push(q); }
+  const GZ=P.rec.gymZone;
+  if(GZ){ for(let z=0;z<4;z++){ const a=GZ.ring[z], b=GZ.ring[(z+1)%4], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L;
+      let t=0; const at=s=>P.uv(a[0]+ux*s,a[1]+uy*s); for(const w of (P.rec.lvl===1?[]:GZ.ways.filter(w=>w.ei===z)).sort((x,y)=>x.s0-y.s0)){ if(w.s0>t) seg(base,at(t),at(w.s0)); t=w.s1; } if(L>t) seg(base,at(t),at(L)); } }
+  const flood=g=>{ const seen=new Uint8Array(nu*nv), st=[]; const push=k=>{ if(g[k]&&!seen[k]){ seen[k]=1; st.push(k); } };
+    for(const [u,v] of seeds){ const i=Math.floor((u-P.u0)/c), j=Math.floor((v-P.v0)/c); if(i>=0&&j>=0&&i<nu&&j<nv) push(j*nu+i); }
+    while(st.length){ const k=st.pop(), i=k%nu; if(i>0) push(k-1); if(i<nu-1) push(k+1); if(k>=nu) push(k-nu); if(k<nu*(nv-1)) push(k+nu); } return seen; };
+  const open0=flood(base);                                                    // what you could reach in the bare building
+  for(let pass=0;pass<8&&rooms.length;pass++){ const g=base.slice();
+    for(const r of rooms){ const Dd=r.D+.22, pt=(s,o)=>[r.a[0]+r.eu*(r.t+s)+r.nu*o,r.a[1]+r.ev*(r.t+s)+r.nv*o], gc=r.gc;
+      seg(g,pt(-HW,.2),pt(-HW,Dd)); seg(g,pt(HW,.2),pt(HW,Dd)); seg(g,pt(-HW,Dd),pt(gc-.55,Dd)); seg(g,pt(gc+.55,Dd),pt(HW,Dd));
+      for(let rw=0;rw<(r.D>=9?3:2);rw++){ const q=pt(.6,2.4+rw*1.9); rect(g,q[0],q[1],4.6,.9,r.ang); }
+      for(const [s0,s1] of [[-HW+.3,gc-.9],[gc+.9,HW-.3]]) if(s1-s0>=1.2){ const q=pt((s0+s1)/2,Dd+.3); rect(g,q[0],q[1],s1-s0,.5,r.ang); } }
+    const got=flood(g), lost=[]; for(let k=0;k<g.length;k++) if(g[k]&&open0[k]&&!got[k]) lost.push(k);
+    if(lost.length<=4) return;
+    const bad=new Set(); for(const k of lost){ const u=P.u0+(k%nu+.5)*c, v=P.v0+(Math.floor(k/nu)+.5)*c;
+      for(const r of rooms){ const du=u-r.cu, dv=v-r.cv; if(Math.abs(du*r.eu+dv*r.ev)<HW+.8&&Math.abs(du*r.nu+dv*r.nv)<r.D/2+1.2) bad.add(r); } }
+    if(!bad.size) return;
+    /* drop half of the offenders at a time, the ones farthest from the door first: most of them only need one neighbour gone */
+    const drop=[...bad].sort((x,y)=>y.d-x.d).slice(0,Math.max(1,Math.ceil(bad.size/3)));
+    for(const r of drop) rooms.splice(rooms.indexOf(r),1); } }
 function schoolFloor(K,S,P,R,HC){
   const hyp=Math.hypot, wb=K.mat(0xf4f4f0,0x30302e);
   const q=P.q, n=q.length, W=8.4, cand=[], rooms=[], lk=K.mat(pc(R,[0x2f5f8a,0x8a2a2a,0x3a6a4a,0x6a6e74]),0x101214);
@@ -872,6 +904,12 @@ function schoolFloor(K,S,P,R,HC){
     const eu=(b[0]-a[0])/Le, ev=(b[1]-a[1])/Le; let nu=-ev, nv=eu; if(!inPoly(q,(a[0]+b[0])/2+nu*.3,(a[1]+b[1])/2+nv*.3)){ nu=-nu; nv=-nv; }
     for(let t=.45+W/2;t<=Le-.45-W/2;t+=W){ const c=[a[0]+eu*t,a[1]+ev*t]; cand.push({a,eu,ev,nu,nv,t,ang:Math.atan2(ev,eu),d:hyp(c[0],c[1])}); } }
   cand.sort((x,y)=>x.d-y.d);
+  /* the school's gym (js/enh/schools.js): nothing of the school's goes in it, and the hall in front of its double doors stays clear */
+  const GZ=P.rec.gymZone; let gymUV=null;
+  if(GZ){ gymUV=GZ.ring.map(q=>P.uv(q[0],q[1]));
+    for(let j=P.v0+P.c/2;j<P.v1;j+=P.c) for(let i=P.u0+P.c/2;i<P.u1;i+=P.c){ if(!inPoly(gymUV,i,j)) continue; const k=P.cell(i,j); if(k>=0&&P.st[k]) P.st[k]=2; }
+    for(let z=0;z<4;z++){ const a=gymUV[z], b=gymUV[(z+1)%4], mu=(a[0]+b[0])/2, mv=(a[1]+b[1])/2; P.markR(mu,mv,hyp(b[0]-a[0],b[1]-a[1]),.6,Math.atan2(b[1]-a[1],b[0]-a[0]),2); }
+    for(const w of GZ.ways){ const m=P.uv((w.x0+w.x1)/2,(w.y0+w.y1)/2), e=P.uv((w.x0+w.x1)/2+w.nx*1.8,(w.y0+w.y1)/2+w.ny*1.8); if(!w.ext) P.markR(e[0],e[1],hyp(e[0]-m[0],e[1]-m[1])*2,4.2,Math.atan2(e[1]-m[1],e[0]-m[0]),3); } }
   if((P.rec.area||0)>1500){ let bs=null, bd=1e9;                                                             // the stairwell: the same place on both floors (js/enh/walk.js, LVL)
     for(let u=P.u0+3;u<P.u1-3;u+=2) for(let v=P.v0+3;v<P.v1-3;v+=2){ const d=hyp(u,v-16); if(d<bd&&P.freeR(u,v,3.4,5.2,0)&&P.freeR(u,v-4,3.4,2.4,0)){ bd=d; bs=[u,v]; } }
     if(bs){ const [cu,cv]=bs, up=P.rec.lvl===1; P.stair={u:cu,v:cv-1.7}; P.markR(cu,cv,3.4,5.2,0,2); P.blockR(cu-1.15,cv,.14,4.8,0); P.blockR(cu+1.15,cv,.14,4.8,0);
@@ -884,13 +922,14 @@ function schoolFloor(K,S,P,R,HC){
     for(const D of [9,6.5]){ const cu=c.a[0]+c.eu*c.t+c.nu*(D/2+.22), cv=c.a[1]+c.ev*c.t+c.nv*(D/2+.22);
       if(!P.freeR(cu,cv,W-.1,D,c.ang)) continue;
       const k=P.cell(cu+c.nu*(D/2+1.5),cv+c.nv*(D/2+1.5)); if(k<0||P.st[k]!==1) continue;                      // 1.5 m of free floor beyond it: a corridor is left
-      P.markR(cu,cv,W-.3,D-.3,c.ang,5); rooms.push(Object.assign({D,cu,cv},c)); break; } }
+      P.markR(cu,cv,W-.3,D-.3,c.ang,5); rooms.push(Object.assign({D,cu,cv,gc:(R()-.5)*2.4},c)); break; } }
+  safe0(()=>openUp(P,rooms,W));                                              // no classroom may cut a part of the school off
   const seen=new Set(), HW=W/2;
   const wall=(p0,p1)=>{ const key=[p0,p1].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).sort().join('|'); if(seen.has(key)) return; seen.add(key);
     K.seg(p0,p1,0,HC,.14); const m=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2]; P.blockR(m[0],m[1],hyp(p1[0]-p0[0],p1[1]-p0[1]),.2,Math.atan2(p1[1]-p0[1],p1[0]-p0[0])); };
   for(const r of rooms){ const Dd=r.D+.22, pt=(s,o)=>[r.a[0]+r.eu*(r.t+s)+r.nu*o,r.a[1]+r.ev*(r.t+s)+r.nv*o], put=(m,s,o,y,su,sy,sv,col,turn)=>{ const p=pt(s,o); K.box(m,p[0],p[1],y,su,sy,sv,r.ang+(turn||0),col); };
     wall(pt(-HW,.2),pt(-HW,Dd)); wall(pt(HW,.2),pt(HW,Dd));
-    const gc=(R()-.5)*2.4;                                                                                     // the door, a little off the middle
+    const gc=r.gc;                                                                                             // the door, a little off the middle
     wall(pt(-HW,Dd),pt(gc-.55,Dd)); wall(pt(gc+.55,Dd),pt(HW,Dd)); K.seg(pt(gc-.55,Dd),pt(gc+.55,Dd),2.15,HC,.14);
     for(const sg of [-1,1]) put(S.trim,gc+sg*.57,Dd,1.07,.05,2.15,.18);                                       // the door frame
     put(wb,-HW+.1,Dd/2,1.5,.05,1.1,3.2,0,Math.PI/2); put(S.front,-HW+1.5,Dd*.3,.37,.8,.74,1.5);         // whiteboard on a side wall, teacher's desk

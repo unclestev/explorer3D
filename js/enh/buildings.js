@@ -1036,7 +1036,7 @@ function facades(P,kx,ky,res,rich){
       if(E.L>=14&&!(E===front&&E.L<26)) for(const s0 of [4.5,E.L-4.5]) L.push(s0);
       if(!gym&&E.L>=34){ const n=Math.floor(E.L/35); for(let i=1;i<=n;i++) L.push(E.L*i/(n+1)); }
       L.sort((u,v)=>u-v); const out=[]; for(const s0 of L) if(!out.length||s0-out[out.length-1]>7) out.push(s0); return out; };
-    const byLen=edges.slice().sort((u,v)=>v.L-u.L);
+    const byLen=edges.slice().sort((u,v)=>(v===front)-(u===front)||v.L-u.L);   /* the front first: the main entrance is never lost to the door limit */
     for(const E of byLen){ const L=doorsAt(E); if(gym&&nd>=2) break; const keep=[]; for(const s0 of L){ if(nd>=22||(gym&&nd>=2)) break; keep.push(s0); nd++; } if(keep.length) dpos.set(E,keep); }
     if(!gym) for(const w of wkSpots.slice(0,6)){ const L=dpos.get(w.E)||[]; if(L.some(d=>Math.abs(d-w.s)<5)||nd>=22) continue; L.push(w.s); L.sort((u,v)=>u-v); dpos.set(w.E,L); nd++; }   // a door where a path leads in
     if(!dpos.size&&front.L>=6){ dpos.set(front,[mid]); }
@@ -1046,7 +1046,7 @@ function facades(P,kx,ky,res,rich){
       for(let f=0;f<floors;f++){ const b=gym?Math.max(5,P.h-3.6):f*fh+(fh>=3.3?1:.8), h=gym?b+1.6:b+Math.min(1.6,fh-1.3); if(h<b+.5) continue;
         for(let i=0;i<n;i++){ const s=(i+.5)*step; if(f===0&&!gym&&nearDoor(E,s,w/2+1.5)) continue; swin(E,s,w,b,h,k++); }
         if(f===0) for(let i=1;i<n;i++){ const s=i*step; if(nearDoor(E,s,2.6)) continue; if(gym&&i%2) continue; sfix(E,s,gym?P.h*.5:floors>1?fh:P.h*.55,P.h); } } }
-    for(const [E,list] of dpos) for(const s0 of list){ entrance(E,s0); for(const z of [-1,1]) accent(E,s0+z*1.7,2.7,{dn:3,pool:3.5,po:1.6}); }
+    for(const [E,list] of dpos) for(const s0 of list){ entrance(E,s0); if(res.bld&&E===front&&s0===mid&&!gym) res.bld.main=res.bld.doors[res.bld.doors.length-1]; for(const z of [-1,1]) accent(E,s0+z*1.7,2.7,{dn:3,pool:3.5,po:1.6}); }
   } else if(P.h<=12){
     // storefront: glass band on the street side (the middle 60% of very long walls), mullions every ~1.6 m
     /* and on every other long wall facing the same way with parking in front (owner 2026-11-30: a strip of shops showed one
