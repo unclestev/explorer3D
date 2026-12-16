@@ -402,13 +402,16 @@ function gymDecor(g,p,HC,r,TH2){
   mk(dfr,0x8a2020,0x2a0808); mk(ban,0x15171b,0x050506); mk(gold,0xd7b24a,0x4a3c10);
   // the floor: court lines on the maple, along the room's long side
   const CL=Math.max(10,Math.min(28,LU-4)), CW=Math.max(6,Math.min(15,LV-3));
+  const R3=window.HOOPGAME?HOOPGAME.line(CL,CW):Math.min(6,CW/2-.45);   /* the three-point line's radius: js/enh/hoops.js scores by the same one */
+  ROOM.court={cx,cy,ang,CL,CW,R3}; ROOM.board=null;
   { const c=document.createElement('canvas'); c.width=1024; c.height=Math.round(1024*CW/CL); const x=c.getContext('2d'), sx=c.width/CL, sy=c.height/CW;
     x.strokeStyle='#1d1a16'; x.fillStyle='rgba(0,0,0,0)'; x.lineWidth=5; x.strokeRect(4,4,c.width-8,c.height-8);
     x.beginPath(); x.moveTo(c.width/2,0); x.lineTo(c.width/2,c.height); x.stroke();
     x.beginPath(); x.arc(c.width/2,c.height/2,1.8*sx,0,7); x.stroke();
     for(const e of [0,1]){ const X=e?c.width:0, d=e?-1:1; x.strokeRect(e?X-5.8*sx:X,c.height/2-2.45*sy,5.8*sx,4.9*sy);
       x.beginPath(); x.arc(X+d*5.8*sx,c.height/2,1.8*sx,e?Math.PI/2:-Math.PI/2,e?Math.PI*1.5:Math.PI/2); x.stroke();
-      x.beginPath(); x.arc(X+d*1.6*sx,c.height/2,6.0*sx,e?Math.PI*.64:-Math.PI*.36,e?Math.PI*1.36:Math.PI*.36); x.stroke(); }
+      const hx=X+d*1.65*sx, m=c.height/2;                       /* round the middle of the ring, straight back to the baseline */
+      x.beginPath(); x.moveTo(X,m-R3*sy); x.lineTo(hx,m-R3*sy); x.ellipse(hx,m,R3*sx,R3*sy,0,-Math.PI/2,Math.PI/2,!!e); x.lineTo(X,m+R3*sy); x.stroke(); }
     const t=new THREE.CanvasTexture(c); t.anisotropy=8;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(CL,CW),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.75,depthWrite:false}));
     m.rotation.x=-Math.PI/2; m.rotation.z=ang; m.position.set(cx,.016,-cy); m.renderOrder=2; g.add(m); }
@@ -423,11 +426,12 @@ function gymDecor(g,p,HC,r,TH2){
   if(cross){ const {i,a,L,ux,uy,nx,ny}=cross, y=Math.min(HC-2.2,6.2), W2=wins(i); let sm=null;
     for(let k=0;k<30&&sm==null;k++){ const s=L/2+(k%2?1:-1)*Math.ceil(k/2)*.8; if(s>1.6&&s<L-1.6&&W2.every(w=>s+1.5<w.s0||s-1.5>w.s1||y+.6<w.b||y-.6>w.h)) sm=s; }
     if(sm!=null){ const c=document.createElement('canvas'); c.width=256; c.height=96; const x=c.getContext('2d'); x.fillStyle='#0c0d10'; x.fillRect(0,0,256,96); x.fillStyle='#e8a43a'; x.font='bold 30px monospace'; x.fillText('GUEST   HOME',22,36); x.font='bold 36px monospace'; x.fillText(' 00  P1  00',22,80);
-      const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)})), q=[a[0]+ux*sm-nx*(TH2+.03),a[1]+uy*sm-ny*(TH2+.03)];
+      const tex=new THREE.CanvasTexture(c); ROOM.board={canvas:c,tex};   /* js/enh/hoops.js keeps the score on it */
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1),new THREE.MeshBasicMaterial({map:tex})), q=[a[0]+ux*sm-nx*(TH2+.03),a[1]+uy*sm-ny*(TH2+.03)];
       m.position.set(q[0],y,-q[1]); m.rotation.y=Math.atan2(-nx,ny); g.add(m); } }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
   { const list=[], up=Math.max(1.5,HC-1.6-3.6), o0=HOOPO[r.key]||0;
-    for(const e of [-1,1]){ const hx=cx+UX*e*(CL/2-1.2), hy=cy+UY*e*(CL/2-1.2), H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=-ang; g.add(H);
+    for(const e of [-1,1]){ const hx=cx+UX*e*(CL/2-1.2), hy=cy+UY*e*(CL/2-1.2), H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=ang; g.add(H);
       const bb=new THREE.Mesh(new THREE.BoxGeometry(.06,1.05,1.8),rmat('board',0xf0f0f0,0x303030)); bb.position.set(0,3.6,0); H.add(bb);
       const sq=new THREE.Mesh(new THREE.BoxGeometry(.065,.36,.6),rmat('boardsq',0xd9d9d9,0x202020)); sq.position.set(0,3.35,0); H.add(sq);
       const rim=new THREE.Mesh(new THREE.TorusGeometry(.23,.015,6,20),rmat('rim',0xe8571a,0x401808)); rim.rotation.x=Math.PI/2; rim.position.set(-.45*e,3.05,0); H.add(rim);
@@ -512,7 +516,7 @@ function buildRoom(r){
     quad(trim,at(0,TH2+.005),at(L,TH2+.005),0,.09);                 // skirting board
   }
   g.add(meshOf(wall,wallM,wuv)); g.add(meshOf(trim,trimM));
-  if(r.gym) safe('gym',()=>gymDecor(g,p,HC,r,TH2));
+  if(r.gym){ safe('gym',()=>gymDecor(g,p,HC,r,TH2)); if(window.HOOPGAME) safe('hoop game',()=>HOOPGAME.build(g,r,{HC,court:ROOM.court,hoops:ROOM.hoops,board:ROOM.board})); }   /* the ball cart and shooting */
   LKEY=r.key; { const sv=LSWS[r.key]; LSW[0]=sv?sv[0]:true; LSW[1]=sv?sv[1]:true; }     // each building keeps its own switch positions
   ROOM.dimM=[wallM,floorM,ceilM]; ROOM.gm=r.gym&&GYMM.list?GYMM.list.concat([rmat('truss',0xeeeeea,0x2a2a28)]):null;
   /* furniture for a business (js/enh/interiors.js phase 2): laid out from the door you're at / came in by; it dims with the switches */
@@ -764,7 +768,7 @@ function switchNear(){ const r=ROOM.r; let near=false;
   if(r&&ROOM.sw&&ROOM.sw.length&&mode==='walk'){ const q=loc(r,S.lat,S.lng); near=ROOM.sw.some(w=>Math.hypot(q[0]-w.pos[0],q[1]-w.pos[1])<2.2); }
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=Math.hypot(q[0]-ROOM.hs[0],q[1]-ROOM.hs[1])<2.4; } if(hn!==(hoopBtn.style.display==='block')){ hoopBtn.style.display=hn?'block':'none'; if(hn) hoopLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; } }
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
@@ -973,6 +977,7 @@ function setMedium(m){
   else if(was==='swim') toast('Out of the water',1200);
   pose(); }
 function walkStep(dt,st,gas,now){
+  if(window.PLAY&&PLAY.locked()){ st=0; gas=0; W.v=0; }             /* at the dart line: your feet stay put and the keys aim */
   if(every('wmed',.1)) setMedium(mediumNow());
   const swim=W.medium==='swim', skate=W.medium==='ice';
   // speed: any press walks, the upper part of the pedal jogs and runs; brake steps backwards
@@ -1011,7 +1016,8 @@ function walkStep(dt,st,gas,now){
     const boards=!thru&&!wall&&IN.rec&&window.RINK&&RINK.arena(IN.rec)&&safe('boards',()=>RINK.blocks(IN.rec,[S.lat,S.lng],probe));      // the boards of a rink: use the gate
     const furn=!thru&&!wall&&!boards&&IN.rec&&window.INTERIOR&&INTERIOR.blocks&&safe('furn',()=>INTERIOR.blocks(IN.rec,[S.lat,S.lng],probe));   // counters, tables, kitchen walls (js/enh/interiors.js)
     const fence=!thru&&!wall&&!boards&&!furn&&!IN.rec&&!!(window.WATERPARKS&&safe('fence',()=>WATERPARKS.cross(S.lat,S.lng,probe[0],probe[1])));   /* water-park fences (js/enh/waterparks.js): use a gate */
-    const block=!thru&&(wall||boards||furn||fence||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
+    const cart=!thru&&!wall&&!!(IN.rec&&window.PLAY&&safe('cart',()=>PLAY.blocks(IN.rec,[S.lat,S.lng],probe)));
+    const block=!thru&&(wall||boards||furn||fence||cart||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
     if(block){
       // walking at a wall right by a door: slide along it into the doorway
       const nd=LVL||fence?null:(wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null);
@@ -1024,7 +1030,7 @@ function walkStep(dt,st,gas,now){
         const sl=-Math.sign(nd.al)*Math.min(Math.abs(nd.al),1.2*dt*SPEEDUP), ex=nd.ux*sl/nd.r.kx, ey=nd.uy*sl/nd.r.ky;
         S.lng+=ex; S.lat+=ey; W.v*=.9;
       } else {
-        W.v=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(fence?'A fence: walk round to a gate':boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
+        W.v=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(cart?'The ball cart: walk round it':fence?'A fence: walk round to a gate':boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
     }
     else { S.lat=n[0]; S.lng=n[1]; safe('inside',()=>updInside(recs)); }
   }
@@ -1090,6 +1096,11 @@ function walkStep(dt,st,gas,now){
   const m=mpp(S.lat,S.zoom), sc=WX/m, b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
   person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.visible=CAMX.d>.5;   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
   if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); }
+  /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
+  let playing=false;
+  if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&FPV.on?IN.rec:null;
+    let me=null; if(rec){ const q=loc(rec,S.lat,S.lng); me={x:q[0],y:q[1],eye:eyeH(),hdg:rad(S.camB),pitch:rad(Math.max(30,Math.min(160,86+LOOK.pitch*.6))-90)}; if(ROOM.g.updateWorldMatrix) ROOM.g.updateWorldMatrix(true,true); }
+    playing=!!safe('play',()=>PLAY.step(dt,rec,me)); }
   switchNear();
   const dx=(PK.lng-S.lng)*111320*cosLat(), dy=(PK.lat-S.lat)*111320, f=dx*sb+dy*cb, r=dx*cb-dy*sb;
   /* inside a building the parked car isn't (its front is a flat photo drawn over the scene, so it showed on the walls between you and it); on the glide in/out it stays */
@@ -1100,7 +1111,7 @@ function walkStep(dt,st,gas,now){
   setOrder(car.position.z>0&&Math.hypot(r,f)<12?9:12);       // the car photo covers you only when it's nearer the camera
   const traffic=(window.TRAFFIC?TRAFFIC.frame(dt):false)|runFrameHooks(dt);
   const live=updateFx(dt,0,0);
-  if(camMoved||anim||W.lastAnim||live>0||shake>0||traffic) renderer.render(scene,camera);
+  if(camMoved||anim||W.lastAnim||live>0||shake>0||traffic||playing) renderer.render(scene,camera);
   W.lastAnim=anim; dirty=false;
   const mph=Math.round(Math.abs(W.v)*2.237); if(mph!==step.mph){ step.mph=mph; mphEl.textContent=mph; }
 }
@@ -1108,7 +1119,7 @@ window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (porta
   inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now)=>{ try{ walkStep(dt,st,gas,now); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
   parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
   insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),
-  perf:PERF, camx:CAMX,
+  perf:PERF, camx:CAMX, fpv:FPV,
   refreshRoom:()=>safe('room refresh',()=>{ const r=ROOM.r; if(r){ dropRoom(); buildRoom(r); } }),
   setInside:r=>safe('inside',()=>{ if((r?r.key:null)!==IN.key) setInside(r); }), deepIn,redrawInside:()=>{ if(IN.rec) safe('inside draw',()=>{ if(ROOM.g) garUpdate(); else drawInterior(IN.rec); }); }, inRec};
 updateBtn();

@@ -441,7 +441,7 @@ function dining(K,P,R,L,HC){
     const n=tables(K,S,P,1.2,front-1,{four:ty==='fast_food'?R()<.6:false,round:ty==='cafe',h:.75,pend:ty==='cafe',HC});
     if(ty==='cafe') highTops(K,S,P,1.2,front-1,2);
     return n+nb; }
-  if(ty==='bar'){ barCounter(K,S,P,1.4,front-.3); booths(K,S,P,1.2,front-.3,4); return highTops(K,S,P,1.6,front-.6,8)+tables(K,S,P,1.6,front-.6,{four:true,h:.75,pend:true,HC}); }
+  if(ty==='bar'){ barCounter(K,S,P,1.4,front-.3); if(window.DARTS) DARTS.reserve(P,vp==null?null:front); booths(K,S,P,1.2,front-.3,4); return highTops(K,S,P,1.6,front-.6,8)+tables(K,S,P,1.6,front-.6,{four:true,h:.75,pend:true,HC}); }
   // restaurant: a host stand by the door, booths along the walls, tables with pendants
   { const hu=(P.u0+P.u1)/2>0?2.1:-2.1; if(P.free(hu-.35,1.2,hu+.35,1.7)){ K.box(S.front,hu,1.45,.6,.6,1.2,.45); K.box(S.top,hu,1.45,1.22,.66,.04,.5); P.mark(hu-.4,1.1,hu+.4,1.8,2); P.block(hu-.3,1.22,hu+.3,1.68); } }
   booths(K,S,P,2,front-.4,12);
@@ -1208,6 +1208,7 @@ function build(g,rec,o){
   const P=Plan(rec,L.fam==='home315'?null:o.at), K=Kit(P,R); CUR_CARS=[];
   if(L.fam==='dining') dining(K,P,R,L,o.HC); else if(L.fam==='aisles') aisles(K,P,R,L,o.HC); else if(L.fam==='counter') services(K,P,R,L,o.HC); else if(L.fam==='carwash') carwashRoom(K,P,R,L,o.HC); else if(L.fam==='home315') home315(K,P,R,L,o.HC); else if(L.fam==='rows'||L.fam==='open') rowsAndOpen(K,P,R,L,o.HC,g); else showroom(K,P,R,L,o.HC,g);
   const draws=K.build(g,o.wallM);
+  if(P.darts&&window.DARTS) safe0(()=>DARTS.build(g,rec,P,o.HC));   /* the dart board and its throwing line (js/enh/darts.js) */
   CUR={key:rec.key,P,draws,mats:K.mats.concat(K.glow),cars:CUR_CARS};
   return {mats:K.mats,draws,obs:P.obs.length}; }
 // would a step from a to b ([lat, lng]) walk into a counter, a table, a partition…? (walk.js asks, like the rink's boards)

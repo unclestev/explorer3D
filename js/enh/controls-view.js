@@ -20,7 +20,7 @@ const GC={'Driving':'#3b82f6','Gears':'#a855f7','Car':'#f97316','Lights & signal
 const SHORT={steerL:'Steer ◀',steerR:'Steer ▶',steer:'Steering',gas:'Gas',brake:'Brake',handbrake:'Handbrake',gearD:'Drive',gearR:'Reverse',gearN:'Neutral',
   gearToggle:'D / R',engine:'Engine',horn:'Horn',wipers:'Wipers',washer:'Washer',lights:'Headlights',sigL:'◀ Signal',sigR:'Signal ▶',hazard:'Hazards',
   view:'Cockpit view',hud:'Head-up',lookL:'Glance ◀',lookR:'Glance ▶',look:'Look around',recenter:'Look ahead',music:'Music',next:'Next ⏭',prev:'⏮ Prev',
-  volUp:'Vol +',volDn:'Vol −',voice:'Voice',walk:'Walk',glider:'Glider',controls:'Controls'};
+  volUp:'Vol +',volDn:'Vol −',voice:'Voice',walk:'Walk',shoot:'Shoot',grab:'Grab',glider:'Glider',controls:'Controls'};
 const css=document.createElement('style'); css.textContent=`
 #ctrlView{position:fixed;inset:0;z-index:90;display:none;background:rgba(6,10,20,.96);color:var(--txt,#e2e8f0);font:14px system-ui,Arial,sans-serif;
  padding:max(env(safe-area-inset-top),12px) max(env(safe-area-inset-right),14px) max(env(safe-area-inset-bottom),12px) max(env(safe-area-inset-left),14px);box-sizing:border-box;flex-direction:column;gap:10px}
