@@ -230,7 +230,7 @@ SHELL={'body':28000,'Boot_Door':22000,'Buffer_F':24000,'RearBuffermain':24000,'D
 def hinge(n,V):
     """which opening panel a part belongs to (the file's own L / R names are swapped by the mirroring: go by position)"""
     s='l' if V[:,0].mean()>0 else 'r'
-    if re.match(r'Door_F[LR]$|Door_Glass_F|Door_Glass_Frame_F|Door_FixedGlass_F|Interior_Door_F|doorhandle00|Mirror_(Top|glass)_F',n): return 'f'+s
+    if re.match(r'Door_F[LR]$|Door_Glass_F[LR]|Door_Glass_Frame_F|Door_FixedGlass_F|Interior_Door_F|doorhandle00|Mirror_(Top|glass)_F',n): return 'f'+s
     if re.match(r'Door_R[LR]$|Door_Glass_R[LR]$|Door_Glass_Frame_R|Door_Glass_Roof_R|Door_Handle_R|Door_Interior_R',n): return 'r'+s
     if re.match(r'Boot_Door|backglass|Spoiler|Light_$|Light_RCR|Tale_BlackLight|Plane004|Plane008$',n): return 'trunk'
     return None

@@ -455,7 +455,7 @@ const CARS={
   // Tesla Model X (the owner's own download, 2026-12-15, built by tools/make-model-x.py: mirrored to left-hand drive, badges
   // left out). Drives, sounds and works like the Model Y; Long Range figures (0-60 in 3.8 s, 155 mph). The cockpit shows the
   // model's own cabin (models/model-x-cabin.glb, cockpit.js cabinX).
-  modelx:{name:'Tesla Model X',paint:0x8f1520,model:'models/model-x.bin?v=3',W:2.0,lamp:.72,front:2.40,sound:'tesla',ev:true,regen:1.7,
+  modelx:{name:'Tesla Model X',paint:0x8f1520,model:'models/model-x.bin?v=4',W:2.0,lamp:.72,front:2.40,sound:'tesla',ev:true,regen:1.7,
     sig:{rear:[.72,1.05,-2.40,.20,.09,Math.PI], front:[.72,.85,2.24,.30,.07,.72], side:[.99,.90,1.16,.14,.05,Math.PI/2]},
     vmax:155/2.237,perf:{t60:3.8,top:155,a0:9.6}},
   // 2025 Ford Expedition (owner 2026-11-22, photos of a light blue-grey one with the black Stealth-look trim): a 3D model
