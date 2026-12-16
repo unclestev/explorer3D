@@ -32,6 +32,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `search.js` — 🔍 destination search (address or place name)
   - `autopilot.js` — AUTO: drives the active route
   - `vehicles.js` — original low-poly traffic designs (luxury SUV, full-size SUV, off-road pickup, 1970s muscle coupe), wheels that spin and steer; the nearest few traffic cars use the real Expedition / Model Y / Javelin / muscle-car models
+  - `teslaparts.js` — the two Teslas' opening doors (the Model X's falcon wings too), front and rear trunks, charge port and light show, worked from the phone's Tesla app
   - `sound.js`, `engine-worklet.js` — synthesized engine sounds per car (the Model Y's motor whine, regen and pedestrian-warning hum too)
   - `cockpit.js` — the cockpit view: each car's interior (the Model X: the cabin from its own licensed model, shipped encrypted, see `tools/pack-model.js`; the Model Y: centre screen instead of gauges, glass roof, ⚙️ seat colour)
   - `traffic.js` — AI cars on the real road network (lanes on the correct side, one-ways, curves, yielding, stop signs, red lights); `OCC` depth-only building blockers hide what's behind buildings

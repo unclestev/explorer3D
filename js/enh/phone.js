@@ -451,7 +451,7 @@ app('car','FordPass','🚙','linear-gradient(#2563eb,#0b2a6b)',(bd,w)=>{
 // ... open the front and the trunk"). An original dark car-controls screen in the spirit of an owner's app: the Model Y seen from above
 // with tap spots on it (frunk, lock, trunk), then Flash, Honk, Start and Vent. No brand logo or lettering. Lock / unlock share
 // PHONE.locked with the other car app and flash the lights the same way. The frunk and trunk are tracked here (PHONE.frunk,
-// PHONE.trunk) and show as open or closed in the app; the front lid opens on the 3D car (game.js splitFrunk), the rear one does not.
+// PHONE.trunk) and show as open or closed in the app; doors, lids, charge port and light show move the 3D car (js/enh/teslaparts.js).
 let TOPPIC=null, TOPKEY=null;
 function topPic(){ const key=typeof CARKEY==='string'&&isTesla(CARKEY)?CARKEY:'modely'; if(TOPPIC&&TOPKEY===key) return TOPPIC; const M=typeof MODELS!=='undefined'?MODELS[key]:null; if(!(M&&M.g&&window.THREE)) return null;
   try{ const W=340,H=700, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
@@ -470,10 +470,13 @@ app('ycar','Tesla','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
     '#phone .yc .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;opacity:.6;font-size:13px}'+
     '#phone .yc button{position:absolute;left:50%;transform:translateX(-50%);background:none;border:0;color:#1c1008;font:600 15px system-ui;padding:8px 14px;cursor:pointer;text-shadow:0 0 6px rgba(255,255,255,.7)}'+
     '#phone .yc #ycF{top:17%}#phone .yc #ycT{bottom:5%}#phone .yc #ycL{top:50%;transform:translate(-50%,-50%);font-size:30px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}'+
+    '#phone .yc button.dr{transform:none;font:600 11px system-ui;color:#e8eaed;text-shadow:none;background:#23272e;border-radius:11px;padding:6px 8px;min-width:58px}#phone .yc button.dr.on{background:#2563eb}#phone .yc button.L{left:4px}#phone .yc button.R{left:auto;right:4px}'+
     '#phone .ycBar{flex:none;display:flex;justify-content:space-around;padding:8px 0 4px;border-top:1px solid #23272e}#phone .ycBar button{background:none;border:0;color:#aab0ba;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;width:20%}'+
     '#phone .ycBar button i{font-style:normal;font-size:22px}#phone .ycBar button.on{color:#4ade80}#phone .ycNote{flex:none;text-align:center;font-size:11px;opacity:.65;min-height:15px}</style>'+
-    '<div class="yc" id="ycWrap"><div class="ph" id="ycPh">Switch to a Tesla to see it here</div><img id="ycImg" alt="" style="display:none"><button id="ycF">Open</button><button id="ycL" aria-label="Lock or unlock">🔒</button><button id="ycT">Open</button></div>'+
+    '<div class="yc" id="ycWrap"><div class="ph" id="ycPh">Switch to a Tesla to see it here</div><img id="ycImg" alt="" style="display:none"><button id="ycF">Open</button><button id="ycL" aria-label="Lock or unlock">🔒</button><button id="ycT">Open</button>'+
+    '<button class="dr L" data-p="fl" style="top:38%">Driver</button><button class="dr R" data-p="fr" style="top:38%">Passenger</button><button class="dr L" data-p="rl" style="top:56%">Rear left</button><button class="dr R" data-p="rr" style="top:56%">Rear right</button><button class="dr L" data-p="port" style="top:76%">⚡ Port</button></div>'+
     '<div class="ycNote" id="ycNote"></div>'+
+    '<div class="ycBar"><button id="ycOa"><i>🚪</i>Open all</button><button id="ycCa"><i>🔒</i>Close all</button><button id="ycLs"><i>🎆</i>Light show</button></div>'+
     '<div class="ycBar"><button id="ycFl"><i>💡</i>Flash</button><button id="ycHn"><i>📯</i>Honk</button><button id="ycSt"><i>⏻</i>Start</button><button id="ycVt"><i>☀️</i>Vent</button><button id="ycDm"><i>🌿</i>Chill</button></div>';
   const IG=window.IGN, SG=window.SIG, CK=window.COCKPIT, q=id=>w.querySelector('#'+id);
   const note=t=>{ q('ycNote').textContent=t; clearTimeout(note.t); note.t=setTimeout(()=>{ q('ycNote').textContent=''; },2500); };
@@ -482,6 +485,13 @@ app('ycar','Tesla','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
   q('ycF').onclick=()=>{ if(PHONE.locked) return note('Unlock the car first'); PHONE.frunk=!PHONE.frunk; note(PHONE.frunk?'Front trunk opening':'Front trunk closed'); };
   q('ycT').onclick=()=>{ if(PHONE.locked) return note('Unlock the car first'); PHONE.trunk=!PHONE.trunk; note(PHONE.trunk?'Trunk open':'Trunk closed'); };
   q('ycFl').onclick=()=>flash(2,false);
+  // doors, charge port and light show (js/enh/teslaparts.js): parked, unlocked, and seen from outside the car
+  const ready=()=>{ if(!window.TESLA||!isTesla(CARKEY)){ note('Switch to a Tesla first'); return false; } if(PHONE.locked){ note('Unlock the car first'); return false; } if(mph()>2){ note('Stop the car first'); return false; } return true; };
+  const outside=()=>window.COCKPIT&&COCKPIT.on?' · press C to watch from outside':'';
+  for(const b of bd.querySelectorAll('.dr')) b.onclick=()=>{ if(!ready()||TESLA.playing) return; const k=b.dataset.p, v=TESLA.flip(k); note(TESLA.NAMES[k]+(v?' opening':' closing')+outside()); };
+  q('ycOa').onclick=()=>{ if(!ready()||TESLA.playing) return; TESLA.all(true); note('Opening everything'+outside()); };
+  q('ycCa').onclick=()=>{ if(!window.TESLA) return; TESLA.show(false); TESLA.all(false); note('Closing everything'); };
+  q('ycLs').onclick=()=>{ if(TESLA.playing){ TESLA.show(false); note('Light show stopped'); } else if(ready()){ if(TESLA.show(true)){ close(); say('🎆 Light show · open the phone to stop it',3000); } else note('The car is still loading'); } };
   q('ycHn').onpointerdown=()=>{ PHONE.horn=true; }; for(const e of ['onpointerup','onpointerleave','onpointercancel']) q('ycHn')[e]=()=>{ PHONE.horn=false; };
   q('ycSt').onclick=()=>{ if(!IG) return; const on=IG.state==='on'||IG.state==='crank'; if(on&&mph()>5) return note('Slow down first'); IG.button(); note(on?'Engine off':'Starting…'); };
   q('ycDm').onclick=()=>{ if(window.DRIVE){ DRIVE.toggle(); note(DRIVE.mode==='chill'?'Chill: soft pedal, slower start':'Sport: full acceleration'); } };
@@ -489,6 +499,7 @@ app('ycar','Tesla','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
   every(300,()=>{ const u=topPic(); if(u&&q('ycImg').getAttribute('src')!==u){ q('ycImg').src=u; q('ycImg').style.display=''; q('ycPh').style.display='none'; }
     const on=IG&&(IG.state==='on'||IG.state==='crank'), lk=PHONE.locked;
     q('ycL').textContent=lk===false?'🔓':'🔒'; q('ycF').textContent=PHONE.frunk?'Close':'Open'; q('ycT').textContent=PHONE.trunk?'Close':'Open';
+    if(window.TESLA){ for(const b of bd.querySelectorAll('.dr')) b.classList.toggle('on',TESLA.is(b.dataset.p)); q('ycLs').className=TESLA.playing?'on':''; q('ycLs').lastChild.textContent=TESLA.playing?'Stop show':'Light show'; }
     if(window.DRIVE){ q('ycDm').lastChild.textContent=DRIVE.mode==='chill'?'Chill':'Sport'; q('ycDm').firstChild.textContent=DRIVE.mode==='chill'?'🌿':'🏁'; q('ycDm').className=DRIVE.mode==='chill'?'on':''; }
     q('ycSt').className=on?'on':''; q('ycSt').lastChild.textContent=on?'Stop':'Start'; });
   return ()=>{ PHONE.horn=false; };

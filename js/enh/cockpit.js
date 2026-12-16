@@ -94,7 +94,7 @@ SPECS.modely={style:'ev', eye:[-.37,1.29,.31], pitch:79.5, yaw0:6, hfov:86, vmax
     eng:'tesla', vmaxG:140, red:0, tachMax:1};
 // Tesla Model X: the cabin is the model's own (cabinX loads models/model-x-cabin.glb); the screen, column stalks, wipers,
 // rain and mirrors are the game's, placed on it. Portrait 17" screen, the windshield running up over your head.
-SPECS.modelx={style:'ev', glb:'models/model-x-cabin.bin?v=2', eye:[-.54,1.44,.02], pitch:78.5, yaw0:8, hfov:92, vmax:60,
+SPECS.modelx={style:'ev', glb:'models/model-x-cabin.bin?v=3', eye:[-.54,1.44,.02], pitch:78.5, yaw0:8, hfov:92, vmax:60,
     ws:{zB:-1.41,yB:1.13,hwB:.80,zT:.24,yT:1.68,hwT:.62,bow:.09}, belt:1.09, door:.88, glassRoof:true,
     wheel:{c:[-.544,1.035,-.617],r:.20,tilt:20.5,rim:.0175},
     screen:{c:[0,.878,-.758],w:.326,h:.405,tilt:13}, rv:[0,1.505,-.515],

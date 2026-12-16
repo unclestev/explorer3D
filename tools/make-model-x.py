@@ -227,24 +227,35 @@ def tyre(V,seg=48):
     return P,np.array(F,np.int64)
 
 SHELL={'body':28000,'Boot_Door':22000,'Buffer_F':24000,'RearBuffermain':24000,'Door_RL':16000,'Door_RR':16000,'Buffer_R':14000,'outerblackguard':20000}
+def hinge(n,V):
+    """which opening panel a part belongs to (the file's own L / R names are swapped by the mirroring: go by position)"""
+    s='l' if V[:,0].mean()>0 else 'r'
+    if re.match(r'Door_F[LR]$|Door_Glass_F|Door_Glass_Frame_F|Door_FixedGlass_F|Interior_Door_F|doorhandle00|Mirror_(Top|glass)_F',n): return 'f'+s
+    if re.match(r'Door_R[LR]$|Door_Glass_R[LR]$|Door_Glass_Frame_R|Door_Glass_Roof_R|Door_Handle_R|Door_Interior_R',n): return 'r'+s
+    if re.match(r'Boot_Door|backglass|Spoiler|Light_$|Light_RCR|Tale_BlackLight|Plane004|Plane008$',n): return 'trunk'
+    return None
+
 def exterior(parts,path):
-    skip=DROP+r'|Door_Interior|Interior_Door|Box0|Steer|Dashboard_Vent|Dashboard_Main|Floor_Interior|Gengon|Rim_Nut'
+    skip=DROP+r'|Box0|Steer|Dashboard_Vent|Dashboard_Main|Floor_Interior|Gengon|Rim_Nut'
     names=[n for n in parts if not re.search(skip,n)]
     wheels=[n for n in names if re.match(WHEEL,n)]; body=[n for n in names if n not in wheels]
-    inside=[n for n in body if material(n)=='InteriorSeat' or re.match(r'Dashboard$',n)]
+    inside=[n for n in body if material(n)=='InteriorSeat' or re.match(r'Dashboard$|Door_Interior|Interior_Door',n)]
     T=budget(parts,[n for n in body if n not in inside],105000,60); T.update(budget(parts,inside,9000,30))
     for n in('Buffer_F','Buffer_R','RearBuffermain','Boot_Door','body','Hood'): T[n]=max(T[n],min(len(parts[n][1]),14000))
     # the panels are thin solids: shrunk hard, their edges tear (door gaps, wheel arches), so they keep far more and go gently
     shell=[n for n in body if re.match(r'Buffer_|RearBuffermain|Boot_Door|body$|Hood|Door_(FL|FR|RL|RR)|outerblackguard|SideSkirt',n) and material(n) in('Paint','TrimBlack')]
     for n in shell: T[n]=max(T[n],min(len(parts[n][1]),SHELL.get(n,12000)))
+    for n in body:
+        if re.match(r'Door_Interior|Interior_Door',n): T[n]=3500
     for n in wheels: T[n]={'Tyre':2200,'TrimRim':2600,'Disc':300}.get(material(n),300)
-    o=Out(); B={}; hood={}; W={}
+    o=Out(); B={}; hood={}; W={}; H={}
     for n in names:
         m=material(n); V,F=tyre(parts[n][0]) if m=='Tyre' else decimate(*parts[n],T[n],agg=1 if n in shell else 5)
         if m in('Headlight','Taillight'):   # game.js pushes lamp meshes 3.5 cm out from the car's end: build them that much in
             V=V-np.array([0,0,np.sign((V[:,2].min()+V[:,2].max())/2)*.035])
         if n in wheels: add(W.setdefault(wheel_of(parts[n][0]),{}),m,(V,F))
         elif n=='Hood': add(hood,m,(V,F))
+        elif hinge(n,parts[n][0]): add(H.setdefault(hinge(n,parts[n][0]),{}),m,(V,F))
         else: add(B,m,(V,F))
     lamps={k:B.pop(k) for k in('Headlight','Taillight') if k in B}
     o.mesh('Body',B)
@@ -254,6 +265,17 @@ def exterior(parts,path):
             if lst: o.mesh(k+('F' if end>0 else 'R'),{k:lst})
     V=parts['Hood'][0]; pivot=(0,float(V[:,1].max()-.01),float(V[:,2].min()+.02))
     p=o.node('HoodPivot',t=pivot); h=o.mesh('Hood',hood,p,t=pivot); del o.j['nodes'][h]['translation']
+    # the doors and liftgate hang on their own hinges (js/enh/teslaparts.js turns them)
+    for k,v in sorted(H.items()):
+        sg=1 if k[-1]=='l' else -1
+        if k=='trunk': pivot=(0,1.6,-1.49)
+        elif k[0]=='r': pivot=(sg*.14,1.68,-.85)
+        else:
+            d=next(parts[n][0] for n in names if re.match(r'Door_F[LR]$',n) and np.sign(parts[n][0][:,0].mean())==sg)
+            front=d[d[:,2]>d[:,2].max()-.05]; pivot=(float(front[:,0].mean()),.7,float(d[:,2].max()-.02))
+        p=o.node('Hinge_'+k,t=pivot)
+        for mm,lst in v.items():
+            h=o.mesh(('Taillight ' if mm=='Taillight' else '')+k+' '+mm,{mm:lst},p,t=pivot); del o.j['nodes'][h]['translation']
     for k,v in W.items():
         t_=np.concatenate([V for V,F in v['Tyre']]); c=(t_.min(0)+t_.max(0))/2
         o.mesh('Wheel_'+k,v,t=c)
