@@ -152,6 +152,19 @@ function drawMont(x,W,Hm,cx){                       /* small wave badge at the l
   const w=x.measureText('Montgomery').width; x.scale(16.6/w,2.1/70); x.fillText('Montgomery',0,0); x.letterSpacing='0px'; x.restore();
 }
 
+const YK2_PROF=[[26.0,1.900],[26.3,2.050],[26.6,2.231],[26.9,2.473],[27.2,2.774],[27.5,3.128],[27.8,3.529],[28.1,3.966],[28.4,4.429],[28.7,4.907],[29.0,5.389],[29.3,5.867],[29.6,6.333],[29.9,6.779],[30.2,7.202],[30.5,7.596],[30.8,7.957],[31.1,8.285],[31.4,8.577],[31.7,8.835],[32.0,9.058],[32.3,9.249],[32.6,9.412],[32.9,9.550],[33.2,9.664],[33.5,9.757],[33.8,9.833],[34.1,9.892],[34.4,9.936],[34.7,9.966],[35.0,9.985],[35.3,9.992],[35.6,9.988],[35.9,9.975],[36.2,9.951],[36.5,9.917],[36.8,9.872],[37.1,9.816],[37.4,9.748],[37.7,9.667],[38.0,9.572],[38.3,9.460],[38.6,9.330],[38.9,9.179],[39.2,9.006],[39.5,8.808],[39.8,8.582],[40.1,8.324],[40.4,8.031],[40.7,7.700],[41.0,7.326],[41.3,6.906],[41.6,6.435],[41.9,5.908],[42.2,5.320],[42.5,4.666],[42.8,3.941]];   /* the photo's bowl outline, measured row by row and smoothed with a spline (max 0.18 m off the measured points) */
+const YK2_FOX={w:1074,h:792,g:[[13,38,9,50,12,54,14,67,22,81,116,197,116,202,113,205,83,220,39,251,12,278,0,296,7,301,17,301,31,306,41,305,45,308,60,310,64,313,94,320,102,325,101,329,84,346,78,349,76,354,54,378,36,406,23,432,19,446,21,448,36,448,41,445,142,445,146,448,162,448,165,451,138,482,126,501,108,540,96,576,92,605,89,609,87,634,84,638,86,648,111,635,117,629,153,608,202,585,214,582,217,588,215,603,212,607,212,625,215,629,217,649,227,672,239,684,255,662,300,617,328,598,338,595,376,633,399,647,423,655,436,655,444,661,444,670,441,674,439,686,439,709,441,710,469,682,489,667,542,638,562,634,566,631,596,629,600,626,637,629,661,638,689,663,707,694,714,717,724,737,737,755,755,773,779,786,808,791,812,788,823,788,838,783,858,773,873,763,898,740,899,718,905,710,914,685,916,657,913,636,936,615,958,614,977,606,990,597,1016,571,1042,558,1058,541,1066,525,1073,504,1073,493,1067,484,1038,470,1003,463,967,435,919,384,914,370,923,364,923,360,884,301,817,234,743,184,693,159,668,151,630,112,625,110,593,80,530,34,485,9,466,2,438,0,426,2,408,14,399,27,393,42,391,55,388,59,386,87,383,90,280,50,236,38,219,36,215,33,176,29,171,26,64,24,28,29,19,32],[741,546,757,529,774,527,816,541,876,571,883,578,883,590,873,621,866,627,848,634,807,596,769,572,742,559,739,556]],k:[[161,117,163,124,250,207,247,211,232,213,232,217,248,223,263,235,259,240,245,248,246,252,257,252,261,250,300,250,345,257,345,253,308,235,306,232,308,230,368,232,368,229,360,223,321,202,273,183,256,178,249,179,244,177,240,173,244,168,255,161,252,155,241,148,190,125,180,123,170,118],[35,50,34,59,44,76,118,164,148,208,145,213,107,230,82,245,64,259,41,282,41,286,44,288,66,293,118,310,140,319,149,325,115,345,94,364,69,396,59,413,57,423,158,426,197,433,204,438,173,476,141,527,120,578,116,592,115,609,148,589,182,572,223,556,243,552,245,556,236,585,234,601,236,636,239,642,243,643,260,624,278,609,324,580,375,559,405,554,406,556,372,572,360,581,360,586,369,599,395,622,412,630,435,636,467,636,471,634,473,638,466,651,466,657,469,658,486,646,507,635,554,619,584,614,630,614,655,619,681,632,700,650,712,667,743,727,764,751,787,764,796,766,823,766,847,756,879,730,880,716,893,695,899,677,899,651,895,650,875,673,868,676,866,674,870,658,868,651,864,651,849,661,820,630,793,607,760,585,730,570,722,568,716,563,718,547,729,529,755,508,768,506,808,516,853,536,899,561,903,565,902,593,893,615,893,618,897,619,912,609,930,591,943,571,961,567,963,570,951,597,957,598,968,593,985,579,1008,547,1021,547,1031,542,1044,526,1051,506,1050,497,1045,493,994,478,942,433,904,395,879,365,880,362,893,356,887,342,853,297,814,258,777,229,741,206,695,183,655,167,623,135,569,89,509,47,475,29,452,22,437,22,422,34,415,47,410,64,408,86,410,123,408,126,352,100,299,79,238,60,194,50,149,45,145,43,118,42,66,43,63,45,46,46],[856,675,845,697,835,709,828,712,818,706,814,698,820,691,833,687,852,673],[892,669,894,671,893,680,887,692,876,704,870,703,866,698,881,685,888,672],[631,592,639,588,668,588,692,595,705,602,729,626,778,694,803,720,817,728,831,732,839,732,842,730,847,730,848,732,840,738,823,745,798,745,785,739,769,724,731,661,707,629,697,619,682,608,668,601,647,595,635,595],[1042,504,1039,514,1033,519,1026,521,1011,519,998,514,996,511,999,508,1014,508,1037,502],[108,92,113,88,152,89,221,98,288,115,341,135,405,167,476,212,487,222,485,226,476,231,476,234,479,236,505,236,542,240,565,245,576,244,576,241,537,207,478,166,480,163,491,161,539,163,595,173,659,192,705,213,759,246,798,279,823,305,850,344,852,352,842,370,854,374,904,422,986,491,984,495,968,500,936,485,937,490,982,536,978,540,961,547,943,548,923,545,897,535,850,511,823,500,776,487,740,482,702,484,665,492,629,505,596,522,593,517,600,500,600,491,583,502,569,499,526,496,467,496,433,499,401,506,368,517,357,523,354,522,362,515,384,503,431,487,470,479,487,479,490,477,525,474,526,469,509,452,500,447,496,443,497,441,533,421,576,409,604,407,612,404,683,404,691,407,720,409,757,419,759,413,754,404,756,402,763,402,795,411,838,429,843,429,837,422,811,406,771,387,725,374,700,360,662,345,632,337,591,330,568,330,568,334,604,345,610,351,625,376,621,380,565,385,522,395,492,405,463,417,436,431,432,435,434,441,456,452,458,455,454,458,416,458,381,463,350,473,306,496,305,491,309,483,321,468,343,446,373,421,373,418,362,419,312,439,271,462,246,481,223,503,221,501,221,495,226,475,238,444,255,415,271,398,271,391,258,386,233,381,178,380,153,382,153,378,174,361,204,343,236,329,258,322,292,315,328,311,384,311,384,307,341,299,307,297,257,298,203,307,159,285,121,270,119,266,130,257,166,240,178,240,206,251,210,251,212,246,195,212,171,175,109,97],[503,77,505,75,547,101,561,112,591,145,588,148,580,148,551,140,536,118]],r:[[110,92,110,96,117,108,152,149,181,189,212,246,212,250,207,252,179,241,165,241,125,261,122,264,123,270,158,284,202,306,211,306,239,299,271,296,316,296,359,301,396,309,398,311,395,313,367,311,311,313,254,324,227,333,203,344,173,362,157,375,158,380,196,378,232,380,266,388,274,393,254,417,240,441,228,471,223,498,230,497,261,469,296,447,326,432,369,416,380,415,339,449,320,469,310,482,308,492,314,492,352,472,389,461,418,457,454,456,455,452,452,449,430,440,429,437,437,430,494,404,546,388,587,381,619,379,622,376,619,366,604,346,579,337,564,334,561,332,564,329,589,329,609,332,661,344,699,359,724,373,756,381,777,389,820,411,855,434,863,443,898,461,923,478,932,480,966,499,978,497,984,493,982,487,926,441,853,374,842,374,839,371,850,354,849,343,835,321,803,284,774,258,747,238,708,215,679,201,630,183,568,168,540,164,490,162,482,165,484,171,500,180,561,226,579,245,573,247,519,238,475,236,471,233,482,227,485,221,474,211,411,171,339,135,258,107,206,96,150,90,112,90],[157,116,169,117,172,115,213,124,277,147,295,156,302,162,300,164,282,166,278,169,279,173,303,179,330,189,374,210,411,233,431,251,428,252,397,245,370,244,370,248,391,263,409,281,408,284,380,275,313,260,264,255,240,255,238,253,261,238,261,233,249,224,228,215,230,212,246,210,246,203,171,132],[511,81,510,85,532,112,550,139,580,147,586,147,588,145,586,138,562,113,524,85]],wh:[[889,679,886,679,870,696,871,702,877,702,881,698,889,684],[852,678,849,677,834,688,817,696,818,703,827,710,835,707,847,691],[648,591,648,594,665,598,680,605,694,615,710,631,730,657,767,718,779,733,790,740,802,744,817,744,838,737,838,733,827,733,809,726,793,713,768,683,726,624,708,606,697,599,681,593,661,590],[1039,506,1035,504,1025,508,1005,511,1005,515,1013,518,1031,518,1036,515],[978,538,977,531,918,473,869,445,838,430,798,414,761,404,758,405,758,410,764,420,761,423,753,419,725,412,692,407,657,405,604,407,551,417,517,430,500,441,500,445,513,454,526,467,531,475,529,477,480,480,454,484,413,494,380,507,380,510,385,510,414,501,460,494,533,494,584,499,603,487,605,490,596,517,600,518,625,505,670,489,699,482,739,480,771,484,825,499,852,510,903,536,927,544,951,546,964,544],[185,119,185,122,224,138,258,157,261,161,244,170,245,175,269,180,311,196,351,216,368,227,375,234,371,236,339,231,313,232,314,236,356,257,360,261,359,263,328,256,302,253,284,253,284,257,327,262,405,282,406,278,396,267,365,244,386,243,389,245,412,247,419,250,427,249,427,246,417,237,374,210,314,183,275,171,282,166,299,163,299,159,295,156,239,132,196,120]]};
+/* The Yorkville fox (side view, mouth open): shapes traced from the owner's picture (2026-12-15), as polygons in the picture's own pixels (1074 x 792 around the fox):
+   g = grey edge, k = black, r = red, wh = white, painted in that order, each list even-odd (holes). Only coordinates are kept, no picture pixels. */
+function drawFoxSide(x,cx,zc,hm,Z){
+  const s=hm/YK2_FOX.h, w=YK2_FOX.w*s;
+  x.save(); x.translate(cx-w/2,Z(zc)-hm/2); x.scale(s,s);
+  for(const [L,c] of [[YK2_FOX.g,'#a9adb2'],[YK2_FOX.k,'#17191c'],[YK2_FOX.r,'#c8202a'],[YK2_FOX.wh,'#f2f4f6']]){
+    x.globalCompositeOperation=c==='#f2f4f6'?'destination-out':'source-over';       /* white = the tank's own white (palette 0 only comes from an empty cell) */
+    x.fillStyle=c; x.beginPath();
+    for(const a of L){ x.moveTo(a[0],a[1]); for(let i=2;i<a.length;i+=2) x.lineTo(a[i],a[i+1]); x.closePath(); }
+    x.fill('evenodd'); }
+  x.restore(); }
 const YK_PROF=[[24.6,2.03],[25.45,2.12],[26.18,2.41],[26.91,3.02],[27.64,3.9],[28.36,4.77],[29.09,5.64],[29.82,6.48],[30.55,7.37],[31.28,8.26],[32.01,8.96],[32.74,9.4],[33.47,9.74],[34.2,9.88],[34.93,9.96],[35.66,10.0],[36.39,9.93],[37.12,9.74],[37.85,9.46],[38.58,9.01],[39.31,8.36],[40.04,7.43],[40.77,6.19],[40.92,5.87],[41.07,5.56],[41.21,5.11],[41.36,4.69],[41.5,4.16],[41.65,3.61],[41.8,2.99],[42.0,2.4]];
 const OSW2_PROF=[[19.14,2.65],[19.87,2.95],[20.59,3.3],[21.31,3.95],[22.03,4.71],[22.75,5.47],[23.48,6.23],[24.2,7.0],[24.92,7.8],[25.64,8.6],[26.36,9.4],[27.08,10.16],[27.81,10.81],[28.53,11.28],[29.25,11.64],[29.97,11.86],[30.7,11.97],[31.5,12.0],[32.2,11.97],[32.86,11.91],[33.58,11.73],[34.31,11.41],[35.03,11.01],[35.75,10.45],[36.47,9.75],[37.19,8.74],[37.92,6.9],[38.3,5.6],[38.64,4.1],[39.0,2.5]];
 const OSW_PROF=[[19.9,2.4],[20.15,2.68],[20.5,3.15],[21.19,3.75],[22.01,4.55],[22.83,5.45],[23.66,6.5],[24.48,7.6],[25.3,8.75],[26.12,9.85],[26.95,10.7],[27.77,11.3],[29.41,11.9],[31.06,12.0],[32.7,11.9],[34.35,11.5],[35.17,10.9],[35.99,10.0],[36.81,8.45],[37.64,5.1],[37.9,3.6]];
@@ -217,6 +230,37 @@ const D={
         for(let i=0;i<8;i++){ const a=i/8*2*Math.PI+.3; box(Math.cos(a)*2.12,Math.sin(a)*2.12,.03,.03,z-.04,z+.03,W2); } }
       box(0,-2.05,.33,.04,23.75,24.4,'#dfe2e6');
       f.push(F([circle(t,2.07,40),circle(t,2.0,40).reverse()],6.9,7.0,'#e4e7ea')); }   /* seam where the base cone starts */
+  },
+  york2:{
+    // Yorkville's tower beside the high school's football field, traced from the owner's close-up photo (2026-12-15; tank 20 m across): a squashed egg,
+    // broad crown, widest 10 m at 35.7 m, tapering to a plain 3.8 m column; two red bands each with a thin black line on its inside and black
+    // "YORKVILLE" between them (no fox), a cell-antenna frame on the crown. Smooth like the others.
+    r(z){ if(z<6.96) return 1.9+1.32*Math.pow((6.96-z)/6.96,1.3); if(z<26.0) return 1.9;
+      return profR(YK2_PROF,z); },                                                                                                  /* bowl outline measured off the photo, row by row */
+    top:42.9, light:46.6, smooth:true, widest:35.66, bowl:26.0,
+    rings:[[0,6.96,.3],[6.96,26.0,19.04],[26.0,31.8,.4],[39.6,42.9,.3]],
+    band:{z0:31.8,z1:39.6,rowH:.06,M:1920,P:64,Rref:9.9,copies:2,
+      pal:['#f2f4f6','#c8202a','#17191c','#a9adb2'],
+      draw(x,W,Hm,cx){                                            // y = 0 at the top of the band
+        const Z=z=>Hm-(z-31.8);
+        x.fillStyle='#c8202a'; x.fillRect(0,Z(39.58),W,.63); x.fillRect(0,Z(32.5),W,.6);     /* the two red bands, all the way round */
+        x.fillStyle='#17191c'; x.fillRect(0,Z(38.8),W,.16); x.fillRect(0,Z(32.78),W,.16);      /* the thin black line on the inside of each */
+        x.save(); x.font='700 100px Arial, Helvetica, sans-serif'; const m=x.measureText('YORKVILLE'), asc=x.measureText('Y').actualBoundingBoxAscent||72,
+          l0=m.actualBoundingBoxLeft||0, w=(m.actualBoundingBoxRight||m.width)+l0;
+        x.fillStyle='#17191c'; x.translate(cx-9.25,Z(34.2)); x.scale(18.5/w,2.9/asc); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText('YORKVILLE',l0,0); x.restore();
+        drawFoxSide(x,cx+15.55,35.85,5.3,Z); }},   /* the fox sits midway between this copy's word and the next one's */
+    extras(t,f){
+      const k=kx(t), P=(dx,dy)=>[t.lng+dx/k,t.lat+dy/111320], box=(dx,dy,hx,hy,z0,z1,c)=>f.push(F([[P(dx-hx,dy-hy),P(dx+hx,dy-hy),P(dx+hx,dy+hy),P(dx-hx,dy+hy),P(dx-hx,dy-hy)]],z0,z1,c));
+      const LG='#cfd5dc', MG='#9aa0a6', DK='#4f555c';
+      /* the antenna frame on the crown, as in the photo: a low ring, a cross-beam, and panels of different heights along it */
+      f.push(F([circle(t,4.3,40),circle(t,4.18,40).reverse()],42.5,43.0,MG));
+      box(0,0,4.9,.07,44.25,44.4,MG); box(0,0,4.5,.06,43.5,43.6,MG);
+      box(-4.4,0,.45,.17,42.9,46.5,LG); box(-2.6,0,.34,.16,43.2,45.8,LG); box(-.6,0,.3,.14,43.4,45.2,LG); box(.35,.1,.22,.12,43.4,44.9,MG);
+      box(1.2,.05,.48,.22,43.3,45.6,LG); box(2.9,0,.2,.1,43.3,44.5,LG); box(4.4,0,.5,.17,42.9,46.5,LG); box(4.95,.1,.14,.1,43.1,44.3,MG);
+      for(const x of [-4.4,-2.6,1.2,4.4]) box(x,0,.05,.05,42.4,44.3,MG);                                  /* posts under the beam */
+      box(-1.6,.25,.04,.04,44.4,46.2,DK); box(-1.6,.25,.1,.1,46.2,46.45,'#c0262d');                         /* red light on a thin post (the beacon) */
+      f.push(F([circle(t,1.95,40),circle(t,1.88,40).reverse()],25.9,26.0,'#e4e7ea'));                      /* seam where the bowl meets the column */
+      f.push(F([circle(t,1.95,40),circle(t,1.88,40).reverse()],6.9,7.0,'#e4e7ea')); }                      /* seam where the base cone starts */
   },
   sg:{
     // egg tank (19 m wide, widest ~7 m below the top) tapering into a short flared neck on a slim column; ~45 m to the
@@ -433,14 +477,47 @@ function napKind(t){ const h=hash(t.id||(t.lng+','+t.lat)); return h<.34?'napA':
    (within 1.5 km) gets the Orchard look whatever town it falls in; if none is mapped there, one is added at the spot */
 const ORCH={lat:41.6990,lng:-88.3850,r:1500};
 function orchId(){ if(typeof towers==='undefined') return null; let best=null, bd=ORCH.r;
-  for(const q of towers){ if(q.std||q.cell) continue; const m=meters(q.lat,q.lng,ORCH.lat,ORCH.lng); if(m<bd){ bd=m; best=q.id||(q.lng+','+q.lat); } } return best; }
+  for(const q of towers){ if(q.std||q.cell||q.yhs) continue; const m=meters(q.lat,q.lng,ORCH.lat,ORCH.lng); if(m<bd){ bd=m; best=q.id||(q.lng+','+q.lat); } } return best; }
 function addOrch(){ if(typeof towers==='undefined'||typeof towerAt==='undefined'||!towerAt||orchId()) return;
   if(meters(towerAt[1],towerAt[0],ORCH.lat,ORCH.lng)>15000) return;              /* only once the towers round here have been asked for */
   towers.push({lng:ORCH.lng,lat:ORCH.lat,name:'Oswego Orchard water tower',cls:'water tower',id:'osw-orchard',op:'Village of Oswego',raw:'Oswego',city:'Oswego'});
   cache.clear(); if(typeof drawTowers==='function') drawTowers(); }
 const cache=new Map();
+/* Yorkville's tower beside the high school's football field (owner 2026-12-15: "put that water tower in downtown Yorkville at the football field by the
+   Yorkville high school, don't put it in the field, put it next to the field"). The field is found from the map (an American-football pitch, or
+   a stadium, within 900 m of the school at 797 Game Farm Rd; Overpass, cached as ydYhs1). The tower stands 30 m outside the pitch's long edge, on the
+   side away from the school, in line with the middle of the field. No field found -> no tower (nothing is guessed). */
+const YHS={lat:41.6523,lng:-88.4505,r:900,gap:30};
+let yhsPos=null, yhsBusy=false, yhsTried=0;
+try{ const c=JSON.parse(localStorage.getItem('ydYhs1')||'null'); if(c&&isFinite(c.lat)&&isFinite(c.lng)) yhsPos=c; }catch(e){}
+function loadYhs(){
+  if(yhsPos||yhsBusy||typeof OVERPASS==='undefined'||Date.now()-yhsTried<120000) return; yhsBusy=true; yhsTried=Date.now();
+  const q='[out:json][timeout:25];(way["leisure"="pitch"]["sport"~"football"](around:'+YHS.r+','+YHS.lat+','+YHS.lng+');way["leisure"="stadium"](around:'+YHS.r+','+YHS.lat+','+YHS.lng+'););out geom;';
+  ovFetch(q).then(j=>{ let best=null, bs=1e9;
+      for(const el of j.elements||[]){ let g=el.geometry; if(!g||g.length<4) continue; if(g[0].lon===g[g.length-1].lon&&g[0].lat===g[g.length-1].lat) g=g.slice(0,-1);   /* closed way: drop the repeated first point */ const tg=el.tags||{}, am=/american_football/.test(tg.sport||'');
+        let cx=0,cy=0; for(const p of g){ cx+=p.lon; cy+=p.lat; } cx/=g.length; cy/=g.length;
+        const sc=meters(cy,cx,YHS.lat,YHS.lng)-(am?400:0)+(tg.leisure==='stadium'?200:0); if(sc<bs){ bs=sc; best={g,cx,cy}; } }
+      if(!best) return;
+      const k=111320*Math.cos(best.cy*Math.PI/180), pts=best.g.map(p=>[(p.lon-best.cx)*k,(p.lat-best.cy)*111320]);
+      let sxx=0,syy=0,sxy=0; for(const [x,y] of pts){ sxx+=x*x; syy+=y*y; sxy+=x*y; }
+      const th=.5*Math.atan2(2*sxy,sxx-syy), ux=Math.cos(th), uy=Math.sin(th), vx=-uy, vy=ux;      /* long axis u, short axis v */
+      let lo=1e9,hi=-1e9; for(const [x,y] of pts){ const d=x*vx+y*vy; lo=Math.min(lo,d); hi=Math.max(hi,d); }
+      const sd=((YHS.lng-best.cx)*k*vx+(YHS.lat-best.cy)*111320*vy)>0?-1:1, dd=sd>0?hi+YHS.gap:lo-YHS.gap;      /* the side away from the school */
+      const px=vx*dd, py=vy*dd;
+      yhsPos={lat:best.cy+py/111320,lng:best.cx+px/k};
+      try{ localStorage.setItem('ydYhs1',JSON.stringify(yhsPos)); }catch(e){}
+      cache.clear(); shown='-'; refresh(); })
+    .catch(e=>{ console.warn('yhs tower',e); }).finally(()=>{ yhsBusy=false; });
+}
+function addYhs(){ if(typeof towers==='undefined'||typeof towerAt==='undefined'||!towerAt) return;
+  if(meters(towerAt[1],towerAt[0],YHS.lat,YHS.lng)>15000) return;
+  if(!yhsPos){ loadYhs(); return; }
+  if(towers.some(q=>q.yhs)) return;
+  towers.push({lng:yhsPos.lng,lat:yhsPos.lat,name:'Yorkville water tower (high school)',cls:'water tower',id:'yvl-yhs',op:'City of Yorkville',raw:'Yorkville',city:'Yorkville',yhs:true});
+  cache.clear(); if(typeof drawTowers==='function') drawTowers(); }
 function kind(t){
   if(t.std) return 'std';
+  if(t.yhs) return 'york2';
   if(t.cell) return 'cell';
   const id=t.id||(t.lng+','+t.lat); if(cache.has(id)) return cache.get(id);
   let k=null;
@@ -593,7 +670,7 @@ const lightAt=t=>{ if(t.std) return STD.h+4.4; if(t.cell) return CELL.h; const k
 
 let shown='';
 function addStd(){ if(typeof towers==='undefined'||towers.some(q=>q.std)) return; towers.push({lng:STD.lng,lat:STD.lat,name:'Yorkville water tower (new)',cls:'water tower',id:'yvl-south-std',op:'City of Yorkville',raw:'Yorkville',city:'Yorkville',std:true}); if(typeof drawTowers==='function') drawTowers(); }
-function refresh(){ if(typeof towers==='undefined'||typeof drawTowers!=='function') return; addStd(); addCell(); addOrch();
+function refresh(){ if(typeof towers==='undefined'||typeof drawTowers!=='function') return; addStd(); addCell(); addOrch(); addYhs();
   const key=towers.filter(t=>kind(t)&&near(t)).map(t=>t.id+kind(t)).join(',');   // redraw only when the set of close towers changes
   if(key!==shown){ shown=key; drawTowers(); } }
 
