@@ -452,8 +452,8 @@ app('car','FordPass','🚙','linear-gradient(#2563eb,#0b2a6b)',(bd,w)=>{
 // with tap spots on it (frunk, lock, trunk), then Flash, Honk, Start and Vent. No brand logo or lettering. Lock / unlock share
 // PHONE.locked with the other car app and flash the lights the same way. The frunk and trunk are tracked here (PHONE.frunk,
 // PHONE.trunk) and show as open or closed in the app; the front lid opens on the 3D car (game.js splitFrunk), the rear one does not.
-let TOPPIC=null;
-function topPic(){ if(TOPPIC) return TOPPIC; const M=typeof MODELS!=='undefined'?MODELS.modely:null; if(!(M&&M.g&&window.THREE)) return null;
+let TOPPIC=null, TOPKEY=null;
+function topPic(){ const key=typeof CARKEY==='string'&&isTesla(CARKEY)?CARKEY:'modely'; if(TOPPIC&&TOPKEY===key) return TOPPIC; const M=typeof MODELS!=='undefined'?MODELS[key]:null; if(!(M&&M.g&&window.THREE)) return null;
   try{ const W=340,H=700, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
     const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true}); R.setSize(W,H,false);
     const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff,0x6a6f78,1.25)); const d=new THREE.DirectionalLight(0xffffff,.9); d.position.set(2,9,3); sc.add(d);
@@ -461,8 +461,8 @@ function topPic(){ if(TOPPIC) return TOPPIC; const M=typeof MODELS!=='undefined'
     const box=new THREE.Box3().setFromObject(g), c=box.getCenter(new THREE.Vector3()), sz=box.getSize(new THREE.Vector3());
     const lz=Math.max(sz.z,sz.x), hh=lz/2*1.06, ww=hh*W/H, cam=new THREE.OrthographicCamera(-ww,ww,hh,-hh,.1,60);
     cam.position.set(c.x,c.y+20,c.z); cam.up.set(0,0,1); cam.lookAt(c.x,c.y,c.z);
-    R.render(sc,cam); const u=cv.toDataURL('image/png'); R.dispose(); try{ R.forceContextLoss(); }catch(e){} return TOPPIC=u; }catch(e){ console.warn('phone top picture',e); return null; } }
-app('ycar','Model Y','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
+    R.render(sc,cam); const u=cv.toDataURL('image/png'); R.dispose(); try{ R.forceContextLoss(); }catch(e){} TOPKEY=key; return TOPPIC=u; }catch(e){ console.warn('phone top picture',e); return null; } }
+app('ycar','Tesla','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
   w.style.background='#121418'; w.style.color='#e8eaed'; const hd=w.querySelector('.hd'); hd.style.cssText='color:#e8eaed;justify-content:center;position:relative'; const bk=hd.querySelector('button'); bk.textContent='‹'; bk.style.cssText='position:absolute;left:10px;font-size:22px;color:#e8eaed';
   hd.querySelector('span').textContent='Controls';
   bd.style.cssText='padding:0;display:flex;flex-direction:column';
@@ -472,7 +472,7 @@ app('ycar','Model Y','🚘','linear-gradient(#2b2f36,#0e1013)',(bd,w)=>{
     '#phone .yc #ycF{top:17%}#phone .yc #ycT{bottom:5%}#phone .yc #ycL{top:50%;transform:translate(-50%,-50%);font-size:30px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}'+
     '#phone .ycBar{flex:none;display:flex;justify-content:space-around;padding:8px 0 4px;border-top:1px solid #23272e}#phone .ycBar button{background:none;border:0;color:#aab0ba;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;width:20%}'+
     '#phone .ycBar button i{font-style:normal;font-size:22px}#phone .ycBar button.on{color:#4ade80}#phone .ycNote{flex:none;text-align:center;font-size:11px;opacity:.65;min-height:15px}</style>'+
-    '<div class="yc" id="ycWrap"><div class="ph" id="ycPh">Switch to the Model Y to see it here</div><img id="ycImg" alt="" style="display:none"><button id="ycF">Open</button><button id="ycL" aria-label="Lock or unlock">🔒</button><button id="ycT">Open</button></div>'+
+    '<div class="yc" id="ycWrap"><div class="ph" id="ycPh">Switch to a Tesla to see it here</div><img id="ycImg" alt="" style="display:none"><button id="ycF">Open</button><button id="ycL" aria-label="Lock or unlock">🔒</button><button id="ycT">Open</button></div>'+
     '<div class="ycNote" id="ycNote"></div>'+
     '<div class="ycBar"><button id="ycFl"><i>💡</i>Flash</button><button id="ycHn"><i>📯</i>Honk</button><button id="ycSt"><i>⏻</i>Start</button><button id="ycVt"><i>☀️</i>Vent</button><button id="ycDm"><i>🌿</i>Chill</button></div>';
   const IG=window.IGN, SG=window.SIG, CK=window.COCKPIT, q=id=>w.querySelector('#'+id);

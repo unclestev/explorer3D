@@ -17,7 +17,7 @@ const IGN={state:'on',t:0};
 function HOLD(u){ return Math.min(1,u*5)*(u<1?1:Math.exp(-(u-1)*3.2)); }
 window.IGN=IGN;
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1600); };
-const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&CARKEY==='modely')?'ev':/^javelin|^muscle70$/.test(CARKEY||'')?'v8':CARKEY==='navigator'?'lux':'gas';
+const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&isTesla(CARKEY))?'ev':/^javelin|^muscle70$/.test(CARKEY||'')?'v8':CARKEY==='navigator'?'lux':'gas';
 const CRANK={gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
                                                                   // as the engine comes quietly to life (owner 2026-11-21)                       // seconds of cranking before it catches
 IGN.drive=()=>IGN.state==='on';
@@ -26,9 +26,9 @@ IGN.button=function(){
   if(IGN.state==='on'||IGN.state==='crank'){
     if(Math.abs(S.v||0)>2.3){ say('Slow down to switch the engine off'); return; }
     IGN.state='stop'; IGN.t=0; if(window.AUTO&&AUTO.on) AUTO.takeover();
-    say(kind()==='ev'?'⏻ Model Y off':'🔑 Engine off'); }
+    say(kind()==='ev'?'⏻ '+CARSPEC.name.replace('Tesla ','')+' off':'🔑 Engine off'); }
   else { const k=kind();
-    if(k==='ev'){ IGN.state='on'; if(!custom()) teslaChime(); say('⏻ Model Y on — ready to drive'); }
+    if(k==='ev'){ IGN.state='on'; if(!custom()) teslaChime(); say('⏻ '+CARSPEC.name.replace('Tesla ','')+' on — ready to drive'); }
     else { IGN.state='crank'; IGN.t=0; const own=custom();             // your own start-up sound (⚙️), if you chose one, replaces the chimes
       if(k==='gas'){ startLayer(); if(!own) explorerChime(); } else if(k!=='lux') starter(CRANK[k],k); if(!own&&k==='lux') welcome(); say('🔑 Starting…',1000); } }
   show();
@@ -198,7 +198,7 @@ function custom(){ const d=stored(); if(!d) return false;
   else { const bin=atob(d.split(',')[1]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
     A.ctx.decodeAudioData(u.buffer).then(b=>{ DEC[d.length+d.slice(-32)]=b; play(b); }).catch(e=>{ console.warn('start sound',e); say('That sound file can\'t be played here'); }); }
   return true; }
-function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&(CARKEY==='navigator'||CARKEY==='modely'))?'Built-in chime':'None — just the engine'; }
+function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&(CARKEY==='navigator'||isTesla(CARKEY)))?'Built-in chime':'None — just the engine'; }
 { const fb=document.getElementById('startSndBtn'), fi=document.getElementById('startSndFile'), rb=document.getElementById('startSndReset');
   if(fb&&fi){ fb.addEventListener('click',e=>{ e.stopPropagation(); fi.click(); });
     fi.addEventListener('change',()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(!f) return;

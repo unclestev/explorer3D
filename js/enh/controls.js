@@ -64,7 +64,7 @@ const A=[
   {id:'plowLift', g:'Snow plow', label:'Raise / lower the blade', t:'hold'},
   {id:'plowWing', g:'Snow plow', label:'Wing plow down / up', t:'hold'},
   {id:'plowSalt', g:'Snow plow', label:'Salt spreader on / off', t:'hold'},
-  {id:'drive',   g:'Car',     label:'Tesla Model Y: Chill / Sport mode', t:'press', run:()=>window.DRIVE&&DRIVE.toggle()},
+  {id:'drive',   g:'Car',     label:'Tesla: Chill / Sport mode', t:'press', run:()=>window.DRIVE&&DRIVE.toggle()},
   {id:'phone',   g:'Game',    label:'Phone',            t:'press', run:()=>window.PHONE&&PHONE.toggle()},
   {id:'controls',g:'Game',    label:'Show / hide this screen', t:'press', always:true, run:()=>window.CTRLVIEW&&CTRLVIEW.toggle()},
 ];

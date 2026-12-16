@@ -8,7 +8,7 @@
 (()=>{ try{
 const KEY='ydRevSnd', say=m=>{ if(typeof toast==='function') toast(m,3000); };
 const stored=()=>{ try{ return localStorage.getItem(KEY); }catch(e){ return null; } };
-const isY=()=>typeof CARKEY==='string'&&CARKEY==='modely'&&mode==='car';
+const isY=()=>typeof CARKEY==='string'&&isTesla(CARKEY)&&mode==='car';
 let buf=null, bufFor='', src=null, gn=null, defBuf=null, defTried=false;
 const REVSND=window.REVSND={ has:()=>!!stored()||!!defBuf, active:()=>!!src };
 const inReverse=()=>{ const sel=window.S&&S.sel; return sel==='R'||(!sel&&(S.v||0)<-.2); };

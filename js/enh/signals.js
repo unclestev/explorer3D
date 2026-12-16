@@ -41,7 +41,7 @@ function tickNow(){ SIG.t=PERIOD; }                                 // start a f
 /* ---------- sound ---------- */
 const SR=48000, BUF={};
 const STYLE=()=>{ if(mode==='tractor') return 'tractor'; const k=typeof CARKEY==='string'?CARKEY:'';
-  return k==='navigator'?'lincoln':/^javelin|^muscle70$/.test(k)?'thermal':k==='modely'?'tesla':'ford'; };
+  return k==='navigator'?'lincoln':/^javelin|^muscle70$/.test(k)?'thermal':isTesla(k)?'tesla':'ford'; };
 // one click: a noise/impulse excitation ringing a few damped resonances, plus a low body knock
 function synth(parts,len,seed){
   const n=Math.round(SR*len), out=new Float32Array(n); let s=seed||1;
@@ -126,7 +126,7 @@ function clearLamps(){ for(const it of L.items){ if(it.o.parent) it.o.parent.rem
 function build(){
   const key=CARKEY, c=typeof CARS==='object'&&CARS[key]; if(!c) return;
   if(c.model||c.proc){ const md=typeof MODELS==='object'&&MODELS[key]; if(!md) return; if(L.host===md.g) return; clearLamps(); L.host=md.g; L.key=key;
-    const red=key==='modely';                                        // Model Y (US): red rear signals in the tail lamps
+    const red=isTesla(key);                                        // Model Y (US): red rear signals in the tail lamps
     if(c.sig){                                                       // the car's own measured lamps (CARS[key].sig, model metres)
       for(const [part,col] of [['rear',red?0xff2010:0xff9a10],['front',0xffa21a],['side',0xffa21a]]){ const p=c.sig[part]; if(!p) continue;
         for(const sd of [1,-1]){ const s=new THREE.Mesh(new THREE.PlaneGeometry(p[3],p[4]),mat(col)); s.position.set(sd*p[0],p[1],p[2]); s.rotation.y=sd*p[5];

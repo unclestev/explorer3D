@@ -452,6 +452,12 @@ const CARS={
   modely:{name:'Tesla Model Y',paint:0xeceeee,model:'models/model-y.glb?v=18',W:1.92,lamp:.66,front:2.30,sound:'tesla',ev:true,regen:1.7,
     sig:{rear:[.65,1.03,-2.235,.20,.10,Math.PI], front:[.706,.855,1.906,.34,.09,.84], side:[.932,.857,1.073,.14,.055,Math.PI/2]},
     vmax:135/2.237,perf:{t60:4.2,top:135,a0:9.0}},
+  // Tesla Model X (the owner's own download, 2026-12-15, built by tools/make-model-x.py: mirrored to left-hand drive, badges
+  // left out). Drives, sounds and works like the Model Y; Long Range figures (0-60 in 3.8 s, 155 mph). The cockpit shows the
+  // model's own cabin (models/model-x-cabin.glb, cockpit.js cabinX).
+  modelx:{name:'Tesla Model X',paint:0x8f1520,model:'models/model-x.bin?v=1',W:2.0,lamp:.72,front:2.40,sound:'tesla',ev:true,regen:1.7,
+    sig:{rear:[.72,1.05,-2.40,.20,.09,Math.PI], front:[.72,.85,2.24,.30,.07,.72], side:[.99,.90,1.16,.14,.05,Math.PI/2]},
+    vmax:155/2.237,perf:{t60:3.8,top:155,a0:9.6}},
   // 2025 Ford Expedition (owner 2026-11-22, photos of a light blue-grey one with the black Stealth-look trim): a 3D model
   // built by tools/make-expedition.py (nothing from the photos copied in). 3.5 L EcoBoost V6, 440 hp: 0-60 in ~5.9 s.
   expedition:{name:'Ford Expedition',paint:0xb4c3d2,model:'models/expedition.glb?v=9',W:2.03,lamp:.80,front:2.67,sound:'ecoboost35',perf:{t60:5.9,top:112,a0:7.4}},
@@ -469,6 +475,7 @@ const CARS={
   // tyres: grips on snow, slides its tail in fast turns, grinds and crawls on bare pavement (js/enh/feel.js snow surfaces)
   snowmobile:{name:'Snowmobile',sled:true,proc:true,paint:0x6fc10f,W:1.22,lamp:.17,front:1.05,sound:'sled',vmax:95/2.237,perf:{t60:4.2,top:95,a0:8.5}}
 };
+const isTesla=k=>k==='modely'||k==='modelx';          /* what the Model Y does, the Model X does */
 let CARKEY='explorer'; try{ let k=localStorage.getItem('ydCar'); if(k==='javelin'||k==='javelin3d') k='javelin3d2'; if(CARS[k]&&!CARS[k].sled) CARKEY=k; }catch(e){}   /* the snowmobile is never saved: it's picked again in the snow */
 let CARSPEC=CARS[CARKEY];
 const PHOTO={mesh:null,glow:null,lights:null,fm:null,on:!/[?&]car=3d\b/.test(location.search),key:null};
@@ -590,13 +597,24 @@ window.gltfReady=function(){
       if(i>=srcs.length){ gltfReady.p=null; return rej(new Error('GLTFLoader unavailable')); }
       const s=document.createElement('script'); if(/^https:/.test(srcs[i])) s.crossOrigin='anonymous'; s.src=srcs[i++]; s.onload=s.onerror=next; document.head.appendChild(s); };
     next(); }); };
+/* Models whose licence forbids offering the file itself (the Model X) are shipped packed (tools/pack-model.js): gzip + AES-GCM,
+   unlocked here in memory. .glb files load as they always did. */
+const PACKKEY='73b41ab7591e97b937f5eb8898edcc84d74b21e52ed503ae8fdea665286f4850';
+window.loadGLB=function(url,done,fail){
+  if(!/\.bin(\?|$)/.test(url)) return new THREE.GLTFLoader().load(url,done,undefined,fail);
+  (async()=>{ const res=await fetch(url); if(!res.ok) throw new Error(url+' '+res.status);
+    const b=new Uint8Array(await res.arrayBuffer()), raw=Uint8Array.from(PACKKEY.match(/../g),h=>parseInt(h,16));
+    const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12));
+    const glb=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    new THREE.GLTFLoader().parse(glb,'',done,fail); })().catch(fail); };
 function loadModel(key){
   const c=CARS[key]; if(!c||!c.model||MODELS[key]||loadModel.busy===key) return;
   loadModel.busy=key;
-  const go=()=>new THREE.GLTFLoader().load(c.model,gl=>{
+  const go=()=>loadGLB(c.model,gl=>{
     loadModel.busy=null;
     const g=new THREE.Group(), root=gl.scene, env=envTex(), mats=new Set(), wheels=[], photos=[]; let tail=null, head=null, r=.33, tailPhoto=false;
-    g.rotation.y=Math.PI; g.add(root); g.visible=false; const lid=key==='modely'?safe0g(()=>splitFrunk(root)):null;
+    g.rotation.y=Math.PI; g.add(root); g.visible=false; const lid=key==='modely'?safe0g(()=>splitFrunk(root)):key==='modelx'?root.getObjectByName('HoodPivot')||null:null;
     root.traverse(o=>{
       // the outermost node of each wheel; not wheel *wells* or arches (v2 has a "Wheel_Wells" part, which was being spun round the car)
       const isW=n=>/^wheel/i.test(n||'')&&!/well|arch|house/i.test(n);
@@ -620,7 +638,7 @@ function loadModel(key){
     });
     for(const w of wheels){ const bb=new THREE.Box3().setFromObject(w.o); r=Math.max(.15,(bb.max.y-bb.min.y)/2); }
     body.add(g); MODELS[key]={g,wheels,r,tail,head,mats:[...mats],photos,tailPhoto,lit:-1,lid,fo:0}; dirty=true;
-  },undefined,e=>{ loadModel.busy=null; console.warn('car model could not load, using the 3D SUV',e); });
+  },e=>{ loadModel.busy=null; console.warn('car model could not load, using the 3D SUV',e); });
   gltfReady().then(()=>{ try{ go(); }catch(e){ loadModel.busy=null; console.warn('car model',e); } },()=>{ loadModel.busy=null; console.warn('GLTFLoader could not load: the 3D SUV stands in'); });
 }
 // every frame for a model car: show it (or the SUV until it has loaded), spin/steer its wheels, light its lamps
@@ -1568,7 +1586,7 @@ function step(now){
   const vtop=PF?PF.top:!tractor&&!boat&&CARSPEC.vmax;             // a car with a set top speed reaches it at full throttle
   /* Model Y Chill mode (owner 2026-12-12, js/enh/drive.js DRIVE.mode): the pedal builds over ~0.5 s and feels softer, and the launch is
      held to about half the car's pull, easing to full by ~3/4 of top speed; Sport is the car as it was */
-  const chill=!!PF&&CARKEY==='modely'&&window.DRIVE&&DRIVE.mode==='chill'; let gx=gas, ck=1;
+  const chill=!!PF&&isTesla(CARKEY)&&window.DRIVE&&DRIVE.mode==='chill'; let gx=gas, ck=1;
   if(chill){ S.cg=S.cg||0; S.cg+=(Math.max(gas,0)-S.cg)*Math.min(1,dt*(gas>S.cg?1.8:9)); gx=Math.pow(S.cg,1.35); ck=.5+.5*Math.min(1,Math.max(S.v,0)/(PF.top*.75)); } else S.cg=Math.max(gas,0);
   if(gas>0.05){
     if(PF&&S.v>=0){ const r=Math.min(S.v/PF.top,1), t1=Math.min(1,gx*1.25);   // a firm press is full power; near the top
