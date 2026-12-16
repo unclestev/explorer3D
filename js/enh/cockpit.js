@@ -177,6 +177,46 @@ function textures(){
   TX.done=true; return TX;
 }
 
+/* Model Y seat skins (owner 2026-12-15, photos of his own white seats): a colour map (seam lines, stitch dashes, perforation dots)
+   and a normal map (grooves, dimples) drawn from the same line lists. u runs across, v up a back / from the front along a cushion;
+   canvas row 0 is v=1. Cached per kind and colour. Front back: an arched shoulder panel over a perforated centre panel with four
+   creases fanning up from the cushion; front cushion: perforated with two long creases sweeping back and across; rear: plain smooth
+   leather with an inset panel and a seam on the outer backs, seams between the three sections of the bench. */
+function seatSkin(kind,white){
+  const key='sk'+kind+(white?'W':'B'); if(TX[key]) return TX[key];
+  const SZ={fback:[512,1024],fcush:[512,512],rback:[512,512],rcush:[1024,384]}[kind], W=SZ[0], H=SZ[1];
+  const SP={
+    fback:{ lines:[[[.13,.03],[.115,.3],[.135,.5],[.2,.6]],[[.87,.03],[.885,.3],[.865,.5],[.8,.6]],
+        [[.14,.44],[.2,.56],[.36,.625],[.5,.64],[.64,.625],[.8,.56],[.86,.44]],
+        [[.30,.58],[.33,.40],[.38,.20],[.42,.04]],[[.42,.60],[.43,.40],[.45,.20],[.46,.04]],[[.56,.60],[.56,.40],[.55,.20],[.54,.04]],[[.70,.56],[.67,.38],[.64,.20],[.60,.05]]],
+      perf:[[.2,.04],[.17,.3],[.2,.5],[.34,.6],[.66,.6],[.8,.5],[.83,.3],[.8,.04]] },
+    fcush:{ lines:[[[.10,.30],[.34,.42],[.62,.60],[.92,.78]],[[.18,.10],[.45,.24],[.72,.42],[.9,.55]],[[.18,.04],[.2,.5],[.17,.96]],[[.82,.04],[.8,.5],[.83,.96]]],
+      perf:[[.2,.06],[.2,.94],[.8,.94],[.8,.06]] },
+    rback:{ lines:[[[.14,.04],[.125,.7],[.17,.82],[.32,.865],[.68,.865],[.83,.82],[.875,.7],[.86,.04]],[[.125,.58],[.5,.585],[.875,.58]]],
+      panel:[[.14,.04],[.125,.7],[.17,.82],[.32,.865],[.68,.865],[.83,.82],[.875,.7],[.86,.04]] },
+    rcush:{ lines:[[[.385,.12],[.385,1]],[[.642,.12],[.642,1]],[[.02,.30],[.5,.32],[.98,.30]]] }
+  }[kind];
+  const col=cnv(W,H), hc=cnv(W,H), cx=col.getContext('2d'), hx=hc.getContext('2d');
+  const P=(u,v)=>[u*W,(1-v)*H];
+  const trace=(c,pts,close)=>{ const a=pts.map(p=>P(p[0],p[1])); c.beginPath(); c.moveTo(a[0][0],a[0][1]);
+    for(let i=1;i<a.length-1;i++) c.quadraticCurveTo(a[i][0],a[i][1],(a[i][0]+a[i+1][0])/2,(a[i][1]+a[i+1][1])/2);
+    c.lineTo(a[a.length-1][0],a[a.length-1][1]); if(close) c.closePath(); };
+  hx.fillStyle='#909090'; hx.fillRect(0,0,W,H); cx.fillStyle='#ffffff'; cx.fillRect(0,0,W,H);
+  if(SP.panel){ trace(hx,SP.panel,true); hx.fillStyle='#9e9e9e'; hx.fill(); }
+  if(SP.perf){ hx.save(); cx.save(); trace(hx,SP.perf,true); hx.clip(); trace(cx,SP.perf,true); cx.clip();
+    for(let j=0;j<H/6+1;j++) for(let i=0;i<W/6+1;i++){ const X=i*6+(j%2)*3, Y=j*6;
+      hx.fillStyle='#585858'; hx.beginPath(); hx.arc(X,Y,1.3,0,7); hx.fill();
+      cx.fillStyle=white?'rgba(150,140,115,.5)':'rgba(255,255,255,.12)'; cx.beginPath(); cx.arc(X,Y,1.1,0,7); cx.fill(); }
+    hx.restore(); cx.restore(); }
+  for(const L of SP.lines){
+    for(const [w,g] of [[9,'#707070'],[6,'#505050'],[3,'#2c2c2c']]){ hx.strokeStyle=g; hx.lineWidth=w; trace(hx,L); hx.stroke(); }
+    cx.strokeStyle=white?'rgba(120,110,90,.5)':'rgba(255,255,255,.16)'; cx.lineWidth=3; trace(cx,L); cx.stroke();
+    const a=P(L[0][0],L[0][1]), b=P(L[L.length-1][0],L[L.length-1][1]), flat=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]);
+    cx.setLineDash([6,5]); cx.lineWidth=1.3; cx.strokeStyle=white?'rgba(150,140,118,.7)':'rgba(255,255,255,.22)';
+    for(const o of [-6,6]){ cx.save(); cx.translate(flat?0:o,flat?o:0); trace(cx,L); cx.stroke(); cx.restore(); } cx.setLineDash([]); }
+  const map=new THREE.CanvasTexture(col); map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  return (TX[key]={map,normal:toNormal(hc,2.2)}); }
+
 /* ---------- environment (reflections): outdoor sky for the hood, paint and mirrors; darker cabin for the inside ---------- */
 function gradEnv(top,hor,gnd,band,low){
   const es=new THREE.Scene(), geo=new THREE.SphereGeometry(10,32,low?64:16), pos=geo.attributes.position, col=[], c=new THREE.Color(),
@@ -934,6 +974,58 @@ function overheadEx(G,P,ws){
   { const d=new THREE.PointLight(0xffe6c4,0,2.7,2); d.castShadow=false; d.position.set(0,-.06,.02); g.add(d); L.dome=d; }
   CK.cabLamps=L;
 }
+/* Model Y overhead console (owner 2026-12-15, two photos of his own car, lamps off and on): a long grey pill let into the headliner just
+   behind the mirror: a round map lamp at each end (tap one to switch it on, tap again to switch it off), a diamond-mesh speaker grille
+   each side of a square hazard button with a red triangle (tap = hazards). The face is drawn on a canvas, 1536 px across the 31 cm
+   plate, picture top = toward the rear, picture left = the driver's side. The lamps are the shared cabin lights (CABL mapL / mapR). */
+function overheadEV(G,P,ws){
+  const W=.31, D=.088, th=.010, CW=1536, CH=420, cz=ws.zT+.15, y0=P.roof.y-.045, yF=-.0063;
+  const g=new THREE.Group(); g.position.set(0,y0,cz); G.add(g);
+  const plateM=M({color:0xc9c7c0,roughness:.8,normalMap:rep(textures().grain,2,1),normalScale:new THREE.Vector2(.3,.3)});
+  const body=mesh(rbox(W,D,th,.004,.03),plateM,g,false,true); body.rotation.x=Math.PI/2; body.position.y=-.001;
+  const T=canvasTex(CW,CH), x=T.x;
+  const RR=(X,Y,w,h,rl,rr)=>{ x.beginPath(); x.moveTo(X+rl,Y); x.lineTo(X+w-rr,Y); x.arcTo(X+w,Y,X+w,Y+rr,rr); x.lineTo(X+w,Y+h-rr); x.arcTo(X+w,Y+h,X+w-rr,Y+h,rr); x.lineTo(X+rl,Y+h); x.arcTo(X,Y+h,X,Y+h-rl,rl); x.lineTo(X,Y+rl); x.arcTo(X,Y,X+rl,Y,rl); x.closePath(); };
+  x.clearRect(0,0,CW,CH);
+  { const gr=x.createLinearGradient(0,0,0,CH); gr.addColorStop(0,'#d3d1ca'); gr.addColorStop(1,'#c4c2bb'); x.fillStyle=gr; RR(4,4,CW-8,CH-8,150,150); x.fill(); x.strokeStyle='#a9a7a0'; x.lineWidth=4; x.stroke(); }
+  const panel=(X,Y,w,h,rl,rr)=>{ x.save(); RR(X,Y,w,h,rl,rr); x.fillStyle='#bab8b1'; x.fill(); x.clip();
+    x.strokeStyle='#8e8c86'; x.lineWidth=2.6; for(let k=-h*1.4;k<w;k+=22){ x.beginPath(); x.moveTo(X+k,Y); x.lineTo(X+k+h*1.4,Y+h); x.stroke(); x.beginPath(); x.moveTo(X+k,Y+h); x.lineTo(X+k+h*1.4,Y); x.stroke(); }
+    x.restore(); x.strokeStyle='#9d9b95'; x.lineWidth=4; RR(X,Y,w,h,rl,rr); x.stroke(); };
+  panel(296,70,350,280,125,12); panel(890,70,350,280,12,125);
+  x.fillStyle='#262628'; for(const [X,Y] of [[392,116],[418,132],[366,134],[468,168],[494,184],[442,186],[388,262],[414,278],[362,280],[470,284],[496,300],[444,302]]){ x.beginPath(); x.moveTo(X,Y-9); x.lineTo(X+9,Y); x.lineTo(X,Y+9); x.lineTo(X-9,Y); x.closePath(); x.fill(); }   /* microphone holes in the driver's grille */
+  x.fillStyle='#c4c2bb'; RR(625,58,286,304,12,12); x.fill(); x.strokeStyle='#7b7973'; x.lineWidth=5; x.stroke();
+  { const cx0=768, cy0=214, tri=(s,w,c,gl)=>{ x.strokeStyle=c; x.lineWidth=w; x.shadowColor='#ff2030'; x.shadowBlur=gl; x.beginPath(); x.moveTo(cx0,cy0-38*s); x.lineTo(cx0+44*s,cy0+34*s); x.lineTo(cx0-44*s,cy0+34*s); x.closePath(); x.stroke(); };
+    tri(1,6,'#ff2a3a',14); tri(.6,3.2,'#ff5a66',8); x.shadowBlur=0; }
+  T.t.anisotropy=8; T.t.needsUpdate=true;
+  const face=mesh(new THREE.PlaneGeometry(W,D),M({map:T.t,color:0xffffff,roughness:.8,transparent:false,alphaTest:.5,normalMap:rep(textures().grain,3,1),normalScale:new THREE.Vector2(.25,.25)}),g,false,false);
+  face.rotation.x=Math.PI/2; face.position.y=yF;
+  const px=u=>(u/CW-.5)*W;
+  /* lamps: dark housing, bezel ring, ribbed lens; lit by additive glow discs and a warm spot on the seat below */
+  const LT=canvasTex(128,128), lx=LT.x; lx.fillStyle='#3d3e42'; lx.fillRect(0,0,128,128);
+  for(let i=0;i<128;i+=8){ lx.fillStyle=(i/8)%2?'#8c8e94':'#64666c'; lx.fillRect(i,0,5,128); }
+  { const rg=lx.createRadialGradient(64,64,28,64,64,66); rg.addColorStop(0,'rgba(0,0,0,0)'); rg.addColorStop(1,'rgba(0,0,0,.6)'); lx.fillStyle=rg; lx.fillRect(0,0,128,128); }
+  const lensM=new THREE.MeshBasicMaterial({map:LT.t,color:0xffffff,toneMapped:false});
+  const ringM=M({color:0x6b6c71,roughness:.4,metalness:.5,env:.4}), houseM=new THREE.MeshBasicMaterial({color:0x1b1b1d});
+  const gtex=(a,b)=>{ const t=canvasTex(128,128), c=t.x, r=c.createRadialGradient(64,64,0,64,64,64); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(a,'rgba(255,255,255,.9)'); r.addColorStop(b,'rgba(255,255,255,0)'); c.fillStyle=r; c.fillRect(0,0,128,128); return t.t; };
+  const discT=gtex(.78,1), haloT=gtex(.05,1);
+  const glowM=(t)=>new THREE.MeshBasicMaterial({map:t,color:0xfff0d4,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+  CK.roofKeys=[]; CK.roofSpots=[]; const hm=new THREE.MeshBasicMaterial({visible:false});
+  const L={spots:{},glows:{mapL:[],mapR:[]},dome:null,cur:{mapL:0,mapR:0,dome:0},fill:.5};
+  for(const [k,u,sx] of [['mapL',156,P.eye[0]],['mapR',1380,-P.eye[0]]]){ const X=px(u);
+    const ho=mesh(new THREE.CircleGeometry(.0185,32),houseM,g,false,false); ho.rotation.x=Math.PI/2; ho.position.set(X,-.0066,0);
+    const rn=mesh(new THREE.TorusGeometry(.0172,.002,8,40),ringM,g,false,false); rn.rotation.x=Math.PI/2; rn.position.set(X,-.0072,0);
+    const ln=mesh(new THREE.CircleGeometry(.0152,32),lensM,g,false,false); ln.rotation.x=Math.PI/2; ln.position.set(X,-.0070,0);
+    for(const [t,sz,op,yy] of [[discT,.031,1,-.0078],[haloT,.11,.42,-.0082]]){ const m=glowM(t); m.userData.op=op; const q=mesh(new THREE.PlaneGeometry(sz,sz),m,g,false,false); q.rotation.x=Math.PI/2; q.position.set(X,yy,0); q.renderOrder=9; L.glows[k].push(m); }
+    const fl=mesh(new THREE.CircleGeometry(.024,32),new THREE.MeshBasicMaterial({color:0xffe2a8,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}),g,false,false); fl.rotation.x=Math.PI/2; fl.position.set(X,-.0086,0);
+    CK.roofSpots.push({k,x:X,z:0,flash:fl});
+    const tg=mesh(new THREE.BoxGeometry(.07,.014,.07),hm,g,false,false); tg.position.set(X,-.006,0); CK.roofKeys.push(tg);   /* a fat finger still finds the lamp */
+    const sp=new THREE.SpotLight(0xffe6c2,0,2.2,.6,.7,2); sp.castShadow=false; sp.position.set(X,-.008,0); g.add(sp);
+    sp.target.position.set(sx,P.belt-.38,P.eye[2]-.05); G.add(sp.target); L.spots[k]=sp; }
+  { const d=new THREE.PointLight(0xffe6c4,0,2.7,2); d.castShadow=false; d.position.set(0,-.06,.02); g.add(d); L.dome=d; }
+  CK.cabLamps=L;
+  /* the hazard button: a tap target over it (hazKey, as on the other dashes); the red triangle glows brighter while the hazards flash */
+  { const hg=new THREE.Group(); hg.rotation.x=Math.PI/2; hg.position.set(0,-.0066,0); g.add(hg);
+    hazKey(hg,0,(.5-212/CH)*D,.001,.0178,.0149); const t=CK.hazKeys[CK.hazKeys.length-1]; t.scale.set(3.2,3.2,1); }
+}
 function steeringWheel(G,P){
   const W=P.wheel, grp=new THREE.Group(); grp.position.set(...W.c); grp.rotation.x=-W.tilt*DEG; G.add(grp);
   const spin=new THREE.Group(); grp.add(spin);
@@ -990,91 +1082,130 @@ function steeringWheel(G,P){
   return spin;
 }
 
-/* Model Y rim. r128's torus already lies in XY (the wheel face, normal +z toward the driver).
-   The wheel group then rakes that plane by tilt degrees from vertical. Do not add another 90°:
-   that laid the rim flat, so from the seat it was a thin horizontal oval. */
+/* Model Y wheel and stalks traced from the owner's photo (IMG_4472, 2026-12-15: "make the steering wheel in the Tesla look the same exact with
+   the same exact stalks"), measured in the wheel's own plane (rim centre line = W.r): thick round rim, perforated on the sides and smooth over
+   the top and bottom with a seam at six o'clock; a shield-shaped airbag cover, wide and flat across the top, narrowing to a rounded point and
+   standing well proud of the spokes (no badge, §2); two deep horizontal spokes with a knurled scroll wheel each between < and > marks; a satin
+   strip under each spoke that bends down the sides of the lower spoke to the bottom of the rim. r128's torus already lies in XY (the wheel face,
+   normal +z toward the driver): do not add another 90° (that laid the rim flat). */
+const EVW=0.165;   /* the shapes below are in metres for a rim centre line of 16.5 cm and scaled to W.r */
+function evShape(pts,rad){ const sh=new THREE.Shape(), N=pts.length;
+  for(let i=0;i<N;i++){ const [x,y]=pts[i], A=pts[(i+N-1)%N], B=pts[(i+1)%N], da=Math.hypot(A[0]-x,A[1]-y)||1, db=Math.hypot(B[0]-x,B[1]-y)||1, r=Array.isArray(rad)?rad[i]:rad;
+    const ra=Math.min(r,da*.45)/da, rb=Math.min(r,db*.45)/db, p0=[x+(A[0]-x)*ra,y+(A[1]-y)*ra], p1=[x+(B[0]-x)*rb,y+(B[1]-y)*rb];
+    i?sh.lineTo(p0[0],p0[1]):sh.moveTo(p0[0],p0[1]); sh.quadraticCurveTo(x,y,p1[0],p1[1]); }
+  sh.closePath(); return sh; }
 function evRim(spin,W){
-  const rim=mesh(new THREE.TorusGeometry(W.r,W.rim,Q3(8,10,12),Q3(48,64,80)),M({color:0x1a1b1e,roughness:.6,metalness:0,env:.35,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)}),spin);
-  return rim;
+  const smooth=M({color:0x1b1c1f,roughness:.58,metalness:0,env:.35,normalMap:rep(textures().leather,12,1),normalScale:new THREE.Vector2(.28,.28)});
+  const perf=perfLeather(); perf.color.setHex(0x1b1c1f); perf.bumpScale=.0035;
+  const rs=Q3(8,10,14), ts=Q3(14,18,24);
+  /* perforated grips at the sides (about 9 and 3 o'clock, ±48°), smooth leather over the top and bottom */
+  for(const [a0,len,m] of [[-48,96,perf],[132,96,perf],[48,84,smooth],[228,84,smooth]]){
+    const t=mesh(new THREE.TorusGeometry(W.r,W.rim,rs,ts,len*DEG),m,spin); t.rotation.z=a0*DEG; }
+  /* the seam at six o'clock */
+  const seam=mesh(new THREE.TorusGeometry(W.rim*1.005,.0008,4,Q3(12,16,20)),M({color:0x0c0c0d,roughness:.7}),spin); seam.rotation.y=Math.PI/2; seam.position.set(0,-W.r,0);
 }
-/* plain airbag: a large rounded square, no badge. The front face is domed a little so it isn't a flat slab. */
-function evHub(spin,w,h){
-  const mat=M({color:0x1c1d21,roughness:.58,metalness:0,env:.35,normalMap:rep(textures().leather,5,5),normalScale:new THREE.Vector2(.12,.12)});
-  const pad=mesh(rbox(w,h,.042,.009,.040),mat,spin); pad.position.set(0,0,-.004);
-  const g=pad.geometry, p=g.attributes.position; let zM=-1e9;
-  for(let i=0;i<p.count;i++) if(p.getZ(i)>zM) zM=p.getZ(i);
-  for(let i=0;i<p.count;i++){ const z=p.getZ(i); if(z<zM-.006) continue;
-    const e2=p.getX(i)*p.getX(i)/(.07*.07)+p.getY(i)*p.getY(i)/(.064*.064);
-    p.setZ(i,z+.005*Math.max(0,1-e2)); }
-  p.needsUpdate=true; g.computeVertexNormals(); return pad;
-}
-/* Rim, hub, spokes and scroll wheels are all children of `spin`. Steering turns that one group (cockpit update).
-   Horizontal spokes run from the hub out into the rim; the lower spoke reaches the bottom of the rim. */
 function evWheel(spin,W){
-  const join=W.r-W.rim*.2;
-  const hubW=Math.min((W.r+W.rim)*2*.42, join*1.15), hubH=hubW*.90;
-  evHub(spin,hubW,hubH);
-  const leather=M({color:0x1c1d21,roughness:.6,metalness:0,env:.35,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
-  const sat=M({color:0xc5c9ce,metalness:.82,roughness:.30,env:1.25});
-  const ns=Q3(6,8,10);
+  const k=W.r/EVW, P2=pts=>pts.map(([x,y])=>[x*k,y*k]);
+  const leather=M({color:0x303338,roughness:.6,metalness:0,env:.45,normalMap:rep(textures().leather,8,4),normalScale:new THREE.Vector2(.2,.2)});
+  const padM=M({color:0x34373c,roughness:.62,metalness:0,env:.32,normalMap:rep(textures().leather,4,4),normalScale:new THREE.Vector2(.035,.035)});   /* smooth matte, as in the photo */
+  const sat=M({color:0xb9bec5,metalness:.78,roughness:.34,env:1.2});
+  /* spokes and lower spoke: one black piece. Horizontal arms from rim to rim (~6 cm deep, a little deeper by the hub), a lower spoke that
+     narrows from the hub to the bottom of the rim */
+  { const R=W.r/k;
+    const body=P2([[-R,.034],[-.09,.038],[-.06,.044],[.06,.044],[.09,.038],[R,.034],[R,-.036],[.09,-.040],[.066,-.044],[.052,-.070],[.042,-.118],[.032,-R],
+                   [-.032,-R],[-.042,-.118],[-.052,-.070],[-.066,-.044],[-.09,-.040],[-R,-.036]]);
+    const g=new THREE.ExtrudeGeometry(evShape(body,.006*k),{depth:.014,bevelEnabled:true,bevelThickness:.003,bevelSize:.0025,bevelSegments:2,curveSegments:4});
+    g.translate(0,0,-.016); mesh(g,leather,spin); }
+  /* the satin strip: under each horizontal arm, then down both sides of the lower spoke to the rim */
   for(const s of [-1,1]){
-    const x0=hubW*.32, x1=join, w=x1-x0;
-    const sp=mesh(rbox(w,.034,.018,.005,.010),leather,spin); sp.position.set(s*(x0+x1)*.5,0,-.006);
-    const sx=s*(x0+x1)*.55;
-    const sw=mesh(new THREE.CylinderGeometry(.011,.011,.007,Q3(12,16,20)),M({color:0x202226,roughness:.45,metalness:.3,env:.5}),spin);
-    sw.rotation.x=Math.PI/2; sw.position.set(sx,0,.004);
-    const ring=mesh(new THREE.TorusGeometry(.0125,.0015,Q3(4,5,6),Q3(12,16,18)),M({color:0x7a7f86,metalness:.8,roughness:.35,env:.7}),spin); ring.position.set(sx,0,.006);
-  }
-  { const k=join/.172, sh=new THREE.Shape(), P=[[-.046,-.050],[-.070,-.108],[-.082,-.156],[-.026,-.172],[-.010,-.104],[.010,-.104],[.026,-.172],[.082,-.156],[.070,-.108],[.046,-.050]].map(([x,y])=>[x*k,y*k]), N=P.length, rad=.014*k;
-    for(let i=0;i<N;i++){ const [x,y]=P[i], A=P[(i+N-1)%N], B=P[(i+1)%N], da=Math.hypot(A[0]-x,A[1]-y)||1, db=Math.hypot(B[0]-x,B[1]-y)||1;
-      const ra=Math.min(rad,da*.45)/da, rb=Math.min(rad,db*.45)/db, p0=[x+(A[0]-x)*ra,y+(A[1]-y)*ra], p1=[x+(B[0]-x)*rb,y+(B[1]-y)*rb];
-      i?sh.lineTo(p0[0],p0[1]):sh.moveTo(p0[0],p0[1]); sh.quadraticCurveTo(x,y,p1[0],p1[1]); }
-    sh.closePath();
-    const geo=new THREE.ExtrudeGeometry(sh,{depth:.016,bevelEnabled:true,bevelThickness:.003,bevelSize:.0025,bevelSegments:2,curveSegments:4});
-    geo.translate(0,0,-.014); mesh(geo,leather,spin); }
-  mesh(bar([[-.004,-.09*join/.172,.002],[-.014,-join,.003]],.007,.003,[0,0,1],ns,6),sat,spin);
-  mesh(bar([[.004,-.09*join/.172,.002],[.014,-join,.003]],.007,.003,[0,0,1],ns,6),sat,spin);
+    const pts=P2([[s*(W.r/k-.004),-.038],[s*.10,-.041],[s*.072,-.046],[s*.058,-.060],[s*.048,-.100],[s*.040,-.142],[s*.035,-W.r/k+.004]]).map(([x,y])=>[x,y,.002]);
+    mesh(bar(pts,[.008*k,.015*k],.004,[0,0,1],Q3(20,28,36),6),sat,spin); }   /* a narrow lip under the arm, a broad satin face down the lower spoke */
+  /* airbag cover: a shield, wide and flat across the top, rounded top corners, sides drawn in to a rounded point at the bottom; domed face */
+  { const hub=P2([[-.058,.058],[.058,.058],[.072,.022],[.070,-.006],[.058,-.032],[.036,-.060],[.013,-.077],[-.013,-.077],[-.036,-.060],[-.058,-.032],[-.070,-.006],[-.072,.022]]);   /* widths read off the photo row by row (+ the 1.3 cm bevel): flat wide top, widest a third of the way down, then a V to a rounded point */   /* + the .009 m bevel all round: ~17 x 16.6 cm: 42 % of the rim's width, as in the photo */
+    const g=new THREE.ExtrudeGeometry(evShape(hub,[.022,.022,.020,.03,.03,.03,.014,.014,.03,.03,.03,.020].map(r=>r*k)),{depth:.026,bevelEnabled:true,bevelThickness:.015,bevelSize:.013,bevelSegments:Q3(3,4,5),curveSegments:Q3(6,8,10)});
+    const p=g.attributes.position; let zM=-1e9; for(let i=0;i<p.count;i++) zM=Math.max(zM,p.getZ(i));
+    for(let i=0;i<p.count;i++){ const z=p.getZ(i); if(z<zM-.004) continue; const e2=Math.pow(p.getX(i)/(.075*k),2)+Math.pow((p.getY(i)+.006*k)/(.07*k),2); p.setZ(i,z+.006*Math.max(0,1-e2)); }
+    p.needsUpdate=true; g.computeVertexNormals(); g.translate(0,0,-.008); mesh(g,padM,spin); }
+  /* scroll wheels: knurled, in a dark cup, with a small < and > either side */
+  const knurl=canvasTex(128,32), kx=knurl.x; kx.fillStyle='#3a3d42'; kx.fillRect(0,0,128,32); kx.strokeStyle='#8a8f96'; kx.lineWidth=2;
+  for(let i=-4;i<36;i++){ kx.beginPath(); kx.moveTo(i*4,0); kx.lineTo(i*4+12,32); kx.stroke(); kx.beginPath(); kx.moveTo(i*4+12,0); kx.lineTo(i*4,32); kx.stroke(); }
+  const knM=M({map:knurl.t,metalness:.55,roughness:.4,env:.8}), cupM=M({color:0x0d0e10,roughness:.4}), markM=M({color:0x8d9198,roughness:.5});
+  for(const s of [-1,1]){ const sx=s*.101*k, sy=-.002*k;
+    const cup=mesh(new THREE.CylinderGeometry(.0145*k,.0145*k,.004,Q3(14,18,24)),cupM,spin); cup.rotation.x=Math.PI/2; cup.position.set(sx,sy,.0015);
+    const wh=mesh(new THREE.CylinderGeometry(.0105*k,.0105*k,.012,Q3(14,18,24)),knM,spin); wh.rotation.z=Math.PI/2; wh.position.set(sx,sy,.006);
+    for(const d of [-1,1]){ const cx=sx+d*.0215*k; mesh(bar([[cx-d*.0025*k,sy+.0035*k,.0015],[cx,sy,.0015],[cx-d*.0025*k,sy-.0035*k,.0015]],.0011,.0006,[0,0,1],6,4),markM,spin); } }
 }
-/* stalks leave the column behind the wheel, just under the spokes. Left tips with the turn signal (sigStalk).
-   Right is the drive selector: a satin band at the tip, and it holds D down / R up (gearStalk). */
+/* stalks (owner 2026-12-15, three photos of his own car): black, a slim round arm out of the column that rises in an S into a flat
+   paddle (~2 cm tall x 2.8 cm deep); the paddle's top is a lighter matte grey whose edge sweeps down the side toward the end; the end is
+   a black rim with a light grey button set into it (a rounded shape, flat top and bottom, its lower front corner reaching further forward,
+   the end leaning so the bottom stands further out). Left: "> wiper", wash and the arrows on the driver's side; right: R N D and the
+   cruise mark stepping down the side, "P <" by the end. The right button presses in and back out when the car goes into Park.
+   Signal and gear tipping unchanged (sigStalk / gearStalk). */
 function stalksEV(grp,colM){
-  const blk=M({color:0x14161a,roughness:.5,metalness:.06,env:.5});
-  const btnM=M({color:0x2a2c31,roughness:.34,metalness:.18,env:.8});
-  const chrome=M({color:0xd5d9de,metalness:.94,roughness:.2,env:1.55});
-  const nu=Q3(10,14,18), nv=Q3(12,16,20);
+  const bodyM=M({vertexColors:true,roughness:.55,metalness:.05,env:.6});
+  const capM=M({color:0x131417,roughness:.3,metalness:.05,env:.9});
+  const faceM=M({color:0x131417,roughness:.16,metalness:.1,env:1.2});   /* glossy black face panel on the driver's side (photos 1 and 2) */
+  const btnM=M({color:0x9a9fa6,roughness:.5,metalness:.25,env:1.0});   /* frosted light grey button face (photo 3) */
+  const nu=Q3(20,28,36), nv=Q3(24,32,40);
+  const glyph=(w,h,draw)=>{ const T=canvasTex(w,h,true), x=T.x; x.clearRect(0,0,w,h); x.fillStyle='#e4e7eb'; x.strokeStyle='#e4e7eb'; x.lineJoin='round'; x.lineCap='round'; draw(x); return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,side:THREE.DoubleSide}); };
+  const sec=(a,hy,hz,e)=>{ const c=Math.cos(a), sn=Math.sin(a); return [Math.sign(sn)*Math.pow(Math.abs(sn),e)*hy, Math.sign(c)*Math.pow(Math.abs(c),e)*hz]; };
+  const BLK=[.10,.10,.11], GRY=[.36,.37,.41];   /* soft-touch black on the arm and underside, mid-grey matte over the top and round the face panel (photo 2: ~105,108,118) */
   function arm(s,kind){
-    /* above the horizontal spoke, in the opening under the upper rim. rotation.z = s*positive lifts both tips. */
-    const mnt=new THREE.Group(); mnt.position.set(s*.055,.038,-.045); grp.add(mnt);
-    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.15; mnt.rotation.z=s*.42;
-    /* mirror Y so a left signal (positive piv rotation) drops the tip, the same way the other cars' stalks do */
+    const mnt=new THREE.Group(); mnt.position.set(s*.050,.054,-.115); grp.add(mnt);
+    mnt.rotation.order='YXZ'; mnt.rotation.y=s*-.28; mnt.rotation.z=s*-.06;
     const flip=new THREE.Group(); flip.scale.y=-1; mnt.add(flip);
-    const piv=new THREE.Group(); flip.add(piv);
-    const len=.115;   /* owner 2026-12-14: both stalks the same length and angle */
-    /* flattened oval: narrow where it leaves the column, thicker toward a blunt rounded tip. Local x runs outward. */
-    const rad=t=>{ const k=Math.pow(clamp(t,0,1),.65); return [lerp(.0034,.0088,k), lerp(.0021,.0050,k)]; };
-    const oval=(a,h,d)=>{ const oy=Math.sin(a), oz=Math.cos(a);
-      return [Math.sign(oy)*Math.pow(Math.abs(oy),.82)*h, Math.sign(oz)*Math.pow(Math.abs(oz),.82)*d]; };
-    mesh(grid(nu,nv,(u,v)=>{
-      const a=u*Math.PI*2, cap=v>.8, t=cap?(v-.8)/.2:v/.8;
-      const [h,d]=rad(cap?1:t), c=cap?Math.cos(t*Math.PI*.5):1;
-      const x=s*(cap?len*.86+Math.sin(t*Math.PI*.5)*.011:len*.86*t);
-      const [y,z]=oval(a,h*c,d*c);
-      return [x,y,z];
-    }),blk,piv);
+    const piv=new THREE.Group(); flip.add(piv);   /* in piv: x out along the stalk, +y is DOWN (flip), +z toward the driver */
+    const len=.140, capL=.0035, L0=len-capL-.003;
+    /* photo 1: a round arm ~1.1 cm through the first third, then the top rises in an S into the paddle (the bottom barely moves) */
+    /* photo 1, outline measured edge by edge (920 px = the stalk, .000152 m/px, y down): the TOP climbs 2.7 cm on a straight diagonal over t .05-.38, then runs flat;
+       the BOTTOM climbs 1.2 cm more slowly (t .12-.62, the paddle's sloping underside) then stays level; arm 1.3 cm thick, paddle 2.8 cm */
+    const ramp=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
+    const topY=t=>-.0065-.0266*ramp(t,.05,.38)*(1-.03*sstep(.38,.5,t));
+    const botY=t=>.0065-.0215*ramp(t,.05,.30)+.0090*sstep(.30,.62,t)-.002*sstep(.7,1,t);   /* the arm's underside climbs with its top, then the paddle's underside swoops back down */
+    const size=t=>[(botY(t)-topY(t))/2, lerp(.0070,.0150,sstep(.2,.5,t))*(1-.1*sstep(.7,1,t)), lerp(1,.45,sstep(.25,.5,t))];   /* hy, hz, exponent: round arm, then a soft rounded box */
+    const yc=t=>(topY(t)+botY(t))/2;
+    const g=grid(nu,nv,(u,v)=>{ const [hy,hz,e]=size(v); const [y,z]=sec(u*Math.PI*2,hy,hz,e); return [s*L0*v,y+yc(v),z]; });
+    /* two-tone: grey over the top, its edge sweeping down the sides toward the end (photos 1 and 2) */
+    const col=[]; for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const v=j/nv, ny=-Math.sin(i/nu*Math.PI*2);   /* ny: +1 on top, -1 underneath */
+      const th=lerp(1.1,-.5,sstep(.12,.55,v)), k=sstep(th-.15,th+.15,ny); col.push(...BLK.map((c,n)=>lerp(c,GRY[n],k))); }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); mesh(g,bodyM,piv);
+    /* glossy black face panel on the driver's side: from a diagonal edge at the root side (top t .34, bottom t .62) to the end, from near the top edge down to ~half way; it follows the body's surface 0.4 mm proud */
+    { const FT=-.80, FB=.46, NY=Q3(8,10,12), NX=Q3(14,18,22);
+      mesh(grid(NX,NY,(u,w)=>{ const fy=lerp(FT,FB,w), t0=.34+.28*(fy-FT)/(FB-FT), t=lerp(t0,.955,u), [hy,hz,e]=size(t);
+          const zz=hz*Math.pow(Math.max(0,1-Math.pow(Math.abs(fy),2/e)),e/2)+.0004; return [s*L0*t,yc(t)+hy*fy,zz]; }),faceM,piv); }
+    /* black end rim: rounds over to a flat face that leans (bottom further out, photo 1) */
+    const [hy,hz,e]=size(1), lean=.0026, yo=yc(1), endX=(y,r)=>L0+r+lean*(y/hy);
+    mesh(grid(nu,Q3(8,10,12),(u,v)=>{ let sc,r; if(v<.45){ const a=v/.45*Math.PI/2; sc=1-.05*(1-Math.cos(a)); r=capL*Math.sin(a); } else { sc=.95*(1-(v-.45)/.55); r=capL; }
+        const [y,z]=sec(u*Math.PI*2,hy*sc,hz*sc,e); return [s*endX(y,r),y+yo,z]; }),capM,piv);
+    /* the button (photo 3): flat top and bottom, the driver's side near-upright, the front side sloping so its lower corner reaches further
+       forward; set into the rim, which is a little thicker across the top and the driver's side */
+    const bg=new THREE.Group(); bg.position.set(s*(L0+capL-.0004),yo-.0010,-.0008); bg.scale.x=s; bg.rotation.z=-s*Math.atan(lean/hy); piv.add(bg);
+    const press=new THREE.Group(); bg.add(press);
+    const sh=evShape([[-.0102,.0088],[.0096,.0082],[.0098,-.0070],[-.0108,-.0078]],[.0060,.0040,.0040,.0060]);   /* (z toward the driver, y up) */
+    const bgeo=new THREE.ExtrudeGeometry(sh,{depth:.0012,bevelEnabled:true,bevelThickness:.0009,bevelSize:.0008,bevelSegments:3,curveSegments:Q3(6,8,10)});
+    bgeo.applyMatrix4(new THREE.Matrix4().set(0,0,1,0, 0,-1,0,0, 1,0,0,-.0012, 0,0,0,1)); bgeo.computeVertexNormals();
+    mesh(bgeo,btnM,press);
     if(kind==='signal'){
-      const b=mesh(new THREE.SphereGeometry(.0064,nu,Q3(8,10,10)),btnM,piv);
-      b.scale.set(.42,1.05,.62); b.position.x=s*(len*.86+.009);
-      piv.userData.ydStalk='sig'; sigStalk={piv,k:0};
+      /* "> wiper", "k wash", "<> arrows" along the driver's side (photo 2), the arrows nearest the column */
+      const m=mesh(new THREE.PlaneGeometry(L0,.0377),glyph(1000,282,x=>{ x.lineWidth=7;
+        const chev=(cx,cy)=>{ x.beginPath(); x.moveTo(cx+8,cy-12); x.lineTo(cx-8,cy); x.lineTo(cx+8,cy+12); x.stroke(); };
+        const wiper=(cx,cy)=>{ x.beginPath(); x.moveTo(cx-44,cy+34); x.lineTo(cx-36,cy-30); x.quadraticCurveTo(cx,cy-40,cx+36,cy-30); x.lineTo(cx+44,cy+34); x.closePath(); x.stroke();
+          x.beginPath(); x.moveTo(cx-8,cy+34); x.lineTo(cx+20,cy-26); x.stroke(); };
+        chev(925,141); wiper(850,141);                                     /* by the end: > and the wiper */
+        x.font='700 40px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('k',745,146);
+        wiper(670,141); for(const [dx,dy] of [[-24,-50],[-6,-58],[12,-56],[28,-48],[-14,-40],[10,-42]]){ x.beginPath(); x.arc(670+dx,141+dy,4,0,7); x.fill(); }
+        const arw=(cx,d)=>{ x.beginPath(); x.moveTo(cx+d*30,141); x.lineTo(cx,118); x.lineTo(cx,128); x.lineTo(cx-d*20,128); x.lineTo(cx-d*20,154); x.lineTo(cx,154); x.lineTo(cx,164); x.closePath(); x.stroke(); };
+        arw(500,-1); arw(575,1); }),piv);
+      m.position.set(s*L0/2,yc(.8),size(.55)[1]+.0012); m.scale.y=-1; if(s<0) m.scale.x=-1;
+      piv.userData.ydStalk='sig'; sigStalk={piv,k:0,btn:press};
     } else {
-      /* thin satin band just inboard of the tip, then the end button */
-      mesh(grid(nu,2,(u,v)=>{
-        const a=u*Math.PI*2, x=s*(len*.72+v*.007);
-        const [y,z]=oval(a,.0096,.0056);
-        return [x,y,z];
-      }),chrome,piv);
-      const b=mesh(new THREE.SphereGeometry(.0060,nu,Q3(8,10,10)),btnM,piv);
-      b.scale.set(.4,1.02,.6); b.position.x=s*(len*.86+.008);
-      piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30};
+      /* R N D and the cruise mark stepping down the side, P < by the end (photo 1) */
+      const top=mesh(new THREE.PlaneGeometry(L0,.0377),glyph(1000,282,x=>{ x.font='500 52px Arial'; x.textAlign='center'; x.textBaseline='middle';
+        x.fillText('R',550,118); x.fillText('N',600,143); x.fillText('D',640,168);
+        x.lineWidth=5; x.beginPath(); x.arc(700,196,19,Math.PI*.75,Math.PI*2.25); x.stroke(); x.beginPath(); x.moveTo(700,196); x.lineTo(688,180); x.stroke();
+        x.fillText('P',890,127); x.lineWidth=5; x.beginPath(); x.moveTo(936,111); x.lineTo(920,127); x.lineTo(936,143); x.stroke(); }),piv);
+      top.position.set(s*L0/2,yc(.8),size(.55)[1]+.0012); top.scale.y=-1; if(s<0) top.scale.x=-1;
+      piv.userData.ydStalk='gear'; gearStalk={piv,k:0,up:-.30,btn:press};
     }
   }
   arm(-1,'signal'); arm(1,'gear');
@@ -1215,7 +1346,9 @@ function stalkStep(dt){ const st=sigStalk; if(st){ const d=window.SIG?SIG.dir:0;
   st.k+=(d-st.k)*Math.min(1,dt*14); st.piv.rotation.z=-.2*st.k; }   /* right signal: the lever swings up; left: down */
   const gs=gearStalk; if(!gs) return; const L=gearLetter(), want=L==='R'?1:L==='D'?-1:0;
   if(L!==gs.L){ if(gs.L!==undefined&&want) gs.t=.45; gs.L=L; gs.d=want; } gs.t=Math.max(0,(gs.t||0)-dt);   /* the real selector springs back to the middle: it only moves while shifting */
-  gs.k+=((gs.t>0?gs.d:0)-gs.k)*Math.min(1,dt*10); gs.piv.rotation.z=gs.up*gs.k; }
+  gs.k+=((gs.t>0?gs.d:0)-gs.k)*Math.min(1,dt*10); gs.piv.rotation.z=gs.up*gs.k;
+  if(gs.btn){ if(L==='P'&&gs.LP!=='P'&&gs.LP!==undefined) gs.pt=0; gs.LP=L;   /* Park: the end button presses in and springs back out */
+    if(gs.pt!=null){ gs.pt+=dt; const t=gs.pt, d=t<.09?t/.09:t<.22?1:t<.40?1-(t-.22)/.18:0; gs.btn.position.x=-.0024*d; if(t>.4) gs.pt=null; } } }
 // Explorer ST wheel (owner 2026-11-21, a photo of the real one): thick round rim in perforated leather; a big airbag pad,
 // wider at the top, with the blue oval; a button panel on each side spoke framed in silver; a silver lower spoke round an
 // open trapezoid, with the red ST badge at the bottom
@@ -1774,6 +1907,10 @@ function cabinEV(G,P,doorM,sillM){
   const T=textures(), q=(a,b,c)=>Q3(a,b,c);
   const white=CK.seats!=='black';
   const seatM=M({color:SEATS[CK.seats],emissive:white?0x2c2a26:0x000000,emissiveIntensity:white?.5:0,roughness:white?.64:.86,metalness:0,env:white?.1:.14,normalMap:T.seatN,normalScale:new THREE.Vector2(white?.5:.32,white?.5:.32)});
+  /* owner 2026-12-15, photos of his own seats: leather skins with the real seams, creases and perforation (seatSkin) */
+  const skin=(k,ns)=>{ const sk=seatSkin(k,white); return M({color:SEATS[CK.seats],emissive:white?0x2c2a26:0x000000,emissiveIntensity:white?.5:0,roughness:white?.62:.84,metalness:0,env:white?.1:.14,map:sk.map,normalMap:sk.normal,normalScale:new THREE.Vector2(ns,ns)}); };
+  const smoothM=M({color:SEATS[CK.seats],emissive:white?0x2c2a26:0x000000,emissiveIntensity:white?.5:0,roughness:white?.64:.86,metalness:0,env:white?.1:.14});   /* plain leather for the rounded slabs (their extruded UVs would smear a normal map) */
+  const fBackM=skin('fback',.8), fCushM=skin('fcush',.8), rBackM=skin('rback',.55), rCushM=skin('rcush',.55);
   const headM=M({color:SEATS[CK.seats],emissive:white?0x24221e:0x000000,emissiveIntensity:white?.4:0,roughness:white?.7:.88,metalness:0,env:.1,normalMap:rep(T.leather,1.4,1),normalScale:new THREE.Vector2(.22,.22)});
   const baseM=M({color:0x141416,roughness:.72,metalness:.08,normalMap:rep(T.grain,2,2),normalScale:new THREE.Vector2(.25,.25)});
   const carpetM=M({color:P.col.carpet,roughness:1,metalness:0,env:.05,normalMap:rep(T.carpet,10,10)});
@@ -1847,6 +1984,7 @@ function cabinEV(G,P,doorM,sillM){
       vis.position.set(s<0?P.eye[0]:-P.eye[0], R.y-.055, ws.zT+.18);
       vis.rotation.x=-Math.PI/2+.12;
     }
+    overheadEV(G,P,ws);
   }
   /* ---------- front sport seats ---------- */
   function frontSeat(side){
@@ -1865,7 +2003,7 @@ function cabinEV(G,P,doorM,sillM){
       const narrow=1-.08*sstep(0,.16,v)-.06*sstep(.82,1,ax);
       return [cx+s*.23*narrow, y, z];
     };
-    mesh(grid(nu,nv,cush),seatM,G);
+    mesh(grid(nu,nv,cush),fCushM,G);
     mesh(grid(q(4,6,8),q(4,6,8),(u,v)=>{ const p=cush(u,v); p[1]=Math.min(p[1]-.06,.45); return p; }),seatM,G,false);
     const bNu=q(10,14,20), bNv=q(10,14,18);
     /* tall back with a squarish integrated headrest. The driver's upper section sits further back than the camera's rearward swing (~eye z + 0.28). */
@@ -1882,13 +2020,13 @@ function cabinEV(G,P,doorM,sillM){
       z-=Math.exp(-Math.pow((ax-.62)/.05,2))*.01*(v<.75?1:.3);
       /* waist between the backrest and the headrest, plus two horizontal seams */
       const waist=Math.exp(-Math.pow((v-.66)/.028,2));
-      z+=waist*.04; y-=waist*.045;
+      z+=waist*.055; y-=waist*.06;
       y-=Math.exp(-Math.pow((v-.32)/.016,2))*.006;
       y-=Math.exp(-Math.pow((v-.5)/.016,2))*.006;
       if(v>.84){ const top=(v-.84)/.16; z+=top*top*.045; y-=Math.pow(ax,2)*top*.03; }
       return [cx+s*hw, y, z];
     };
-    mesh(grid(bNu,bNv,back),seatM,G);
+    mesh(grid(bNu,bNv,back),fBackM,G);
     mesh(grid(q(6,8,12),q(6,8,12),(u,v)=>{ const p=back(u,v); p[2]+=.028; return p; }),seatM,G,false);
     const ped=mesh(new THREE.BoxGeometry(.30,.13,.38),baseM,G,false); ped.position.set(cx,.375,.14);
     const rails=[];
@@ -1896,49 +2034,50 @@ function cabinEV(G,P,doorM,sillM){
     mesh(mergeGeos(rails),baseM,G,false);
   }
   frontSeat(-1); frontSeat(1);
-  /* ---------- 60/40 rear bench, three headrests, centre armrest ---------- */
-  { const halves=[[-.74,-.08],[.02,.74]];
-    const nu=q(6,10,16), nv=q(6,8,12);
-    for(const [x0,x1] of halves){
-      const cush=(u,v)=>{
-        const x=lerp(x0,x1,u), ax=Math.abs(u*2-1), z=lerp(.90,1.36,v);
-        let y=lerp(.45,.50,v);
-        y+=Math.pow(sstep(.7,.98,ax),1.2)*.03;
-        y-=Math.exp(-Math.pow((v-.4)/.02,2))*.006;
-        y-=Math.exp(-Math.pow((v-.7)/.02,2))*.006;
-        if(v<.14) y-=Math.pow(1-v/.14,2)*.04;
+  /* ---------- rear bench (owner 2026-12-15, a photo of his own car): plain smooth white leather. Two outer backs with an inset panel and a
+     seam, a folded-up centre armrest with the cap above it and its padded roll below between two black hinge brackets, a headrest on
+     each outer seat (none in the middle), the centre belt hanging over the back, red-lined buckle receptacles on the cushion ---------- */
+  { const bz=y=>{ const v=clamp((y-.48)/.54,0,1); return lerp(1.30,1.54,Math.pow(v,.88))-Math.sin(v*Math.PI)*.018; };
+    const tilt=Math.atan2(.24*.88,.54);   /* the back leans ~22 degrees */
+    /* the cushion: one bench across, seams drawn in its skin */
+    mesh(grid(q(10,16,24),q(6,8,12),(u,v)=>{
+      const x=lerp(-.74,.74,u), ax=Math.abs(u*2-1), z=lerp(.90,1.36,v);
+      let y=lerp(.45,.50,v);
+      y+=Math.pow(sstep(.86,.99,ax),1.2)*.03;
+      y-=Math.exp(-Math.pow((v-.30)/.018,2))*.006;
+      if(v<.14) y-=Math.pow(1-v/.14,2)*.04;
+      return [x,y,z];
+    }),rCushM,G);
+    /* the two outer backs (one skin each: inset panel, seam) */
+    for(const [x0,x1] of [[-.74,-.17],[.21,.74]]){
+      mesh(grid(q(8,12,16),q(8,12,16),(u,v)=>{
+        const x=lerp(x0,x1,u), y=lerp(.48,1.02,v);
+        let z=bz(y);
+        const inU=sstep(.10,.16,u)*(1-sstep(.84,.90,u)), inV=sstep(.03,.07,v)*(1-sstep(.80,.88,v));
+        z-=inU*inV*.008;
+        if(v>.9){ const t=(v-.9)/.1; z+=t*t*.03; }
         return [x,y,z];
-      };
-      mesh(grid(nu,nv,cush),seatM,G);
-      mesh(grid(nu,q(6,8,12),(u,v)=>{
-        const x=lerp(x0+.015,x1-.015,u), y=lerp(.48,1.02,v);
-        let z=lerp(1.30,1.54,Math.pow(v,.88));
-        z-=Math.sin(v*Math.PI)*.018;
-        z+=Math.exp(-Math.pow((v-.45)/.018,2))*.008;
-        return [x,y,z];
-      }),seatM,G);
-      /* quilt inset: a slightly recessed panel so the border reads as stitching */
-      mesh(grid(q(4,6,8),q(4,6,8),(u,v)=>{
-        const x=lerp(x0+.08,x1-.08,u), vv=lerp(.24,.7,v), y=lerp(.54,.94,vv);
-        const z=lerp(1.33,1.48,Math.pow(vv,.9))+.012;
-        return [x,y,z];
-      }),M({color:CK.seats==='black'?0x101012:0xddd8ce,roughness:.7}),G,false);
+      }),rBackM,G);
     }
     const base=mesh(new THREE.BoxGeometry(1.50,.12,.50),baseM,G,false); base.position.set(0,.38,1.12);
+    /* headrests: outer seats only */
     const seg=q(8,10,14);
-    for(const [x,w,h,y] of [[-.46,.22,.16,1.18],[.02,.17,.13,1.16],[.48,.22,.16,1.18]]){
-      const post=mesh(new THREE.BoxGeometry(.028,.07,.02),baseM,G,false); post.position.set(x,y-.07,1.44);
-      const p=mesh(padGeo(w,h,.06,seg),headM,G); p.position.set(x,y,1.45);
+    for(const x of [-.46,.46]){
+      const post=mesh(new THREE.BoxGeometry(.028,.07,.02),baseM,G,false); post.position.set(x,1.11,1.44);
+      const p=mesh(padGeo(.23,.18,.075,seg),headM,G); p.position.set(x,1.18,1.45);
     }
-    for(const x of [-.1,.06]){ const bk=mesh(new THREE.BoxGeometry(.045,.018,.028),baseM,G,false); bk.position.set(x,.52,1.02); }
-    const fin=mesh(new THREE.BoxGeometry(.016,.46,.40),baseM,G,false); fin.position.set(-.03,.66,1.18);
-    mesh(grid(q(4,6,8),q(4,6,8),(u,v)=>{
-      const vv=lerp(.32,.72,v), y=lerp(.48,1.02,vv);
-      let z=lerp(1.30,1.54,Math.pow(vv,.88));
-      const e=Math.max(Math.abs(u*2-1),Math.abs(v*2-1));
-      z-=.01+.018*(1-e);
-      return [lerp(-.06,.2,u), y, z];
-    }),seatM,G);
+    /* centre: the armrest folded up (a rounded slab standing proud of the back), the cap above it, the roll below */
+    const arm=mesh(rbox(.38,.40,.05,.016,.04),smoothM,G); arm.position.set(.02,.73,bz(.73)-.036); arm.rotation.x=tilt;
+    const cap=mesh(rbox(.38,.12,.04,.014,.04),smoothM,G); cap.position.set(.02,.985,bz(.985)-.012); cap.rotation.x=tilt;
+    const roll=mesh(rbox(.35,.12,.10,.04,.05),smoothM,G); roll.position.set(.02,.548,1.275);
+    for(const x of [.235,-.205]){ const br=mesh(rbox(.07,.15,.13,.022,.04),baseM,G,false); br.position.set(x,.565,1.29); }
+    /* the centre belt: a black strap over the back's top, a tongue plate and the receptacles on the cushion */
+    const beltM=M({color:0x0e0e10,roughness:.85});
+    mesh(grid(2,16,(u,v)=>{ const y=lerp(.60,1.075,v), zz=y<=1.02?bz(y)-.017:bz(1.02)-.017+(y-1.02)*1.1; return [-.275+(u-.5)*.048,y,zz]; }),beltM,G,false);
+    { const tg=mesh(rbox(.062,.075,.012,.004,.012),M({color:0x17171a,roughness:.5,metalness:.3}),G,false); tg.position.set(-.275,.60,bz(.60)-.024); tg.rotation.x=tilt;
+      const slot=mesh(new THREE.BoxGeometry(.03,.026,.004),M({color:0x9a9da2,roughness:.35,metalness:.7}),G,false); slot.position.set(-.275,.585,bz(.585)-.031); slot.rotation.x=tilt; }
+    for(const x of [.275,-.195]){ const rc=mesh(rbox(.058,.022,.05,.006,.012),M({color:0x141416,roughness:.55}),G,false); rc.position.set(x,.485,1.03);
+      const rd=mesh(new THREE.BoxGeometry(.034,.004,.02),M({color:0xc4141c,roughness:.5,emissive:0x400406,emissiveIntensity:.5}),G,false); rd.position.set(x,.497,1.015); }
   }
   /* ---------- door cards ---------- */
   function innOf(u,v){
@@ -2598,7 +2737,7 @@ CK.roofState=()=>({...ROOF});
 // they light the cabin in a realistic way — warm, local, and only really noticeable once it's dark out
 const CABL={mapL:false,mapR:false,dome:false};
 CK.cabinLights=()=>({...CABL});
-CK.hasCabinLights=()=>{ const P=SPECS[specKey(typeof CARKEY==='string'?CARKEY:'')]; return !!(P&&(P.ex||P.xp)); };
+CK.hasCabinLights=()=>{ const P=SPECS[specKey(typeof CARKEY==='string'?CARKEY:'')]; return !!(P&&(P.ex||P.xp||P.style==='ev')); };
 CK.cabinLight=function(k,on,quiet){ const ks=k==='map'?['mapL','mapR']:k==='all'?['mapL','mapR','dome']:[k]; if(!ks.every(q=>q in CABL)) return;
   const v=on==null?!ks.some(q=>CABL[q]):!!on; for(const q of ks) CABL[q]=v;
   const name={mapL:'Driver\'s map light',mapR:'Passenger\'s map light',dome:'Dome light',map:'Map lights',all:'Interior lights'}[k];
@@ -2607,7 +2746,7 @@ function lampStep(c,dt,k){ const L=CK.cabLamps; if(!L||!L.dome) return;
   const m=.18+.82*k;                                                     // the same bulbs; against daylight they hardly show
   for(const q of ['mapL','mapR','dome']) L.cur[q]+=clamp((CABL[q]?1:0)-L.cur[q],-dt/.35,dt/.25);   // a quick soft fade, like the real LEDs
   for(const q of ['mapL','mapR']){ L.spots[q].intensity=2.6*m*L.cur[q]; const g=Math.max(L.cur[q],.55*L.cur.dome); for(const gm of L.glows[q]) gm.opacity=g*gm.userData.op; }
-  L.dome.intensity=1.25*m*L.cur.dome; }
+  L.dome.intensity=(1.25*L.cur.dome+(L.fill||0)*(L.cur.mapL+L.cur.mapR))*m; }
 CK.roof=function(k){ let t;
   if(k in CABL){ CK.cabinLight(k); return; }
   if(k==='vent'||k==='close'){ if(ROOF.slide||ROOF.vent){ ROOF.slide=ROOF.vent=false; t='Sunroof: closing'; } else { ROOF.slide=true; ROOF.cover=true; t='Sunroof: opening'; } }
