@@ -218,6 +218,37 @@ const D={
       box(0,-2.05,.33,.04,23.75,24.4,'#dfe2e6');
       f.push(F([circle(t,2.07,40),circle(t,2.0,40).reverse()],6.9,7.0,'#e4e7ea')); }   /* seam where the base cone starts */
   },
+  york2:{
+    // Yorkville's tower beside the high school's football field, traced from the owner's close-up photo (2026-12-15; tank 20 m across): a squashed egg,
+    // broad crown, widest 10 m at 35.7 m, tapering to a plain 3.8 m column; two red bands each with a thin black line on its inside and black
+    // "YORKVILLE" between them (no fox), a cell-antenna frame on the crown. Smooth like the others.
+    r(z){ if(z<6.96) return 1.9+1.32*Math.pow((6.96-z)/6.96,1.3); if(z<26.3) return 1.9;
+      if(z<=35.66){ const v=(35.66-z)/9.36, f=9.83*Math.pow(Math.max(0,1-Math.pow(v,1.6)),.625); return Math.sqrt(f*f+3.61); }      /* lower bowl: a cone curving into the column, traced from the photo */
+      const u=(z-35.66)/7.4; return Math.max(3.6,10*Math.pow(Math.max(0,1-Math.pow(u,2.4)),1/2.4)); },                              /* upper bowl: a rounded shoulder to a broad flat crown */
+    top:42.9, light:46.6, smooth:true, widest:35.66, bowl:26.3,
+    rings:[[0,6.96,.3],[6.96,26.3,19.34],[26.3,31.8,.4],[39.6,42.9,.3]],
+    band:{z0:31.8,z1:39.6,rowH:.12,M:960,P:32,Rref:9.9,copies:2,
+      pal:['#f2f4f6','#c8202a','#17191c'],
+      draw(x,W,Hm,cx){                                            // y = 0 at the top of the band
+        const Z=z=>Hm-(z-31.8);
+        x.fillStyle='#c8202a'; x.fillRect(0,Z(39.58),W,.63); x.fillRect(0,Z(32.5),W,.6);     /* the two red bands, all the way round */
+        x.fillStyle='#17191c'; x.fillRect(0,Z(38.8),W,.16); x.fillRect(0,Z(32.78),W,.16);      /* the thin black line on the inside of each */
+        x.save(); x.font='700 100px Arial, Helvetica, sans-serif'; const m=x.measureText('YORKVILLE'), asc=x.measureText('Y').actualBoundingBoxAscent||72,
+          l0=m.actualBoundingBoxLeft||0, w=(m.actualBoundingBoxRight||m.width)+l0;
+        x.fillStyle='#17191c'; x.translate(cx-9.25,Z(34.2)); x.scale(18.5/w,2.9/asc); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText('YORKVILLE',l0,0); x.restore(); }},
+    extras(t,f){
+      const k=kx(t), P=(dx,dy)=>[t.lng+dx/k,t.lat+dy/111320], box=(dx,dy,hx,hy,z0,z1,c)=>f.push(F([[P(dx-hx,dy-hy),P(dx+hx,dy-hy),P(dx+hx,dy+hy),P(dx-hx,dy+hy),P(dx-hx,dy-hy)]],z0,z1,c));
+      const LG='#cfd5dc', MG='#9aa0a6', DK='#4f555c';
+      /* the antenna frame on the crown, as in the photo: a low ring, a cross-beam, and panels of different heights along it */
+      f.push(F([circle(t,4.3,40),circle(t,4.18,40).reverse()],42.5,43.0,MG));
+      box(0,0,4.9,.07,44.25,44.4,MG); box(0,0,4.5,.06,43.5,43.6,MG);
+      box(-4.4,0,.45,.17,42.9,46.5,LG); box(-2.6,0,.34,.16,43.2,45.8,LG); box(-.6,0,.3,.14,43.4,45.2,LG); box(.35,.1,.22,.12,43.4,44.9,MG);
+      box(1.2,.05,.48,.22,43.3,45.6,LG); box(2.9,0,.2,.1,43.3,44.5,LG); box(4.4,0,.5,.17,42.9,46.5,LG); box(4.95,.1,.14,.1,43.1,44.3,MG);
+      for(const x of [-4.4,-2.6,1.2,4.4]) box(x,0,.05,.05,42.4,44.3,MG);                                  /* posts under the beam */
+      box(-1.6,.25,.04,.04,44.4,46.2,DK); box(-1.6,.25,.1,.1,46.2,46.45,'#c0262d');                         /* red light on a thin post (the beacon) */
+      f.push(F([circle(t,1.95,40),circle(t,1.88,40).reverse()],26.2,26.3,'#e4e7ea'));                      /* seam where the bowl meets the column */
+      f.push(F([circle(t,1.95,40),circle(t,1.88,40).reverse()],6.9,7.0,'#e4e7ea')); }                      /* seam where the base cone starts */
+  },
   sg:{
     // egg tank (19 m wide, widest ~7 m below the top) tapering into a short flared neck on a slim column; ~45 m to the
     // tank top, antenna mast to ~57 m. Measured off the owner's two photos (tank : column width about 4 : 1).
@@ -433,14 +464,47 @@ function napKind(t){ const h=hash(t.id||(t.lng+','+t.lat)); return h<.34?'napA':
    (within 1.5 km) gets the Orchard look whatever town it falls in; if none is mapped there, one is added at the spot */
 const ORCH={lat:41.6990,lng:-88.3850,r:1500};
 function orchId(){ if(typeof towers==='undefined') return null; let best=null, bd=ORCH.r;
-  for(const q of towers){ if(q.std||q.cell) continue; const m=meters(q.lat,q.lng,ORCH.lat,ORCH.lng); if(m<bd){ bd=m; best=q.id||(q.lng+','+q.lat); } } return best; }
+  for(const q of towers){ if(q.std||q.cell||q.yhs) continue; const m=meters(q.lat,q.lng,ORCH.lat,ORCH.lng); if(m<bd){ bd=m; best=q.id||(q.lng+','+q.lat); } } return best; }
 function addOrch(){ if(typeof towers==='undefined'||typeof towerAt==='undefined'||!towerAt||orchId()) return;
   if(meters(towerAt[1],towerAt[0],ORCH.lat,ORCH.lng)>15000) return;              /* only once the towers round here have been asked for */
   towers.push({lng:ORCH.lng,lat:ORCH.lat,name:'Oswego Orchard water tower',cls:'water tower',id:'osw-orchard',op:'Village of Oswego',raw:'Oswego',city:'Oswego'});
   cache.clear(); if(typeof drawTowers==='function') drawTowers(); }
 const cache=new Map();
+/* Yorkville's tower beside the high school's football field (owner 2026-12-15: "put that water tower in downtown Yorkville at the football field by the
+   Yorkville high school, don't put it in the field, put it next to the field"). The field is found from the map (an American-football pitch, or
+   a stadium, within 900 m of the school at 797 Game Farm Rd; Overpass, cached as ydYhs1). The tower stands 30 m outside the pitch's long edge, on the
+   side away from the school, in line with the middle of the field. No field found -> no tower (nothing is guessed). */
+const YHS={lat:41.6523,lng:-88.4505,r:900,gap:30};
+let yhsPos=null, yhsBusy=false, yhsTried=0;
+try{ const c=JSON.parse(localStorage.getItem('ydYhs1')||'null'); if(c&&isFinite(c.lat)&&isFinite(c.lng)) yhsPos=c; }catch(e){}
+function loadYhs(){
+  if(yhsPos||yhsBusy||typeof OVERPASS==='undefined'||Date.now()-yhsTried<120000) return; yhsBusy=true; yhsTried=Date.now();
+  const q='[out:json][timeout:25];(way["leisure"="pitch"]["sport"~"football"](around:'+YHS.r+','+YHS.lat+','+YHS.lng+');way["leisure"="stadium"](around:'+YHS.r+','+YHS.lat+','+YHS.lng+'););out geom;';
+  ovFetch(q).then(j=>{ let best=null, bs=1e9;
+      for(const el of j.elements||[]){ let g=el.geometry; if(!g||g.length<4) continue; if(g[0].lon===g[g.length-1].lon&&g[0].lat===g[g.length-1].lat) g=g.slice(0,-1);   /* closed way: drop the repeated first point */ const tg=el.tags||{}, am=/american_football/.test(tg.sport||'');
+        let cx=0,cy=0; for(const p of g){ cx+=p.lon; cy+=p.lat; } cx/=g.length; cy/=g.length;
+        const sc=meters(cy,cx,YHS.lat,YHS.lng)-(am?400:0)+(tg.leisure==='stadium'?200:0); if(sc<bs){ bs=sc; best={g,cx,cy}; } }
+      if(!best) return;
+      const k=111320*Math.cos(best.cy*Math.PI/180), pts=best.g.map(p=>[(p.lon-best.cx)*k,(p.lat-best.cy)*111320]);
+      let sxx=0,syy=0,sxy=0; for(const [x,y] of pts){ sxx+=x*x; syy+=y*y; sxy+=x*y; }
+      const th=.5*Math.atan2(2*sxy,sxx-syy), ux=Math.cos(th), uy=Math.sin(th), vx=-uy, vy=ux;      /* long axis u, short axis v */
+      let lo=1e9,hi=-1e9; for(const [x,y] of pts){ const d=x*vx+y*vy; lo=Math.min(lo,d); hi=Math.max(hi,d); }
+      const sd=((YHS.lng-best.cx)*k*vx+(YHS.lat-best.cy)*111320*vy)>0?-1:1, dd=sd>0?hi+YHS.gap:lo-YHS.gap;      /* the side away from the school */
+      const px=vx*dd, py=vy*dd;
+      yhsPos={lat:best.cy+py/111320,lng:best.cx+px/k};
+      try{ localStorage.setItem('ydYhs1',JSON.stringify(yhsPos)); }catch(e){}
+      cache.clear(); shown='-'; refresh(); })
+    .catch(e=>{ console.warn('yhs tower',e); }).finally(()=>{ yhsBusy=false; });
+}
+function addYhs(){ if(typeof towers==='undefined'||typeof towerAt==='undefined'||!towerAt) return;
+  if(meters(towerAt[1],towerAt[0],YHS.lat,YHS.lng)>15000) return;
+  if(!yhsPos){ loadYhs(); return; }
+  if(towers.some(q=>q.yhs)) return;
+  towers.push({lng:yhsPos.lng,lat:yhsPos.lat,name:'Yorkville water tower (high school)',cls:'water tower',id:'yvl-yhs',op:'City of Yorkville',raw:'Yorkville',city:'Yorkville',yhs:true});
+  cache.clear(); if(typeof drawTowers==='function') drawTowers(); }
 function kind(t){
   if(t.std) return 'std';
+  if(t.yhs) return 'york2';
   if(t.cell) return 'cell';
   const id=t.id||(t.lng+','+t.lat); if(cache.has(id)) return cache.get(id);
   let k=null;
@@ -593,7 +657,7 @@ const lightAt=t=>{ if(t.std) return STD.h+4.4; if(t.cell) return CELL.h; const k
 
 let shown='';
 function addStd(){ if(typeof towers==='undefined'||towers.some(q=>q.std)) return; towers.push({lng:STD.lng,lat:STD.lat,name:'Yorkville water tower (new)',cls:'water tower',id:'yvl-south-std',op:'City of Yorkville',raw:'Yorkville',city:'Yorkville',std:true}); if(typeof drawTowers==='function') drawTowers(); }
-function refresh(){ if(typeof towers==='undefined'||typeof drawTowers!=='function') return; addStd(); addCell(); addOrch();
+function refresh(){ if(typeof towers==='undefined'||typeof drawTowers!=='function') return; addStd(); addCell(); addOrch(); addYhs();
   const key=towers.filter(t=>kind(t)&&near(t)).map(t=>t.id+kind(t)).join(',');   // redraw only when the set of close towers changes
   if(key!==shown){ shown=key; drawTowers(); } }
 
