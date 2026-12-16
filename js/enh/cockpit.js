@@ -109,6 +109,16 @@ SPECS.navi19={style:'lux', glb:'models/navigator-2019.glb?v=1', own:'navi', eye:
     screen:{c:[-.012,1.345,-.727],w:.222,h:.134,tilt:0}, rv:[0,1.598,-.675],
     col:{dash:0x2b2522,top:0x1f1b19,trim:0x3a332c,lower:0x2b2522,seat:0x3a332c,head:0x2a2724,stitch:0,accent:'wood',carpet:0x17130f},
     eng:'ecoboost35', vmaxG:160, red:6.0, tachMax:8};
+// 2023 Navigator (tools/make-navigator-2023.py): the owner's model outside, a cabin rebuilt from photos of the real car.
+// The cluster, centre screen, piano keys, start, hazard, climate face and map lights are placed on it (nav23Controls).
+SPECS.navi23={style:'lux', glb:'models/navigator-2023.glb?v=1', own:'navi23', eye:[-.47,1.63,.03], pitch:79, yaw0:6, hfov:86,
+    ws:{zB:-1.26,yB:1.29,hwB:.86,zT:-.47,yT:1.80,hwT:.72,bow:.06}, belt:1.28, door:.87,
+    wheel:{c:[-.47,1.215,-.52],r:.186,tilt:22,rim:.0185},
+    cluster:{c:[-.47,1.277,-.7335],w:.29,h:.108,tilt:0},
+    screen:{c:[0,1.375,-.7395],w:.30,h:.17,tilt:0}, rv:[.02,1.60,-.625],
+    climate:{c:[0,.985,-.648],w:.30,h:.155,tilt:52},
+    col:{dash:0x151515,top:0x101011,trim:0x5a2c17,lower:0x151515,seat:0x141313,head:0x2a2724,stitch:0,accent:'wood',carpet:0x0e0e0e},
+    eng:'ecoboost35', vmaxG:160, red:6.0, tachMax:8};
 const SEATS={white:0xf2efe8,black:0x161618};
 CK.seats=LSg('ydSeatsY','white')==='black'?'black':'white';
 SPECS.tractor={style:'tractor', eye:[0,2.46,.9], pitch:76,
@@ -123,7 +133,7 @@ SPECS.sled={style:'sled', eye:[0,1.36,.32], pitch:66,   /* looking down at the d
     gauge:{c:[0,1.06,-.43],w:.21,h:.108},
     col:{seat:0x18181a,carpet:0x111112},
     eng:'sled', vmaxG:100, red:8.6, tachMax:9};
-const specKey=k=>k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='tractor'?'tractor':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'?'expedition':'explorer';
+const specKey=k=>k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='navi23'?'navi23':k==='tractor'?'tractor':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'?'expedition':'explorer';
 
 /* ---------- procedural textures ---------- */
 function cnv(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
@@ -647,8 +657,8 @@ function hazKey(g,x,y,z,w,h){ const t=mesh(new THREE.BoxGeometry(w+.006,h+.006,.
   const m=new THREE.MeshBasicMaterial({map:T.t,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   const l=mesh(new THREE.PlaneGeometry(w,h),m,g,false,false); l.position.set(x,y,z+.0015); CK.hazLamps.push(m); }
 CK.powerKey=()=>{ const on=CK.screenOn(); CK.scrUser=!on; toast(!on?(powered()?'Screen on':'Screen on — car off'):'Screen off',1300); };
-CK.powerKeys=[];
-const bcCar=()=>mode==='car'&&['explorer','navigator','navi19','modely','modelx','expedition'].includes(typeof CARKEY==='string'?CARKEY:'');
+CK.powerKeys=[]; CK.climKeys=[];
+const bcCar=()=>mode==='car'&&['explorer','navigator','navi19','navi23','modely','modelx','expedition'].includes(typeof CARKEY==='string'?CARKEY:'');
 // in reverse: the wheel's selector says R, or (keys / touch) the car is actually rolling backwards. Holding the brake at a stop
 // used to count too, so every stop brought the camera back up (owner 2026-11-21: "the backup camera is not switch to map ever")
 const reversing=()=>(mode==='car'||mode==='tractor')&&(S.sel==='R'||(!S.sel&&S.v<-.2));
@@ -2458,7 +2468,7 @@ if(typeof FRAME_HOOKS!=="undefined") FRAME_HOOKS.push(function cockpitAO(){ cons
   if(done){ c.ao=null; return true; } return false; });
 function build(key){
   if(CK.cab&&CK.built===key+'|'+(CARSPEC.paint||0)) return;
-  CK.powerKeys=[]; CK.hazKeys=[]; CK.hazLamps=[]; CK.startKeys=[]; CK.cabLamps=null; CK.garageKeys=[]; CK.hlLeds=[];
+  CK.powerKeys=[]; CK.climKeys=[]; CK.hazKeys=[]; CK.hazLamps=[]; CK.startKeys=[]; CK.cabLamps=null; CK.garageKeys=[]; CK.hlLeds=[];
   if(CK.cab) dispose();
   const P=SPECS[specKey(key)]; textures(); updateEnv(true);
   const sc=new THREE.Scene(), root=new THREE.Group(), G=new THREE.Group(); sc.add(root); root.add(G);
@@ -2705,12 +2715,128 @@ function naviControls(G,P,parts){
   { const h=canvasTex(64,64), x=h.x; x.fillStyle='#15110f'; x.fillRect(0,0,64,64); x.strokeStyle='#e0303a'; x.lineWidth=5; x.beginPath(); x.moveTo(32,12); x.lineTo(54,50); x.lineTo(10,50); x.closePath(); x.stroke();
     const t=mesh(new THREE.PlaneGeometry(.02,.018),new THREE.MeshBasicMaterial({map:h.t}),G,false,false); t.position.set(.018,1.137,-.6635); }
   const pk=mesh(new THREE.BoxGeometry(.04,.04,.03),new THREE.MeshBasicMaterial({visible:false}),G,false,false); pk.position.set(0,1.068,-.585); CK.powerKeys.push(pk); }
+/* ---------- 2023 Navigator ---------- */
+// the climate face's settings (kept while the page is open): a display, like the real car's; they don't change the game
+const CLIM={temp:70,fan:3,ac:true,auto:true,recirc:false,maxac:false,front:false,rear:false,heatL:0,heatR:0};
+// its keys, in the canvas's own pixels [x, y, w, h] on 1024 x 528: taps are matched against the same list that draws them
+const CKEYS=[['tempL-',52,300,70,54],['tempL+',130,300,70,54],['fan-',250,150,80,60],['fan+',694,150,80,60],['tempR-',824,300,70,54],['tempR+',902,300,70,54],
+  ['front',216,372,142,62],['rear',366,372,142,62],['ac',516,372,142,62],['recirc',666,372,142,62],['heatL',60,446,142,62],['auto',216,446,142,62],['maxac',366,446,142,62],['off',516,446,142,62],['heatR',822,446,142,62]];
+function drawClimate(cl){ const x=cl.T.x, W=1024, H=528; x.setTransform(cl.w/W,0,0,cl.h/H,0,0); x.fillStyle='#060607'; x.fillRect(0,0,W,H);
+  x.textAlign='center'; x.textBaseline='middle'; const on=CLIM.fan>0;
+  const lit={front:CLIM.front,rear:CLIM.rear,ac:on&&CLIM.ac,recirc:CLIM.recirc,auto:on&&CLIM.auto,maxac:CLIM.maxac,off:!on};
+  const label={'tempL-':'−','tempL+':'+','tempR-':'−','tempR+':'+','fan-':'❄ −','fan+':'❄ +',front:'MAX ▽',rear:'REAR ▭',ac:'A/C',recirc:'⟲',auto:'AUTO',maxac:'MAX A/C',off:'OFF'};
+  for(const [k,X,Y,w,h] of CKEYS){ x.fillStyle='#16171a'; rr(x,X,Y,w,h,8); x.fill(); x.strokeStyle='#54565c'; x.lineWidth=2; rr(x,X,Y,w,h,8); x.stroke();
+    if(k==='heatL'||k==='heatR'){ const n=CLIM[k]; x.fillStyle=n?'#ff5a36':'#c9ccd2'; x.font='600 30px system-ui'; x.fillText('♨ SEAT',X+w/2,Y+24);
+      for(let i=0;i<3;i++){ x.fillStyle=i<n?'#ff5a36':'#3a3c41'; x.fillRect(X+38+i*24,Y+46,18,6); } continue; }
+    x.fillStyle='#d8dbe0'; x.font='600 30px system-ui'; x.fillText(label[k],X+w/2,Y+h/2+1);
+    if(k in lit){ x.fillStyle=lit[k]?'#ffb22e':'#3a3c41'; x.fillRect(X+w*.3,Y+h-9,w*.4,5); } }
+  x.fillStyle='#f2f3f5'; x.font='300 76px system-ui'; x.fillText(CLIM.temp+'°',126,250); x.fillText(CLIM.temp+'°',898,250);
+  x.fillStyle='#8c9097'; x.font='500 22px system-ui'; x.fillText('VOL',74,44); x.fillText('TUNE',950,44); x.fillText('FAN',512,92);
+  for(let i=0;i<7;i++){ x.fillStyle=i<CLIM.fan?'#5fb0ff':'#2b2e33'; x.fillRect(400+i*34,110,26,10); }
+  cl.T.t.needsUpdate=true; }
+function climKey(k){ const c=CLIM;
+  if(k==='off'){ c.fan=c.fan?0:3; }
+  else if(k==='fan-') c.fan=Math.max(0,c.fan-1); else if(k==='fan+') c.fan=Math.min(7,c.fan+1);
+  else if(k.startsWith('temp')) c.temp=clamp(c.temp+(k.endsWith('+')?1:-1),60,85);
+  else if(k==='heatL'||k==='heatR') c[k]=(c[k]+3)%4;
+  else if(k==='maxac'){ c.maxac=!c.maxac; if(c.maxac){ c.fan=7; c.temp=60; c.ac=true; } }
+  else c[k]=!c[k];
+  const cl=CK.cab&&CK.cab.parts.clim; if(cl) drawClimate(cl); dirty=true; }
+CK.climate=()=>({...CLIM});
+// a tap on the climate face: the key under it, or the volume (screen power) / tune (music) knobs
+CK.climTap=function(uv){ const X=uv.x*1024, Y=(1-uv.y)*528;
+  if(Math.hypot(X-74,Y-126)<80){ CK.powerKey(); return 'power'; }
+  if(Math.hypot(X-950,Y-126)<80){ if(window.MUSIC) MUSIC.open(); return 'music'; }
+  for(const [k,x,y,w,h] of CKEYS) if(X>=x-6&&X<=x+w+6&&Y>=y-6&&Y<=y+h+6){ climKey(k); return k; }
+  return null; };
+// the digital cluster: navy glass, a thin ring with the speed in it, rev arc, gear and trip
+function drawN23Cluster(cl,d){ const x=cl.T.x, W=cl.w, H=cl.h, cx=W/2, cy=H*.53, R=H*.38;
+  const g=x.createRadialGradient(cx,cy,20,cx,cy,W*.55); g.addColorStop(0,'#10213c'); g.addColorStop(1,'#02040a'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.textAlign='center'; x.textBaseline='middle'; x.lineCap='round';
+  x.strokeStyle='#22304a'; x.lineWidth=8; x.beginPath(); x.arc(cx,cy,R,.75*Math.PI,2.25*Math.PI); x.stroke();
+  x.strokeStyle='#8fd0ff'; x.beginPath(); x.arc(cx,cy,R,.75*Math.PI,(.75+1.5*clamp(d.mph/140,0,1))*Math.PI); x.stroke();
+  x.fillStyle='#fff'; x.font=`300 ${H*.30}px system-ui,Arial`; x.fillText(String(d.mph),cx,cy-H*.02);
+  x.fillStyle='#8c9bb4'; x.font=`500 ${H*.07}px system-ui`; x.fillText('MPH',cx,cy+H*.18);
+  x.font=`600 ${H*.085}px system-ui`; x.fillStyle='#dfe6f2'; x.fillText(d.time,W*.36,H*.08); x.fillText(d.compass,cx,H*.08); x.fillText(d.temp,W*.64,H*.08);
+  // left: revs; right: gear
+  x.textAlign='left'; x.fillStyle='#8c9bb4'; x.font=`500 ${H*.07}px system-ui`; x.fillText('RPM x1000',W*.05,H*.33);
+  x.fillStyle='#fff'; x.font=`300 ${H*.16}px system-ui`; x.fillText((d.rpm/1000).toFixed(1),W*.05,H*.49);
+  x.fillStyle='#22304a'; x.fillRect(W*.05,H*.62,W*.2,8); x.fillStyle=d.rpm>6000?'#ff5a4a':'#8fd0ff'; x.fillRect(W*.05,H*.62,W*.2*clamp(d.rpm/8000,0,1),8);
+  x.textAlign='right'; x.fillStyle='#fff'; x.font=`500 ${H*.24}px system-ui`; x.fillText(d.gearL,W*.93,H*.42);
+  x.fillStyle='#8c9bb4'; x.font=`500 ${H*.07}px system-ui`; x.fillText('TRIP '+d.trip+' mi',W*.95,H*.62);
+  if(d.limit){ x.fillStyle='#fff'; rr(x,W*.74,H*.28,H*.19,H*.27,8); x.fill(); x.fillStyle='#000'; x.textAlign='center'; x.font=`800 ${H*.11}px Arial`; x.fillText(d.limit,W*.74+H*.095,H*.415); }
+  x.textAlign='center'; x.fillStyle='#dfe6f2'; x.font=`500 ${H*.085}px system-ui`;
+  x.fillText(d.nav?(d.navArrow||'↑')+'  '+d.navDist+'  ·  '+d.navStreet.slice(0,26):(d.street||''),cx,H*.92);
+  sigArrows(x,d,cx,H*.25,W*.3,H*.13);
+  cl.T.t.needsUpdate=true; }
+// the 13.2-inch centre screen: map, status bar, and the row of app keys along the bottom (tap Audio, Phone, Nav)
+const N23APPS=[['audio','♪','Audio'],['phone','✆','Phone'],['nav','◎','Nav'],['apps','▦','Apps'],['settings','⚙','Settings']];
+function drawN23Screen(sc,d){ const x=sc.T.x, W=sc.w, H=sc.h, DH=Math.round(H*.17), TH=52;
+  x.fillStyle='#050a14'; x.fillRect(0,0,W,H);
+  drawMap(x,{x:0,y:TH,w:W,h:H-TH-DH,cx:W*.5,cy:TH+(H-TH-DH)*.68,s:((H-TH-DH)*.6)/220},{land:'#0d1a2e',edge:'#132238',road:'#3c5274',route:'#4aa3ff',arrow:'#ffffff',arrowEdge:'#4aa3ff'});
+  x.textBaseline='middle'; x.fillStyle='#0b1426'; x.fillRect(0,0,W,TH); x.fillStyle='#e8eef8'; x.font='500 26px system-ui,Arial';
+  x.textAlign='left'; x.fillText(d.time,22,27); x.textAlign='right'; x.fillText(CLIM.temp+'° cabin   '+d.temp,W-22,27); x.textAlign='center'; x.fillText(d.compass,W/2,27);
+  x.fillStyle='rgba(4,9,18,.78)'; x.fillRect(0,H-DH-52,W,52); x.fillStyle='#fff'; x.textAlign='left'; x.font='600 26px system-ui';
+  x.fillText(d.nav?(d.navArrow||'↑')+'  '+d.navDist+'  ·  '+d.navStreet.slice(0,30):(d.street||'—'),22,H-DH-26);
+  if(d.limit){ x.fillStyle='#fff'; x.fillRect(W-80,TH+14,62,72); x.fillStyle='#000'; x.textAlign='center'; x.font='700 13px Arial'; x.fillText('SPEED',W-49,TH+28); x.fillText('LIMIT',W-49,TH+42); x.font='800 30px Arial'; x.fillText(d.limit,W-49,TH+66); }
+  x.fillStyle='#050a14'; x.fillRect(0,H-DH,W,DH); x.textAlign='center';
+  N23APPS.forEach(([,icon,label],i)=>{ const X=W*(i+.5)/N23APPS.length; x.fillStyle='#e8eef8'; x.font='400 40px system-ui'; x.fillText(icon,X,H-DH*.62); x.fillStyle='#8c9bb4'; x.font='500 20px system-ui'; x.fillText(label,X,H-DH*.2); });
+  sc.T.t.needsUpdate=true; }
+CK.n23Tap=function(uv){ if(uv.y>.19) return null; const k=N23APPS[Math.min(4,Math.floor(uv.x*5))][0];
+  if(k==='phone'&&window.PHONE){ PHONE.open(); return k; }
+  if(k==='nav'||k==='settings'){ const b=document.getElementById(k==='nav'?'find':'gear'); if(b){ setTimeout(()=>b.click(),0); return k; } }
+  return null; };                                                    // audio and apps: the screen's usual tap (Music)
+function nav23Controls(G,P,parts){
+  const C=P.cluster; parts.cluster=screenMesh(G,C.c,C.w,C.h,C.tilt,1024,null); parts.cluster.kind='n23';
+  const K=P.climate; parts.clim=screenMesh(G,K.c,K.w,K.h,K.tilt,1024,null); drawClimate(parts.clim); CK.climKeys.push(parts.clim.grp.children[0]);
+  // piano keys: P R N D S, the gear in use lit
+  const T=canvasTex(512,64), k=new THREE.Group(); k.position.set(0,1.098,-.6915); G.add(k);
+  const pl=mesh(new THREE.PlaneGeometry(.27,.034),new THREE.MeshBasicMaterial({map:T.t,toneMapped:false}),k,false,false);
+  parts.prnd={T,lux:true,cur:null,m:pl.material};
+  // push-button start
+  const sc=mesh(new THREE.CircleGeometry(.0185,28),new THREE.MeshBasicMaterial({color:0x0b0c0e}),G,false,false); sc.position.set(-.20,1.178,-.7065);
+  { const h=canvasTex(128,128), x=h.x; x.clearRect(0,0,128,128); x.fillStyle='#e8eaee'; x.textAlign='center'; x.textBaseline='middle'; x.font='700 25px system-ui'; x.fillText('ENGINE',64,42); x.fillText('START',64,70); x.fillText('STOP',64,96);
+    const t=mesh(new THREE.PlaneGeometry(.036,.036),new THREE.MeshBasicMaterial({map:h.t,transparent:true}),G,false,false); t.position.set(-.20,1.178,-.706); }
+  const sk=mesh(new THREE.BoxGeometry(.05,.05,.02),new THREE.MeshBasicMaterial({visible:false}),G,false,false); sk.position.set(-.20,1.178,-.705); CK.startKeys.push(sk);
+  hazKey(G,0,1.20,-.7045,.022,.02);
+  { const h=canvasTex(64,64), x=h.x; x.fillStyle='#08080a'; x.fillRect(0,0,64,64); x.strokeStyle='#e0303a'; x.lineWidth=6; x.beginPath(); x.moveTo(32,10); x.lineTo(56,52); x.lineTo(8,52); x.closePath(); x.stroke();
+    const t=mesh(new THREE.PlaneGeometry(.022,.02),new THREE.MeshBasicMaterial({map:h.t}),G,false,false); t.position.set(0,1.20,-.704); }
+  // map lights in the overhead console: tap a lens on or off
+  const g=new THREE.Group(); g.position.set(0,1.7565,-.29); G.add(g); const hm=new THREE.MeshBasicMaterial({visible:false}); CK.roofKeys=[]; CK.roofSpots=[];
+  const L={spots:{},glows:{mapL:[],mapR:[]},dome:null,cur:{mapL:0,mapR:0,dome:0},fill:.5};
+  for(const [q,X,sx] of [['mapL',-.045,P.eye[0]],['mapR',.045,-P.eye[0]]]){
+    for(const [sz,op] of [[.03,1],[.09,.35]]){ const m=new THREE.MeshBasicMaterial({color:0xfff0d4,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}); m.userData.op=op;
+      const l=mesh(new THREE.CircleGeometry(sz/2,24),m,g,false,false); l.rotation.x=Math.PI/2; l.position.set(X,-.004-sz*.01,0); l.renderOrder=9; L.glows[q].push(m); }
+    const fl=mesh(new THREE.CircleGeometry(.02,24),new THREE.MeshBasicMaterial({color:0xffe2a8,transparent:true,opacity:0,depthWrite:false}),g,false,false); fl.rotation.x=Math.PI/2; fl.position.set(X,-.006,0);
+    CK.roofSpots.push({k:q,x:X,z:0,flash:fl});
+    const tg=mesh(new THREE.BoxGeometry(.07,.014,.07),hm,g,false,false); tg.position.set(X,-.004,0); CK.roofKeys.push(tg);
+    const sp=new THREE.SpotLight(0xffe6c2,0,2.2,.6,.7,2); sp.position.set(X,-.01,0); g.add(sp); sp.target.position.set(sx,P.belt-.38,P.eye[2]-.05); G.add(sp.target); L.spots[q]=sp; }
+  { const dm=new THREE.PointLight(0xffe6c4,0,2.7,2); dm.position.set(0,-.06,.02); g.add(dm); L.dome=dm; }
+  CK.cabLamps=L; }
+// plain box-mapped texture coordinates (the generated cabin has none) so leather grain and wood can be laid on it
+function boxUV(geo,k){ const p=geo.attributes.position, n=geo.attributes.normal, uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){ const ax=Math.abs(n.getX(i)), ay=Math.abs(n.getY(i)), az=Math.abs(n.getZ(i));
+    uv[i*2]=(ax>ay&&ax>az?p.getZ(i):p.getX(i))*k; uv[i*2+1]=(ay>ax&&ay>az?p.getZ(i):p.getY(i))*k; }
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); }
+let N23WOOD=null;
+function n23Wood(){ if(N23WOOD) return N23WOOD; const c=cnv(512,512), x=c.getContext('2d'), r=rnd(23); x.fillStyle='#4a2411'; x.fillRect(0,0,512,512);
+  for(let i=0;i<260;i++){ const y=r()*512, a=.08+r()*.22; x.strokeStyle=r()<.5?`rgba(20,8,3,${a})`:`rgba(150,88,45,${a*.7})`; x.lineWidth=1+r()*4; x.beginPath(); x.moveTo(0,y);
+    for(let X=0;X<=512;X+=32) x.lineTo(X,y+Math.sin(X/512*Math.PI*2+i)*5); x.stroke(); }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return N23WOOD=t; }
+function n23Mat(n){ const lea=()=>({normalMap:rep(textures().leather,1,1),normalScale:new THREE.Vector2(.35,.35)});
+  const L={NvLeather:{color:0x1b1918,roughness:.5,...lea()},NvCognac:{color:0x55290f,roughness:.55,...lea()},NvSoft:{color:0x141415,roughness:.75,...lea()},
+    InteriorSteering:{color:0x151413,roughness:.45,...lea()},NvWood:{color:0xffffff,map:n23Wood(),roughness:.22,env:.6},NvPiano:{color:0x08080a,roughness:.08,metalness:.3,env:.9},
+    NvSatin:{color:0xaeb2b8,roughness:.32,metalness:.85,env:1},Chrome:{color:0xd4d8de,roughness:.14,metalness:1,env:1},NvCarpet:{color:0x101010,roughness:.97},
+    NvHeadliner:{color:0x34302c,roughness:.95},NvStitch:{color:0x8a7558,roughness:.7},Seam:{color:0x050505,roughness:.9},Lens:{color:0x9aa0a8,roughness:.2,metalness:.4},
+    Matte:{color:0x060606,roughness:.9},BlackPlastic:{color:0x0c0c0d,roughness:.5}}[n];
+  return L?M(L):null; }
 function cabinX(G,P,parts){
   const ws=P.ws, W=P.wheel, wsP=(u,v)=>{ const s=u*2-1; return [s*lerp(ws.hwB,ws.hwT,v),lerp(ws.yB,ws.yT,v),lerp(ws.zB,ws.zT,v)-ws.bow*(1-s*s)*Math.sin(Math.PI*(.3+.7*v))]; };
-  const own=P.own==='navi';
-  parts.screen=screenMesh(G,P.screen.c,P.screen.w,P.screen.h,P.screen.tilt,1024,null); parts.screen.grp.translateZ(own?.008:.012);
+  const n23=P.own==='navi23', own=P.own==='navi'||n23;
+  parts.screen=screenMesh(G,P.screen.c,P.screen.w,P.screen.h,P.screen.tilt,1024,null); parts.screen.grp.translateZ(n23?0:own?.008:.012); if(n23) parts.screen.kind='n23';
   sigStalk=null; gearStalk=null;
-  if(own) naviControls(G,P,parts);
+  if(n23) nav23Controls(G,P,parts);
+  else if(own) naviControls(G,P,parts);
   else { const grp=new THREE.Group(); grp.position.set(...W.c); grp.rotation.x=-W.tilt*DEG; G.add(grp);
     const colM=M({color:0x0f0f10,roughness:.7,normalMap:rep(textures().grain,3,3)}); stalksEV(grp,colM); }
   const fill=new THREE.PointLight(0xfff4e6,.4,2.4,2); fill.position.set(P.eye[0]+.04,P.eye[1]-.04,P.eye[2]-.06); G.add(fill);
@@ -2722,6 +2848,7 @@ function cabinX(G,P,parts){
     const mats={};
     const mat=src=>{ const n=src.name; if(mats[n]) return mats[n];
       if(n==='MirrorGlass') return mats[n]=null;
+      if(n23){ const m=n23Mat(n); if(m) return mats[n]=m; }
       const c=src.color.clone(); if(Math.max(c.r,c.g,c.b)>=.05) c.convertLinearToSRGB();
       if(n==='Paint') return mats[n]=M({color:CARSPEC.paint,metalness:.08,roughness:.42,clearcoat:1,clearcoatRoughness:.05,out:true,env:.55});
       if(n==='InteriorSeat') return mats[n]=M({color:SEATS[CK.seats],emissive:SEATS[CK.seats],emissiveIntensity:CK.seats==='white'?.12:0,roughness:.6,normalMap:rep(textures().leather,3,3),normalScale:new THREE.Vector2(.2,.2)});
@@ -2738,7 +2865,7 @@ function cabinX(G,P,parts){
         for(let i=0;i<q.count;i++){ uv[i*2]=(b.max.x-q.getX(i))/(b.max.x-b.min.x); uv[i*2+1]=(q.getY(i)-b.min.y)/(b.max.y-b.min.y); }
         o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false,side:THREE.DoubleSide}); MIR.uv(o.geometry,left?.64:0,left?1:.36); MIR.mats.push(o.material); }
-      else o.material=mat(o.material);
+      else { if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); o.material=mat(o.material); }
       o.castShadow=o.receiveShadow=true; });
     // your own headrest wraps round your eye (you sit in it): your head moving back filled the screen with it, so it is left out
     { const e=P.eye, v=new V3(); g.updateMatrixWorld(true);
@@ -2748,7 +2875,7 @@ function cabinX(G,P,parts){
         if(keep.length<ix.length) o.geometry.setIndex(keep); }); }
     const spin=g.getObjectByName('Spin'); if(spin){ parts.wheel=spin; }
     const lever=own&&g.getObjectByName('StalkL');                  // the left stalk swings about its root on the column
-    if(lever){ const piv=new THREE.Group(); piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
+    if(lever){ const piv=new THREE.Group(); if(n23) piv.position.set(-.57,1.232,-.575); else piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
     // the inside mirror's glass (the file has only its body)
     const rv=mesh(MIR.uv(new THREE.PlaneGeometry(.19,.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
     rv.position.set(...P.rv); rv.lookAt(new V3(0,0,0)); MIR.mats.push(rv.material);
@@ -2775,7 +2902,7 @@ CK.roofState=()=>({...ROOF});
 // they light the cabin in a realistic way — warm, local, and only really noticeable once it's dark out
 const CABL={mapL:false,mapR:false,dome:false};
 CK.cabinLights=()=>({...CABL});
-CK.hasCabinLights=()=>{ const P=SPECS[specKey(typeof CARKEY==='string'?CARKEY:'')]; return !!(P&&(P.ex||P.xp||P.style==='ev')); };
+CK.hasCabinLights=()=>{ const P=SPECS[specKey(typeof CARKEY==='string'?CARKEY:'')]; return !!(P&&(P.ex||P.xp||P.style==='ev'||P.own==='navi23')); };
 CK.cabinLight=function(k,on,quiet){ const ks=k==='map'?['mapL','mapR']:k==='all'?['mapL','mapR','dome']:[k]; if(!ks.every(q=>q in CABL)) return;
   const v=on==null?!ks.some(q=>CABL[q]):!!on; for(const q of ks) CABL[q]=v;
   const name={mapL:'Driver\'s map light',mapR:'Passenger\'s map light',dome:'Dome light',map:'Map lights',all:'Interior lights'}[k];
@@ -2832,7 +2959,7 @@ function update(dt){
   // engine off (js/enh/ignition.js): every display goes dark, and lights up again as it starts (owner 2026-11-21: "all dash
   // and screen displays should turn off when the engine is off and turn on when the engine is on")
   const pwT=powered()?1:0; CK.pw=CK.pw==null?pwT:CK.pw+(pwT-CK.pw)*Math.min(1,dt*(pwT?5:9)); const pw=CK.pw;
-  const dim=1-.25*k; for(const s of [p.cluster,p.pano,p.sledG]) if(s) s.m.color.setScalar((.92*dim+.08)*pw);
+  const dim=1-.25*k; for(const s of [p.cluster,p.pano,p.sledG,p.clim]) if(s) s.m.color.setScalar((.92*dim+.08)*pw);
   const spT=CK.screenOn()?1:0; CK.spw=CK.spw==null?spT:CK.spw+(spT-CK.spw)*Math.min(1,dt*(spT?5:9));   // the centre screen has its own ⏻
   if(p.screen) p.screen.m.color.setScalar((.92*dim+.08)*CK.spw);
   if(p.prnd&&p.prnd.m) p.prnd.m.color.setScalar(pw); if(p.sig&&pw<.5) for(const a of p.sig) a.m.color.setHex(0x0c1a0e);
@@ -2856,7 +2983,7 @@ function update(dt){
   if(p.hud){ p.hud.g.visible=CK.hud&&pw>.02; if(CK.hud) p.hud.m.opacity=(1-.45*k)*pw; }
   const ik=[d.mph,Math.round(d.rpm/60),d.gear,d.gearL,d.street,d.limit,d.time,d.temp,d.wx,d.trip,d.nav,d.navArrow,d.navDist,d.navStreet,d.eta,d.compass,CK.hud,d.bl,d.br].join('|');
   if(now-c.lastDraw>66){ c.lastDraw=now; if(ik!==c.ik){ c.ik=ik; if(p.hud&&CK.hud) drawHud(p.hud,d);   // only when a number on them changed (each redraw is a texture upload)
-    if(p.cluster) drawSport(p.cluster,d); if(p.sledG) drawSledG(p.sledG,d); if(p.pano) (P.xp?drawPanoXp:drawPano)(p.pano,d); } if(p.screen&&now-(c.lastMap||0)>130){ c.lastMap=now; if(P.glb&&P.style==='ev') drawEVTall(p.screen,d); else if(P.style==='ev') drawEV(p.screen,d); else if(P.xp) drawScreenXp(p.screen,d); else drawScreen(p.screen,d,P.style==='lux'); if(!(window.PARK&&PARK.active&&PARK.draw(p.screen))) musicBar(p.screen); }
+    if(p.cluster) (p.cluster.kind==='n23'?drawN23Cluster:drawSport)(p.cluster,d); if(p.sledG) drawSledG(p.sledG,d); if(p.pano) (P.xp?drawPanoXp:drawPano)(p.pano,d); } if(p.screen&&now-(c.lastMap||0)>130){ c.lastMap=now; if(P.glb&&P.style==='ev') drawEVTall(p.screen,d); else if(P.style==='ev') drawEV(p.screen,d); else if(p.screen.kind==='n23') drawN23Screen(p.screen,d); else if(P.xp) drawScreenXp(p.screen,d); else drawScreen(p.screen,d,P.style==='lux'); if(!(window.PARK&&PARK.active&&PARK.draw(p.screen))) musicBar(p.screen); }
     if(p.prnd&&p.prnd.cur!==d.gearL){ const pr=p.prnd, x=pr.T.x, L=pr.classic?['P','R','N','D','2','1']:['P','R','N','D','S'], W=pr.T.c.width, step=pr.classic?42:pr.lux?102:50, o=pr.classic?22:pr.lux?52:28;
       x.fillStyle=pr.lux?'#16130f':pr.classic?'#0c0c0c':'#0a0a0b'; x.fillRect(0,0,W,64); x.font=pr.lux?'600 30px system-ui':pr.classic?'700 30px Arial':'700 34px system-ui'; x.textAlign='center'; x.textBaseline='middle';
       L.forEach((t,i)=>{ x.fillStyle=t===d.gearL?(pr.classic?'#ff7a2a':'#ffffff'):(pr.lux?'#a09c94':'#70757c'); x.fillText(t,o+i*step,32); }); pr.T.t.needsUpdate=true; pr.cur=d.gearL; } }
@@ -2903,7 +3030,7 @@ function buildIndex(){ BI.t=performance.now(); BI.at=[S.lng,S.lat]; BI.cells=new
   BI.kx=kx; BI.o=[S.lng,S.lat]; }
 // where this car's headlights are, for the cockpit beams (atmos.js makeCkBeams): lamp centres off the centre line and the
 // front of the car (m), and the colour of the light (LED white on the Fords, warm halogen on the Javelin and the tractor)
-const LAMPS={explorer:{lamp:.70,front:2.42,col:[236,244,255]},expedition:{lamp:.80,front:2.67,col:[236,244,255]},navigator:{lamp:.75,front:2.64,col:[236,244,255]},navi19:{lamp:.75,front:2.62,col:[240,246,255]},
+const LAMPS={explorer:{lamp:.70,front:2.42,col:[236,244,255]},expedition:{lamp:.80,front:2.67,col:[236,244,255]},navigator:{lamp:.75,front:2.64,col:[236,244,255]},navi19:{lamp:.75,front:2.62,col:[240,246,255]},navi23:{lamp:.74,front:2.62,col:[240,246,255]},
   javelin:{lamp:.60,front:2.36,col:[255,238,205]},modely:{lamp:.66,front:2.30,col:[240,246,255]},modelx:{lamp:.72,front:2.40,col:[240,246,255]},tractor:{lamp:.34,front:1.86,col:[255,236,200]},sled:{lamp:.17,front:1.05,col:[236,244,255]}};
 CK.lamps=function(){ const k=mode==='tractor'?'tractor':specKey(CARKEY), L=LAMPS[k]||LAMPS.explorer; return {...L,key:k}; };
 CK.blocksNear=function(lng,lat){                                   /* the footprints in this 25 m cell and its 8 neighbours (game.js bldGap) */
@@ -3102,6 +3229,8 @@ function setHud(v){ CK.hud=v; LSs('ydHud',v?'1':'0'); showPick(); dirty=true; }
     const gk=(CK.garageKeys||[]).filter(o=>c.scene.getObjectById(o.id));
     if(gk.length&&window.GARAGE&&ray.intersectObjects(gk,false).length){ GARAGE.press('cockpit'); CK.hlFlash(); return 'garage'; }
     const live=CK.powerKeys.filter(o=>c.scene.getObjectById(o.id)); if(live.length&&ray.intersectObjects(live,false).length){ CK.powerKey(); return 'power'; }
+    const cf=CK.climKeys.filter(o=>c.scene.getObjectById(o.id)), ch=cf.length&&powered()&&ray.intersectObjects(cf,false)[0]; if(ch){ const k=CK.climTap(ch.uv); if(k) return k; }
+    { const s=c.parts.screen; if(s&&s.kind==='n23'&&CK.screenOn()){ const h=ray.intersectObject(s.grp.children[0],false)[0], k=h&&CK.n23Tap(h.uv); if(k) return k; } }
     // a tap on the centre screen opens Music (owner 2026-11-22: "type a song on the lower screen and play it from the car")
     const scr=c.parts.screen&&c.parts.screen.grp; if(scr&&window.MUSIC&&ray.intersectObject(scr.children[0],false).length){ MUSIC.open(); return 'music'; }
     if(!CK.roofKeys||!CK.roofKeys.length) return null;

@@ -434,6 +434,10 @@ const CARS={
   // (cockpit.js SPECS.navi19). 3.5 L twin-turbo V6, 450 hp, 10-speed: 0-60 in ~5.8 s. redSig: US rear signals are red.
   navi19:{name:'2019 Lincoln Navigator',paint:0xbcc0c4,model:'models/navigator-2019.glb?v=1',W:2.03,lamp:.75,front:2.62,sound:'ecoboost35',perf:{t60:5.8,top:116,a0:7.5},
     redSig:true, sig:{rear:[.865,1.15,-2.50,.11,.17,Math.PI], front:[.745,.93,2.47,.30,.06,.55], side:[1.12,1.362,.75,.13,.045,Math.PI/2]}},
+  // 2023 Lincoln Navigator: the owner's supplied model outside, a cabin rebuilt from photos (tools/make-navigator-2023.py,
+  // cockpit.js SPECS.navi23). 3.5 L twin-turbo V6, 440 hp, 10-speed.
+  navi23:{name:'2023 Lincoln Navigator',paint:0xe9ebed,model:'models/navigator-2023.glb?v=1',W:2.05,lamp:.74,front:2.62,sound:'ecoboost35',perf:{t60:6.0,top:115,a0:7.3},
+    redSig:true, sig:{rear:[.80,1.10,-2.69,.10,.16,Math.PI], front:[.74,1.04,2.30,.26,.05,.5], side:[1.11,1.34,.70,.12,.035,Math.PI/2]}},
   // AMC Javelin AMX (the only Javelin since 2026-11-23; the photo Javelin and the owner's two .glb versions were removed):
   // built by tools/make-javelin.py from the owner's photos (black with the gold stripe, open flared wheel arches)
   javelin3d2:{name:'AMC Javelin AMX',paint:0x141518,model:'models/javelin-amx-v3.glb?v=10',W:1.96,lamp:.5,front:2.67,sound:'amc401',vmax:120/2.237,perf:{t60:6.8,top:120,a0:6.0}},
@@ -605,6 +609,7 @@ function loadModel(key){
       // the outermost node of each wheel; not wheel *wells* or arches (v2 has a "Wheel_Wells" part, which was being spun round the car)
       const isW=n=>/^wheel/i.test(n||'')&&!/well|arch|house/i.test(n);
       if(isW(o.name)&&!isW(o.parent&&o.parent.name)&&Math.abs(o.position.x)>.2){ o.rotation.order='YXZ'; wheels.push({o,front:o.position.z>0}); }
+      if(/^CabinTrim/.test(o.name)) o.visible=false;          /* linings for the view from the seat only (2023 Navigator) */
       if(!o.isMesh) return;
       const ms=Array.isArray(o.material)?o.material:[o.material];
       // lamps flush with (or just inside) the body would be hidden by the paint: move them 3.5 cm out from the car's end
@@ -637,12 +642,12 @@ function placeModel(braking,show){
   body.visible=true;
   if(mode==='car') for(const w of md.wheels){ w.o.rotation.x=S.dist/md.r; w.o.rotation.y=w.front?-S.steer:0; }
   const hemi=scene.children.find(o=>o&&o.isHemisphereLight), b=Math.max(.32,Math.min(1,(hemi?hemi.intensity:.85)/.85+.08));
-  const night=!carDark()&&tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b;              // only touch materials when something changed
+  const night=!carDark()&&tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b+(carDark()?4:0);   // only touch materials when something changed
   if(Math.abs(lit-md.lit)>.01){ md.lit=lit;
     for(const m of md.mats) if(m.isMeshStandardMaterial) m.envMapIntensity=b;
     if(md.tail&&md.tailPhoto){ const e=braking?[2.4,.42,.34]:night?[1,.16,.13]:[0,0,0]; md.tail.emissive.setRGB(e[0],e[1],e[2]); md.tail.emissiveIntensity=1; }   // the photo's own lamps glow red
     else if(md.tail){ if(braking) md.tail.emissive.setRGB(1,.12,.08); else md.tail.emissive.setRGB(1,.04,.02); md.tail.emissiveIntensity=braking?2.2:night?.55:.05; }   /* braking: brighter and hotter than the night tail lights (owner 2026-12-13: brake lights didn't show) */
-    if(md.head) md.head.emissiveIntensity=night?1.6:.35; }
+    if(md.head) md.head.emissiveIntensity=carDark()?0:night?1.6:.35; }
 }
 loadPhoto(CARKEY); loadFront(CARKEY);
 // called every frame after the car transform is set: face the camera, lean with the car's heading and body roll

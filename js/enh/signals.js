@@ -41,7 +41,7 @@ function tickNow(){ SIG.t=PERIOD; }                                 // start a f
 /* ---------- sound ---------- */
 const SR=48000, BUF={};
 const STYLE=()=>{ if(mode==='tractor') return 'tractor'; const k=typeof CARKEY==='string'?CARKEY:'';
-  return k==='navigator'||k==='navi19'?'lincoln':/^javelin|^muscle70$/.test(k)?'thermal':isTesla(k)?'tesla':'ford'; };
+  return /^navi(gator|19|23)$/.test(k)?'lincoln':/^javelin|^muscle70$/.test(k)?'thermal':isTesla(k)?'tesla':'ford'; };
 // one click: a noise/impulse excitation ringing a few damped resonances, plus a low body knock
 function synth(parts,len,seed){
   const n=Math.round(SR*len), out=new Float32Array(n); let s=seed||1;

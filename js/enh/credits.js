@@ -15,7 +15,8 @@ let hideT=0;
 /* Shown with the map credits. CC BY 4.0 wants the author, a link to the model, a link to the licence, and a note that it was changed. */
 const MODEL=[
   '2021 Tesla Model Y by tonielpro520 (<a href="https://sketchfab.com/3d-models/2021-tesla-model-y-59e2ead369984b1a85c800ff6cf6789d">https://sketchfab.com/3d-models/2021-tesla-model-y-59e2ead369984b1a85c800ff6cf6789d</a>), licensed under CC BY 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a>), modified (badges removed, normals rebuilt)',
-  '"2019 Lincoln Navigator" (<a href="https://skfb.ly/onW9v">https://skfb.ly/onW9v</a>) by David_Holiday is licensed under Creative Commons Attribution (<a href="http://creativecommons.org/licenses/by/4.0/">http://creativecommons.org/licenses/by/4.0/</a>). Modified: repainted silver, badges, lettering and number plates removed, parts reorganised.'
+  '"2019 Lincoln Navigator" (<a href="https://skfb.ly/onW9v">https://skfb.ly/onW9v</a>) by David_Holiday is licensed under Creative Commons Attribution (<a href="http://creativecommons.org/licenses/by/4.0/">http://creativecommons.org/licenses/by/4.0/</a>). Modified: repainted silver, badges, lettering and number plates removed, parts reorganised.',
+  '"Lincoln Navigator 2023" (<a href="https://sketchfab.com/3d-models/lincoln-navigator-2023-8f72b01824884c67bc9cfdf2d4dfe82b">https://sketchfab.com/3d-models/lincoln-navigator-2023-8f72b01824884c67bc9cfdf2d4dfe82b</a>) by mvp.blend is licensed under CC BY-SA 4.0 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">https://creativecommons.org/licenses/by-sa/4.0/</a>). Modified: cabin replaced, badges and lettering removed, parts reorganised. The modified model (models/navigator-2023.glb) is shared under the same licence.'
 ];
 
 function credits(){
