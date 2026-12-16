@@ -436,7 +436,7 @@ const CARS={
     redSig:true, sig:{rear:[.865,1.15,-2.50,.11,.17,Math.PI], front:[.745,.93,2.47,.30,.06,.55], side:[1.12,1.362,.75,.13,.045,Math.PI/2]}},
   // 2023 Lincoln Navigator: the owner's supplied model outside, a cabin rebuilt from photos (tools/make-navigator-2023.py,
   // cockpit.js SPECS.navi23). 3.5 L twin-turbo V6, 440 hp, 10-speed.
-  navi23:{name:'2023 Lincoln Navigator',paint:0xe9ebed,model:'models/navigator-2023.glb?v=1',W:2.05,lamp:.74,front:2.62,sound:'ecoboost35',perf:{t60:6.0,top:115,a0:7.3},
+  navi23:{name:'2023 Lincoln Navigator',paint:0xe9ebed,model:'models/navigator-2023.glb?v=2',W:2.05,lamp:.74,front:2.62,sound:'ecoboost35',perf:{t60:6.0,top:115,a0:7.3},
     redSig:true, sig:{rear:[.80,1.10,-2.69,.10,.16,Math.PI], front:[.74,1.04,2.30,.26,.05,.5], side:[1.11,1.34,.70,.12,.035,Math.PI/2]}},
   // AMC Javelin AMX (the only Javelin since 2026-11-23; the photo Javelin and the owner's two .glb versions were removed):
   // built by tools/make-javelin.py from the owner's photos (black with the gold stripe, open flared wheel arches)

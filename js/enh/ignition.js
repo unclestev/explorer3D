@@ -17,7 +17,7 @@ const IGN={state:'on',t:0};
 function HOLD(u){ return Math.min(1,u*5)*(u<1?1:Math.exp(-(u-1)*3.2)); }
 window.IGN=IGN;
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1600); };
-const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&isTesla(CARKEY))?'ev':/^javelin|^muscle70$/.test(CARKEY||'')?'v8':/^navi(gator|19)$/.test(CARKEY||'')?'lux':'gas';
+const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&isTesla(CARKEY))?'ev':/^javelin|^muscle70$/.test(CARKEY||'')?'v8':/^navi(gator|19|23)$/.test(CARKEY||'')?'lux':'gas';
 const CRANK={gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
                                                                   // as the engine comes quietly to life (owner 2026-11-21)                       // seconds of cranking before it catches
 IGN.drive=()=>IGN.state==='on';
@@ -189,7 +189,8 @@ function welcome(){ const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!A.bus||!S
    video"). Saved only in this browser (localStorage ydStartSnd_<car>), never uploaded or put in the game's files; plays
    when you start that car, along with the starter (in place of the Navigator's built-in chime). Audio or video files up to ~2.5 MB (only the sound is used). */
 const SKEY=()=>'ydStartSnd_'+(mode==='tractor'?'tractor':CARKEY), DEC={};
-function stored(){ try{ return localStorage.getItem(SKEY()); }catch(e){ return null; } }
+/* the 2019 and 2023 Navigators sound like the original: without a file of their own they play the one set for it */
+function stored(){ try{ return localStorage.getItem(SKEY())||(mode!=='tractor'&&/^navi(19|23)$/.test(CARKEY)?localStorage.getItem('ydStartSnd_navigator'):null); }catch(e){ return null; } }
 function custom(){ const d=stored(); if(!d) return false;
   const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!SOUND.on||A.ctx.state!=='running') return true;
   const play=buf=>{ try{ const src=A.ctx.createBufferSource(); src.buffer=buf; const g=A.ctx.createGain(); g.gain.value=window.COCKPIT&&COCKPIT.on?1:.6;
@@ -198,7 +199,7 @@ function custom(){ const d=stored(); if(!d) return false;
   else { const bin=atob(d.split(',')[1]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
     A.ctx.decodeAudioData(u.buffer).then(b=>{ DEC[d.length+d.slice(-32)]=b; play(b); }).catch(e=>{ console.warn('start sound',e); say('That sound file can\'t be played here'); }); }
   return true; }
-function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&(/^navi(gator|19)$/.test(CARKEY)||isTesla(CARKEY)))?'Built-in chime':'None — just the engine'; }
+function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&(/^navi(gator|19|23)$/.test(CARKEY)||isTesla(CARKEY)))?'Built-in chime':'None — just the engine'; }
 { const fb=document.getElementById('startSndBtn'), fi=document.getElementById('startSndFile'), rb=document.getElementById('startSndReset');
   if(fb&&fi){ fb.addEventListener('click',e=>{ e.stopPropagation(); fi.click(); });
     fi.addEventListener('change',()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(!f) return;

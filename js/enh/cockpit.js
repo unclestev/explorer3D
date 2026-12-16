@@ -111,11 +111,11 @@ SPECS.navi19={style:'lux', glb:'models/navigator-2019.glb?v=1', own:'navi', eye:
     eng:'ecoboost35', vmaxG:160, red:6.0, tachMax:8};
 // 2023 Navigator (tools/make-navigator-2023.py): the owner's model outside, a cabin rebuilt from photos of the real car.
 // The cluster, centre screen, piano keys, start, hazard, climate face and map lights are placed on it (nav23Controls).
-SPECS.navi23={style:'lux', glb:'models/navigator-2023.glb?v=1', own:'navi23', eye:[-.47,1.63,.03], pitch:79, yaw0:6, hfov:86,
+SPECS.navi23={style:'lux', glb:'models/navigator-2023.glb?v=2', own:'navi23', eye:[-.47,1.63,.03], pitch:79, yaw0:6, hfov:86,
     ws:{zB:-1.26,yB:1.29,hwB:.86,zT:-.47,yT:1.80,hwT:.72,bow:.06}, belt:1.28, door:.87,
     wheel:{c:[-.47,1.215,-.52],r:.186,tilt:22,rim:.0185},
     cluster:{c:[-.47,1.277,-.7335],w:.29,h:.108,tilt:0},
-    screen:{c:[0,1.375,-.7395],w:.30,h:.17,tilt:0}, rv:[.02,1.60,-.625],
+    screen:{c:[0,1.375,-.7395],w:.30,h:.17,tilt:0}, rv:[.02,1.60,-.65],
     climate:{c:[0,.985,-.648],w:.30,h:.155,tilt:52},
     col:{dash:0x151515,top:0x101011,trim:0x5a2c17,lower:0x151515,seat:0x141313,head:0x2a2724,stitch:0,accent:'wood',carpet:0x0e0e0e},
     eng:'ecoboost35', vmaxG:160, red:6.0, tachMax:8};
@@ -2877,8 +2877,11 @@ function cabinX(G,P,parts){
     const lever=own&&g.getObjectByName('StalkL');                  // the left stalk swings about its root on the column
     if(lever){ const piv=new THREE.Group(); if(n23) piv.position.set(-.57,1.232,-.575); else piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
     // the inside mirror's glass (the file has only its body)
-    const rv=mesh(MIR.uv(new THREE.PlaneGeometry(.19,.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
-    rv.position.set(...P.rv); rv.lookAt(new V3(0,0,0)); MIR.mats.push(rv.material);
+    const rv=mesh(MIR.uv(new THREE.PlaneGeometry(n23?.214:.19,n23?.068:.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
+    MIR.mats.push(rv.material);
+    if(n23){ const h=new THREE.Group(); h.position.set(...P.rv); h.rotation.y=-20*DEG; G.add(h);     /* housing and glass turn to the driver as one */
+      mesh(rbox(.234,.088,.034,.006,.012),M({color:0x08080a,roughness:.25,metalness:.25}),h); h.add(rv); rv.position.z=.0185; }
+    else { rv.position.set(...P.rv); rv.lookAt(new V3(0,0,0)); }
     dirty=true; };
   if(CABX[P.glb]) setTimeout(()=>put(CABX[P.glb]),0);
   else gltfReady().then(()=>loadGLB(P.glb,gl=>{ CABX[P.glb]=gl.scene; put(gl.scene); },e=>console.warn('model cabin could not load',e)),e=>console.warn(e));

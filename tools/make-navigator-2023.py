@@ -270,8 +270,8 @@ def cabin():
     sbox('NvPiano',(0,1.775,.27),(.17,.03,.20),.4)                                                         # overhead console
     for s in (1,-1): sbox('Lens',(s*.045,1.760,.29),(.045,.008,.028),.6)
 
-def mirror_body():                                                      # the inside mirror's housing and stem
-    sbox('NvPiano',(-.02,1.60,.665),(.235,.088,.035),.3); tube('NvPiano',[(-.02,1.64,.675),(-.01,1.73,.60)],.012)
+def mirror_body():                                                      # the inside mirror's stem (cockpit.js builds its housing and glass)
+    tube('NvPiano',[(-.02,1.625,.668),(-.01,1.73,.60)],.012)
 
 # ---------------------------------------------------------------- steering wheel (its own frame: +z along the column to the driver)
 SC=np.array([.47,1.215,.52]); TILT=np.radians(22)
