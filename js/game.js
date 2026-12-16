@@ -429,6 +429,11 @@ const CARS={
   // glow from a mask cut from the photo's own red pixels (img/navigator-lights.webp), so the light covers all of that red
   navigator:{name:'Lincoln Navigator',paint:0xe6e8ea,img:'img/navigator-rear.webp?v=2',lights:'img/navigator-lights.webp?v=1',W:2.4,piv:.40,glow:[],
     gw:.1,gh:.1,lamp:.74,front:2.67,sound:'ecoboost35',perf:{t60:6.1,top:115,a0:7.2}},
+  // 2019 Lincoln Navigator, a second Navigator beside the 2026 one: "2019 Lincoln Navigator" by David_Holiday (Sketchfab,
+  // CC BY 4.0), modified by tools/make-navigator-2019.py (silver, badges and plates removed). Its own cabin is the cockpit
+  // (cockpit.js SPECS.navi19). 3.5 L twin-turbo V6, 450 hp, 10-speed: 0-60 in ~5.8 s. redSig: US rear signals are red.
+  navi19:{name:'2019 Lincoln Navigator',paint:0xbcc0c4,model:'models/navigator-2019.glb?v=1',W:2.03,lamp:.75,front:2.62,sound:'ecoboost35',perf:{t60:5.8,top:116,a0:7.5},
+    redSig:true, sig:{rear:[.865,1.15,-2.50,.11,.17,Math.PI], front:[.745,.93,2.47,.30,.06,.55], side:[1.12,1.362,.75,.13,.045,Math.PI/2]}},
   // AMC Javelin AMX (the only Javelin since 2026-11-23; the photo Javelin and the owner's two .glb versions were removed):
   // built by tools/make-javelin.py from the owner's photos (black with the gold stripe, open flared wheel arches)
   javelin3d2:{name:'AMC Javelin AMX',paint:0x141518,model:'models/javelin-amx-v3.glb?v=10',W:1.96,lamp:.5,front:2.67,sound:'amc401',vmax:120/2.237,perf:{t60:6.8,top:120,a0:6.0}},
