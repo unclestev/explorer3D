@@ -81,6 +81,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `lakes.js` — rounds off the corners of lake, pond and river outlines (water draws from the `water-smooth` source; off with `ydLakes=0`)
   - `glidelod.js` — while hang gliding: satellite on, 3D detail added back in steps as you come down
   - `ice.js` — water freezes at 32 °F or below (from the real weather) so you can skate on it
+  - `playkit.js`, `hoops.js`, `darts.js` — games indoors on foot: shoot baskets in school gyms (ball cart, 2s and 3s on the scoreboard), darts in bars (501, 301, Cricket, Around the clock, Count-up)
   - `rink.js` — ice arenas get a hockey rink inside, with a puck and nets
   - `names.js` — business names (shops, restaurants, fuel…) on signs over nearby buildings' roofs; ⚙️ View → Business names
   - `boot.js` — starts the modules; must load last
