@@ -8,7 +8,7 @@ const hyp=Math.hypot, MAXS=10;
 let R=null, offered=null;
 
 /* where you check in: the mapped clubhouse, else beside the first tee */
-function desk(C){ return C.house[0]||C.holes[0].tee; }
+function desk(C){ return C.shop?C.shop.door:C.house[0]||C.holes[0].tee; }
 function lieIn(C,x,y){
   const A=C.A, hit=a=>a.some(r=>GOLFMAP.inRing(r,x,y));
   if(hit(A.bunker)) return 'bunker';
@@ -89,11 +89,12 @@ function offer(){
   if(R){ if(CARKEY!=='golfcart'){ R=null; GOLF.card.style.display='none'; GOLF.end(); } return; }   /* another vehicle picked: the round is over */
   if(GOLF.state()||window.GOLFRANGE&&GOLFRANGE.offering()) return;
   let at=null;
-  if((mode==='car'||mode==='walk')&&Math.abs(S.v)<2&&window.GOLFMAP) for(const C of GOLFMAP.courses()){ if(!C.holes.length) continue;
-    const q=C.F.xy(S.lat,S.lng), d=desk(C), t=C.holes[0].tee;
-    if(hyp(q[0]-d[0],q[1]-d[1])<45||hyp(q[0]-t[0],q[1]-t[1])<30){ at=C; break; } }
+  if((mode==='car'||mode==='walk')&&window.GOLFMAP) for(const C of GOLFMAP.courses()){ if(!C.holes.length) continue;
+    const q=C.F.xy(S.lat,S.lng), d=desk(C), t=C.holes[0].tee, dd=hyp(q[0]-d[0],q[1]-d[1]);
+    if(dd<230&&!C.hinted&&!R){ C.hinted=true; toast('⛳ '+C.name+' pro shop ahead: look for the big green PRO SHOP sign by the parking lot',5000); }
+    if(Math.abs(S.v)<6&&(dd<45||hyp(q[0]-t[0],q[1]-t[1])<30)){ at=C; break; } }
   if(at){ offered=at; const n=at.holes.length;
-    GOLF.say('⛳ '+at.name+' · pro shop\n'+n+' holes · par '+at.holes.reduce((a,h)=>a+h.par,0)+(at.estimated?' · layout estimated':''));
+    GOLF.say('⛳ '+at.name+' · PRO SHOP\n'+n+' holes · par '+at.holes.reduce((a,h)=>a+h.par,0)+(at.estimated?' · layout estimated':''));
     const b=[{t:'Check in · '+n+' holes (Enter)',go:true,enter:true,f:()=>begin(at)}];
     if(n>9) b.push({t:'Front 9',f:()=>begin(at,9)});
     GOLF.buttons(b); }
