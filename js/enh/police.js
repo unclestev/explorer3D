@@ -44,7 +44,7 @@ PR.on('speeding',d=>{ if(d.over>15&&d.secs>1.5) start('Speeding'); });
 // every frame: move the squad car, flash the lights, decide ticket / escape
 FRAME_HOOKS.push(function policeFrame(dt){
   const c=T.chase; if(!c) return false;
-  if(!P.police||mode==='glider'||mode==='boat'){ end(false,mode==='glider'?'🚓 The police lost you in the air':null); return true; }
+  if(!P.police||flying()||mode==='boat'){ end(false,flying()?'🚓 The police lost you in the air':null); return true; }
   const pw=Math.abs(S.v)*SPEEDUP, max=mph2w(95);
   let v=Math.max(0,Math.min(max,pw+(c.gap-16)*.9)); c.v+=(v-c.v)*Math.min(1,dt*2.5);
   c.gap=Math.max(13,c.gap+(pw-c.v)*dt); c.t+=dt;

@@ -56,7 +56,7 @@ function tick(){ if(!C.on||typeof styleReady==='undefined'||!styleReady||!map.st
 const FAR=()=>Q3(1500,3000,0);                                       // metres at zoom 20; 0 = no cap
 function capTiles(){ const t=map.transform; if(!t||t.__capWrapped) return; t.__capWrapped=true; const orig=t.coveringTiles;
   t.coveringTiles=function(o){ const r=orig.call(this,o); const f=FAR();
-    if(!f||!C.on||!r||r.length<6||mode==='glider'||(window.COCKPIT&&COCKPIT.on)) return r;
+    if(!f||!C.on||!r||r.length<6||flying()||(window.COCKPIT&&COCKPIT.on)) return r;
     const z=map.getZoom(), lim0=Math.max(f,f*Math.pow(2,20-z)), lat=S.lat*Math.PI/180, M=40075016.7*Math.cos(lat), lim=lim0/M,
       mx=(S.lng+180)/360, my=(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2, out=[];
     for(const id of r){ const c=id.canonical, n=Math.pow(2,c.z), x0=c.x/n, x1=(c.x+1)/n, y0=c.y/n, y1=(c.y+1)/n;

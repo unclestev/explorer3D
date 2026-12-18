@@ -1391,15 +1391,18 @@ function drawTowers(){
   try{ if(miniReady) mini.getSource('towers').setData(towerFC(true)); }catch(e){}
 }
 
+/* off the ground: the hang glider or the F/A-18 (js/enh/jet.js) */
+function flying(){ return mode==='glider'||mode==='jet'; }
 function setMode(m){
   if(m===mode) return;
   const was=mode; mode=m; boat=(m==='boat');
   const vis=m==='walk'?((window.WALK&&WALK.parked())||'car'):m;   // on foot (js/enh/walk.js): show the parked vehicle
   glideBtn.classList.toggle('on',m==='glider');
-  body.visible=(vis==='car'); boatG.visible=(vis==='boat'); tractorG.visible=(vis==='tractor'); shadow.visible=(vis!=='boat'&&m!=='glider');
-  car.visible=(m!=='glider'); gliderG.visible=(m==='glider'); surfEl.style.color=''; step.surf=null;
+  body.visible=(vis==='car'); boatG.visible=(vis==='boat'); tractorG.visible=(vis==='tractor'); shadow.visible=(vis!=='boat'&&m!=='glider'&&m!=='jet');
+  car.visible=(m!=='glider'&&m!=='jet'); gliderG.visible=(m==='glider'); surfEl.style.color=''; step.surf=null;
   if(m!=='boat') boatG.position.y=boatG.rotation.x=boatG.rotation.z=0;
   if(m==='glider'||m==='walk'||was==='walk'){ /* no ground puff in the air or when getting in/out */ }
+  else if(m==='jet'||was==='jet'){}
   else if(m==='boat'||was==='boat'){ spawn(0,22,-1,0xcfe9ff); shake=Math.max(shake,.5); }
   else { spawn(0,16,-1,0xa0825a); shake=Math.max(shake,.3); }            // puff of field dirt
   roadEl.textContent=m==='boat'?'Boating':m==='walk'?'On foot':'Driving'; roadEl.className='';
@@ -1456,6 +1459,7 @@ function nearestLift(){
   return arrow+' '+dist;
 }
 function toggleGlider(){
+  if(mode==='jet'){ toast('Get out of the jet first (✈️)'); return; }
   if(mode==='glider'){ if(G.phase!=='land'){ G.phase='land'; toast('Landing: straight down'); } return; }
   Object.assign(G,{alt:0,air:11,bank:0,vs:0,lift:0,phase:'launch',t:0,from:mode});   // from: 'walk' lands you back on foot
   S.v=0; S.steer=0; setMode('glider'); dirty=true; step.W=0; buildClouds(true);
@@ -1553,7 +1557,7 @@ function step(now){
   const wS=WH&&Math.abs(kS)<.05?WH.st:kS, wG=WH&&Math.abs(kG)<.05&&(WH.ok||WH.cal)?WH.gas:kG;
   let st=Math.abs(tSteer)>.05?tSteer:wS, gas=Math.abs(tGas)>.05?tGas:wG; const hand=KH('handbrake');
   // the wheel's pedals as an automatic: gas drives the way the selector says, the brake only ever brakes (js/enh/wheel.js)
-  let wBrake=0; const WA=!!(WH&&WH.ok&&!WH.cal&&Math.abs(kG)<.05&&Math.abs(tGas)<.05&&mode!=='walk'&&mode!=='glider');
+  let wBrake=0; const WA=!!(WH&&WH.ok&&!WH.cal&&Math.abs(kG)<.05&&Math.abs(tGas)<.05&&mode!=='walk'&&mode!=='glider'&&mode!=='jet');
   if(WA){ wBrake=WH.brake||0; gas=WH.sel==='D'?WH.pedal:WH.sel==='R'?-WH.pedal:0; S.sel=WH.sel; } else S.sel=null;
   // Park Assist (js/enh/park.js, Explorer / Expedition): while you hold the park button it steers, drives and brakes itself
   if(window.PARK&&PARK.active){ const pc=PARK.control(dt,{st:Math.max(Math.abs(kS),Math.abs(tSteer))>.05?(Math.abs(kS)>.05?kS:tSteer):0,gas:Math.max(0,WA?(WH.pedal||0):gas),brake:Math.max(wBrake,WA?0:-Math.min(0,gas))});
@@ -1570,6 +1574,7 @@ function step(now){
   if(window.GOLF){ const gi=GOLF.input(st,gas,dt); if(gi){ st=gi[0]; gas=gi[1]; } }   /* standing over a golf ball (js/enh/golfplay.js): steering aims */
   S.gas=gas; S.stIn=st;                                            // pedal + steering input for add-ons (engine sound, cockpit wheel)
   if(mode==='glider'){ glideStep(dt,st,gas,now); return; }
+  if(mode==='jet'&&window.JET){ JET.step(dt,now,{WH,kS,tSteer,tGas}); return; }
   if(mode==='walk'&&window.WALK){ WALK.step(dt,st,gas,now); return; }   // on foot (js/enh/walk.js)
 
   // longitudinal

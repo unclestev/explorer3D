@@ -19,7 +19,7 @@
 'use strict';
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1400); };
 const has=o=>typeof o!=='undefined'&&o;
-const GROUPS=['Driving','Gears','Car','Lights & signals','View','Music & voice','Getting around','Snow plow','Game'];
+const GROUPS=['Driving','Gears','Car','Lights & signals','View','Music & voice','Getting around','Snow plow','F/A-18','Game'];
 // run: what a press does. undo: how to take back a press (used by combos). note: shown on the Controls screen.
 const A=[
   {id:'steerL',  g:'Driving', label:'Steer left',           t:'hold'},
@@ -32,7 +32,7 @@ const A=[
   {id:'gearR',   g:'Gears',   label:'Reverse',              t:'hold', dev:true},
   {id:'gearN',   g:'Gears',   label:'Neutral',              t:'hold', dev:true, note:'Any other shifter slot, or the middle'},
   {id:'gearToggle',g:'Gears', label:'Switch Drive / Reverse',t:'press', dev:true, run:()=>window.WHEEL&&WHEEL.toggleGear&&WHEEL.toggleGear(), note:'Wheel: both paddles together, even with the shifter (moving the shifter takes over again)'},
-  {id:'engine',  g:'Car',     label:'Engine start / stop',  t:'press', run:()=>window.IGN&&IGN.button()},
+  {id:'engine',  g:'Car',     label:'Engine start / stop',  t:'press', run:()=>mode==='jet'?window.JET&&JET.engine():window.IGN&&IGN.button()},
   {id:'horn',    g:'Car',     label:'Horn',                 t:'hold'},
   {id:'wipers',  g:'Car',     label:'Wipers on / off',      t:'press', run:()=>window.COCKPIT&&COCKPIT.wiper&&COCKPIT.wiper(), note:'Automatic in the rain until switched'},
   {id:'washer',  g:'Car',     label:'Washer fluid',         t:'press', run:()=>window.COCKPIT&&COCKPIT.washer&&COCKPIT.washer()},
@@ -41,7 +41,7 @@ const A=[
   {id:'sigR',    g:'Lights & signals', label:'Right turn signal', t:'press', run:()=>window.SIG&&SIG.press(1),  undo:()=>window.SIG&&SIG.press(1)},
   {id:'hazard',  g:'Lights & signals', label:'Hazard lights',     t:'press', run:()=>window.SIG&&SIG.hazard()},
   {id:'garage',  g:'Car',     label:'Garage door opener / car wash',   t:'press', run:()=>{ if(window.WASH&&WASH.press('key')) return; if(window.GARAGE) GARAGE.press('key'); if(window.COCKPIT&&COCKPIT.on&&COCKPIT.hlFlash) COCKPIT.hlFlash(); }, note:'In the driveway in front of a garage, or inside it; in a car or on foot'},
-  {id:'view',    g:'View',    label:'Chase / cockpit view', t:'press', run:()=>window.COCKPIT&&COCKPIT.toggle()},
+  {id:'view',    g:'View',    label:'Chase / cockpit view', t:'press', run:()=>mode==='jet'?window.JET&&JET.view():window.COCKPIT&&COCKPIT.toggle()},
   {id:'hud',     g:'View',    label:'Head-up display',      t:'press', run:()=>window.COCKPIT&&COCKPIT.hudToggle&&COCKPIT.hudToggle()},
   {id:'lookL',   g:'View',    label:'Glance left',          t:'hold', note:'Cockpit view'},
   {id:'lookR',   g:'View',    label:'Glance right',         t:'hold', note:'Cockpit view'},
@@ -66,6 +66,11 @@ const A=[
   {id:'plowWing', g:'Snow plow', label:'Wing plow down / up', t:'hold'},
   {id:'plowSalt', g:'Snow plow', label:'Salt spreader on / off', t:'hold'},
   {id:'drive',   g:'Car',     label:'Tesla: Chill / Sport mode', t:'press', run:()=>window.DRIVE&&DRIVE.toggle()},
+  {id:'jet',     g:'F/A-18',  label:'F/A-18: get in / out',        t:'press', run:()=>window.JET&&JET.toggle()},
+  {id:'jetUp',   g:'F/A-18',  label:'F/A-18: nose up (hold)',      t:'hold', note:'Keyboard: ↓, like pulling a stick back. Controller: left stick'},
+  {id:'jetDown', g:'F/A-18',  label:'F/A-18: nose down (hold)',    t:'hold', note:'Keyboard: ↑'},
+  {id:'jetThr',  g:'F/A-18',  label:'F/A-18: throttle (W / S)',    t:'axis', dev:true, note:'Gas pedal or right trigger; all the way down lights the afterburner'},
+  {id:'jetGear', g:'F/A-18',  label:'F/A-18: landing gear',        t:'press', jet:true, run:()=>window.JET&&JET.gear(), note:'Also works by itself'},
   {id:'phone',   g:'Game',    label:'Phone',            t:'press', run:()=>window.PHONE&&PHONE.toggle()},
   {id:'controls',g:'Game',    label:'Show / hide this screen', t:'press', always:true, run:()=>window.CTRLVIEW&&CTRLVIEW.toggle()},
 ];
@@ -80,7 +85,7 @@ const DEFAULTS={
     steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],grab:['Enter'],
     engine:['KeyI'], horn:['KeyB'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
-    view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
+    jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
     music:['KeyM'], next:['Period'], prev:['Comma'], volUp:['Equal'], volDn:['Minus'], voice:['KeyV'],
     walk:['KeyF'], glider:['KeyG'], phone:['KeyT'], plowL:['KeyZ'], plowR:['KeyX'], plowStraight:['KeyN'], plowLift:['KeyU'], plowWing:['KeyJ'], plowSalt:['KeyY'], park:['Digit0'], drive:['Digit9'], controls:['Slash'] },
   wheel:{
@@ -88,11 +93,11 @@ const DEFAULTS={
     gearD:[{shift:12}], gearR:[{shift:13},{shift:18}], gearN:[{shift:14},{shift:15},{shift:16},{shift:17}], gearToggle:[{b:[4,5]}],
     engine:[{b:23}], horn:[{b:0}], wipers:[{b:6}], washer:[{b:10}], lights:[{b:1}],
     sigL:[{b:5}], sigR:[{b:4}], hazard:[{b:8}],
-    view:[{b:2}], hud:[{b:11}], recenter:[{b:3}], look:[{hat:1}],
+    jetUp:[{b:4}], jetDown:[{b:5}], jetGear:[{b:1}], view:[{b:2}], hud:[{b:11}], recenter:[{b:3}], look:[{hat:1}],
     music:[{b:7}], next:[{b:21}], prev:[{b:22}], volUp:[{b:19}], volDn:[{b:20}], voice:[{b:9}], park:[{b:24}] },
   pad:{
     steer:[{axis:0}], gas:[{b:7}], brake:[{b:6}], handbrake:[{b:1}], shoot:[{b:0}],
-    gearToggle:[{b:3}],
+    gearToggle:[{b:3}], jetGear:[{b:1}],
     engine:[{b:2}], horn:[{b:0}], wipers:[{b:12}], washer:[{b:13}], lights:[{b:10}],
     sigL:[{b:4}], sigR:[{b:5}], hazard:[{b:[4,5]}],
     view:[{b:8}], recenter:[{b:11}], look:[{axis:2}],
@@ -144,7 +149,9 @@ addEventListener('keydown',e=>{ if(typing(e)) return;
   for(const id of KIX[e.code]||[]){ const a=ACT[id]; if(a.t!=='press'||!a.run) continue; if(CTRL.paused&&!a.always) continue; if(e.repeat&&!a.rep) continue; fire(a,'key'); } });
 addEventListener('keyup',e=>{ keys.delete(e.code); note('keyboard',e.code,false); });
 addEventListener('blur',()=>keys.clear());
-function fire(a,src){ try{ a.run(src); }catch(err){ console.warn('control',a.id,err); } }
+/* buttons that belong to the car do nothing in the F/A-18, where the same ones fly it; and the other way round */
+const NOJET=new Set(['sigL','sigR','hazard','lights','wipers','washer','horn','walk','glider','garage','park','gearToggle','hud','grab','drive','recenter']);
+function fire(a,src){ const inJet=typeof mode!=='undefined'&&mode==='jet'; if(inJet?NOJET.has(a.id)&&!(a.id==='recenter'&&src==='wheel'):a.jet) return; try{ a.run(src); }catch(err){ console.warn('control',a.id,err); } }
 
 /* ---------- gamepads (js/enh/wheel.js calls poll every frame with the wheel or controller in use) ---------- */
 const padState={wheel:{down:[],combo:null,L:null,id:null}, pad:{down:[],combo:null,L:null,id:null}};
@@ -155,7 +162,7 @@ function poll(g,kind){ const P=padState[kind]; if(P.id!==g.id||!P.L){ P.id=g.id;
     if(CTRL.paused) continue;
     // a combo this button finishes?
     const c=P.combo; let comboHit=null;
-    if(c&&now-c.t<250&&c.i!==i) for(const id in P.L) for(const b of P.L[id]) if(Array.isArray(b.b)&&b.b.includes(c.i)&&b.b.includes(i)) comboHit=id;
+    if(c&&now-c.t<250&&c.i!==i&&mode!=='jet') for(const id in P.L) for(const b of P.L[id]) if(Array.isArray(b.b)&&b.b.includes(c.i)&&b.b.includes(i)) comboHit=id;
     if(comboHit){ for(const id of c.fired){ const a=ACT[id]; if(a.undo) try{ a.undo(); }catch(e){} } P.combo=null; fire(ACT[comboHit],kind); continue; }
     const fired=[];
     for(const id in P.L){ const a=ACT[id]; if(a.t!=='press'||!a.run) continue; if(P.L[id].some(b=>b.b===i)){ fire(a,kind); fired.push(id); } }

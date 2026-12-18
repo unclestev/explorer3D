@@ -78,7 +78,7 @@ function clear(){ if(!on) return; on=false; sig=''; count=0; last=null; safe('sn
 onReady(function snowmen(){ layer(); map.on('styledata',()=>{ if(!map.getLayer('snowmen')) layer(); }); });
 onTick(1000,function snowmenTick(){
   const C=window.SNOWCOVER, inch=C?C.inches:0, want=forced!=null?forced:(on?inch>OFF:inch>ON)&&C.level>0;
-  if(!want||mode==='glider'){ clear(); return; }
+  if(!want||flying()){ clear(); return; }
   on=true; build();
 });
 window.SNOWMEN={get count(){ return count; },build:()=>{ sig=''; build(); },force(v){ forced=v==null?null:!!v; sig=''; }};

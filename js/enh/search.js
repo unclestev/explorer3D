@@ -95,7 +95,7 @@ async function search(q){
 }
 function go(o,name){
   close();
-  if(mode==='glider'){ toast('Land first (tap 🪂), then search again',2600); return; }
+  if(flying()){ toast(mode==='jet'?'Land and get out of the jet first (✈️), then search again':'Land first (tap 🪂), then search again',2600); return; }
   addRecent(Object.assign({name},o));
   YD.NAV.dest=[o.lng,o.lat]; YD.setDest(YD.NAV.dest); YD.requestRoute(false);
   setTimeout(()=>{ if(YD.NAV.pts) toast('Heading to '+name+' · tap AUTO to let the car drive',2800); },2600);

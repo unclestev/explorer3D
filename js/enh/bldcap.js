@@ -17,7 +17,7 @@ const BC={on:true,cap:CAP,kept:0,cut:0};
 function wrap(){ const p=map.painter; if(!p||p.__bldCap||typeof p.renderLayer!=='function') return; p.__bldCap=true;
   const inner=p.renderLayer;
   p.renderLayer=function(painter,sc,layer,coords){
-    if(BC.on&&coords&&coords.length&&layer&&LAYERS.has(layer.id)&&mode!=='glider'){
+    if(BC.on&&coords&&coords.length&&layer&&LAYERS.has(layer.id)&&!flying()){
       try{ const mx=(S.lng+180)/360, my=(1-Math.log(Math.tan(S.lat*DEG)+1/Math.cos(S.lat*DEG))/Math.PI)/2, lim=CAP()/(40075016.7*Math.cos(S.lat*DEG)), out=[];
         for(const id of coords){ const c=id.canonical, n=Math.pow(2,c.z), dx=Math.max(c.x/n-mx,0,mx-(c.x+1)/n), dy=Math.max(c.y/n-my,0,my-(c.y+1)/n);
           if(Math.hypot(dx,dy)<=lim) out.push(id); }

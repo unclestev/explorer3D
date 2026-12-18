@@ -3102,7 +3102,7 @@ function leave(){ if(!CK.on) return; CK.on=false; if(CK.drop){ CK.drop=0; map.ge
   document.body.classList.remove('cockpit');
   try{ map.transform.fov=36.87; }catch(e){}
   camera.fov=36.87; camera.near=10; camera.far=50000; camera.updateProjectionMatrix();
-  if(typeof shadow==='object') shadow.visible=mode!=='boat'&&mode!=='glider';
+  if(typeof shadow==='object') shadow.visible=mode!=='boat'&&!flying();
   if(typeof tractorG==='object'){ const vis=mode==='walk'?(window.WALK&&WALK.parked())||'car':mode; tractorG.visible=vis==='tractor'; }
   LOOK.yaw=0; LOOK.pitch=0; step.W=0; step.cam=null; step.pit=null; dirty=true; }
 /* map labels in the cockpit (owner's ?fps=1 2026-11-20: game 15 ms, map ~80 ms a frame on Low, the US 34 shields repeated all

@@ -935,6 +935,7 @@ function updInside(recs){
 /* ---------- getting out and back in ---------- */
 function getOut(){
   if(mode==='walk') return getIn();
+  if(mode==='jet'){ toast('Get out of the jet first (✈️)'); return; }
   if(mode==='glider'){ toast(PK.mode?'Land first (tap 🪂), then walk back to your '+vehName():'Land first (tap 🪂)',2400); return; }
   if(mode==='boat'){ toast("You can't get out on the water. Head for the shore first",2600); return; }
   if(YD.POLICE&&YD.POLICE.state&&YD.POLICE.state.chase){ toast('🚓 Police are behind you: stop for the ticket or lose them first',2800); return; }
