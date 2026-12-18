@@ -34,6 +34,7 @@ const A=[
   {id:'gearToggle',g:'Gears', label:'Switch Drive / Reverse',t:'press', dev:true, run:()=>window.WHEEL&&WHEEL.toggleGear&&WHEEL.toggleGear(), note:'Wheel: both paddles together, even with the shifter (moving the shifter takes over again)'},
   {id:'engine',  g:'Car',     label:'Engine start / stop',  t:'press', run:()=>window.IGN&&IGN.button()},
   {id:'timecircuits', g:'Car', label:'Time circuits on / off (time machine)', t:'press', run:()=>window.TIMECAR&&TIMECAR.toggle()},
+  {id:'doors',   g:'Car',     label:'Doors open / close (time machine)', t:'press', run:()=>window.TIMECAR&&TIMECAR.doors()},
   {id:'horn',    g:'Car',     label:'Horn',                 t:'hold'},
   {id:'wipers',  g:'Car',     label:'Wipers on / off',      t:'press', run:()=>window.COCKPIT&&COCKPIT.wiper&&COCKPIT.wiper(), note:'Automatic in the rain until switched'},
   {id:'washer',  g:'Car',     label:'Washer fluid',         t:'press', run:()=>window.COCKPIT&&COCKPIT.washer&&COCKPIT.washer()},
@@ -79,7 +80,7 @@ const ACT={}; for(const a of A) ACT[a.id]=a;
 const DEFAULTS={
   keyboard:{
     steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],grab:['Enter'],
-    engine:['KeyI'], horn:['KeyB'], timecircuits:['Digit8'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
+    engine:['KeyI'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
     view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
     music:['KeyM'], next:['Period'], prev:['Comma'], volUp:['Equal'], volDn:['Minus'], voice:['KeyV'],

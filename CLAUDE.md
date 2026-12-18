@@ -352,3 +352,4 @@ Plus (2026-11-29/30): black houses after a network drop fixed (images re-added, 
 - 2026-11-29 — Black houses after a network drop hardened (§6): images re-added on demand, network error banner clears, reload in place after a graphics reset.
 - 2026-11-27 — Added "Working without the G29" to §4 (wheel not usually attached; use fake-gamepad tests, flag wheel work as untested on hardware).
 - 2026-11-27 — Moved project management from claude.ai project notes to Claude Code: this CLAUDE.md, archived notes in `docs/claude-notes/`, `tools/check.sh`, `.claude/` settings and commands.
+- 2026-12-18 — Time Machine gull-wing doors open (owner: "can yo make the doors open?"): tools/make-delorean.py puts each door's loose pieces in DoorL / DoorR nodes hinged at the roof (delorean.glb?v=2); 7 / 🚪 / voice, outside and from the seat, shut themselves above 3 mph. Strut and latch sounds synthesized, not listened to.

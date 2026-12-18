@@ -5,8 +5,10 @@
    - At 88 mph with the circuits on: a white flash, three cracks of thunder, two trails of fire left on the road, then the car
      steams and ticks as it cools. You stay where you are (it is only a show). Drop below 70 to do it again.
    - The circuits are OFF until you switch them on: the ⏱ button or the 8 key (js/enh/controls.js 'timecircuits').
+   - Gull-wing doors (the DoorL / DoorR nodes, hinged at the roof): the 🚪 button or the 7 key does both, voice does one or both.
+     Only when stopped; they shut themselves if you drive off. Outside and from the seat.
    Every sound is synthesized here; nothing is taken from the films.
-   window.TIMECAR = { armed, toggle(), jump() } */
+   window.TIMECAR = { armed, toggle(), jump(), doors(side,open), door } */
 (()=>{ try{
 'use strict';
 const KEY='timemachine';
@@ -54,6 +56,33 @@ function hum(level){
   h.lfo.frequency.setTargetAtTime(3+15*level*level,t,.1); h.out.gain.setTargetAtTime(.012+.075*level*level,t,.12);
 }
 function crackle(level){ const c=audio(); if(!c) return; const t=c.currentTime; for(let i=0;i<3;i++) burst(c,t+Math.random()*.09,.012+Math.random()*.025,'bandpass',2500+Math.random()*5000,1500,.16*level,2); }
+
+/* gas struts letting go (a click, then a soft hiss); the latch is a low thud and a click */
+function strut(open){ const c=audio(); if(!c) return; const t=c.currentTime;
+  burst(c,t,.03,'bandpass',3200,1400,.18,2); burst(c,t+.04,open?1.3:1,'highpass',open?2400:4200,open?4600:2200,.05,.6,.15); }
+function latch(){ const c=audio(); if(!c) return; const t=c.currentTime;
+  burst(c,t,.18,'lowpass',420,90,.5,.8); tone(c,t,110,55,.14,.25); burst(c,t+.03,.02,'bandpass',2600,1500,.22,3); }
+
+/* ---------- the gull-wing doors ---------- */
+const OPEN=72*Math.PI/180, SIDES={l:'DoorL',r:'DoorR'};
+const D=T.door={l:{want:0,k:0},r:{want:0,k:0}};
+const atCar=()=>typeof CARKEY==='string'&&CARKEY===KEY&&(mode==='car'||mode==='walk'&&!!window.WALK&&WALK.parked()==='car');
+/* side 'l' | 'r' | undefined (both); open true / false / undefined (the other way) */
+T.doors=(side,open)=>{
+  if(!atCar()){ say('The gull-wing doors are on the Time Machine (\u2699\uFE0F \u2192 Vehicle)'); return; }
+  const list=side?[side]:['l','r'], to=open===undefined?(list.some(s=>D[s].want)?0:1):open?1:0;
+  if(to&&mph()>3){ say('Stop to open the doors'); return; }
+  if(!list.some(s=>D[s].want!==to)) return;
+  for(const s of list) D[s].want=to;
+  strut(!!to); dirty=true; };
+/* every model that has the doors: the car outside, and the cabin seen from the seat (js/enh/cockpit.js) */
+function swing(root){ if(!root) return; for(const s in SIDES){ const o=root.getObjectByName(SIDES[s]); if(!o) continue;
+  const k=D[s].k, a=(s==='l'?1:-1)*OPEN*k*k*(3-2*k); if(o.rotation.z!==a) o.rotation.z=a; } }
+function moveDoors(dt){ let moved=false;
+  if(mode==='car'&&mph()>3&&(D.l.want||D.r.want)) D.l.want=D.r.want=0;
+  for(const s in SIDES){ const d=D[s]; if(d.k===d.want) continue; moved=true;
+    d.k=d.want?Math.min(1,d.k+dt/1.6):Math.max(0,d.k-dt/1.2); if(d.k===0) latch(); }
+  return moved; }
 
 /* ---------- the lights on the car ---------- */
 const radial=(stops)=>{ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,1,32,32,32);
@@ -103,19 +132,24 @@ T.jump=()=>{ if(!mine()) return; since=0; flash(); thunder(); cooling();
 T.toggle=()=>{ if(!mine()){ say('The time circuits are in the Time Machine (⚙️ → Vehicle)'); return; }
   T.armed=!T.armed; beeps(T.armed); say(T.armed?'⏱ Time circuits ON · take it to 88 mph':'⏱ Time circuits off'); if(!T.armed) hum(0); show(); dirty=true; };
 
-/* the ⏱ button, beside the turn signals */
+/* the ⏱ and door buttons, beside the turn signals */
 const btn=document.createElement('button'); btn.id='tcBtn'; btn.textContent='⏱'; btn.setAttribute('aria-label','Time circuits on / off'); btn.style.display='none';
 const box=document.getElementById('sigBtns'); if(box) box.appendChild(btn);
 btn.addEventListener('pointerdown',e=>e.stopPropagation()); btn.addEventListener('click',e=>{ e.stopPropagation(); T.toggle(); });
-function show(){ btn.style.display=typeof CARKEY==='string'&&CARKEY===KEY?'':'none'; btn.style.color=T.armed?'#5cff6a':''; btn.style.borderColor=T.armed?'#5cff6a':''; }
-{ const prev=window.onCarChange; window.onCarChange=k=>{ if(prev) prev(k); T.armed=false; show(); if(k===KEY) say('Time Machine · press 8 or ⏱ for the time circuits',3200); }; }
+const dbtn=document.createElement('button'); dbtn.id='dmcDoorBtn'; dbtn.textContent='\u{1F6AA}'; dbtn.setAttribute('aria-label','Open / close the gull-wing doors'); dbtn.style.display='none';
+if(box) box.appendChild(dbtn);
+dbtn.addEventListener('pointerdown',e=>e.stopPropagation()); dbtn.addEventListener('click',e=>{ e.stopPropagation(); T.doors(); });
+function show(){ dbtn.style.display=typeof CARKEY==='string'&&CARKEY===KEY?'':'none'; btn.style.display=typeof CARKEY==='string'&&CARKEY===KEY?'':'none'; btn.style.color=T.armed?'#5cff6a':''; btn.style.borderColor=T.armed?'#5cff6a':''; }
+{ const prev=window.onCarChange; window.onCarChange=k=>{ if(prev) prev(k); T.armed=false; D.l.want=D.l.k=D.r.want=D.r.k=0; show(); if(k===KEY) say('Time Machine · press 8 or ⏱ for the time circuits',3200); }; }
 show();
 
 FRAME_HOOKS.push(function timeMachine(dt){
   const active=mine(), md=typeof MODELS==='object'&&MODELS[KEY];
   if(md&&(!FX||FX.host!==md.g)) rig(md);
   if(active){ TRACE.push([S.lng,S.lat,S.hdg]); if(TRACE.length>60) TRACE.shift(); }
-  let changed=false;
+  let changed=moveDoors(dt);
+  if(md) swing(md.g);
+  swing(window.dmcCab);                                              /* also catches a cabin that has just loaded */
   if(FIRE){ const age=(performance.now()-FIRE.born)/1000;
     if(age<FIRE.add&&active){ FIRE.pts.push([S.lng,S.lat,S.hdg]); fireDraw(); }
     if(age>7){ FIRE=null; fireDraw(); } else { fadeT+=dt; if(fadeT>.08){ fadeT=0; fireFade(Math.min(1,(7-age)/3.5)); } }

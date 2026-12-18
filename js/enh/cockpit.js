@@ -110,7 +110,7 @@ SPECS.navi19={style:'lux', glb:'models/navigator-2019.glb?v=1', own:'navi', eye:
     col:{dash:0x2b2522,top:0x1f1b19,trim:0x3a332c,lower:0x2b2522,seat:0x3a332c,head:0x2a2724,stitch:0,accent:'wood',carpet:0x17130f},
     eng:'ecoboost35', vmaxG:160, red:6.0, tachMax:8};
 // The time machine (tools/make-delorean.py): the model's own cabin, textures and all.
-SPECS.timemachine={style:'classic', glb:'models/delorean.glb?v=1', own:'dmc', eye:[-.40,.99,.20], pitch:79, yaw0:6, hfov:88, vmax:60,
+SPECS.timemachine={style:'classic', glb:'models/delorean.glb?v=2', own:'dmc', eye:[-.40,.99,.20], pitch:79, yaw0:6, hfov:88, vmax:60,
     ws:{zB:-.73,yB:.77,hwB:.72,zT:-.07,yT:1.07,hwT:.60,bow:.05}, belt:.78, door:.80,
     wheel:{c:[-.398,.655,-.283],r:.152,tilt:18,rim:.016},
     screen:{c:[0,.56,-.40],w:.17,h:.105,tilt:22}, rv:[0,1.015,-.17],
@@ -2868,6 +2868,7 @@ function cabinX(G,P,parts){
       const look={InteriorSteering:[0x232326,.5],InteriorDash:[0x2a2a2e,.75],InteriorTrim:[0x333338,.65],InteriorFloor:[0x151516,.95],InteriorVent:[0x3a3a40,.4]}[n];   // the file's blacks vanish into each other from the seat
       return mats[n]=M({color:look?look[0]:c,roughness:look?look[1]:Math.max(.35,src.roughness),metalness:look?0:Math.min(.5,src.metalness),env:.4}); };
     const g=root.clone(true); g.rotation.y=Math.PI; G.add(g);
+    if(dmc) window.dmcCab=g;                                           // js/enh/delorean.js swings its doors
     // the Navigator's file is the whole car: the road wheels, window glass and lamp covers are left out of the view from the seat
     if(own||dmc) for(const o of [...g.children.length===1?g.children[0].children:g.children]) if(/^Wheel_/.test(o.name)) o.parent.remove(o);
     if(own||dmc){ const gone=[]; g.traverse(o=>{ if(o.isMesh&&/^(Glass|LampCover|LensRed|Under|Tyre)$/.test(o.material.name||'')) gone.push(o); }); for(const o of gone) o.parent.remove(o); }

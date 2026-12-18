@@ -9,7 +9,8 @@
 
 What changes: node transforms baked in and scaled to the real 4.27 m (front +z, ground y 0); the maker's badges and
 lettering left out; the duplicate un-lit copies of the dash and lamp lenses dropped (the lit copies are kept); the four
-wheels become Wheel_* nodes (calipers stay on the body); the steering wheel becomes the node "Spin"; lamp lenses split
+wheels become Wheel_* nodes (calipers stay on the body); the steering wheel becomes the node "Spin";
+the doors become DoorL / DoorR, hinged at the roof; lamp lenses split
 into front (LampF) and rear (LampR); heavy parts simplified; attributes quantized (KHR_mesh_quantization).
 Needs numpy and fast_simplification."""
 import json, struct, sys
@@ -132,6 +133,29 @@ def split_steering():
     print('steering wheel at', np.round(c, 3), 'radius', round(r, 3))
 split_steering()
 
+# the gull-wing doors: every loose piece that lies wholly in a door's space (skin, glass, frame, mirror, card, lamps)
+# goes into the node "DoorL" (+x) or "DoorR", whose origin is the hinge line along the roof
+HINGE = {'DoorL': np.array([.15, 1.10, 0]), 'DoorR': np.array([-.15, 1.10, 0])}
+def split_doors():
+    count = dict.fromkeys(HINGE, 0)
+    for k in [k for k in GROUPS if k[0] == 'body']:
+        P, N, UV, I = join(GROUPS[k]); lab = components(P, I)
+        masks = {n: np.zeros(len(I), bool) for n in HINGE}
+        for l in np.unique(lab):
+            t = lab == l; q = P[I[t].ravel()]; lo, hi = q.min(0), q.max(0)
+            if lo[2] < -.73 or hi[2] > .73 or hi[1] < .3: continue
+            if lo[0] > .12 and hi[0] > .68: masks['DoorL'] |= t
+            elif hi[0] < -.12 and lo[0] < -.68: masks['DoorR'] |= t
+        rest = ~(masks['DoorL'] | masks['DoorR'])
+        if rest.all(): continue
+        GROUPS[k] = [take(I, rest, P, N, UV)]
+        for n, m in masks.items():
+            if not m.any(): continue
+            d = take(I, m, P, N, UV); count[n] += int(m.sum())
+            add(n, k[1], MATOF[k[1]], d[0] - HINGE[n], d[1], d[2], d[3])
+    print('door triangles', count)
+split_doors()
+
 def decimate(P, N, UV, I, keep):
     key = np.round(np.hstack([P / .0004, UV * 4096])).astype(np.int64)
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
@@ -230,7 +254,7 @@ for (grp, mat), lst in GROUPS.items():
     after += len(I)
     tree.setdefault(grp, {})[mat] = (P, N, UV, I)
 for grp, mats in tree.items():
-    node(grp, mats, WHEELS.get(grp, STEER_C if grp == 'Spin' else (0, 0, 0)))
+    node(grp, mats, WHEELS.get(grp, STEER_C if grp == 'Spin' else HINGE.get(grp, (0, 0, 0))))
 
 while len(body) % 4: body.append(0)
 out['buffers'] = [{'byteLength': len(body)}]

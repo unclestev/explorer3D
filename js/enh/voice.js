@@ -188,6 +188,9 @@ async function handle(raw){
     const LT=window.LIGHTS; if(!LT||!LT.cycle) return say('I can\'t work the headlights here.');
     const want=/\bauto/.test(t)?'auto':OFF.test(t)?'off':'on'; if(LT.mode===want) return say('The headlights are already '+(want==='auto'?'on auto':want)+'.');
     for(let k=0;k<3&&LT.mode!==want;k++) LT.cycle(); return say(want==='auto'?'Headlights on auto.':'Headlights '+want+'.'); }
+  { const d=t.match(/^(open|close|shut)( the| my| both| all the)?( driver'?s?| passenger'?s?| left| right)?( side)?( gull ?wing)? doors?$/);   // the time machine's gull-wings
+    if(d&&typeof CARKEY!=='undefined'&&CARKEY==='timemachine'&&window.TIMECAR&&TIMECAR.doors){ const open=d[1]==='open', side=/driver|left/.test(d[3]||'')?'l':d[3]?'r':undefined;
+      if(open&&Math.abs(S.v||0)*2.237>3) return say('Stop first, then I\'ll open them.'); TIMECAR.doors(side,open); return say(open?'Doors up.':'Closing up.'); } }
   if(/^(lock|unlock)( the| my)? (car|doors?|truck|suv)$|^(lock|unlock) it$/.test(t)){ const un=/^unlock/.test(t); if(window.PHONE) PHONE.locked=!un;
     if(SG&&!SG.haz){ let k=0; const n=un?2:1, tgl=()=>{ SG.hazard(); if(++k<n*2) setTimeout(tgl,420); }; tgl(); }
     if(!un&&window.PHONE){ PHONE.horn=true; setTimeout(()=>{ PHONE.horn=false; },140); } return say(un?'Doors unlocked.':'Doors locked.'); }
