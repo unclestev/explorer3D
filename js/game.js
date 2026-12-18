@@ -895,7 +895,7 @@ function setQuality(mode){
 // ⚙️ 3D terrain (owner 2026-11-21: "add a setting to turn terrain on and off"): 'off' never; 'chase' (default) on Medium/High
 // in the chase view only — in the cockpit it made the game ~1 s a frame on the owner's laptop; 'all' also in the cockpit
 let TERRMODE=(()=>{ try{ const v=localStorage.getItem('ydTerrain'); return v==='off'||v==='all'||v==='chase'?v:(GPU.weak?'off':'chase'); }catch(e){ return GPU.weak?'off':'chase'; } })();   // a weak chip: terrain off until chosen (it was 3x slower: 14 M triangles)
-function terrWant(){ return !POWER&&TERRMODE!=='off'&&!(window.COCKPIT&&COCKPIT.on&&TERRMODE!=='all'); }
+function terrWant(){ return !window.INDOORS&&!POWER&&TERRMODE!=='off'&&!(window.COCKPIT&&COCKPIT.on&&TERRMODE!=='all'); }
 function applyTerrain(){ try{ if(!map.getSource('dem')) return; const w=terrWant();
   if(w&&!terrainOn){ map.setTerrain({source:'dem',exaggeration:TERRAIN_X}); terrainOn=true; }
   else if(!w&&terrainOn){ map.setTerrain(null); terrainOn=false; S.sp=0; S.sr=0; } dirty=true; }catch(e){ console.warn('terrain toggle',e); } }

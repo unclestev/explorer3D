@@ -93,6 +93,13 @@ function step(dt,rec,me){
 function quiet(){ say(''); buttons([]); meter(null); touchHeld=false; other=false; was=false; cur=null; }
 function drop(){ for(const g of games) g.drop&&g.drop(); quiet(); }
 function leave(){ for(const g of games) g.leave&&g.leave(); quiet(); }
+/* indoors (a building, or out on a rink) the 3D terrain is off: nothing of it shows and it is the slowest thing drawn
+   (owner 2026-12-18). Back a moment after you're out, so a doorway doesn't flip it back and forth. */
+let outAt=0;
+(window.YD&&YD.onTick?YD.onTick:(ms,f)=>setInterval(f,ms))(300,function indoorTerrain(){ const W=window.WALK, now=performance.now();
+  const inside=!!(W&&W.inside&&W.inside.rec&&typeof mode!=='undefined'&&mode==='walk'||W&&typeof mode!=='undefined'&&mode==='walk'&&W.state.medium==='ice');
+  if(inside) outAt=now; const want=inside||!!window.INDOORS&&now-outAt<2000;
+  if(want!==!!window.INDOORS){ window.INDOORS=want; if(typeof applyTerrain==='function') applyTerrain(); } });
 window.PLAY={register:g=>games.push(g),step,drop,leave,
   act(){ for(const g of games) if(g.act&&g.act()) return true; return false; },
   locked:()=>games.some(g=>g.locked&&g.locked()),                                  /* your feet are planted (at the oche) */

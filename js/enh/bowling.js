@@ -87,9 +87,16 @@ function woodTex(){ const c=canvas(256,256), x=c.getContext('2d'); for(let i=0;i
 /* a pin: a turned profile with two red bands at the neck (colours on the vertices) */
 const PROF=[[0,0],[.028,0],[.038,.012],[.052,.04],[.0606,.09],[.0606,.125],[.052,.17],[.036,.215],[.027,.245],[.0245,.252],[.0245,.253],[.0238,.264],[.0238,.265],[.0242,.272],[.0242,.273],[.0258,.285],[.0258,.286],[.031,.31],[.0325,.335],[.029,.362],[.018,.377],[0,.381]];
 let PINGEO=null;
-function pinGeo(){ if(PINGEO) return PINGEO; const g=new THREE.LatheGeometry(PROF.map(p=>new THREE.Vector2(p[0],p[1])),14), pos=g.attributes.position, col=[];
+function pinGeo(){ if(PINGEO) return PINGEO; const g=new THREE.LatheGeometry(PROF.map(p=>new THREE.Vector2(p[0],p[1])),10), pos=g.attributes.position, col=[];
   for(let i=0;i<pos.count;i++){ const y=pos.getY(i), red=(y>.2525&&y<.2645)||(y>.2725&&y<.2855); col.push(red?.8:1,red?.05:.98,red?.07:.94); }
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.userData.keep=true; return g; }
+const GUIDE=60, AIMU=.008, AIMMAX=.064;
+function drawGuide(){ const u=C.aim.userData, key=C.lane+'|'+C.line.toFixed(3)+'|'+C.aimA.toFixed(4)+'|'+C.hook; C.aim.position.set(C.lx(),0,0); if(u.key===key) return; u.key=key;
+  const Sm=CORE.newBall({speed:6.8,aim:C.aimA,x0:C.line,hook:C.hook,len:C.len,up:Array(10).fill(false),bumpers:C.game&&C.game.bumpers}), b=Sm.ball, o=new THREE.Object3D(); let n=0, next=.35;
+  for(let k=0;k<4000&&b.y<C.len&&!b.out&&n<GUIDE;k++){ CORE.step(Sm,1/300); if(b.y>=next){ o.position.set(b.x,.042,-b.y); o.updateMatrix(); u.dots.setMatrixAt(n++,o.matrix); next+=.34; } }
+  u.dots.count=n; u.dots.instanceMatrix.needsUpdate=true; u.end.position.set(b.x,.044,-b.y); u.mat.color.setHex(b.gutter?0xe00000:C.hook?0xd81b9a:0x0a4cff); }
+const sideOf=(n,w)=>!n?w:Math.abs(n)+(n<0?' left':' right');
+const setup=()=>'feet '+sideOf(Math.round(C.line/.08),'centre')+' · aim '+sideOf(Math.round(C.aimA/AIMU),'straight')+' · hook '+sideOf(Math.round(C.hook*5),'none');
 function ballTex(col){ const c=canvas(256,128), x=c.getContext('2d'); x.fillStyle=col; x.fillRect(0,0,256,128);
   for(let i=0;i<26;i++){ x.fillStyle=`rgba(255,255,255,${.04+(i%5)*.02})`; x.beginPath(); x.ellipse((i*67)%256,(i*41)%128,18+i%9,5+i%4,i,0,7); x.fill(); }
   x.fillStyle='#06070a'; for(const [u,v] of [[60,40],[78,40],[69,62]]){ x.beginPath(); x.arc(u,v,5,0,7); x.fill(); } return texOf(c); }
@@ -167,9 +174,11 @@ function build(g,rec,o){
   big.visible=false; G.add(big);
   /* what you hold and roll, the aim line, the pinsetter's sweep and the bowler */
   const bm=lam(0xffffff,0x2a2a30,{map:ballTex(BALLC[0])}); bm.userData.ball=true; const ball=new THREE.Mesh(ballGeo,bm); ball.visible=false; G.add(ball);
-  const aim=new THREE.Group(); { const am=new THREE.MeshBasicMaterial({color:0x35e0ff,transparent:true,opacity:.75,depthWrite:false});
-    for(let k=0;k<9;k++){ const d=new THREE.Mesh(box,am); d.scale.set(.022,.002,.28); d.position.set(0,.04,-(k*.52+.3)); aim.add(d); }
-    const f=new THREE.Mesh(new THREE.RingGeometry(.07,.1,24),am); f.rotation.x=-Math.PI/2; f.position.y=.042; aim.add(f); } aim.visible=false; G.add(aim);
+  /* the guide: where this ball would roll with your feet, aim and hook (drawn by drawGuide) */
+  const aim=new THREE.Group(); { const am=new THREE.MeshBasicMaterial({color:0x0a4cff,transparent:true,opacity:.92,depthWrite:false,depthTest:false});
+    const dg=new THREE.CircleGeometry(.085,12); dg.rotateX(-Math.PI/2); const dots=new THREE.InstancedMesh(dg,am,GUIDE); dots.count=0; aim.add(dots);
+    const f=new THREE.Mesh(new THREE.RingGeometry(.13,.22,24),am); f.rotation.x=-Math.PI/2; aim.add(f);
+    aim.userData={dots,end:f,mat:am,key:''}; dots.renderOrder=f.renderOrder=20; } aim.visible=false; G.add(aim);
   const sweep=new THREE.Mesh(box,lam(0x9aa0aa,0x33363c)); sweep.scale.set(D.W+.3,.16,.05); sweep.visible=false; G.add(sweep);
   const man=bowler(); man.group.visible=false; G.add(man.group);
   G.traverse(c=>{ if(c.isMesh){ c.frustumCulled=false; if(!c.renderOrder) c.renderOrder=1; } });
@@ -323,7 +332,7 @@ function aimState(){ C.st='aim'; C.t=0; C.sim=null; C.aimA=0; C.armed=false; C.b
   const c=BALLC[C.game.turn%4]; if(C.bm.userData.c!==c){ setDark(false); C.bm.map.dispose(); C.bm.map=ballTex(c); C.bm.userData.c=c; C.bm.needsUpdate=true; } }
 function leave(){ if(!C) return; rollSound(0);
   if(C.fov0!=null&&window.WALK&&WALK.fpv){ WALK.fpv.fov=C.fov0; C.fov0=null; if(typeof LOOK!=='undefined') LOOK.pitch=0; }
-  const was=C.mode; C.mode='off'; C.man.group.visible=C.aim.visible=C.ball.visible=C.sweep.visible=false; C.live.forEach(m=>m.visible=false);
+  const was=C.mode; C.mode='off'; document.body.classList.remove('bowling'); C.man.group.visible=C.aim.visible=C.ball.visible=C.sweep.visible=false; C.live.forEach(m=>m.visible=false);
   C.sim=null; C.st='aim'; setLane(C.lane); closePanel(); return was; }
 /* step back off the lane, to where you can walk again */
 function stepBack(){ if(!C) return; const X=C.L.lanes[C.lane].x, p=toRoom(X,-C.appr-.15); if(C.mode==='play'&&inP(C.rec.p,p[0],p[1])) place(X,-C.appr-.15); leave(); }
@@ -409,17 +418,44 @@ function openPanel(){
   if(TV.box) el('button',BTN,'⏹ Turn the video off').onclick=()=>{ stopTV(); closePanel(); };
   el('button',BTN,'Close').onclick=closePanel; }
 
-/* ---------- sounds (synthesized) ---------- */
-let ac=null, roll=null;
+/* ---------- sounds (synthesized) ----------
+   One bus with a short room echo. Rolling: the rumble of the ball on the boards with a thump each turn, brighter and louder
+   the faster it goes. A hit: the crack of ball on pin, then each pin's hollow wooden knock and the scatter after it. */
+let ac=null, bus=null, roll=null, noise=null;
 const actx=()=>{ try{ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; if(!ac) ac=new A(); if(ac.state==='suspended') ac.resume(); return ac; }catch(e){ return null; } };
-function noiseBuf(c,sec){ const b=c.createBuffer(1,Math.ceil(c.sampleRate*sec),c.sampleRate), d=b.getChannelData(0); let l=0; for(let i=0;i<d.length;i++){ l=l*.92+(Math.random()*2-1)*.3; d[i]=l; } return b; }
-function rollSound(v){ const c=v?actx():ac; if(!c) return;
-  if(v&&!roll){ const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(); s.buffer=noiseBuf(c,2); s.loop=true; f.type='lowpass'; f.frequency.value=260; g.gain.value=0; s.connect(f); f.connect(g); g.connect(c.destination); s.start(); roll={s,g}; }
-  if(roll){ roll.g.gain.setTargetAtTime(v,c.currentTime,.06); if(!v){ const r=roll; roll=null; try{ r.s.stop(c.currentTime+.4); }catch(e){} } } }
-/* wood on wood: a few damped tones and a tick of noise */
-function clack(v){ const c=actx(); if(!c) return; const t=c.currentTime+Math.random()*.02;
-  for(const [f,a,d] of [[520+Math.random()*260,.14,.09],[1150+Math.random()*500,.08,.05],[2600+Math.random()*900,.04,.03]]){ const o=c.createOscillator(), g=c.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(a*v,t); g.gain.exponentialRampToValueAtTime(.0005,t+d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+.02); } }
-function fanfare(){ const c=actx(); if(!c) return; [523,659,784,1047].forEach((f,i)=>{ const o=c.createOscillator(), g=c.createGain(), t=c.currentTime+.1+i*.09; o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(.09,t); g.gain.exponentialRampToValueAtTime(.001,t+.3); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+.32); }); }
+function noiseBuf(c){ if(noise&&noise.sampleRate===c.sampleRate) return noise; const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return noise=b; }
+function out(c){ if(bus&&bus.c===c) return bus.in;
+  const inp=c.createGain(), comp=c.createDynamicsCompressor(), rev=c.createConvolver(), wet=c.createGain();
+  const ir=c.createBuffer(2,Math.ceil(c.sampleRate*.9),c.sampleRate); for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.2); }
+  rev.buffer=ir; wet.gain.value=.22; comp.threshold.value=-14; comp.ratio.value=4; inp.connect(comp); inp.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(c.destination);
+  bus={c,in:inp}; return inp; }
+const gainTo=(c,v)=>{ const g=c.createGain(); g.gain.value=v; g.connect(out(c)); return g; };
+function burst(c,t,dur,vol,type,f,q){ const s=c.createBufferSource(), fl=c.createBiquadFilter(), g=c.createGain(); s.buffer=noiseBuf(c); fl.type=type; fl.frequency.value=f; fl.Q.value=q||1;
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0005,t+dur); s.connect(fl); fl.connect(g); g.connect(out(c)); s.start(t,Math.random()*1.5); s.stop(t+dur+.02); }
+function ping(c,t,f,f2,dur,vol,type){ const o=c.createOscillator(), g=c.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0005,t+dur); o.connect(g); g.connect(out(c)); o.start(t); o.stop(t+dur+.02); }
+/* v 0..1: how fast it's going (0 stops); gutter: hollow and rattly */
+function rollSound(v,gutter){ const c=v?actx():ac; if(!c) return;
+  if(v&&!roll){ const src=[], g=gainTo(c,0), mk=(type,f,q,vol)=>{ const s=c.createBufferSource(), fl=c.createBiquadFilter(), gn=c.createGain(); s.buffer=noiseBuf(c); s.loop=true; fl.type=type; fl.frequency.value=f; fl.Q.value=q; gn.gain.value=vol; s.connect(fl); fl.connect(gn); gn.connect(g); s.start(); src.push(s); return {fl,gn}; };
+    const low=mk('lowpass',170,.8,1.5), wood=mk('bandpass',420,2.5,.55), hiss=mk('bandpass',2400,.8,.06);
+    const lfo=c.createOscillator(), depth=c.createGain(); lfo.type='sine'; depth.gain.value=.35; lfo.connect(depth); depth.connect(low.gn.gain); depth.connect(wood.gn.gain); lfo.start(); src.push(lfo);
+    roll={g,src,low,wood,lfo}; }
+  if(!roll) return; const t=c.currentTime;
+  if(!v){ const r=roll; roll=null; r.g.gain.setTargetAtTime(0,t,.05); for(const s of r.src) try{ s.stop(t+.4); }catch(e){} return; }
+  roll.g.gain.setTargetAtTime(.12+v*.5,t,.08); roll.lfo.frequency.setTargetAtTime(gutter?17:4+v*14,t,.1);
+  roll.low.fl.frequency.setTargetAtTime(gutter?330:130+v*170,t,.1); roll.wood.fl.frequency.setTargetAtTime(gutter?900:330+v*330,t,.1); }
+function thud(){ const c=actx(); if(!c) return; const t=c.currentTime; ping(c,t,150,55,.18,.55); burst(c,t,.09,.3,'lowpass',420); }
+function gutterDrop(){ const c=actx(); if(!c) return; const t=c.currentTime; ping(c,t,210,90,.2,.4,'triangle'); ping(c,t+.11,190,100,.14,.22,'triangle'); burst(c,t,.12,.25,'bandpass',700,3); }
+/* n: how many pins went before this one in the same ball */
+function clack(n){ const c=actx(); if(!c) return; const t=c.currentTime+Math.random()*.035, v=clamp(1-n*.06,.4,1), k=.85+Math.random()*.35;
+  if(!n){ burst(c,t,.05,.9,'highpass',1800); burst(c,t,.35,.55,'bandpass',1100,.7); ping(c,t,190,70,.22,.5);
+    for(let i=0;i<14;i++) burst(c,t+.05+Math.random()*.7,.05,.1+Math.random()*.16,'bandpass',900+Math.random()*2200,6); }   /* the crash and the scatter */
+  burst(c,t,.02,.45*v,'highpass',2500);
+  for(const [f,a,d] of [[610,.26,.11],[1370,.17,.07],[2240,.09,.05],[3550,.05,.03]]) ping(c,t,f*k,f*k*.97,d,a*v,'triangle');
+  burst(c,t,.09,.3*v,'bandpass',760*k,9); }
+function sweepSound(){ const c=actx(); if(!c) return; const t=c.currentTime; ping(c,t,95,80,.5,.14,'square'); burst(c,t+.35,.7,.12,'bandpass',520,2);
+  for(let i=0;i<8;i++) burst(c,t+.5+Math.random()*.7,.06,.14,'bandpass',800+Math.random()*900,8); }
+function fanfare(){ const c=actx(); if(!c) return; [523,659,784,1047].forEach((f,i)=>ping(c,c.currentTime+.25+i*.09,f,f,.3,.1,'triangle')); }
 
 /* ---------- each frame (js/enh/playkit.js, on foot in first person) ---------- */
 const dz=v=>Math.abs(v||0)<.14?0:(v-Math.sign(v)*.14)/.86;
@@ -432,11 +468,10 @@ function controls(dt){
   const K=window.CTRL; if(!K) return; const held=id=>K.held(id), P=padIn();
   let feet=(held('steerR')?1:0)-(held('steerL')?1:0), turn=(held('bowlAimR')?1:0)-(held('bowlAimL')?1:0);
   if(P&&P.kind==='pad'){ feet+=dz(P.lx); turn+=dz(P.rx); }
-  if(P&&P.kind==='wheel'){ feet+=P.hat; if(C.wheel!=null&&Math.abs(P.lx-C.wheel)>.004) C.aimA=clamp(P.lx*3,-1,1)*.06; C.wheel=P.lx; }
-  C.line=clamp(C.line+feet*.45*dt,-.48,.48); C.aimA=clamp(C.aimA+turn*.035*dt,-.06,.06);
+  if(P&&P.kind==='wheel'){ feet+=P.hat; if(C.wheel!=null&&Math.abs(P.lx-C.wheel)>.004) C.aimA=clamp(P.lx*3,-1,1)*AIMMAX; C.wheel=P.lx; }
+  C.line=clamp(C.line+feet*.45*dt,-.48,.48); C.aimA=clamp(C.aimA+turn*.045*dt,-AIMMAX,AIMMAX);
   for(const [id,d] of [['bowlHookL',-1],['bowlHookR',1]]){ const h=held(id); if(h&&!C.was[id]) nudgeHook(d); C.was[id]=h; } }
 const nudgeHook=d=>{ C.hook=clamp(Math.round((C.hook+d*.2)*5)/5,-1,1); };
-const hookName=()=>!C.hook?'straight':(C.hook<0?'hook left ':'hook right ')+Math.round(Math.abs(C.hook)*5);
 function camera_(dt,f){ /* over your bowler's left shoulder; after the release, down the lane after the ball */
   const x=C.lx()+C.line, b=C.sim&&C.sim.ball;
   let cx=x-1.05, cy=Math.max(f-3,-C.appr-C.L.behind+.35), look=C.len, pitch=-13;
@@ -447,8 +482,9 @@ function camera_(dt,f){ /* over your bowler's left shoulder; after the release, 
   S.hdg=(Math.atan2(t[0]-c[0],t[1]-c[1])*180/Math.PI+360)%360; LOOK.yaw=0; LOOK.pitch=pitch; }
 function step(dt,rec,me,io){
   if(!C) return null;
-  if(!me||!rec||rec.key!==C.key){ if(C.mode!=='off') leave(); if(TV.box) TV.box.style.visibility='hidden'; return null; }
+  if(!me||!rec||rec.key!==C.key){ document.body.classList.remove('bowling'); if(C.mode!=='off') leave(); if(TV.box) TV.box.style.visibility='hidden'; return null; }
   C.me=me; trackTV();
+  document.body.classList.toggle('bowling',C.mode!=='off');
   if(COSMIC&&!C.dark) setDark(true); neonTick(dt);
   if(C.noteT>0){ C.noteT-=dt; if(C.noteT<=0) paintTV(); }
   const [X,Y]=toLane(me.x,me.y);
@@ -469,21 +505,21 @@ function step(dt,rec,me,io){
   const gas=typeof S.gas==='number'?S.gas:0, keys=window.CTRL&&CTRL.keys, pedal=padIn()&&!(keys&&(keys.has('KeyW')||keys.has('ArrowUp')))?gas:0;
   if(pedal<.06&&!io.held) C.armed=true;
   if(C.st==='aim'){ controls(dt); const p=pose(0); f=p.f; ballAt(p.hand);
-    C.aim.position.set(C.lx()+C.line,0,0); C.aim.rotation.y=-C.aimA;
+    drawGuide();
     if(C.armed&&pedal>.15){ C.st='pedal'; C.peak=pedal; C.t=0; }
     else if(C.armed&&io.down){ C.st='charge'; C.t=0; } }
-  else if(C.st==='charge'){ controls(dt); const p=pose(0); f=p.f; ballAt(p.hand); C.aim.position.set(C.lx()+C.line,0,0); C.aim.rotation.y=-C.aimA;
+  else if(C.st==='charge'){ controls(dt); const p=pose(0); f=p.f; ballAt(p.hand); drawGuide();
     C.q=PLAY.pingpong(C.t,1.2); power=C.q; if(io.up){ const off=C.q-sweet; deliver(C.q,Math.abs(off)<.06?0:off-Math.sign(off)*.06); } }
-  else if(C.st==='pedal'){ controls(dt); const p=pose(0); f=p.f; ballAt(p.hand); C.aim.position.set(C.lx()+C.line,0,0); C.aim.rotation.y=-C.aimA;
+  else if(C.st==='pedal'){ controls(dt); const p=pose(0); f=p.f; ballAt(p.hand); drawGuide();
     C.peak=Math.max(C.peak,pedal); power=C.peak; sweet=.8; if(pedal<.06) deliver(C.peak,0); }
   else if(C.st==='go'||C.st==='roll'){
     const u=clamp((C.st==='go'?C.t:DUR*REL+C.t)/DUR,0,1), p=pose(u); f=p.f;
-    if(C.st==='go'){ ballAt(p.hand); if(u>=REL){ C.st='roll'; C.t=0; C.sim=CORE.newBall({speed:C.shot.speed,aim:C.shot.aim,x0:C.shot.x0,hook:C.shot.hook,up:C.up,len:C.len,bumpers:G.bumpers}); C.heard=0; } }
+    if(C.st==='go'){ ballAt(p.hand); if(u>=REL){ C.st='roll'; C.t=0; C.sim=CORE.newBall({speed:C.shot.speed,aim:C.shot.aim,x0:C.shot.x0,hook:C.shot.hook,up:C.up,len:C.len,bumpers:G.bumpers}); C.heard=0; C.gut=false; thud(); } }
     else { const Sm=C.sim, n=Math.max(1,Math.ceil(dt*600)); for(let k=0;k<n&&!Sm.over;k++) CORE.step(Sm,Math.min(dt,.05)/n);
       const b=Sm.ball; C.ball.visible=!b.out; C.ball.position.set(C.lx()+b.x,(b.gutter?.02:.034)+D.BALL_R,-b.y); C.ball.rotation.x-=b.vy*dt/D.BALL_R; C.ball.rotation.z-=Sm.hook*dt*7;
-      rollSound(b.out?0:b.gutter?.12:clamp(b.vy/9,.15,.55)*.5);
-      for(;C.heard<Sm.hits.length;C.heard++) clack(clamp(1-C.heard*.07,.3,1));
-      showPins(Sm); if(Sm.over){ rollSound(0); C.st='sweep'; C.t=0; scoreBall(); } } }
+      rollSound(b.out?0:b.gutter?.3:clamp(b.vy/9,.15,1),b.gutter); if(b.gutter&&!C.gut){ C.gut=true; gutterDrop(); }
+      for(;C.heard<Sm.hits.length;C.heard++) clack(C.heard);
+      showPins(Sm); if(Sm.over){ rollSound(0); sweepSound(); C.st='sweep'; C.t=0; scoreBall(); } } }
   else if(C.st==='sweep'){ pose(1); f=-.34; const k=C.t/1.9, l=C.L.lanes[C.lane];
     C.sweep.visible=true; const drop=ease(k/.2)*(1-ease((k-.8)/.2)), along=ease((k-.3)/.45);
     C.sweep.position.set(l.x,.62-drop*.52,-(C.len-.42+along*1.2));
@@ -494,13 +530,13 @@ function step(dt,rec,me,io){
   if(typeof dirty!=='undefined') dirty=true;
   const who=G.players.length>1?'Player '+(G.turn+1)+' · ':'', s=sheetOf(G.turn);
   const head='🎳 Lane '+(C.lane+1)+(G.bumpers?' · bumpers':'')+(G.over?' · final':' · '+who+'frame '+(s.frame+1)+', ball '+(s.ball+1));
-  const tip=C.st==='aim'?(C.noteT>0?C.note:'Move, aim, then hold to swing · '+hookName()):C.st==='charge'?'Let go in the green':C.st==='pedal'?'Lift off the pedal to bowl':C.noteT>0?C.note:'';
+  const tip=C.st==='aim'?(C.noteT>0?C.note+'\n':'Move, aim, then hold to swing\n')+setup():C.st==='charge'?'Let go in the green':C.st==='pedal'?'Lift off the pedal to bowl':C.noteT>0?C.note:'';
   const hud=head+'\n'+lines().join('\n')+(tip?'\n'+tip:'');
   let buttons;
   if(G.over) buttons=[{t:'Play again',f:start,go:true},{t:'New setup',f:()=>{ leave(); C.mode='menu'; }},cosBtn,tvBtn,{t:'Step back',f:stepBack}];
   else if(C.st!=='aim'&&C.st!=='charge'&&C.st!=='pedal') buttons=[tvBtn,{t:'Step back',f:stepBack}];
   else buttons=[{t:'🎳 Hold to bowl (Space)',hold:true,go:true},{t:'◀ Feet',f:()=>{ C.line=clamp(C.line-.08,-.48,.48); }},{t:'Feet ▶',f:()=>{ C.line=clamp(C.line+.08,-.48,.48); }},
-    {t:'↶ Aim',f:()=>{ C.aimA=clamp(C.aimA-.004,-.06,.06); }},{t:'Aim ↷',f:()=>{ C.aimA=clamp(C.aimA+.004,-.06,.06); }},
+    {t:'↶ Aim',f:()=>{ C.aimA=clamp(C.aimA-AIMU,-AIMMAX,AIMMAX); }},{t:'Aim ↷',f:()=>{ C.aimA=clamp(C.aimA+AIMU,-AIMMAX,AIMMAX); }},
     {t:'Hook ◀',f:()=>nudgeHook(-1)},{t:'Hook ▶',f:()=>nudgeHook(1)},cosBtn,tvBtn,{t:'Step back',f:stepBack}];
   return {hud,buttons,power,sweet}; }
 function ballAt(h){ C.ball.visible=true; C.ball.position.set(h[0],h[1]-.06,-(h[2]+.03)); }
