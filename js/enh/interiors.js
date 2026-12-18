@@ -78,6 +78,8 @@ const T={
     floors:[['vct','#ffffff','chk'],['vct','#e6e6e2','spk'],['ctile','#b9b6ae']],walls:[WAIN('#f3efe4','#8a2f2f'),WAIN('#eef0f2','#2f4f7a'),DRY('#f4f3ec')],ceils:[DROP]},
   carwash:{fam:'carwash',label:'Car wash',HC:[4.2,5.2,.5],
     floors:[['concrete','#a9aaa8'],['concrete','#9ea1a3']],walls:[['block','#ffffff','#dfe6ea','#7f9db5'],['block','#ffffff','#e6ece8','#6a8f84']],ceils:[['deck','#cfd3d6']]},
+  proshop:{fam:'counter',label:'Golf pro shop',HC:[3,4.2,.8],
+    floors:[['planks','#a77d54'],['carpet','#3f5f4a'],['ctile','#d8d2c4']],walls:[WAIN('#f1ece0','#1f5f3f'),WAIN('#eceae0','#14532d')],ceils:[DROP]},
   laundry:{fam:'counter',label:'Laundromat',HC:[2.7,3.4,.5],
     floors:[['vct','#ffffff','spk'],['ctile','#c9c6bf']],walls:[DRY('#eaf1f6'),DRY('#f3efe2')],ceils:[DROP]},
   /* Rows */
@@ -107,7 +109,7 @@ const T={
 
 /* OpenMapTiles poi class and subclass -> type. Subclass is checked first (it's the more exact one), then class. */
 const SUB={
-  carwash:'carwash',restaurant:'restaurant',food_court:'restaurant',fast_food:'fast_food',cafe:'cafe',coffee:'cafe',ice_cream:'icecream',gelato:'icecream',frozen_yogurt:'icecream',bakery:'cafe',confectionery:'cafe',pastry:'cafe',
+  carwash:'carwash',proshop:'proshop',restaurant:'restaurant',food_court:'restaurant',fast_food:'fast_food',cafe:'cafe',coffee:'cafe',ice_cream:'icecream',gelato:'icecream',frozen_yogurt:'icecream',bakery:'cafe',confectionery:'cafe',pastry:'cafe',
   bar:'bar',pub:'bar',biergarten:'bar',nightclub:'bar',
   supermarket:'grocery',grocery:'grocery',convenience:'grocery',greengrocer:'grocery',butcher:'grocery',deli:'grocery',alcohol:'grocery',beverages:'grocery',wine:'grocery',variety_store:'grocery',general:'grocery',fuel:'grocery',pet:'grocery',wholesale:'grocery',marketplace:'grocery',
   pharmacy:'pharmacy',chemist:'pharmacy',
@@ -749,6 +751,13 @@ function carwashRoom(K,P,R,L,HC){ const site=P.rec&&P.rec.wash; if(!site||site.k
   { const c=at(fr(.5),-2.9); K.box(steelD,c[0],c[1],1.0,.5,2.0,1.0,ang); K.box(gl.blue,c[0],c[1]+0,1.9,.1,.1,.1,0); const pp=at(o.L/2,-3.15); K.box(steel,pp[0],pp[1],2.2,o.L-4,.12,.12,ang); }
   return 1; }
 function services(K,P,R,L,HC){ const ty=L.type, S=serviceSet(K,R,ty), D=P.D, sub=L.sub||'';
+  if(ty==='proshop'){                                                /* the golf pro shop (js/enh/golfshop.js): the check-in desk by the door, bags, shirts, a putting mat */
+    cashWrap(K,S,P,3.2);
+    const bag=()=>pc(R,[0x1f6b43,0x1d3557,0x7a1b1b,0x2b2b2b]), turf=K.mat(0x2f7d3a,0x0a1a0c);
+    alongWalls(P,2.4,.5,'sides',(cu,cv,a,al)=>{ for(const t of [-.8,-.27,.27,.8]){ const c=al(t,.3); K.cyl(S.dark,c[0],c[1],.5,.15,1,bag()); for(const q of [-.05,0,.05]) K.cyl(S.steel,c[0]+q,c[1],1.2,.012,.4); } },4,2,(cu,cv)=>cv>3.4);
+    alongWalls(P,2.4,.4,'back',(cu,cv,a,al)=>{ const c=al(0,.25); K.box(S.shelf,c[0],c[1],.9,2.2,1.8,.4,a); K.box(S.cloth,c[0],c[1],.9,2.1,1.6,.42,a,pc(R,[0xf4f4f0,0x1f6b43,0x1d3557,0xc8242a])); },3);
+    spread(P,3.8,D-1.5,4.5,3.4,1,(u,v)=>{ if(!P.free(u-1.5,v-.9,u+1.5,v+.9,.6)) return false; K.box(turf,u,v,.03,3,.06,1.7); K.cyl(S.dark,u+1,v,.065,.06,.02); K.cyl(S.white,u+1,v,.75,.008,1.5); K.box(K.mat(0xc8242a,0x300808),u+1.18,v,1.4,.34,.2,.01); P.mark(u-1.5,v-.9,u+1.5,v+.9,2); P.block(u-1.4,v-.8,u+1.4,v+.8); return true; });
+    return 1; }
   if(ty==='bank'||ty==='post'){
     const vt=D>=9?Math.min(D-3.4,Math.max(4.5,Math.min(D*.6,11))):null; let tl=null;   /* the lobby is at most ~11 m deep */
     if(vt!=null){ tl=tellerLine(K,S,P,vt,HC,ty==='bank',R()<.5?1:-1,R);

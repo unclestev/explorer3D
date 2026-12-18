@@ -46,7 +46,7 @@ function apply(G,h){
       if(!closed(P,h.n)){ P.marks[h.n]=(P.marks[h.n]||0)+1; }
       else if(G.players.some(o=>o!==P&&!closed(o,h.n))) P.score+=h.n; }
     if(CRICKET.every(n=>closed(P,n))&&G.players.every(o=>o===P||P.score>=o.score)) won=true; }
-  if(won){ G.over=true; G.winner=G.turn; G.msg=(G.players.length>1?'Player '+(G.turn+1)+' wins':'Finished in '+P.darts+' darts'); return G.msg; }
+  if(won){ if(window.SPORTS) SPORTS.dart(true); G.over=true; G.winner=G.turn; G.msg=(G.players.length>1?'Player '+(G.turn+1)+' wins':'Finished in '+P.darts+' darts'); return G.msg; }
   if(bust||G.dart>=3){ const m=G.msg; endTurn(G); G.msg=m; }
   return G.msg; }
 function lines(G){ const many=G.players.length>1, out=[];

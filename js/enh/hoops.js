@@ -111,7 +111,7 @@ function release(me){
   /* drawn from where your hand had it, easing onto the true path over the first tenth of a second */
   const from=PLAY.toRoom(C.view,C.pos).sub(p);
   C.flying.push({p,v:vel,m,from,t:0,rest:0,worth:points(C.court,h?h.e:(Math.cos(yaw-Math.PI/2+C.court.ang)>0?1:-1),me.x,me.y),made:false,hit:false,spin:new THREE.Vector3(rx,0,-ry)});
-  C.score.shots++; paintBoard(); sfx.throwing(); }
+  C.score.shots++; if(window.SPORTS) SPORTS.hoop('shot'); paintBoard(); sfx.throwing(); }
 
 /* one small step of a loose ball */
 function fly(b,h){
@@ -137,7 +137,7 @@ function fly(b,h){
     const nrr=Math.hypot(p.x-hp.x,-p.z-hp.y);
     if(!b.made&&py>=rimY&&p.y<rimY&&v.y<0&&nrr<RIM-.02){ b.made=true; made(b); }
     if(b.made&&p.y<rimY&&p.y>rimY-.45&&nrr<RIM){ v.x*=.98; v.z*=.98; v.y*=.992; } } }             /* the net takes some of it */
-function made(b){ const s=C.score; s.pts+=b.worth; if(b.worth===3) s.three++; else s.two++; paintBoard(); sfx.swish();
+function made(b){ const s=C.score; s.pts+=b.worth; if(window.SPORTS) SPORTS.hoop('made',b.worth); if(b.worth===3) s.three++; else s.two++; paintBoard(); sfx.swish();
   C.msg=(b.hit?'':'Swish! ')+'+'+b.worth+(b.worth===3?'  from downtown':''); C.msgT=2.2; toast('🏀 '+C.msg,1600); }
 
 function step(dt,rec,me,io){

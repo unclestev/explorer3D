@@ -70,6 +70,8 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `golfplay.js` — the golf shot: clubs, aim, power meter, ball flight, lies and the golf cart
   - `golfround.js` — checking in at the pro shop and playing 9 or 18 holes with a scorecard
   - `golfrange.js` — driving range games (target rings, closest to the flag, long drive) at mapped ranges
+  - `golfshop.js` — the pro shop's rooms: the building's walk-in record becomes a golf pro shop with a check-in desk, club bags, shirts and a putting mat
+  - `sports.js` — golf, basketball, hockey and darts results for the 🏆 Stats tab
   - `fields.js` — football, soccer, baseball / softball fields and basketball hoops wherever OpenStreetMap maps them
   - `homes.js` — photo-matched houses (315 and 317 Prairieview Dr, Oswego, from the owner's photos): finds the building by its map address tag, else by the Census geocoder point on the west side of the street, and gives it its own brick / siding, roof colour, garage doors, entry, shrubs and driveway colour; asked for by buildings.js
   - `parking.js` — parking lots: the map tiles have none, so surface lots near the car come from OpenStreetMap (Overpass) and are drawn as asphalt with painted stalls and a curb line; the tyres feel them too

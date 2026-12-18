@@ -28,6 +28,16 @@ css.textContent=`#golfHud{position:fixed;left:50%;top:calc(var(--st,8px) + 4px);
 #golfMeter i{position:absolute;left:0;top:0;bottom:0;width:0;background:#f59e0b}
 #golfMeter b{position:absolute;top:0;bottom:0;width:4%;background:#22c55e}
 #golfBar #golfHud{position:static;transform:none;max-width:92vw;font-size:13px;line-height:1.35;padding:5px 12px}
+#golfClubs{pointer-events:auto;display:none;align-items:center;gap:6px;max-width:96vw}
+#golfClubs .strip{display:flex;gap:5px;overflow-x:auto;padding:3px;scrollbar-width:none;max-width:min(92vw,720px)}
+#golfClubs .strip::-webkit-scrollbar{display:none}
+#golfClubs .strip button{flex:0 0 auto;min-width:46px;padding:5px 6px 4px;border-radius:10px;background:rgba(20,24,32,.88);color:#e2e8f0;font:700 13px/1.1 system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#golfClubs .strip button small{display:block;font:600 10px/1.2 system-ui,sans-serif;opacity:.75}
+#golfClubs .strip button.on{background:#f59e0b;color:#111827;box-shadow:0 0 0 2px #fff}
+#golfClubs .strip button.rec::after{content:'★';font-size:9px;position:absolute;margin:-6px 0 0 -8px;color:#facc15}
+#golfWind{flex:0 0 auto;width:54px;height:54px;border-radius:50%;background:rgba(15,23,42,.88);box-shadow:0 0 0 2px rgba(255,255,255,.35);position:relative;color:#fff;font:700 11px/1 system-ui,sans-serif;text-align:center}
+#golfWind i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-17px 0 0 -6px;border:6px solid transparent;border-bottom:17px solid #38bdf8;border-top:0;transform-origin:6px 17px}
+#golfWind b{position:absolute;left:0;right:0;bottom:6px;font-size:11px}
 #golfCard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;display:none;max-width:96vw;max-height:86vh;overflow:auto;background:#f8fafc;color:#0f172a;border-radius:14px;padding:14px 16px;font:13px/1.3 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 #golfCard h3{margin:0 0 8px;font-size:16px}
 #golfCard table{border-collapse:collapse;margin:0 0 8px}
@@ -36,7 +46,9 @@ css.textContent=`#golfHud{position:fixed;left:50%;top:calc(var(--st,8px) + 4px);
 document.head.appendChild(css);
 const el=(tag,id)=>{ const e=document.createElement(tag); if(id) e.id=id; return e; };
 const hud=el('div','golfHud'), bar=el('div','golfBar'), meterEl=el('div','golfMeter'), fill=el('i'), mark=el('b'), row=el('div'), card=el('div','golfCard');
-row.className='row'; meterEl.append(fill,mark); bar.append(meterEl,row); document.body.append(hud,bar,card);
+row.className='row'; meterEl.append(fill,mark);
+const clubsEl=el('div','golfClubs'), strip=el('div'), windEl=el('div','golfWind'), windArrow=el('i'), windNum=el('b'); strip.className='strip'; windEl.append(windArrow,windNum); clubsEl.append(windEl,strip);
+bar.append(meterEl,clubsEl,row); document.body.append(hud,bar,card);
 const narrow=window.matchMedia('(max-width:600px)'), seat=()=>{ if(narrow.matches) bar.prepend(hud); else document.body.appendChild(hud); };
 narrow.addEventListener('change',seat); seat();
 let barSig='', hudText='', touchHeld=false, acts={};
@@ -79,6 +91,79 @@ function place3(p,h){ ballMesh(); const G=P, ll=G.frame.ll(p[0],p[1]);
   ball3.visible=shade3.visible=true; }
 const hide3=()=>{ if(ball3) ball3.visible=shade3.visible=false; };
 
+/* ---------- the wind: the real wind for where you stand (Open-Meteo), felt by every lofted shot ---------- */
+const WIND={ms:0,gust:0,from:0,t:0,ok:false,fixed:false};
+function loadWind(){
+  if(WIND.fixed||Date.now()-WIND.t<600000) return; WIND.t=Date.now();
+  const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),8000);
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+S.lat.toFixed(3)+'&longitude='+S.lng.toFixed(3)+'&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms',{signal:ctl.signal})
+    .then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{ const c=j.current||{}; if(c.wind_speed_10m==null) return; WIND.ms=+c.wind_speed_10m||0; WIND.gust=Math.max(WIND.ms,+c.wind_gusts_10m||0); WIND.from=+c.wind_direction_10m||0; WIND.ok=true; })
+    .catch(e=>{ WIND.t=Date.now()-540000; }).finally(()=>clearTimeout(to)); }
+/* the wind's push on the air (metres a second, toward where it blows); a gust is a different strength for each swing */
+function windVec(seed){ const u=seed==null?0:(.5+.5*Math.sin(seed*7.7))*.6, ms=WIND.ms+(WIND.gust-WIND.ms)*u, to=(WIND.from+180)*RAD; return [Math.sin(to)*ms,Math.cos(to)*ms,ms]; }
+const COMPASS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const mph=ms=>Math.round(ms*2.23694);
+/* where the wind would put a full swing of club i: [metres along the shot (+ longer), metres to the right] */
+function windEffect(i){ const C=CLUBS[i]; if(i===PUTTER||!P) return [0,0];
+  const k=clamp(C.high*3.4,0,.55), carry=reach(i)*(1-C.roll), tf=1.1+carry/80, w=windVec(null), d=D(), r=[d.y,-d.x];
+  return [(w[0]*d.x+w[1]*d.y)*tf*k,(w[0]*r[0]+w[1]*r[1])*tf*k]; }
+function windText(){
+  if(!WIND.ok&&!WIND.fixed) return '💨 wind: checking…';
+  if(WIND.ms<.5) return '💨 Calm';
+  const w=windVec(null), d=D(), al=w[0]*d.x+w[1]*d.y, cr=w[0]*d.y-w[1]*d.x;
+  return '💨 '+mph(WIND.ms)+' mph from the '+COMPASS[Math.round(WIND.from/22.5)%16]+' · '+(Math.abs(al)<.6?'':(al>0?'tailwind ':'headwind ')+mph(Math.abs(al))+' ')+(Math.abs(cr)<.6?'':'· from your '+(cr>0?'left ':'right ')+mph(Math.abs(cr))); }
+function windBadge(){ const w=windVec(null); windNum.textContent=mph(WIND.ms)+' mph';
+  const to=Math.atan2(w[0],w[1])/RAD; windArrow.style.transform='rotate('+Math.round(to-(P?P.hdg:0))+'deg)'; windEl.title='Wind: the arrow points where it blows, up the screen is down the fairway'; }
+
+/* ---------- the club selector (always on show while you stand over the ball) ---------- */
+const ABBR=['Dr','3W','5W','4i','5i','6i','7i','8i','9i','PW','SW','Pt'];
+let clubSig='';
+function clubStrip(){
+  if(!P||(P.phase!=='aim'&&P.phase!=='charge')){ clubsEl.style.display='none'; clubSig=''; return; }
+  clubsEl.style.display='flex'; windBadge();
+  const lie=P.lie(P.ball[0],P.ball[1]), rec=pickClub(), sig=P.club+'|'+lie+'|'+rec+'|'+Math.round(P.ball[0])+','+Math.round(P.ball[1]);
+  if(sig===clubSig) return; clubSig=sig; strip.textContent='';
+  CLUBS.forEach((c,i)=>{ const b=el('button'); b.className=(i===P.club?'on ':'')+(i===rec?'rec':''); const n=el('span'); n.textContent=ABBR[i]; const s=el('small'); s.textContent=i===PUTTER?ft(reach(i))+' ft':ywd(reach(i))+' yd'; b.append(n,s); b.title=c.name;
+    b.addEventListener('pointerdown',v=>{ v.preventDefault(); v.stopPropagation(); if(P&&P.phase==='aim'){ P.club=i; preview(); clubSig=''; } });
+    strip.appendChild(b); });
+  const on=strip.querySelector('.on'); if(on&&on.scrollIntoView) on.scrollIntoView({inline:'center',block:'nearest'}); }
+
+/* ---------- the golfer, who stands at the ball and swings ---------- */
+let gf=null;
+function golferMesh(){
+  if(gf) return gf; const g=new THREE.Group(), V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const M=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.12}), skin=M(0xe0b08a), shirt=M(0x1d4ed8), pants=M(0xcdbfa0), shoe=M(0xf4f4f4), cap=M(0xf8fafc), steel=M(0xb9bec4), dark=M(0x1f2937), glove=M(0xffffff);
+  const box=(m,w,h,d,x,y,z,p)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); (p||g).add(o); return o; };
+  const ball=(m,r,x,y,z,p)=>{ const o=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),m); o.position.set(x,y,z); (p||g).add(o); return o; };
+  const limb=(m,a,b,r,p)=>{ const d=new THREE.Vector3().subVectors(b,a), L=d.length(), o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,8),m); o.position.copy(a).addScaledVector(d,.5); o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize()); (p||g).add(o); return o; };
+  /* legs and feet: feet apart along the line to the target (local +x is toward the target, +z is the way he faces) */
+  for(const s of [-1,1]){ box(shoe,.12,.08,.3,s*.22,.04,.04); limb(pants,V(s*.22,.08,0),V(s*.15,.95,-.02),.07); }
+  const U=new THREE.Group(); U.position.set(0,.95,-.02); U.rotation.x=.52; g.add(U);       /* hips: the upper body bends toward the ball */
+  box(pants,.34,.14,.22,0,.02,0,U); box(shirt,.44,.56,.25,0,.33,0,U); box(shirt,.5,.14,.25,0,.62,0,U);
+  ball(skin,.105,0,.8,.03,U); box(cap,.23,.05,.25,0,.89,.05,U); box(cap,.2,.02,.12,0,.87,.2,U);
+  /* arms and club hang from the shoulders and swing as one piece about the line he faces */
+  const A=new THREE.Group(); A.position.set(0,1.38,.26); g.add(A);
+  const H=V(.11,-.56,.2), head=V(.35,-1.36,.5), dir=new THREE.Vector3().subVectors(head,H).normalize(), top=H.clone().addScaledVector(dir,-.2);
+  limb(shirt,V(-.22,0,0),H,.06,A); limb(shirt,V(.22,0,0),H,.06,A); ball(glove,.07,H.x,H.y,H.z,A);
+  limb(dark,top,H.clone().addScaledVector(dir,.1),.032,A); limb(steel,H,head,.022,A);
+  const hd=box(dark,.3,.09,.15,head.x+.03,head.y,head.z,A); hd.rotation.y=-.25;
+  gf={g,U,A,phi:0}; g.visible=false; g.traverse(o=>{ if(o.isMesh) o.renderOrder=18; }); scene.add(g); return gf; }
+const SW=.22;                                                       /* seconds from the downswing to the ball */
+function golfer(dt,now){
+  const R=P&&P.shot, on=P&&(P.phase==='aim'||P.phase==='charge'||(P.phase==='fly'&&R&&R.t<1.7));
+  if(!on){ if(gf) gf.g.visible=false; if(P&&P.phase==='drive') hide3(); return; }
+  const G=golferMesh(); let phi=G.phi;
+  if(P.phase==='aim') phi+=(Math.sin(now/320)*.05-phi)*Math.min(1,dt*9);
+  else if(P.phase==='charge') phi+=(-(.12+P.power*2.35)-phi)*Math.min(1,dt*16);
+  else{ const t=R.t; if(R.phi0==null) R.phi0=phi;
+    phi=t<0?R.phi0*(1-Math.pow(clamp((t+SW)/SW,0,1),2)):2.45*(1-Math.pow(1-clamp(t/.5,0,1),2)); }
+  G.phi=phi; G.A.rotation.z=phi; G.U.rotation.y=phi<0?phi*.28:phi*.18;
+  /* where he stands and which way: in the world, so he stays put when the camera follows the ball */
+  const at=R?R.stance:[S.lat,S.lng], mm=78271.517*Math.cos(S.lat*RAD)/Math.pow(2,S.zoom), dx=(at[1]-S.lng)*111320*Math.cos(S.lat*RAD), dy=(at[0]-S.lat)*111320, b=S.camB*RAD;
+  G.g.position.set((dx*Math.cos(b)-dy*Math.sin(b))/mm,0,-(dx*Math.sin(b)+dy*Math.cos(b))/mm); G.g.scale.setScalar(1/mm);
+  G.g.rotation.y=Math.PI/2-(P.hdg-S.camB)*RAD; G.g.visible=true;
+  if(P.phase!=='fly') place3(P.ball,0); }
+
 /* ---------- the shot engine ----------
    A session: {frame, ball:[x,y], pin:[x,y]|null, lie(x,y), out(x,y), targets, stroke(result), hud(), buttons(), teeClubs} */
 let P=null;
@@ -100,9 +185,11 @@ function simulate(power,seed){
   const rnd=k=>{ const v=Math.sin(seed*12.9898+k*78.233)*43758.5453; return (v-Math.floor(v))*2-1; };
   const over=Math.max(0,power-.93), spread=C.spread*(lie==='rough'?1.7:lie==='bunker'?1.5:1)+over*90;
   const h=(P.hdg+rnd(1)*spread)*RAD, dx=Math.sin(h), dy=Math.cos(h), total=reach(P.club)*power*(1+rnd(2)*(putt?.015:.035));
-  const at=s=>[P.ball[0]+dx*s,P.ball[1]+dy*s];
-  let carry=putt?0:total*(1-C.roll), roll=total-carry;
-  if(carry){ const on=P.lie(...at(carry)); if(on==='water') return {from:P.ball.slice(),carry,roll:0,dx,dy,high:carry*C.high,end:at(carry),water:true,total:carry};
+  let carry=0, ox=0, oy=0;
+  const at=s=>{ const f=carry>0?Math.min(1,s/carry):0; return [P.ball[0]+dx*s+ox*f,P.ball[1]+dy*s+oy*f]; };
+  carry=putt?0:total*(1-C.roll); let roll=total-carry;
+  if(carry){ const w=windVec(seed), k=clamp(C.high*3.4,0,.55), tf=1.1+carry/80; ox=w[0]*tf*k; oy=w[1]*tf*k;
+    const on=P.lie(...at(carry)); if(on==='water') return {from:P.ball.slice(),carry,roll:0,dx,dy,ox,oy,high:carry*C.high,end:at(carry),water:true,total:carry};
     roll*=on==='green'?.5:on==='bunker'?0:on==='rough'?.3:on==='ground'?.45:1; }
   /* roll in half-metre steps: cup, water, sand */
   let s=carry, holed=false, water=false;
@@ -110,24 +197,25 @@ function simulate(power,seed){
     if(P.pin&&YD.psd(P.pin[0],P.pin[1],...at(s),p[0],p[1])[0]<(putt?.22:.35)&&end-n<(putt?2.5:5)){ s=n; holed=true; break; }
     s=n; if(on==='water'){ water=true; break; } if(on==='bunker'&&!putt) break; }
   if(P.pin&&!holed&&!water&&hyp(at(s)[0]-P.pin[0],at(s)[1]-P.pin[1])<(putt?.3:.35)) holed=true;
-  return {from:P.ball.slice(),carry,roll:s-carry,dx,dy,high:carry*C.high,end:holed?P.pin.slice():at(s),holed,water,total:s}; }
+  return {from:P.ball.slice(),carry,roll:s-carry,dx,dy,ox,oy,high:carry*C.high,end:holed?P.pin.slice():at(s),holed,water,total:s}; }
 
 function hit(power){
   const R=simulate(power,(performance.now()%100000)/97);
-  R.tc=R.carry?1.1+R.carry/80:0; R.tr=R.roll>0?Math.min(3,.5+R.roll/9):0; R.t=0; R.stance=[S.lat,S.lng]; window.GOLF.hidden=true;
+  R.tc=R.carry?1.1+R.carry/80:0; R.tr=R.roll>0?Math.min(3,.5+R.roll/9):0; R.t=-SW; R.stance=[S.lat,S.lng]; window.GOLF.hidden=true;
   P.shot=R; P.phase='fly'; sfx(f=>P.club===PUTTER?f.bounce(.5):f.dart()); }
 function flying(dt){
   const R=P.shot; R.t+=dt; let s, h=0;
+  if(R.t<0){ place3(R.from,0); return; }                           /* the club is still coming down */
   if(R.t<R.tc){ const u=R.t/R.tc; s=R.carry*u; h=4*u*(1-u)*R.high*.6; }
   else{ const u=R.tr?clamp((R.t-R.tc)/R.tr,0,1):1; s=R.carry+R.roll*(1-(1-u)*(1-u)); if(!R.down&&R.tc){ R.down=true; sfx(f=>R.water?f.swish():f.bounce(.8)); } }
-  const p=[R.from[0]+R.dx*s,R.from[1]+R.dy*s], end=R.t>=R.tc+R.tr;
+  const kw=R.carry>0?Math.min(1,s/R.carry):0, p=[R.from[0]+R.dx*s+(R.ox||0)*kw,R.from[1]+R.dy*s+(R.oy||0)*kw], end=R.t>=R.tc+R.tr;
   /* the eye follows the ball from a few metres behind */
   const ll=P.frame.ll(p[0]-R.dx*5,p[1]-R.dy*5); S.lng=ll[0]; S.lat=ll[1]; S.hdg=P.hdg;
   place3(end&&R.holed?P.pin:p,end?0:h);
   if(R.t>=R.tc+R.tr+1.4) rest(); }
 function rest(){
   const R=P.shot; hide3(); S.lat=R.stance[0]; S.lng=R.stance[1]; window.GOLF.hidden=false;
-  P.phase='drive'; P.shot=null; if(R.holed) sfx(f=>f.rim(1));
+  P.phase='drive'; P.shot=null; window.GOLF.view=null; if(R.holed) sfx(f=>f.rim(1));
   P.stroke(R);                                                     /* the session moves the ball, scores it, or ends */
   if(P&&P.phase==='drive'&&P.again()) stand(); }
 
@@ -163,6 +251,7 @@ FRAME_HOOKS.push(function golfFrame(){
   if(P.phase==='aim'){ if(down){ P.phase='charge'; P.t0=now; } const ll=spot(); S.lng=ll[0]; S.lat=ll[1]; S.hdg=P.hdg; S.v=0; }
   if(P.phase==='charge'){ const k=((now-P.t0)/1000/1.25)%2; P.power=k<1?k:2-k; S.hdg=P.hdg; if(up) hit(Math.max(.04,P.power)); }
   if(P&&P.phase==='fly') flying(dt);
+  if(P){ window.GOLF.hidden=P.phase==='aim'||P.phase==='charge'||P.phase==='fly'; window.GOLF.view=P.phase==='aim'||P.phase==='charge'?{z:21.9,pad:0}:null; loadWind(); golfer(dt,now); }
   panel();
   return !!P&&P.phase!=='drive'; });
 
@@ -174,13 +263,14 @@ function panel(){
     else t+='\nYour ball: '+ywd(ballDist())+' yd away'+(mode==='walk'?'':' · drive up to it'); }
   else if(P.phase==='aim'||P.phase==='charge'){
     const d=toPin(), far=P.club===PUTTER?ft(reach(P.club))+' ft':ywd(reach(P.club))+' yd';
-    t+='\n'+C.name+' (up to '+far+') · '+lie+(d==null?'':' · pin '+(lie==='green'?ft(d)+' ft':ywd(d)+' yd'))+'\nSteer to aim · gas / brake change club · let go on the green mark';
+    const we=windEffect(P.club), wy=Math.round(we[0]*1.09361), wc=Math.round(we[1]*1.09361);
+    t+='\n'+C.name+' (up to '+far+') · '+lie+(d==null?'':' · pin '+(lie==='green'?ft(d)+' ft':ywd(d)+' yd'))+'\n'+windText()+(P.club!==PUTTER&&(Math.abs(wy)>=2||Math.abs(wc)>=2)?' → '+(Math.abs(wy)>=2?(wy>0?wy+' yd long':-wy+' yd short'):'')+(Math.abs(wy)>=2&&Math.abs(wc)>=2?', ':'')+(Math.abs(wc)>=2?(wc>0?wc+' yd right':-wc+' yd left'):''):'')+'\nSteer to aim · tap a club · let go on the green mark';
     b.push({t:'◀ Longer',f:()=>changeClub(-1)},{t:'🏌️ Hold to swing (Space)',hold:true,go:true},{t:'Shorter ▶',f:()=>changeClub(1)},{t:'Step back',f:stepBack}); }
   if(P.phase!=='fly') for(const x of P.buttons()) b.push(x);
-  say(t); buttons(b); meter(P.phase==='charge'?P.power:null,need()); marks(P); }
+  say(t); buttons(b); meter(P.phase==='charge'?P.power:null,need()); marks(P); clubStrip(); }
 
 function start(session){ end(); P=session; P.phase='drive'; P.club=0; P.preview=P.ball.slice(); panel(); }
-function end(){ window.GOLF.hidden=false; P=null; hide3(); say(''); buttons([]); meter(null); marks(null); touchHeld=false; }
+function end(){ window.GOLF.hidden=false; window.GOLF.view=null; P=null; hide3(); if(gf) gf.g.visible=false; clubsEl.style.display='none'; say(''); buttons([]); meter(null); marks(null); touchHeld=false; }
 
 /* ---------- the golf cart: your vehicle for the round ---------- */
 function cartModel(key){
@@ -207,5 +297,5 @@ function act(){ if(P){ if(P.phase==='drive') return address(); if(P.phase==='aim
   const b=acts[0]; if(b&&b.enter){ safe('golf',b.f); return true; } return false; }
 
 window.GOLF={input,act,start,end,address,state:()=>P,clubs:CLUBS,simulate:(p,s)=>simulate(p,s==null?1:s),swing:p=>{ if(P&&P.phase==='aim') hit(p); },
-  cartModel,say,buttons,meter,card,bearing,ywd};
+  cartModel,say,buttons,meter,card,bearing,ywd,wind:WIND,setWind:(ms,from,gust)=>{ WIND.ms=ms; WIND.from=from; WIND.gust=gust==null?ms:gust; WIND.ok=true; WIND.fixed=true; },windVec};
 })();

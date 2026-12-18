@@ -125,6 +125,7 @@ function render(){
       +row('Landmarks visited',spots.length,'Water towers: '+tw+(towers.length?' of '+towers.length+' in this area':''));
     const recent=spots.sort((a,b)=>b.t-a.t).slice(0,5);
     if(recent.length) h+='<div class="pgList">'+recent.map(q=>'<div>📍 '+esc(q.n)+(q.c?' <i>'+esc(q.c)+'</i>':'')+'</div>').join('')+'</div>';
+    if(window.SPORTS) h+=SPORTS.html(row,esc);
     h+='<div class="pgFoot"><button id="pgReset">Reset progress</button></div>';
   } else if(tab==='play'){
     h+='<div class="pgNote">The open world is always the default. Challenges only start when you tap one here.</div>';
@@ -137,7 +138,7 @@ function render(){
     h+='<div class="pgSec">Glider</div>'+row('Thermal climb to 2,000 ft',P.glide.climb!=null?fmtLap(P.glide.climb):'—')+row('Precision landing',P.glide.land!=null?Math.round(P.glide.land*3.281)+' ft from the target':'—');
   }
   body.innerHTML=h;
-  const r=document.getElementById('pgReset'); if(r) r.onclick=e=>{ e.stopPropagation(); if(confirm('Reset all progress, records and stats on this device?')){ const b=blank(); b.pop=P.pop; b.police=P.police; Object.keys(P).forEach(k=>delete P[k]); Object.assign(P,b); session=0; save(true); render(); } };
+  const r=document.getElementById('pgReset'); if(r) r.onclick=e=>{ e.stopPropagation(); if(confirm('Reset all progress, records and stats on this device?')){ const b=blank(); b.pop=P.pop; b.police=P.police; Object.keys(P).forEach(k=>delete P[k]); Object.assign(P,b); if(window.SPORTS) SPORTS.reset(); session=0; save(true); render(); } };
   for(const b of body.querySelectorAll('[data-ch]')) b.onclick=e=>{ e.stopPropagation(); const c=CH.find(q=>q.id===b.dataset.ch); if(!c) return;
     if(c.kind==='toggle'){ c.set(!c.get()); render(); return; }
     if(c.active&&c.active()){ c.stop(); render(); return; }

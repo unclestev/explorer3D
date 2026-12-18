@@ -79,7 +79,7 @@ function stroke(s,r,flag){
   if(G.key==='close'){ s.targets=[flag(G.ball)]; s.pin=s.targets[0].p; }
   setTimeout(()=>safe('range',()=>{ if(G&&GOLF.state()===s) GOLF.address(); }),50); }
 function finish(){
-  const key='ydRangeBest:'+G.key, unit=G.key==='long'?' yd':' points'; let best=0; try{ best=+localStorage.getItem(key)||0; if(G.score>best) localStorage.setItem(key,String(G.score)); }catch(e){}
+  const key='ydRangeBest:'+G.key, unit=G.key==='long'?' yd':' points'; if(window.SPORTS) SPORTS.range(G.key,G.score); let best=0; try{ best=+localStorage.getItem(key)||0; if(G.score>best) localStorage.setItem(key,String(G.score)); }catch(e){}
   const card=GOLF.card, h=document.createElement('h3'), p=document.createElement('p'), ok=document.createElement('button');
   h.textContent=G.game.label; p.textContent=G.score+unit+(G.score>best?' · a new best':' · your best: '+best+unit); ok.textContent='Close';
   ok.addEventListener('click',()=>{ card.style.display='none'; }); card.textContent=''; card.append(h,p,ok); card.style.display='block';

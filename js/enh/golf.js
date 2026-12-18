@@ -58,7 +58,7 @@ function entrance(P,toward){ let best=null, bd=1e9; const c=centre(P);
   if(!best) return null;
   const ux=(best.b[0]-best.a[0])/best.L, uy=(best.b[1]-best.a[1])/best.L; let nx=uy, ny=-ux;
   if((best.m[0]-c[0])*nx+(best.m[1]-c[1])*ny<0){ nx=-nx; ny=-ny; }
-  return {door:best.m,nrm:[nx,ny]}; }
+  return {door:best.m,nrm:[nx,ny],wall:best.L}; }
 const NOT=/^(church|school|retail|industrial|warehouse|apartments|house|residential|detached|garage|garages|hotel|hospital|kindergarten|university|civic)$/;
 function pickShop(edge,inside,clubs,bldgs,lots,holes,house){
   const near=P=>{ const c=centre(P); return !edge.length||inEdge(edge,c[0],c[1])||edgeDist(edge,c[0],c[1])<220; };
@@ -73,13 +73,13 @@ function pickShop(edge,inside,clubs,bldgs,lots,holes,house){
     for(const l of L.slice(0,4)){ const lc=centre(l); for(const b of bldgs){ const a=area(b.P), c=centre(b.P), d=dist(c,lc), bt=b.t.building;
         if(a<150||a>2500||d>110||NOT.test(bt)||edge.length&&!inEdge(edge,c[0],c[1])&&edgeDist(edge,c[0],c[1])>15) continue;      /* on the course's own land, not a church or a store next door */
         const home=Math.min(dist(c,tee),holes.length?dist(c,holes[holes.length-1].pin):1e9), sc=Math.min(a,1800)/(d+30)*Math.sqrt(area(l))/(1+home/250);   /* a clubhouse stands near the first tee and the last green */ if(sc>bs){ bs=sc; bld=b.P; lot=l; } } } }
-  if(bld){ const e=entrance(bld,lot?centre(lot):house[0]||tee); if(e){ const t=(bldgs.find(b=>b.P===bld)||{}).t||{}; return {kind:'mapped',P:bld,door:e.door,nrm:e.nrm,lot:lot?centre(lot):null,h:+t.height||(+t['building:levels']||1)*3.6+1}; } }
+  if(bld){ const e=entrance(bld,lot?centre(lot):house[0]||tee); if(e){ const t=(bldgs.find(b=>b.P===bld)||{}).t||{}; return {kind:'mapped',P:bld,door:e.door,nrm:e.nrm,wall:e.wall,lot:lot?centre(lot):null,h:+t.height||(+t['building:levels']?+t['building:levels']*3.2:6)}; } }
   /* none mapped: a clubhouse built at the lot's edge (a bigger one for an 18-hole course), or behind the first tee */
   let c, dir;
   if(L.length){ const lc=centre(L[0]), r=Math.sqrt(area(L[0])/Math.PI); dir=[tee[0]-lc[0],tee[1]-lc[1]]; const d=hyp(dir[0],dir[1])||1; dir=[dir[0]/d,dir[1]/d]; c=[lc[0]+dir[0]*(r+12),lc[1]+dir[1]*(r+12)]; }
   else{ const h=holes[0], d=h?[h.line[1][0]-h.tee[0],h.line[1][1]-h.tee[1]]:[0,1], n=hyp(d[0],d[1])||1; dir=[-d[0]/n,-d[1]/n]; c=[tee[0]+dir[0]*40,tee[1]+dir[1]*40]; }
   const w=big?28:holes.length>=9?20:13, dp=big?14:10, ux=-dir[1], uy=dir[0], P=[[-w/2,-dp/2],[w/2,-dp/2],[w/2,dp/2],[-w/2,dp/2]].map(q=>[c[0]+ux*q[0]+dir[0]*q[1],c[1]+uy*q[0]+dir[1]*q[1]]);
-  return {kind:'built',P,door:[c[0]-dir[0]*dp/2,c[1]-dir[1]*dp/2],nrm:[-dir[0],-dir[1]],lot:L.length?centre(L[0]):null,h:5}; }
+  return {kind:'built',P,door:[c[0]-dir[0]*dp/2,c[1]-dir[1]*dp/2],nrm:[-dir[0],-dir[1]],wall:w,lot:L.length?centre(L[0]):null,h:5}; }
 
 const greenAt=(A,p,r)=>{ let best=null, bd=r; for(const g of A.green){ if(inRing(g,p[0],p[1])) return g; const d=dist(centre(g),p); if(d<bd){ bd=d; best=g; } } return best; };
 const parFor=m=>m<230?3:m<430?4:5;
@@ -131,18 +131,21 @@ const FONT={P:['11110','10001','10001','11110','10000','10000','10000'],R:['1111
 function shopFeatures(C,poly,up){
   const sh=C.shop, [dx,dy]=sh.door, [nx,ny]=sh.nrm, rx=-ny, ry=nx, at=(s,o)=>[dx+rx*s+nx*o,dy+ry*s+ny*o];
   const rect=(s0,s1,o0,o1,b,h,c)=>poly(up,[at(s0,o0),at(s1,o0),at(s1,o1),at(s0,o1)],{c,b,h});
+  const roof=sh.kind==='built'?5.9:Math.max(3,sh.h||6);
   if(sh.kind==='built'){ const c=centre(sh.P); poly(up,sh.P,{c:'#efe6d0',b:0,h:5}); poly(up,sh.P.map(p=>[c[0]+(p[0]-c[0])*1.07,c[1]+(p[1]-c[1])*1.07]),{c:'#14532d',b:5,h:5.9});
     rect(-1.6,1.6,-.05,.12,0,2.5,'#7c2d12'); }
   rect(-4.5,4.5,0,3.6,3.3,3.65,'#15803d'); for(const s of [-4.4,4.1]) rect(s,s+.3,3.2,3.5,0,3.3,'#f8fafc');      /* canopy over the door */
-  for(const s of [-6.6,6.6]) rect(s-.15,s+.15,6.85,7.15,0,2.4,'#334155');                                           /* the sign, 7 m out from the door */
-  rect(-7.5,7.5,6.9,7.1,2.2,6.9,'#14532d'); rect(-7.6,7.6,6.85,6.9,2.1,7,'#f8fafc');
-  const word=(text,px,z0)=>{ const tw=(text.length*6-1)*px;
-    for(let k=0;k<text.length;k++){ const g=FONT[text[k]]; if(!g) continue; const x0=-tw/2+k*6*px;
+  /* the sign stands on the roof above the door, facing the way you arrive */
+  const W=Math.max(9,Math.min(14.6,(sh.wall||14)-.8)), px=(W-1.2)/47, p2=px/2, H=px*14.4, z0=roof+.7, o0=-1.15, o1=-.85, ox=o1+.01;
+  for(const s of [-W*.38,W*.38]) rect(s-.12,s+.12,o0+.05,o1-.05,roof,z0+.05,'#334155');
+  rect(-W/2,W/2,o0,o1,z0,z0+H,'#14532d'); rect(-W/2-.1,W/2+.1,o0-.02,o1+.02,z0-.12,z0,'#facc15'); rect(-W/2-.1,W/2+.1,o0-.02,o1+.02,z0+H,z0+H+.12,'#facc15');
+  rect(-W/2-.1,-W/2,o0-.02,o1+.02,z0,z0+H,'#facc15'); rect(W/2,W/2+.1,o0-.02,o1+.02,z0,z0+H,'#facc15');
+  const word=(text,pp,zb)=>{ const tw=(text.length*6-1)*pp;
+    for(let k=0;k<text.length;k++){ const g=FONT[text[k]]; if(!g) continue; const x0=-tw/2+k*6*pp;
       for(let row=0;row<7;row++){ let c=0; while(c<5){ if(g[row][c]!=='1'){ c++; continue; } let e=c; while(e<5&&g[row][e]==='1') e++;
-          const b=z0+(6-row)*px; rect(x0+c*px,x0+e*px,7.1,7.17,b,b+px,'#ffffff'); c=e; } } } };
-  word('PRO SHOP',.3,4.5); word('CHECK IN',.15,2.75);
-  rect(-7.6,7.6,6.88,7.12,6.9,7.35,'#facc15');                                                                       /* gold top edge */
-  rect(8.5,8.8,6.85,7.15,0,20,'#e5e7eb'); rect(8.8,14.3,6.93,7.07,16,19.2,'#dc2626'); rect(8.8,11.5,6.93,7.07,16,17.6,'#f8fafc'); }       /* a flagpole you can see from the road */
+          const b=zb+(6-row)*pp; rect(x0+c*pp,x0+e*pp,ox,ox+.07,b,b+pp,'#ffffff'); c=e; } } } };
+  word('PRO SHOP',px,z0+H-1.2*px-7*px); word('CHECK IN',p2,z0+1.2*px);
+  const fx=W/2+1.4; rect(fx,fx+.3,o0,o1,roof,roof+20,'#e5e7eb'); rect(fx+.3,fx+5.8,o0+.13,o1-.13,roof+16,roof+19.2,'#dc2626'); rect(fx+.3,fx+3,o0+.13,o1-.13,roof+16,roof+17.6,'#f8fafc'); }       /* a flagpole you can see from the road */
 function put(){
   if(typeof map==='undefined'||!styleReady) return;
   if(!map.getSource('glf')){
@@ -190,7 +193,7 @@ function load(){
     loadCourse(next); }
   else put(); }
 
-window.GOLFMAP={courses:()=>[...loaded.values()],list:()=>found,load,frame,parse,inRing,inEdge,edgeDist,centre,busy:()=>busy};
+window.GOLFMAP={redraw:()=>{ dirty2=true; },courses:()=>[...loaded.values()],list:()=>found,load,frame,parse,inRing,inEdge,edgeDist,centre,busy:()=>busy};
 onReady(function golf(){ setTimeout(()=>safe('golf',load),5000); });
 onTick(5000,function golfTick(){ if(typeof mode!=='undefined'&&mode!=='glider') safe('golf',load); });
 })();

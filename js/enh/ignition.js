@@ -21,8 +21,10 @@ const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='sn
 const CRANK={gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
                                                                   // as the engine comes quietly to life (owner 2026-11-21)                       // seconds of cranking before it catches
 IGN.drive=()=>IGN.state==='on';
+IGN.set=function(s){ IGN.state=s; IGN.t=0; show(); };       /* no sound, no cranking (js/enh/golfround.js hands a vehicle back running) */
 IGN.button=function(){
   if(mode!=='car'&&mode!=='tractor') return;
+  if(typeof CARKEY==='string'&&CARKEY==='golfcart'){ say('The golf cart has no key: just drive'); return; }
   if(IGN.state==='on'||IGN.state==='crank'){
     if(Math.abs(S.v||0)>2.3){ say('Slow down to switch the engine off'); return; }
     IGN.state='stop'; IGN.t=0; if(window.AUTO&&AUTO.on) AUTO.takeover();
@@ -61,7 +63,7 @@ FRAME_HOOKS.push(function ignition(dt){
    another car or the tractor, you find it switched off — press start. The game still opens with the engine running, and
    the boat and the hang glider are always "on". */
 let ready=false; setTimeout(()=>{ ready=true; },4000);             // the car chosen while the game loads doesn't count
-const parked=()=>{ if(!(mode==='car'||mode==='tractor')) return false; IGN.state='off'; IGN.t=0; show(); return true; };
+const parked=()=>{ if(!(mode==='car'||mode==='tractor')) return false; if(typeof CARKEY==='string'&&CARKEY==='golfcart') return false;   /* the golf cart has no key: get in and go */ IGN.state='off'; IGN.t=0; show(); return true; };
 { const prev=window.onCarChange; window.onCarChange=k=>{ if(prev) prev(k); if(!(ready&&parked())){ IGN.state='on'; show(); } }; }
 { const prev=window.onModeChange; window.onModeChange=(m,was)=>{ if(prev) prev(m,was); if(!(ready&&was==='walk'&&parked())){ IGN.state='on'; show(); } }; }
 
