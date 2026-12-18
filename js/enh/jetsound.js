@@ -58,7 +58,7 @@ function set(g,s,t,tc){
   // idle about 1.5 kHz, rising with the spool; the roar buries it at full power
   const f=(260+1250*Math.min(1,n))*(1+.75*p);
   for(const x of g.tones) P(x.o.frequency,f*x.m,.12);
-  P(g.whine.gain,Math.min(1,n*1.4)*(.19-.155*p)*(1-.5*ab)*(inside?.5:1));
+  P(g.whine.gain,Math.min(1,n*1.4)*(.125-.095*p)*(1-.5*ab)*(inside?.5:1));
   P(g.wind.g.gain,q*q*(inside?.55:.16)+(s.brake>.05&&!s.ground?.14*q:0)+(s.cockpit&&s.g>4?(s.g-4)*.04:0)); P(g.wind.f.frequency,350+1400*q);
   P(g.cabin.frequency,inside?1500:18000,.12);
 }
