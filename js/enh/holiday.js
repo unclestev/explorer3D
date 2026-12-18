@@ -20,9 +20,9 @@ function inSeason(d){ d=d||new Date(); if(FORCE==='1') return true; if(FORCE==='
   const m=d.getMonth(), day=d.getDate(); if(m===11) return true; if(m===0) return day<=15; if(m!==10) return false;
   const first=new Date(d.getFullYear(),10,1).getDay(), thanks=1+((4-first+7)%7)+21; return day>=thanks; }
 
-const WHITE='#ffdf9e', RED='#ff2b22', GREEN='#1fe05c', BLUE='#3d7dff', AMBER='#ff9a1e', PINK='#ff4fb0';
+const WHITE='#ffdf9e', RED='#ff2b22', GREEN='#1fe05c', BLUE='#3d7dff', AMBER='#ff9a1e', PINK='#ff4fb0', DEEP='#0a1fe0';
 const MULTI=[RED,GREEN,BLUE,AMBER,PINK];
-const RGB={}; for(const c of [WHITE,RED,GREEN,BLUE,AMBER,PINK]) RGB[c]=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255);
+const RGB={}; for(const c of [WHITE,RED,GREEN,BLUE,AMBER,PINK,DEEP]) RGB[c]=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255);
 const nk=s=>{ let h=2166136261; for(const ch of String(s)) h=Math.imul(h^ch.charCodeAt(0),16777619); return h>>>0; };
 const rnd=(a,b)=>hash(a|0,b|0);                                   // game.js hash(): 0..1
 const cyc=cols=>i=>cols[i%cols.length];
@@ -164,36 +164,13 @@ function drape(a,t,col){
     const n=Math.max(1,Math.round(L/.17)); for(let j=0;j<n;j++){ const u=j/n; put(a,p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,p[2]+(q[2]-p[2])*u,col(i),1); i++; } p=q; }
 }
 /* a parkway tree: strings up the trunk and round the branches, and sometimes an uplight at its foot */
-/* Delta Sonic overdoes it in blue (owner 2026-12-18): every tree and bush on their lots */
-function blueTree(t){ const B=bag(), limbs=t.sk.limbs, one=cyc([BLUE]);
-  wrap(B.small,limbs[0].p,.21,5,.09,one,0); for(let n=1;n<limbs.length;n++) wrap(B.small,limbs[n].p,.11,4,.1,one,0); drape(B.small,t,one); return B; }
-function blueBush(s){ const B=bag(), n=Math.round(s.h*150), one=cyc([BLUE]);
-  for(let k=0;k<n;k++){ const t=k/n, a=t*9*6.283, r=s.r*(1-t*.8)+.08, z=.15+(s.h-.15)*t; put(B.small,Math.cos(a)*r,Math.sin(a)*r,z,one(k),1); }
+/* Delta Sonic overdoes it in blue (owner 2026-12-18): every tree and bush on their lots, a deep blue (js/enh/dslights.js
+   plants them) */
+function blueTree(t){ const B=bag(), limbs=t.sk.limbs, one=cyc([DEEP]);
+  wrap(B.small,limbs[0].p,.21,3.6,.14,one,0); for(let n=1;n<limbs.length;n++) wrap(B.small,limbs[n].p,.11,2.6,.19,one,0); drape(B.small,t,one); return B; }
+function blueBush(s){ const B=bag(), n=Math.round(s.h*70), one=cyc([DEEP]);
+  for(let k=0;k<n;k++){ const t=k/n, a=t*7*6.283, r=s.r*(1-t*.8)+.08, z=.15+(s.h-.15)*t; put(B.small,Math.cos(a)*r,Math.sin(a)*r,z,one(k),1); }
   return B; }
-const DS={spots:[],sites:'',trees:[],bushes:[]};
-/* where their lots are (the car wash lookup, js/enh/carwash.js), and the landscaping: bushes along the walls, trees outside them */
-function deltaSonic(){
-  const raw=(window.WASH&&WASH.state.raw)||[];
-  const near=raw.filter(w=>/delta\s*sonic/i.test((w.name||'')+' '+(w.brand||''))&&Math.hypot((w.lng-S.lng)*MLNG,(w.lat-S.lat)*MLAT)<350);
-  DS.spots=near; if(!near.length||!window.ROOFS||!ROOFS.doorsNear||!window.PARKWAY) return;
-  const recs=ROOFS.doorsNear().filter(r=>r.p&&r.kx&&!r.house&&near.some(w=>Math.hypot((r.cx-w.lng)*MLNG,(r.cy-w.lat)*MLAT)<60));
-  const sig=near.map(w=>w.lat).join()+'|'+recs.map(r=>r.key).sort().join(); if(sig===DS.sites) return; DS.sites=sig;
-  const trees=[], bushes=[], used=new Set();
-  const free=(lng,lat,gap)=>{ const k=Math.round(lng*MLNG/gap)+','+Math.round(lat*MLAT/gap)+','+gap; if(used.has(k)) return false;
-    if(bldClear(lng,lat)<.8||roadClear(lng,lat)<1) return false;
-    for(const r of recs){ const x=(lng-r.cx)*r.kx, y=(lat-r.cy)*r.ky; if((r.garages||[]).some(g=>Math.abs((x-(g.x0+g.x1)/2)*g.ny-(y-(g.y0+g.y1)/2)*g.nx)<3)) return false; }
-    used.add(k); return true; };
-  const around=(r,step,off,fn)=>{ let p=r.p, a2=0; for(let i=0,j=p.length-1;i<p.length;j=i++) a2+=(p[j][0]+p[i][0])*(p[i][1]-p[j][1]); if(a2<0) p=p.slice().reverse();
-    for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy); if(L<1) continue;
-      const n=Math.max(1,Math.round(L/step)); for(let k=0;k<n;k++){ const t=(k+.5)/n; fn(r.cx+(a[0]+dx*t+dy/L*off)/r.kx,r.cy+(a[1]+dy*t-dx/L*off)/r.ky); } } };
-  for(const r of recs){
-    around(r,1.8,1.3,(lng,lat)=>{ if(free(lng,lat,1.4)) bushes.push({lng,lat,h:.9+rnd(Math.round(lng*1e6),7)*.5,r:.55,blue:true}); });
-    around(r,8,5,(lng,lat)=>{ if(free(lng,lat,6)) trees.push({lng,lat,seed:nk(lng.toFixed(5)+lat.toFixed(5)),street:'',kind:'maple',blue:true}); }); }
-  if(!recs.length) for(const w of near) for(let i=0;i<10;i++){ const a=i*.628, lng=w.lng+Math.cos(a)*14/MLNG, lat=w.lat+Math.sin(a)*14/MLAT;
-    if(free(lng,lat,4)) trees.push({lng,lat,seed:nk('ds'+i+w.lat),street:'',kind:'maple',blue:true}); }
-  DS.trees=trees; DS.bushes=bushes; PARKWAY.setExtra(trees,bushes);
-}
-const onLot=(lng,lat)=>DS.spots.some(w=>Math.hypot((lng-w.lng)*MLNG,(lat-w.lat)*MLAT)<70);
 function treeLights(t,house,season){
   const B=bag(), seed=t.seed, uni=unified(t.street);
   const lit=season&&level!=='off'&&(uni!=null||(house?house.lit&&rnd(seed,301)<.65:rnd(seed,303)<RATE[level]*.45));
@@ -236,13 +213,13 @@ function build(){
     if(C.ev) shrubs.push({lng:b.cx+C.ev.x/b.kx,lat:b.cy+C.ev.y/b.ky,h:C.ev.h,r:C.ev.r});
   }
   if(window.PARKWAY) PARKWAY.setShrubs(shrubs);
-  if(season) for(const s of DS.bushes){ if(Math.hypot((s.lng-S.lng)*MLNG,(s.lat-S.lat)*MLAT)>(POWER?150:260)) continue;
-    const key='d'+s.lng+','+s.lat; let C=H.cache.get(key); if(!C){ C=blueBush(s); H.cache.set(key,C); } add(C,s.lng,s.lat,MLNG,MLAT); }
+  if(season&&window.DSLIGHTS) for(const s of DSLIGHTS.bushes){ if(Math.hypot((s.lng-S.lng)*MLNG,(s.lat-S.lat)*MLAT)>(POWER?180:420)) continue;
+    const key='d'+s.lng+','+s.lat; let C=H.cache.get(key); if(!C){ if(performance.now()-t0>11){ H.pending=true; continue; } C=blueBush(s); H.cache.set(key,C); } add(C,s.lng,s.lat,MLNG,MLAT); }
   let nT=0;
   for(const t of trees){
-    const d=Math.hypot((t.lng-S.lng)*MLNG,(t.lat-S.lat)*MLAT); if(d>(POWER?150:260)) continue;
+    const d=Math.hypot((t.lng-S.lng)*MLNG,(t.lat-S.lat)*MLAT); if(d>(POWER?(t.blue?180:150):(t.blue?420:260))) continue;
     let near=null, bd=28; for(const h of houses){ const q=Math.hypot((h.lng-t.lng)*MLNG,(h.lat-t.lat)*MLAT); if(q<bd){ bd=q; near=h.sp; } }
-    const blue=season&&(t.blue||onLot(t.lng,t.lat));
+    const blue=season&&level!=='off'&&(t.blue||!!window.DSLIGHTS&&DSLIGHTS.onLot(t.lng,t.lat));
     const key='t'+t.seed+'|'+(near?near.seed+(near.lit?'y':'n'):'-')+'|'+season+level+(blue?'b':'');
     let C=H.cache.get(key);
     if(!C){ if(performance.now()-t0>11){ H.pending=true; continue; } C=blue?blueTree(t):treeLights(t,near,season); H.cache.set(key,C); }
@@ -294,8 +271,7 @@ FRAME_HOOKS.push(function holidayLights(){
 let was='';
 onTick(800,function holidayTick(){
   if(!window.ROOFS||flying()) return;
-  safe('delta sonic',deltaSonic);
-  const key=[ROOFS.state.setT||0,window.PARKWAY?PARKWAY.ver:0,inSeason(),level,POWER,dark(),terrainOn,(typeof roadGeo==='object'&&roadGeo.names&&roadGeo.names.length)?1:0].join('|');
+  const key=[ROOFS.state.setT||0,window.PARKWAY?PARKWAY.ver:0,window.DSLIGHTS?DSLIGHTS.ver:0,inSeason(),level,POWER,dark(),terrainOn,(typeof roadGeo==='object'&&roadGeo.names&&roadGeo.names.length)?1:0].join('|');
   const moved=H.o?Math.hypot(H.o[0]-S.lng*MLNG,H.o[1]-S.lat*MLAT):1e9;
   if(!dark()){ if(key!==was){ was=key; safe('holiday shrubs',build); } return; }
   if(key!==was||H.pending||moved>250){ was=key; safe('holiday lights',build); }

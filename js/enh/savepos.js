@@ -10,7 +10,7 @@ const KEY='ydPos';
 let last=null, off=false;
 /* Saved map lookups pile up until the browser's storage is full, and then every write fails silently (2026-12-12: ⚡ teleport
    put you back where you were). put() throws those lookups away when a write fails and tries again; they're fetched again as needed. */
-const CACHE=/^yd(Park\d?|Tw|Wp\d?|Cw\d|Fuel\d|Apt\d|Ent|RinkList|Drv)(:|$)/;
+const CACHE=/^yd(Park\d?|Tw|Wp\d?|Cw\d|Ds\d|Fuel\d|Apt\d|Ent|RinkList|Drv)(:|$)/;
 function put(k,v){
   try{ localStorage.setItem(k,v); return true; }catch(e){}
   try{ Object.keys(localStorage).filter(x=>CACHE.test(x)).forEach(x=>localStorage.removeItem(x)); localStorage.setItem(k,v); return true; }
