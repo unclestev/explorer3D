@@ -722,7 +722,15 @@ function examRooms(K,S,P,vp,HC,R,kind){ const vr=vp+1.5; let n=0;
 /* a car wash tunnel (js/enh/carwash.js decides where the lane runs): a conveyor in the floor, then arches and brushes in the order the
    ride plays them — pre-soak, foam, top and wrap brushes, rinse, triple foam, dryers — with coloured light bars over each, and the
    entrance and exit signals. The stage positions match WASH.STAGES (fractions of the ride from just inside the door to the exit). */
-function carwashRoom(K,P,R,L,HC){ const site=P.rec&&P.rec.wash; if(!site||site.kind!=='tunnel') return 0;
+function carwashRoom(K,P,R,L,HC){ const site=P.rec&&P.rec.wash; if(!site) return 0;
+  if(site.kind==='bay'){ const o=site.o, slot=o.L/site.bayN, a=P.uv(o.cx,o.cy), b=P.uv(o.cx-o.uy,o.cy+o.ux), ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const wall=K.mat(0xc9ced2,0x20242a), box=K.mat(0xc8242a,0x300808), dark=K.mat(0x2a2a2c,0x0a0a0a), glow=K.glowMat(0x5aa8ff);
+    const at=(u,v)=>P.uv(o.cx+o.ux*u-o.uy*v, o.cy+o.uy*u+o.ux*v);
+    for(let n=0;n<site.bayN;n++){ const u=(n+.5)*slot-o.L/2;
+      if(n){ const c=at(u-slot/2,0); K.box(wall,c[0],c[1],1.2,o.Wd-2.4,2.4,.12,ang); }
+      const g=at(u,0); K.box(dark,g[0],g[1],.012,2.2,.024,.3,ang);
+      const m=at(u-slot/2+.25,0); K.box(box,m[0],m[1],1.35,.5,.7,.22,ang); K.box(glow,m[0],m[1],1.85,.34,.16,.26,ang); K.cyl(dark,m[0],m[1],.55,.035,1.1); }
+    return 1; }
   const o=site.o, e=site.e0||1, ux=o.ux*e, uy=o.uy*e, T0=2, SP=Math.max(8,o.L-5.2);
   const at=(t,w)=>P.uv(o.cx+(t-o.L/2)*ux+w*(-uy), o.cy+(t-o.L/2)*uy+w*ux), fr=f=>T0+f*SP;
   const a0=at(0,0), a1=at(1,0), ang=Math.atan2(a1[1]-a0[1],a1[0]-a0[0]), angX=ang+Math.PI/2;
@@ -740,7 +748,7 @@ function carwashRoom(K,P,R,L,HC){ const site=P.rec&&P.rec.wash; if(!site||site.k
   { const t=fr(.17); const c=arch(t,K.mat(0xd8d8e0,0x303038),2.0); const p=at(t,0); K.box(gl.pink,p[0],p[1],hh-.2,3.6,.1,.4,angX); bar(t,gl.pink); }
   /* 3 brushes: the top curtain, then pairs of wrap brushes and low wheel brushes */
   { const t=fr(.31); arch(t,steelD,1.95); const cols=[0x3a7ad8,0xf0c030,0x3a7ad8,0xf0c030]; for(let w=-1.6,i=0;w<=1.61;w+=.2,i++){ const p=at(t,w); K.box(cloth,p[0],p[1],hh-.95,.16,1.3,.2,0,cols[i%4]); } bar(t,gl.yellow); }
-  for(const [f,col] of [[.40,0xe8a02a],[.47,0x3a8ae0]]){ const t=fr(f); for(const sd of [-1,1]){ const p=at(t,sd*1.45); K.cyl(steel,p[0],p[1],1.0,.06,2.0); K.cyl(cloth,p[0],p[1],1.0,.38,1.9,col); K.cyl(cloth,p[0],p[1],.3,.42,.55,0x2a2a2c); } bar(t,gl.yellow); }
+  for(const f of [.40,.47]){ const t=fr(f); for(const sd of [-1,1]){ const p=at(t,sd*1.45); K.cyl(steel,p[0],p[1],1.0,.06,2.0); }   /* the spinning brushes on these posts: js/enh/washfx.js */ bar(t,gl.yellow); }
   /* 4 rinse */
   { const t=fr(.58); arch(t,steel,1.95); for(let w=-1.7;w<=1.71;w+=.34){ const p=at(t,w); K.box(gl.teal,p[0],p[1],hh-.4,.08,.14,.08,0); } bar(t,gl.teal); }
   /* 5 triple foam shine: three coloured glowing tubes */

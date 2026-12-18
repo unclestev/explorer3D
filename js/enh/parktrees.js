@@ -10,7 +10,7 @@
 (()=>{
 'use strict';
 const {safe,onReady,onTick}=YD;
-const P={cand:[],trees:[],pts:[],shrubs:[],ver:0,dirty:true,roofT:0,season:''};
+const P={cand:[],trees:[],pts:[],shrubs:[],extra:[],extraShrubs:[],ver:0,dirty:true,roofT:0,season:''};
 const nk=s=>{ let h=2166136261; for(const ch of String(s)) h=Math.imul(h^ch.charCodeAt(0),16777619); return h>>>0; };
 const rnd=(a,b)=>hash(a|0,b|0);                                   // game.js hash(): 0..1
 
@@ -67,7 +67,10 @@ function draw(){
     trees.push(t); pts.push(x,y);
     if(season==='bare') bareFeats(t,near,out); else treeFeats(c.lng,c.lat,(c.seed%1000)/1000,.72,near,out,c.kind);
   }
-  for(const s of P.shrubs) shrubFeats(s,out);
+  for(const e of P.extra){ const t=Object.assign({},e,{sk:skeleton(e.seed),bark:'#5b4636'}), near=Math.hypot((t.lng-S.lng)*MLNG,(t.lat-S.lat)*MLAT)<TREE_NEAR()*1.3;
+    trees.push(t); pts.push(t.lng*MLNG,t.lat*MLAT);
+    if(season==='bare') bareFeats(t,near,out); else treeFeats(t.lng,t.lat,(t.seed%1000)/1000,.55,near,out,t.kind); }
+  for(const s of P.shrubs.concat(P.extraShrubs)) shrubFeats(s,out);
   P.trees=trees; P.pts=pts; P.season=season; P.ver++; P.dirty=false;
   if(window.ROADSIDE) ROADSIDE.state.obs=obs.filter(o=>o[2]!==.28).concat(trees.map(t=>[t.lng*MLNG,t.lat*MLAT,.28]));   /* for the parking sensors (.28 marks a tree) */
   src.setData({type:'FeatureCollection',features:out});
@@ -105,5 +108,6 @@ onTick(900,function parkTick(){
   if(P.season!==treeSeason()) P.dirty=true;
   if(P.dirty) safe('parkway trees',draw);
 });
-window.PARKWAY={offer,setShrubs,state:P,get trees(){ return P.trees; },get pts(){ return P.pts; },get ver(){ return P.ver; }};
+function setExtra(trees,shrubs){ P.extra=trees; P.extraShrubs=shrubs; P.dirty=true; }
+window.PARKWAY={offer,setShrubs,setExtra,state:P,get trees(){ return P.trees; },get pts(){ return P.pts; },get ver(){ return P.ver; }};
 })();
