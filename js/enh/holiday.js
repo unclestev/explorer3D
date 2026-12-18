@@ -149,6 +149,20 @@ function evergreenLights(B,s,sp){
   for(let k=0;k<n;k++){ const t=k/n, a=t*turns*6.283, r=s.r*(1-t*.85)+.07, z=.3+(s.h-.3)*t; put(B.small,s.x+Math.cos(a)*r,s.y+Math.sin(a)*r,z,col(k),1); }
   put(B.big,s.x,s.y,s.h+.08,WHITE,1);
 }
+/* draped: one string laid round the outside of the branches, climbing from the lowest limbs to the top in loose loops,
+   hanging a little between the places where it rests on them */
+function drape(a,t,col){
+  const limbs=t.sk.limbs.slice(2), lo=t.sk.fork+.25, hi=t.sk.H-.35, TAU=6.283;
+  const arms=limbs.map(l=>{ const e=l.p[l.p.length-1]; return {a:Math.atan2(e[1],e[0]),r:Math.hypot(e[0],e[1])}; });
+  const reach=arms.reduce((m,l)=>Math.max(m,l.r),0), loops=3+rnd(t.seed,321)*1.5, a0=rnd(t.seed,323)*TAU;
+  const at=u=>{ const g=a0+u*loops*TAU;                              /* u 0..1 from the bottom loop to the top */
+    let near=0, w=0; for(const l of arms){ const k=Math.pow(Math.max(0,Math.cos(g-l.a)),4)+.05; near+=l.r*k; w+=k; }
+    const r=(.55*reach+.45*near/w)*(1-.78*u)+.12, sag=Math.abs(Math.sin(u*loops*Math.PI*5))*.2*(1-u*.6);
+    return [Math.cos(g)*r,Math.sin(g)*r,lo+(hi-lo)*u-sag]; };
+  let p=at(0), i=0; const N=Math.round(loops*40);
+  for(let k=1;k<=N;k++){ const q=at(k/N), L=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]); if(L<.17&&k<N) continue;
+    const n=Math.max(1,Math.round(L/.17)); for(let j=0;j<n;j++){ const u=j/n; put(a,p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,p[2]+(q[2]-p[2])*u,col(i),1); i++; } p=q; }
+}
 /* a parkway tree: strings up the trunk and round the branches, and sometimes an uplight at its foot */
 function treeLights(t,house,season){
   const B=bag(), seed=t.seed, uni=unified(t.street);
@@ -158,8 +172,11 @@ function treeLights(t,house,season){
   if(!lit) return B;
   let d=uni; if(d==null){ d=house&&house.scheme==='white'?0:house&&house.scheme==='multi'&&rnd(seed,311)<.6?7:Math.floor(rnd(seed,313)*TREE.length); }
   const D=TREE[d], limbs=t.sk.limbs, trunkOnly=uni==null&&rnd(seed,315)<.18;
+  /* two ways of doing the branches: wound tight along each one, or draped round the outside (a unified street all the same) */
+  const draped=uni!=null?rnd(nk(t.street),35)<.5:rnd(seed,317)<.4;
   wrap(B.small,limbs[0].p,.21,3.2,.13,D.trunk,0);
-  if(!trunkOnly){ let i=0; for(let n=1;n<limbs.length;n++) i=wrap(B.small,limbs[n].p,.1,2,.17,D.limb,i); }
+  if(!trunkOnly&&draped) drape(B.small,t,D.limb);
+  else if(!trunkOnly){ let i=0; for(let n=1;n<limbs.length;n++) i=wrap(B.small,limbs[n].p,.1,2,.17,D.limb,i); }
   return B;
 }
 
