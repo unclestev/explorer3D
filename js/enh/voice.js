@@ -68,7 +68,7 @@ const SW=[[/\breal speed\b/,'rsBtn','Real speed in the cockpit'],[/\brealistic\b
 const CARN=[[/^(the )?(70'?s |seventies )?muscle( car)?$/,'muscle70','the 70\'s muscle car'],[/^(amc )?javelin( amx)?( ?3 ?d)?( ?(v(ersion)? ?)?2)?$/,'javelin3d2','the Javelin'],
   [/^(the )?(2019|twenty nineteen) (lincoln )?navigator$/,'navi19','the 2019 Navigator'],
   [/^(the )?(2023|twenty twenty ?three) (lincoln )?navigator$/,'navi23','the 2023 Navigator'],
-  [/^(lincoln )?navigator$|^lincoln$/,'navigator','the Navigator'],[/^(tesla )?model ?y$|^tesla$/,'modely','the Model Y'],[/^(tesla )?model ?(x|ex)$/,'modelx','the Model X'],[/^(ford )?expedition$/,'expedition','the Expedition'],
+  [/^(lincoln )?navigator$|^lincoln$/,'navigator','the Navigator'],[/^(tesla )?model ?y$|^tesla$/,'modely','the Model Y'],[/^(tesla )?model ?(x|ex)$/,'modelx','the Model X'],[/^(ford )?expedition$/,'expedition','the Expedition'],[/^(the )?(time machine|delorean)$/,'timemachine','the Time Machine'],
   [/^(ford )?explorer( st)?$|^st$/,'explorer','the Explorer'],[/^(snow ?plow|plow truck|plow|snow truck)$/,'snowplow','the snow plow'],[/^tractor$/,'tractor','the tractor'],[/^(speed ?)?boat$/,'boat','the boat']];
 function carName(q){ for(const [re,k,n] of CARN) if(re.test(q)) return [k,n]; return null; }
 async function radio(q){ showBar('Finding '+q+'…',true); const n=await MUSIC.playRadio(q); return say(n?'Playing '+n+'.':'I couldn\'t find '+q+' on the radio.'); }

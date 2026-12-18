@@ -467,6 +467,11 @@ const CARS={
   modelx:{name:'Tesla Model X',paint:0x8f1520,model:'models/model-x.bin?v=4',W:2.0,lamp:.72,front:2.40,sound:'tesla',ev:true,regen:1.7,
     sig:{rear:[.72,1.05,-2.40,.20,.09,Math.PI], front:[.72,.85,2.24,.30,.07,.72], side:[.99,.90,1.16,.14,.05,Math.PI/2]},
     vmax:155/2.237,perf:{t60:3.8,top:155,a0:9.6}},
+  // The time machine (owner 2026-12-18): "1985 DeLorean DMC-12 Time Machine BTTF" by Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0),
+  // modified by tools/make-delorean.py (badges left out, lighter). Rear V6, 5-speed; a little quicker than stock so 88 mph is
+  // easy to reach. Lights, time circuits and their sounds: js/enh/delorean.js.
+  timemachine:{name:'Time Machine',paint:0x9a9da1,model:'models/delorean.glb?v=1',W:1.93,lamp:.58,front:2.12,sound:'prv',vmax:110/2.237,perf:{t60:8.5,top:110,a0:5.6},
+    sig:{rear:[.64,.715,-2.01,.07,.12,Math.PI], front:[.48,.425,2.11,.17,.045,0], side:[.822,.375,1.80,.11,.045,Math.PI/2]}},
   // 2025 Ford Expedition (owner 2026-11-22, photos of a light blue-grey one with the black Stealth-look trim): a 3D model
   // built by tools/make-expedition.py (nothing from the photos copied in). 3.5 L EcoBoost V6, 440 hp: 0-60 in ~5.9 s.
   expedition:{name:'Ford Expedition',paint:0xb4c3d2,model:'models/expedition.glb?v=9',W:2.03,lamp:.80,front:2.67,sound:'ecoboost35',perf:{t60:5.9,top:112,a0:7.4}},

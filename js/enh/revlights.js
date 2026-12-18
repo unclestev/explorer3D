@@ -10,7 +10,7 @@
      lamp; Navigator the lower part of each corner lamp.
    The tractor and the snowmobile have no reversing lamps. window.REVLIGHTS = { on } */
 (()=>{ try{
-const MODEL={ modely:[.45,1.045,-2.30,.12,.06], modelx:[.45,1.06,-2.45,.12,.05], javelin3d2:[.405,.645,-2.46,.14,.08], muscle70:[.44,.72,-2.43,.10,.08],
+const MODEL={ timemachine:[.305,.715,-2.015,.05,.12], modely:[.45,1.045,-2.30,.12,.06], modelx:[.45,1.06,-2.45,.12,.05], javelin3d2:[.405,.645,-2.46,.14,.08], muscle70:[.44,.72,-2.43,.10,.08],
               expedition:[.78,1.17,-2.66,.12,.10], snowplow:[.84,.82,-3.51,.14,.12], navi19:[.59,1.135,-2.56,.24,.035], navi23:[.62,1.085,-2.745,.13,.04] };
 const PHOTO_AT={ explorer:[[.107,.353],[.893,.353]], navigator:[[.059,.267],[.941,.267]] };
 const R=window.REVLIGHTS={ on:false };

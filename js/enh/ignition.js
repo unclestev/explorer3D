@@ -17,8 +17,8 @@ const IGN={state:'on',t:0};
 function HOLD(u){ return Math.min(1,u*5)*(u<1?1:Math.exp(-(u-1)*3.2)); }
 window.IGN=IGN;
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1600); };
-const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&(isTesla(CARKEY)||CARKEY==='golfcart'))?'ev':/^javelin|^muscle70$/.test(CARKEY||'')?'v8':/^navi(gator|19|23)$/.test(CARKEY||'')?'lux':'gas';
-const CRANK={gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
+const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&(isTesla(CARKEY)||CARKEY==='golfcart'))?'ev':/^javelin|^muscle70$/.test(CARKEY||'')?'v8':/^navi(gator|19|23)$/.test(CARKEY||'')?'lux':CARKEY==='timemachine'?'dmc':'gas';
+const CRANK={dmc:1.7,gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
                                                                   // as the engine comes quietly to life (owner 2026-11-21)                       // seconds of cranking before it catches
 IGN.drive=()=>IGN.state==='on';
 IGN.set=function(s){ IGN.state=s; IGN.t=0; show(); };       /* no sound, no cranking (js/enh/golfround.js hands a vehicle back running) */
@@ -146,9 +146,10 @@ function starter(len,k){
       s=(s*1664525+1013904223)>>>0; const nz=s/4294967296-.5; lp+=(nz-lp)*.25; lp2+=(nz-lp2)*.04;
       /* a snowmobile's starter: a high, whirring electric motor on a small gear — the pinion's clack as it meshes, then a strained
          whine that slows with each compression stroke (3 cylinders, ~4.5 a second cranking), with a coarse rattle of the engine over */
+      const stut=k==='dmc'?(t<len*.62&&Math.sin(2*Math.PI*t*2.6)<-.25?.12:1):1;   /* the time machine's starter catches, drops out and catches again */
       const pulse=sl?(.55+.45*Math.pow(.5+.5*Math.sin(2*Math.PI*t*4.5),1.6)):.75+.25*Math.sin(2*Math.PI*t*(k==='diesel'?4:5));   // the compression strokes load it
       const env=Math.min(1,t/(sl?.012:.03))*Math.min(1,(len+.05-t)/.05), clack=sl&&t<.05?Math.exp(-t*140)*nz*3:0;
-      d[i]=sl?((Math.sin(ph)*.42+Math.sin(ph*2)*.2+Math.sin(ph2)*.09+lp*.3+lp2*.55*pulse)*pulse*env*.55+clack*.5):(Math.sin(ph)*.5+Math.sin(ph*2)*.25+Math.sin(ph2)*.12+lp*.6)*pulse*env*.5; }
+      d[i]=sl?((Math.sin(ph)*.42+Math.sin(ph*2)*.2+Math.sin(ph2)*.09+lp*.3+lp2*.55*pulse)*pulse*env*.55+clack*.5):(Math.sin(ph)*.5+Math.sin(ph*2)*.25+Math.sin(ph2)*.12+lp*.6)*pulse*env*.5*stut; }
     const src=A.ctx.createBufferSource(); src.buffer=b; const g=A.ctx.createGain(); g.gain.value=(window.COCKPIT&&COCKPIT.on?.8:.45)*(k==='gas'?.5:1);   // the Explorer's starter is barely heard
     src.connect(g); g.connect(A.bus); src.start(); }catch(e){ console.warn('starter',e); } }
 

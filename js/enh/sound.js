@@ -31,6 +31,9 @@ const ENG={
   amc401:{                                                       // Javelin: 3-speed TorqueCommand, 3.15 axle, 26.5" tyres
     gears:[2.45,1.45,1.0], axle:3.15, tyre:.673*Math.PI,
     idle:700, redline:5200, up:[1700,3000], down:[1050,1300], kick:4200, flare:[1500,2400], gain:.32, skip:false},
+  prv:{proc:'ecoboost30', na:true,                                // the time machine: 2.85 L rear V6, no turbo, 5-speed
+    gears:[3.36,2.06,1.38,1.06,.82], axle:3.44, tyre:.66*Math.PI,
+    idle:820, redline:5900, up:[2100,3300], down:[1150,1500], kick:4300, flare:[1300,2300], gain:.30, skip:false},
   jd68:{ivt:true, idle:850, rated:2100, gain:.17},                // John Deere 6R-style tractor (any car: used in the tractor)
   tesla:{ev:true, ratio:9.04, tyre:.737*Math.PI, gain:.30},       // Model Y: 9.04:1 single speed, 255/45R20 tyres (no idle, no gears); quiet (owner 2026-12-12)
   sled:{cvt:true, idle:1700, engage:3800, clutch:7900, redline:8600, top:95/2.237, gain:.24}   // snowmobile: 4-stroke triple, CVT (engages ~3,800, pulls at ~7,900)
@@ -91,7 +94,7 @@ function engine(E,dt){
   if(v<.3&&gas>.05) target=Math.min(E.redline,E.idle+E.flare[1]*gas*.9);
   A.rpm+=(target-A.rpm)*Math.min(1,dt*(target>A.rpm?5:3.5));     // flywheel inertia
   // turbo boost builds with throttle once the engine is off idle, with spool lag; drops fast when you lift
-  const want=gas*Math.min(1,Math.max(0,(A.rpm-1300)/1800));
+  const want=E.na?0:gas*Math.min(1,Math.max(0,(A.rpm-1300)/1800));
   A.boost+=(want-A.boost)*Math.min(1,dt*(want>A.boost?1.8:6));
   return {rpm:A.rpm, load:gas, boost:A.boost};
 }
@@ -167,7 +170,7 @@ function cabin(inside,tractor){ if(!A.bus) return; const t=A.ctx.currentTime;
    recordings: a car horn is two disc horns a musical third or so apart, each a buzzy tone (rich in harmonics) that the
    horn's trumpet narrows round 2-3 kHz. Ford / Lincoln: the usual low-high pair (~410 + 510 Hz); Javelin: an older, lower
    pair; Model Y: one brighter tone; tractor: a single low one. It works with the engine off, like a real car. */
-const HORN={snowmobile:[520],explorer:[410,510],expedition:[410,510],navigator:[400,500],navi19:[400,500],navi23:[400,500],tesla:[500],javelin:[350,440],tractor:[300]};
+const HORN={timemachine:[370,465],snowmobile:[520],explorer:[410,510],expedition:[410,510],navigator:[400,500],navi19:[400,500],navi23:[400,500],tesla:[500],javelin:[350,440],tractor:[300]};
 const H={on:false,nodes:null};
 function hornTones(){ const k=mode==='tractor'?'tractor':(typeof CARKEY!=='undefined'&&/javelin|^muscle70$/.test(CARKEY))?'javelin':(typeof CARSPEC!=='undefined'&&CARSPEC&&CARSPEC.sound==='tesla')?'tesla':(typeof CARKEY!=='undefined'&&HORN[CARKEY])?CARKEY:'explorer'; return HORN[k]; }
 function horn(v){ v=!!v&&on&&(mode==='car'||mode==='tractor'); if(v===H.on) return; H.on=v;
