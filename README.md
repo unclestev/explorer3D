@@ -85,6 +85,8 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `cull.js` — cuts draw calls: hides the map layers of idle GeoJSON data sources (nothing in them, or nothing within 400 m), drops far map tiles on Low/Medium, hides the redundant background; `ydCull=0` turns it off
   - `feel.js` — driving feel: surface grip, drag and bumps, solid trees / traffic, impact sounds
   - `roadside.js` — sidewalks, curbs, poles and street lights near the car; ⚙️ Asphalt roads
+  - `parktrees.js` — right-of-way trees between curb and sidewalk on residential streets (clear of corners, driveways, lamps), bare branches in winter, and front-yard evergreens
+  - `holiday.js` — Christmas lights from Thanksgiving to January 15 (roofs, windows, garages, porches, wrapped trees) and yard uplights all year; ⚙️ View → Holiday lights
   - `roadlabels.js` — hides road-name labels and route shields (performance; `ydRoadLabels=1` brings them back)
   - `smooth.js` — rounds off the corners of road curves (roads draw from the `roads-smooth` source)
   - `lakes.js` — rounds off the corners of lake, pond and river outlines (water draws from the `water-smooth` source; off with `ydLakes=0`)

@@ -435,7 +435,7 @@ function build(){
     if(C.house){ if(nh>=maxHouses) continue; nh++; } else if(C.feats.length||C.fac&&C.fac.length){ if(nb>=maxBig) continue; nb++; }
     LIFT.push([C,P]);
     for(const f of C.feats) out.push(f);
-    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld) reg.push(C.bld); if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
+    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld){ C.bld.roof=C.feats; reg.push(C.bld); } if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
     if(C.feats.length||w) sig.push(key+w+(TER?'t'+(C.we!=null?1:0):''));
   }
   /* after the buildings themselves, with its own few ms (it must not eat the time new buildings are made in) */
@@ -982,7 +982,7 @@ function facades(P,kx,ky,res,rich){
         if(span[1]-span[0]>=1.6) s=(span[0]+span[1])/2+(fr?0:(hash(seed,41)-.5)*E.L*.3); }
       if(s!=null){
         const dk=door(E,s-.6,s+.6), dc=HM&&HM.door?HM.door:DORS(seed);
-        const porch=fine&&!HM&&hash(seed,85)<.6;                                                                                  // porch roof and posts (below)
+        const porch=fine&&!HM&&hash(seed,85)<.6; if(porch) doors[doors.length-1].porch=1;                                                                                  // porch roof and posts (below)
         if(frames){ put(E,s-.62,s+.62,-.04,.06,0,2.32,trim); put(E,s-.74,s+.74,-.04,.08,2.32,2.44,trim); }       // casing and head trim
         putD(E,s-.48,s+.48,-.04,.05,0,2.1,dc,dk);
         if(fine){ for(const z of [[.25,.95],[1.15,1.85]]) for(const x of [[-.38,-.06],[.06,.38]]) put(E,s+x[0],s+x[1],.05,.065,z[0],z[1],shadeG(dc,-.14));   // four raised panels

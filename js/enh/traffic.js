@@ -367,9 +367,10 @@ function* occJob(){
   if(!OCC.mesh){ OCC.mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide})); OCC.mesh.renderOrder=-10; OCC.mesh.frustumCulled=false; scene.add(OCC.mesh); }
   else { OCC.mesh.geometry.dispose(); OCC.mesh.geometry=geo; }
   OCC.o=[ox,oy]; }
+const wantOcc=()=>!!(window.HOLIDAY&&HOLIDAY.wants());   /* the Christmas lights need the blockers even with traffic off */
 function placeOcc(px,py,m,b){
   if(OCC.job){ const t=performance.now(); try{ while(performance.now()-t<4){ if(OCC.job.next().done){ OCC.job=null; break; } } }catch(e){ console.warn('building blockers',e); OCC.job=null; } }
-  if(!(T.on&&!flying())){ if(OCC.mesh) OCC.mesh.visible=false; return; }
+  if(!((T.on||wantOcc())&&!flying())){ if(OCC.mesh) OCC.mesh.visible=false; return; }
   const moved=OCC.at?meters(OCC.at[1],OCC.at[0],S.lat,S.lng):1e9, age=performance.now()-OCC.t;
   if(!OCC.job&&(moved>180||OCC.ter!==terrainOn||(OCC.dirty&&age>(POWER?6000:3000))||(!OCC.mesh&&age>1500))) safe('building blockers',buildOcc);
   const M=OCC.mesh; if(!M||!OCC.o) return; M.visible=true;
@@ -380,7 +381,7 @@ function placeOcc(px,py,m,b){
 let occT=0;
 function frame(dt){
   if(!T.group) return false;
-  if(!T.on||flying()||!T.segs.length){ if(OCC.mesh) OCC.mesh.visible=false; if(T.group.visible){ T.group.visible=false; return true; } return false; }
+  if(!T.on||flying()||!T.segs.length){ if(!flying()&&wantOcc()) placeOcc(S.lng*MLNG,S.lat*MLAT,mpp(S.lat,S.zoom),rad(S.camB)); else if(OCC.mesh) OCC.mesh.visible=false; if(T.group.visible){ T.group.visible=false; return true; } return false; }
   T.group.visible=true;
   const px=S.lng*MLNG, py=S.lat*MLAT, ph=rad(S.hdg), pv=S.v*SPEEDUP, m=mpp(S.lat,S.zoom), b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
   placeOcc(px,py,m,b);
