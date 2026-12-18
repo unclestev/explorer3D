@@ -1051,7 +1051,13 @@ const UNITS=new Map();                                    // rec.key -> {sig, li
    null: not a strip (fewer than two businesses, or a big store with an anchor in it). */
 function unitCuts(biz,area,o,u){ biz=(biz||[]).filter(b=>typeOf(b)); if(biz.length<2||((area||0)>2500&&biz.some(b=>ANCHOR.has(typeOf(b))))) return null;
   const t=q=>(q[0]-o[0])*u[0]+(q[1]-o[1])*u[1], ts=biz.map(b=>t([b.x,b.y])).sort((x,y)=>x-y), keep=[]; for(const x of ts) if(!keep.length||x-keep[keep.length-1]>3) keep.push(x);
-  if(keep.length<2) return null; const cuts=[]; for(let i=0;i+1<keep.length;i++) cuts.push((keep[i]+keep[i+1])/2); return {ts:keep,cuts,t}; }
+  if(keep.length<2) return null; const cuts=[]; for(let i=0;i+1<keep.length;i++) cuts.push((keep[i]+keep[i+1])/2);
+  /* a bowling alley in a strip takes a wider slice (room for its lanes), leaving each neighbour at least 3 m past its door */
+  const al=biz.find(b=>typeOf(b)==='bowling');
+  if(al){ const need=window.BOWLING?BOWLING.widthFor(al.name):15, ta=t([al.x,al.y]); let k=0; for(let i=1;i<keep.length;i++) if(Math.abs(keep[i]-ta)<Math.abs(keep[k]-ta)) k=i;
+    if(k>0) cuts[k-1]=Math.min(cuts[k-1],Math.max(keep[k-1]+3,keep[k]-need/2));
+    if(k<cuts.length) cuts[k]=Math.max(cuts[k],Math.min(keep[k+1]-3,keep[k]+need/2)); }
+  return {ts:keep,cuts,t}; }
 // the polygon p cut to lo <= (q - o)·u <= hi (two half-planes, Sutherland–Hodgman)
 function slab(p,o,u,lo,hi){ const t=q=>(q[0]-o[0])*u[0]+(q[1]-o[1])*u[1];
   const cut=(poly,keep,lim)=>{ const out=[]; for(let i=0;i<poly.length;i++){ const a=poly[i], b=poly[(i+1)%poly.length], ta=t(a), tb=t(b), ia=keep(ta), ib=keep(tb);
@@ -1068,8 +1074,9 @@ function onEdge(p,A,B){ let best=null;
   return best; }
 function areaOf(p){ let a=0; for(let i=0;i<p.length;i++){ const q=p[i], r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1]; } return Math.abs(a)/2; }
 function units(rec){
-  if(!rec||rec.store||rec.house||rec.parent||(window.BOWLING&&BOWLING.isAlley(rec))||!rec.p||!rec.kx||!window.ROOFS||!ROOFS.bizOf||(rec.doors||[]).length<2) return null;
-  const biz=ROOFS.bizOf(rec).filter(b=>typeOf(b)), sig=biz.length+'|'+rec.doors.length+'|'+(rec.win||[]).length;
+  if(!rec||rec.store||rec.house||rec.parent||!rec.p||!rec.kx||!window.ROOFS||!ROOFS.bizOf||(rec.doors||[]).length<2) return null;
+  const alley=!!(window.BOWLING&&BOWLING.isAlley(rec)); if(alley&&!BOWLING.shared(rec)) return null;     /* an alley on its own is all one room */
+  const biz=ROOFS.bizOf(rec).filter(b=>typeOf(b)), sig=biz.length+'|'+rec.doors.length+'|'+(rec.win||[]).length+'|'+(alley?1:0);
   const c=UNITS.get(rec.key); if(c&&c.sig===sig) return c.list;
   let list=null;
   const p=rec.p; let a, u;
@@ -1088,8 +1095,10 @@ function units(rec){
           const clipT=(P1,P2,tt)=>{ const t1=t(P1), t2=t(P2); if(Math.abs(t2-t1)<1e-6) return P1; const f=(tt-t1)/(t2-t1); return [P1[0]+(P2[0]-P1[0])*f,P1[1]+(P2[1]-P1[1])*f]; };
           if(tA<lo) A=clipT(A,B,lo+.2); else if(tA>hi) A=clipT(A,B,hi-.2); if(t(B)<lo) B=clipT(A,B,lo+.2); else if(t(B)>hi) B=clipT(A,B,hi-.2);
           const e=onEdge(q,A,B); if(e&&e.s1-e.s0>.3) wins.push(Object.assign({},w,{ei:e.ei,s0:+e.s0.toFixed(2),s1:+e.s1.toFixed(2)})); }
-        list.push(Object.assign({},rec,{key:rec.key+'#u'+i,p:q,area:areaOf(q),doors:remap(rec.doors,dxy),garages:remap(rec.garages,dxy),win:wins,parent:rec,unit:i,biz:undefined})); }
-      if(list.length<2) list=null; } }
+        list.push(Object.assign({},rec,{key:rec.key+'#u'+i,p:q,area:areaOf(q),doors:remap(rec.doors,dxy),garages:remap(rec.garages,dxy),win:wins,parent:rec,unit:i,biz:undefined,_bw:undefined,bowlPlan:undefined})); }
+      if(list.length<2) list=null;
+      /* the alley has to end up with a unit of its own, with a way in; if not, it is walled off inside the whole building */
+      if(list&&alley&&!list.some(q=>q.doors.length&&BOWLING.isAlley(q))) list=null; } }
   UNITS.set(rec.key,{sig,list}); if(UNITS.size>300) UNITS.delete(UNITS.keys().next().value);
   return list; }
 // is this map point a business we furnish? (js/enh/buildings.js puts an entrance in front of each one in a strip)

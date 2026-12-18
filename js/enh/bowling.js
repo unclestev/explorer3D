@@ -51,13 +51,22 @@ function alleyPoint(r){
   if(!r||!r.p||!r.kx||r.house&&!CHOSEN.has(r.key)) return null;
   if(r._bw&&r._bw.v===VER) return r._bw.q;
   let hit=CHOSEN.get(r.key)||null;
-  if(!hit) for(const q of pts()){ const x=(q.lng-r.cx)*r.kx, y=(q.lat-r.cy)*r.ky; if(Math.abs(x)>200||Math.abs(y)>200) continue; if(inP(r.p,x,y)||edgeDist(r.p,x,y)<4){ hit=q; break; } }
+  /* a unit of a strip: only the one the point is really in */
+  if(!hit) for(const q of pts()){ const x=(q.lng-r.cx)*r.kx, y=(q.lat-r.cy)*r.ky; if(Math.abs(x)>200||Math.abs(y)>200) continue; if(inP(r.p,x,y)||!r.parent&&edgeDist(r.p,x,y)<4){ hit=q; break; } }
   r._bw={v:VER,q:hit}; return hit; }
 const isAlley=r=>!!alleyPoint(r);
 function lanesOf(r){ const q=alleyPoint(r); if(!q) return 0;
   /* the tiles and OSM can each have a point: take whichever says more */
   let n=0, name=q.name; for(const o of pts()){ if(meters(o.lat,o.lng,q.lat,q.lng)>90) continue; if(o.lanes) n=o.lanes; name=name||o.name; }
   return n||knownLanes(name,q.lat,q.lng); }
+
+/* does the alley share its building with other businesses? A bar or grill of its own doesn't count (three or more do) */
+function shared(r){ if(!r||r.parent||!window.ROOFS||!ROOFS.bizOf) return false; let shop=0, food=0;
+  for(const b of ROOFS.bizOf(r)||[]){ const k=((b.cls||'')+' '+(b.sub||'')).trim(); if(!k||isPoi(b.name,b.cls,b.sub)||/bowl|pro ?shop/i.test(b.name||'')) continue;
+    if(/\b(restaurant|fast_food|cafe|bar|beer|pub|ice_cream|amusement|attraction|entertainment)\b/.test(k)) food++; else shop++; }
+  return shop>0||food>=3; }
+/* the width of building its lanes want (m): the known count, else eight */
+function widthFor(name){ const k=KNOWN.find(([re])=>re.test(name||'')), n=k?k[1]:8; return Math.min(n,40)/2*(D.PAIR+D.GAP)+1.6; }
 
 /* ====================================================================================================================
    the room */
@@ -93,8 +102,9 @@ function inst(geo,mat,list){ const m=new THREE.InstancedMesh(geo,mat,Math.max(1,
 
 function build(g,rec,o){
   drop();
-  if(!rec.bowlPlan||rec.bowlPlan.v!==VER) rec.bowlPlan={v:VER,L:CORE.layout(rec.p,rec.doors,lanesOf(rec))};
-  const L=rec.bowlPlan.L; if(!L) return null;
+  if(!rec.bowlPlan||rec.bowlPlan.v!==VER){ const zone=shared(rec), q=alleyPoint(rec), at=zone&&q?[(q.lng-rec.cx)*rec.kx,(q.lat-rec.cy)*rec.ky]:null;
+    rec.bowlPlan={v:VER,zone,L:CORE.layout(rec.p,rec.doors,lanesOf(rec)||(zone?12:0),at)}; }
+  const L=rec.bowlPlan.L, zone=rec.bowlPlan.zone; if(!L) return null;
   const HC=o.HC, s=L.s, len=D.LEN*s, deck=len+.87, back=deck+D.PIT-.87, appr=L.appr, W=L.width;
   const G=new THREE.Group(); G.position.set(L.O[0],0,-L.O[1]); G.rotation.y=Math.atan2(-L.F[0],L.F[1]); g.add(G);       /* inside: X across, -Z down the lane */
   const mats=[], M=m=>{ mats.push(m); return m; };
@@ -121,7 +131,7 @@ function build(g,rec,o){
   add(box,new THREE.MeshBasicMaterial({color:0x35d6ff}),lit); add(box,new THREE.MeshBasicMaterial({color:0xd8cfc0}),lines);
   add(box,M(lam(0x25304a,0x0c1018)),hoods); add(box,M(lam(0x8d939c,0x202225)),arms);
   const ballGeo=new THREE.SphereGeometry(D.BALL_R,20,14);
-  rackB.forEach((list,i)=>add(ballGeo,M(lam(0xffffff,0x222222,{map:ballTex(BALLC[i])})),list));
+  rackB.forEach((list,i)=>{ const bk=M(lam(0xffffff,0x222222,{map:ballTex(BALLC[i])})); bk.userData.ball=true; add(ballGeo,bk,list); });
   /* the pit, the pinsetter's face with the lane numbers, and glowing trim */
   { const dark=M(lam(0x0c0c10,0x030304));
     const p=new THREE.Mesh(box,dark); p.position.set(W/2,.02,-(deck+(back-deck)/2)); p.scale.set(W,.02,back-deck); G.add(p);
@@ -139,8 +149,10 @@ function build(g,rec,o){
       benches.push([cx,.28,z,w,.14,.5]); backs.push([cx,.62,z+.25,w,.55,.1]); legs.push([cx,.11,z,w-.2,.22,.3]); tables.push([cx,.66,appr+.6,.7,.05,.45]); legs.push([cx,.33,appr+.6,.1,.66,.1]);
       obs.push([cx-w/2,-(z+.32),cx+w/2,-(z-.27)],[cx-.36,-(appr+.84),cx+.36,-(appr+.36)]); }
     add(box,M(lam(0xb3263a,0x3a0c12)),benches); add(box,M(lam(0x8c1c2d,0x2c090e)),backs); add(box,M(lam(0x3b3f47,0x0f1012)),legs); add(box,M(lam(0xe8e4da,0x3a3935)),tables); }
+  /* the walls of an alley inside a mall or a shared building: round the lanes and seats, with a way in */
+  if(zone) partition(G,L,{W,HC,appr,deck,back},rec,obs,M,box);
   /* pins on every lane (the one you're on gets its own, below) */
-  const spots=CORE.pinSpots(len), pm=M(lam(0xffffff,0x4a4844,{vertexColors:true})), all=[];
+  const spots=CORE.pinSpots(len), pm=M(lam(0xffffff,0x4a4844,{vertexColors:true})), all=[]; pm.userData.pin=true;
   for(const l of L.lanes) for(const q of spots) all.push([l.x+q[0],.034,-q[1]]);
   const still=add(pinGeo(),pm,all);
   const live=spots.map(()=>{ const m=new THREE.Mesh(pinGeo(),pm); m.visible=false; G.add(m); return m; });
@@ -154,17 +166,84 @@ function build(g,rec,o){
   const big=new THREE.Group(); { const fr=new THREE.Mesh(box,frame); fr.scale.set(2.52,1.44,.07); big.add(fr); const sc=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.35),tvm); sc.position.z=.04; big.add(sc); }
   big.visible=false; G.add(big);
   /* what you hold and roll, the aim line, the pinsetter's sweep and the bowler */
-  const bm=lam(0xffffff,0x2a2a30,{map:ballTex(BALLC[0])}); const ball=new THREE.Mesh(ballGeo,bm); ball.visible=false; G.add(ball);
+  const bm=lam(0xffffff,0x2a2a30,{map:ballTex(BALLC[0])}); bm.userData.ball=true; const ball=new THREE.Mesh(ballGeo,bm); ball.visible=false; G.add(ball);
   const aim=new THREE.Group(); { const am=new THREE.MeshBasicMaterial({color:0x35e0ff,transparent:true,opacity:.75,depthWrite:false});
     for(let k=0;k<9;k++){ const d=new THREE.Mesh(box,am); d.scale.set(.022,.002,.28); d.position.set(0,.04,-(k*.52+.3)); aim.add(d); }
     const f=new THREE.Mesh(new THREE.RingGeometry(.07,.1,24),am); f.rotation.x=-Math.PI/2; f.position.y=.042; aim.add(f); } aim.visible=false; G.add(aim);
   const sweep=new THREE.Mesh(box,lam(0x9aa0aa,0x33363c)); sweep.scale.set(D.W+.3,.16,.05); sweep.visible=false; G.add(sweep);
   const man=bowler(); man.group.visible=false; G.add(man.group);
   G.traverse(c=>{ if(c.isMesh){ c.frustumCulled=false; if(!c.renderOrder) c.renderOrder=1; } });
-  C={key:rec.key,rec,g,G,L,len,deck,appr,W,HC,pairs,tvs,big,tvc,tvt,live,still,spots,ball,aim,sweep,man,obs,bm,
+  const neon=cosmicExtras(G,L,{W,HC,appr,deck,len}); 
+  C={key:rec.key,rec,g,G,L,neon,zone,dark:null,len,deck,appr,W,HC,pairs,tvs,big,tvc,tvt,live,still,spots,ball,aim,sweep,man,obs,bm,
     mode:'off',st:'aim',t:0,lane:0,lx:()=>C.L.lanes[C.lane].x,line:0,aimA:0,hook:0,q:0,me:null,sim:null,wheel:null,armed:true,was:{},game:KEPT.get(rec.key)||null,note:'',noteT:0,tvAt:0};
   paintTV(); return {mats}; }
-function drop(){ if(!C) return; leave(); stopTV(); C=null; }
+function drop(){ if(!C) return; setDark(false); leave(); stopTV(); C=null; }
+
+/* ---------- the partition ---------- */
+function partition(G,L,d,rec,obs,M,box){
+  const {W,HC,appr,deck,back}=d, m=.8, X0=-m, X1=W+m, Y0=-appr-Math.min(3,L.behind)+.05, Y1=back+.15, T=.14, H=HC;
+  const room=(X,Y)=>{ const {O,R,F}=L; return inP(rec.p,O[0]+R[0]*X+F[0]*Y,O[1]+R[1]*X+F[1]*Y); };
+  /* each side as [along-axis, fixed coordinate, from, to, the way out] */
+  const sides=[{ax:'x',c:Y0,a:X0,b:X1,out:-1},{ax:'y',c:X0,a:Y0,b:Y1,out:-1},{ax:'y',c:X1,a:Y0,b:Y1,out:1},{ax:'x',c:Y1,a:X0,b:X1,out:1}];
+  const pt=(s,u,o)=>s.ax==='x'?[u,s.c+o*s.out]:[s.c+o*s.out,u];
+  /* the doorway: behind the bowlers if there is floor beyond it, else a side; kept toward the bowlers' end */
+  let door=null; for(const s of sides){ for(const u of s.ax==='x'?[(s.a+s.b)/2,s.a+1.6,s.b-1.6]:[s.a+1.6,s.a+3]){ const p=pt(s,u,1.2); if(room(p[0],p[1])){ door={s,u}; break; } } if(door) break; }
+  const wall=M(lam(0x1d2350,0x10142e)), list=[], trim=[];
+  const piece=(s,a,b)=>{ const c=(a+b)/2, len=b-a, p=pt(s,c,0), sx=s.ax==='x'?len:T, sz=s.ax==='x'?T:len;
+    list.push([p[0],H/2,-p[1],sx,H,sz]); trim.push([p[0],2.35,-p[1],sx+.02,.07,sz+.02]);
+    obs.push([p[0]-sx/2,p[1]-sz/2,p[0]+sx/2,p[1]+sz/2]); };
+  for(const s of sides){ let from=null; const n=Math.max(1,Math.ceil((s.b-s.a)/.3)), st=(s.b-s.a)/n;
+    for(let i=0;i<=n;i++){ const u=s.a+(i+.5)*st, p=i<n?pt(s,u,0):null, on=i<n&&room(p[0],p[1])&&!(door&&door.s===s&&Math.abs(u-door.u)<1.2);
+      if(on&&from==null) from=s.a+i*st; else if(!on&&from!=null){ piece(s,from,s.a+i*st); from=null; } } }
+  G.add(inst(box,wall,list)); G.add(inst(box,new THREE.MeshBasicMaterial({color:0xff4fa3}),trim));
+  /* over the doorway: a header and the name */
+  if(door){ const {s,u}=door, c=canvas(512,128), x=c.getContext('2d'); x.fillStyle='#161d52'; x.fillRect(0,0,512,128); x.strokeStyle='#ffd23f'; x.lineWidth=8; x.strokeRect(4,4,504,120);
+    x.fillStyle='#fff'; x.font='bold 84px Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('BOWLING',256,68);
+    const p=pt(s,u,0); if(HC>2.5){ const head=new THREE.Mesh(box,wall); head.position.set(p[0],(2.4+HC)/2,-p[1]); head.scale.set(s.ax==='x'?2.4:T,HC-2.4,s.ax==='x'?T:2.4); G.add(head); }
+    const t=texOf(c);
+    for(const o of [1,-1]){ const q=pt(s,u,o*(T/2+.012)), mk=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshBasicMaterial({map:t}));
+      const nx=s.ax==='x'?0:s.out*o, ny=s.ax==='x'?s.out*o:0; mk.position.set(q[0],Math.min(HC-.3,2.72),-q[1]); mk.rotation.y=Math.atan2(nx,-ny); G.add(mk); } } }
+
+/* ---------- cosmic bowling: the lights out, black-light lanes, glowing pins, balls and gutters ---------- */
+let COSMIC=false; try{ COSMIC=localStorage.getItem('ydCosmic')==='1'; }catch(e){}
+function toggleCosmic(){ if(!C||!C.me) return false; COSMIC=!COSMIC; try{ localStorage.setItem('ydCosmic',COSMIC?'1':'0'); }catch(e){} toast(COSMIC?'🌌 Cosmic bowling':'💡 House lights up',1500); setDark(COSMIC); return true; }
+function cosmicExtras(G,L,d){
+  const {W,HC,appr,deck,len}=d, n=new THREE.Group(); n.visible=false; G.add(n);
+  const COL=[0xff2fd0,0x22e6ff,0x8cff3a], mats=COL.map(c=>new THREE.MeshBasicMaterial({color:c})), box=new THREE.BoxGeometry(1,1,1), lists=[[],[],[]];
+  L.lanes.forEach((l,i)=>{ for(const sd of [-1,1]) lists[i%3].push([l.x+sd*(D.W/2+D.GUT-.015),.045,-deck/2,.022,.012,deck]);
+    lists[(i+1)%3].push([l.x,.046,-.02,D.W,.006,.05]);
+    for(let k=-3;k<=3;k++) lists[(i+2)%3].push([l.x+k*5*D.W/39,.038,-(4.57+(3-Math.abs(k))*.3),.035,.002,.26]); });
+  lists.forEach((a,i)=>n.add(inst(box,mats[i],a)));
+  /* stars on the ceiling and the spots a mirror ball throws over the floor */
+  const stars=[], rnd=k=>{ const s=Math.sin(k*127.1)*43758.5; return s-Math.floor(s); };
+  for(let i=0;i<260;i++) stars.push(rnd(i+1)*W,HC-.06,appr-rnd(i+400)*(appr+len));
+  const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));
+  n.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xcfe4ff,size:.035})));
+  const dot=new THREE.CircleGeometry(.11,12); dot.rotateX(-Math.PI/2);
+  const spots=[]; for(let i=0;i<30;i++){ const m=new THREE.Mesh(dot,new THREE.MeshBasicMaterial({color:COL[i%3],transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending})); n.add(m); spots.push({m,u:rnd(i+7)*Math.PI*2,r:.2+rnd(i+90)*.8,s:(i%2?1:-1)*(.12+rnd(i+31)*.2)}); }
+  const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,1),new THREE.MeshBasicMaterial({color:0xbfd4ff,wireframe:true})); ball.position.set(W/2,Math.min(HC-.25,3.3),appr*.4); n.add(ball);
+  n.traverse(c=>{ if(c.isMesh||c.isPoints){ c.frustumCulled=false; c.renderOrder=2; } });
+  return {group:n,mats,spots,ball,t:0,COL}; }
+function neonTick(dt){ const N=C.neon; if(!COSMIC) return; N.t+=dt;
+  N.mats.forEach((m,i)=>m.color.setHSL((N.t*.04+i/3)%1,1,.56)); N.ball.rotation.y+=dt*.7;
+  const W=C.W; for(const s of N.spots){ const a=s.u+N.t*s.s; s.m.position.set(W/2+Math.cos(a)*s.r*W/2,.05,(Math.sin(a*1.3)*s.r*.5+.5)*(C.appr+C.len*.6)-C.len*.6); }
+  if(typeof dirty!=='undefined') dirty=true; }
+/* every material in the room gets a night twin while cosmic is on (the shared ones are left as they were) */
+function setDark(on){ if(!C) return; C.neon.group.visible=on;
+  if(!on){ if(C.dark){ for(const [mesh,day,night] of C.dark){ mesh.material=day; night.dispose(); } C.dark=null; } if(typeof dirty!=='undefined') dirty=true; return; }
+  if(C.dark) return; C.dark=[]; const twins=new Map();
+  C.g.traverse(o=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)) return; for(let p=o;p&&p!==C.g;p=p.parent) if(p===C.neon.group) return;
+    const day=o.material;
+    if(o.isInstancedMesh&&day.isMeshBasicMaterial&&day.map&&day.side===THREE.DoubleSide){ let dim=twins.get(day); if(!dim){ dim=day.clone(); dim.color.setHex(0x17153a); twins.set(day,dim); } o.material=dim; C.dark.push([o,day,dim]); return; }   /* the store's ceiling panels */
+    if(day.isMeshBasicMaterial&&day.map) return;                 /* the screens and lane numbers stay lit */
+    if(day.isMeshBasicMaterial){ const gm=o.geometry; if(!gm.boundingBox) gm.computeBoundingBox();      /* only the ceiling lamps go out */
+      if(o.isInstancedMesh||gm.boundingBox.min.y+o.position.y<C.HC-.2) return; }
+    let night=twins.get(day); if(!night){ night=day.clone();
+      if(day.userData.pin){ night.emissive.setHex(0xc4c8ff); night.color.setHex(0x8890ff); }
+      else if(day.userData.ball){ night.emissive.setHex(0xffffff); night.emissiveMap=day.map; night.color.setHex(0x333333); }
+      else { night.color.multiply(new THREE.Color(.16,.15,.34)); if(night.emissive){ night.emissive.multiplyScalar(.12); night.emissive.b+=.045; } if(night.emissiveIntensity!=null) night.emissiveIntensity*=.35; }
+      twins.set(day,night); }
+    o.material=night; C.dark.push([o,day,night]); }); }
 
 /* ---------- the bowler: an original jointed figure; frame x right, y up, f forward (down the lane) ---------- */
 function bowler(){
@@ -241,7 +320,7 @@ function start(){ if(!C) return; C.game=newGame(); KEPT.set(C.key,C.game); stepU
 function stepUp(){ if(!C||!C.game) return; C.mode='play'; setLane(C.lane); if(!C.up) rack(); else showPins(null); aimState();
   const f=window.WALK&&WALK.fpv; if(f){ if(C.fov0==null) C.fov0=f.fov; f.fov=52; } paintTV(); }
 function aimState(){ C.st='aim'; C.t=0; C.sim=null; C.aimA=0; C.armed=false; C.ball.visible=true; C.man.group.visible=true; C.aim.visible=true; C.sweep.visible=false;
-  const c=BALLC[C.game.turn%4]; if(C.bm.userData.c!==c){ C.bm.map.dispose(); C.bm.map=ballTex(c); C.bm.userData.c=c; C.bm.needsUpdate=true; } }
+  const c=BALLC[C.game.turn%4]; if(C.bm.userData.c!==c){ setDark(false); C.bm.map.dispose(); C.bm.map=ballTex(c); C.bm.userData.c=c; C.bm.needsUpdate=true; } }
 function leave(){ if(!C) return; rollSound(0);
   if(C.fov0!=null&&window.WALK&&WALK.fpv){ WALK.fpv.fov=C.fov0; C.fov0=null; if(typeof LOOK!=='undefined') LOOK.pitch=0; }
   const was=C.mode; C.mode='off'; C.man.group.visible=C.aim.visible=C.ball.visible=C.sweep.visible=false; C.live.forEach(m=>m.visible=false);
@@ -370,19 +449,21 @@ function step(dt,rec,me,io){
   if(!C) return null;
   if(!me||!rec||rec.key!==C.key){ if(C.mode!=='off') leave(); if(TV.box) TV.box.style.visibility='hidden'; return null; }
   C.me=me; trackTV();
+  if(COSMIC&&!C.dark) setDark(true); neonTick(dt);
   if(C.noteT>0){ C.noteT-=dt; if(C.noteT<=0) paintTV(); }
   const [X,Y]=toLane(me.x,me.y);
-  const near=X>-1&&X<C.W+1&&Y<.6&&Y>-C.appr-Math.min(3,C.L.behind)-.5;
+  const near=X>-1&&X<C.W+1&&Y<.6&&Y>-C.appr-Math.min(3,C.L.behind)+(C.zone?0:-.5);
+  const cosBtn={t:COSMIC?'🌌 Cosmic: on':'🌌 Cosmic: off',f:toggleCosmic};
   const tvBtn={t:'📺 TV',f:()=>panel.style.display==='block'?closePanel():openPanel()};
   if(C.mode!=='play'){
     if(C.mode==='menu'&&!near){ C.mode='off'; }
     if(C.mode==='off'){
       if(!near) return TV.box||panel.style.display==='block'?{hud:'',buttons:[tvBtn],power:null}:null;
       C.lane=nearLane(X);
-      const b=[{t:'🎳 Bowl (Enter)',f:()=>{ C.mode='menu'; },go:true},tvBtn]; if(C.game&&!C.game.over) b.push({t:'Resume game',f:stepUp});
+      const b=[{t:'🎳 Bowl (Enter)',f:()=>{ C.mode='menu'; },go:true},cosBtn,tvBtn]; if(C.game&&!C.game.over) b.push({t:'Resume game',f:stepUp});
       return {hud:'🎳 Lane '+(C.lane+1)+' of '+C.L.lanes.length+(C.game?'\n'+lines().join('\n'):''),buttons:b,power:null}; }
     return {hud:'🎳 Lane '+(C.lane+1)+' · new game',buttons:[{t:'Players: '+OPT.players+' ⇄',f:()=>{ OPT.players=OPT.players%4+1; }},{t:'Bumpers: '+(OPT.bumpers?'on':'off'),f:()=>{ OPT.bumpers=!OPT.bumpers; }},
-      {t:'Start',f:start,go:true},{t:'Cancel',f:()=>{ C.mode='off'; }}],power:null}; }
+      cosBtn,{t:'Start',f:start,go:true},{t:'Cancel',f:()=>{ C.mode='off'; }}],power:null}; }
   /* bowling: you're planted; the view is yours to aim with */
   const G=C.game; C.t+=dt; let f=startF(), power=null, sweet=.75;
   const gas=typeof S.gas==='number'?S.gas:0, keys=window.CTRL&&CTRL.keys, pedal=padIn()&&!(keys&&(keys.has('KeyW')||keys.has('ArrowUp')))?gas:0;
@@ -416,11 +497,11 @@ function step(dt,rec,me,io){
   const tip=C.st==='aim'?(C.noteT>0?C.note:'Move, aim, then hold to swing · '+hookName()):C.st==='charge'?'Let go in the green':C.st==='pedal'?'Lift off the pedal to bowl':C.noteT>0?C.note:'';
   const hud=head+'\n'+lines().join('\n')+(tip?'\n'+tip:'');
   let buttons;
-  if(G.over) buttons=[{t:'Play again',f:start,go:true},{t:'New setup',f:()=>{ leave(); C.mode='menu'; }},tvBtn,{t:'Step back',f:stepBack}];
+  if(G.over) buttons=[{t:'Play again',f:start,go:true},{t:'New setup',f:()=>{ leave(); C.mode='menu'; }},cosBtn,tvBtn,{t:'Step back',f:stepBack}];
   else if(C.st!=='aim'&&C.st!=='charge'&&C.st!=='pedal') buttons=[tvBtn,{t:'Step back',f:stepBack}];
   else buttons=[{t:'🎳 Hold to bowl (Space)',hold:true,go:true},{t:'◀ Feet',f:()=>{ C.line=clamp(C.line-.08,-.48,.48); }},{t:'Feet ▶',f:()=>{ C.line=clamp(C.line+.08,-.48,.48); }},
     {t:'↶ Aim',f:()=>{ C.aimA=clamp(C.aimA-.004,-.06,.06); }},{t:'Aim ↷',f:()=>{ C.aimA=clamp(C.aimA+.004,-.06,.06); }},
-    {t:'Hook ◀',f:()=>nudgeHook(-1)},{t:'Hook ▶',f:()=>nudgeHook(1)},tvBtn,{t:'Step back',f:stepBack}];
+    {t:'Hook ◀',f:()=>nudgeHook(-1)},{t:'Hook ▶',f:()=>nudgeHook(1)},cosBtn,tvBtn,{t:'Step back',f:stepBack}];
   return {hud,buttons,power,sweet}; }
 function ballAt(h){ C.ball.visible=true; C.ball.position.set(h[0],h[1]-.06,-(h[2]+.03)); }
 function act(){ if(!C||!C.me) return false;
@@ -476,7 +557,9 @@ function choose(list){ for(const q of pts()){ let inside=false, best=null, bd=45
 function draw(){
   if(!window.ROOFS||!ROOFS.doorsNear||typeof map==='undefined'||!pts().length) return;
   const list=ROOFS.doorsNear(); choose(list);
-  const jobs=list.filter(r=>!r.parent&&r.p&&r.kx&&isAlley(r)&&(r.area==null||r.area>120));
+  const jobs=[]; for(const r of list){ if(r.parent||!r.p||!r.kx||!isAlley(r)||(r.area!=null&&r.area<=120)) continue;
+    const us=window.INTERIOR&&INTERIOR.units?safe('units',()=>INTERIOR.units(r)):null, mine=(us||[]).filter(isAlley);
+    if(mine.length) jobs.push(...mine); else jobs.push(r); }
   const sig=jobs.map(r=>r.key+':'+(r.h||0)+':'+(r.doors||[]).length).sort().join(';'); if(sig===SIG&&map.getSource('bowl-sign')) return;
   const out=[]; for(const r of jobs) safe('bowl sign',()=>signFor(out,r));
   if(!map.getSource('bowl-sign')){ map.addSource('bowl-sign',{type:'geojson',data:{type:'FeatureCollection',features:[]},maxzoom:20,tolerance:0,buffer:8});
@@ -484,7 +567,7 @@ function draw(){
   map.getSource('bowl-sign').setData({type:'FeatureCollection',features:out}); SIG=sig; }
 onTick(2000,function bowlingTick(){ if(typeof styleReady==='undefined'||!styleReady) return; safe('bowling points',()=>{ tilePoints(); osmPoints(); }); safe('bowling signs',draw); });
 
-window.BOWLING={isAlley,lanesOf,build,playing:()=>!!(C&&C.mode==='play'),start,playTV,stopTV,state:()=>C,
+window.BOWLING={shared,widthFor,toggleCosmic,cosmic:()=>COSMIC,isAlley,lanesOf,build,playing:()=>!!(C&&C.mode==='play'),start,playTV,stopTV,state:()=>C,
   points:pts, addPoint:q=>{ OSM.push(Object.assign({k:'test'+OSM.length,name:'',lanes:0},q)); VER++; },
   throwAt:(o)=>{ if(!C||C.mode!=='play') return false; C.line=o.x||0; C.aimA=o.aim||0; C.hook=o.hook||0; deliver(o.power==null?.75:o.power,0); return true; }};
 })();

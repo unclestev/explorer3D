@@ -93,7 +93,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `jetsound.js` — the F/A-18's synthesized sounds: engines, afterburner, APU start, wind, gear, touchdown, cockpit warnings
   - `ice.js` — water freezes at 32 °F or below (from the real weather) so you can skate on it
   - `playkit.js`, `hoops.js`, `darts.js` — games indoors on foot: shoot baskets in school gyms (ball cart, 2s and 3s on the scoreboard), darts in bars (501, 301, Cricket, Around the clock, Count-up)
-  - `bowling.js`, `bowlingcore.js` — bowling alleys: lanes in any business mapped as one (real lane count where known), ten-pin scoring for 1-4 players, an animated bowler, a TV over each pair (YouTube on yours), rooftop signs; `node tools/test-bowling.js` checks the scoring, pin physics and lane fitting
+  - `bowling.js`, `bowlingcore.js` — bowling alleys: lanes in any business mapped as one (real lane count where known), ten-pin scoring for 1-4 players, an animated bowler, a TV over each pair (YouTube on yours), rooftop signs, cosmic bowling, and walled off inside shared buildings; `node tools/test-bowling.js` checks the scoring, pin physics and lane fitting
   - `rink.js` — ice arenas get a hockey rink inside, with a puck and nets
   - `names.js` — business names (shops, restaurants, fuel…) on signs over nearby buildings' roofs; ⚙️ View → Business names
   - `boot.js` — starts the modules; must load last

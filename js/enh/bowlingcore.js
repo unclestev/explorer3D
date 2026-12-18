@@ -115,7 +115,7 @@ function axes(p){ const bins=[]; for(let i=0;i<p.length;i++){ const a=p[i], b=p[
     let hit=bins.find(o=>Math.min(Math.abs(o.g-g),Math.PI/2-Math.abs(o.g-g))<.09); if(hit){ if(L>hit.max){ hit.max=L; hit.g=g; } hit.w+=L; } else bins.push({g,w:L,max:L}); }
   return bins.sort((m,n)=>n.w-m.w).slice(0,2).map(o=>o.g); }
 
-function fit(p,doors,want,s,appr){
+function fit(p,doors,want,s,appr,near){
   const need=DIM.DECK*s+(DIM.PIT-.87), cap=want||MAXFILL, M=.25, C=.25;   /* M: clear of the walls */
   let best=null;
   for(const g of axes(p)) for(let k=0;k<4;k++){
@@ -142,13 +142,15 @@ function fit(p,doors,want,s,appr){
         let bad=0, good=0; for(const d of dq){ if(d[0]>a-1.2&&d[0]<b+1.2&&d[1]>foul-1&&d[1]<hi+1) bad++; else if(d[1]<lo+1) good++; }
         const back=Math.min(6,Math.max(0,lo-y0));           /* room behind the approach for seats */
         const centred=-Math.abs((a-x0)-(x1-b))*.02;
-        const score=lanes.length*100-bad*260+Math.min(good,2)*30+back*8-(y1-hi)*3+centred;
+        const mid=(a+b)/2, deckY=(foul+hi)/2;          /* near: where the business is, inside a shared building */
+        const by=near?Math.hypot(mid-(near[0]*R[0]+near[1]*R[1]),deckY-(near[0]*F[0]+near[1]*F[1]))*6:0;
+        const score=lanes.length*100-by-bad*260+Math.min(good,2)*30+back*8-(near?0:(y1-hi)*3)+centred;
         if(!best||score>best.score){ const ox=a, O=[R[0]*ox+F[0]*foul, R[1]*ox+F[1]*foul];
           best={score,O,R,F,s,appr,n:lanes.length,width:b-a,behind:lo-y0,lanes:lanes.map(l=>({x:l.x-a,pair:l.pair,side:l.side}))}; } } } }
   return best; }
 /* regulation first; a building too small for a full lane gets a shorter approach, then shorter lanes (same widths) */
-function layout(p,doors,want){
-  for(const [s,appr] of [[1,DIM.APPR],[1,3.2],[.8,3],[.62,2.6],[.45,2]]){ const L=fit(p,doors,want,s,appr); if(L) return L; }
+function layout(p,doors,want,near){
+  for(const [s,appr] of [[1,DIM.APPR],[1,3.2],[.8,3],[.62,2.6],[.45,2]]){ const L=fit(p,doors,want,s,appr,near); if(L) return L; }
   return null; }
 
 window.BOWLCORE={DIM,pinSpots,newBall,step,simulate,sheet,layout,MAXFILL};
