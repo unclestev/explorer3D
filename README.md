@@ -89,6 +89,8 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `smooth.js` — rounds off the corners of road curves (roads draw from the `roads-smooth` source)
   - `lakes.js` — rounds off the corners of lake, pond and river outlines (water draws from the `water-smooth` source; off with `ydLakes=0`)
   - `glidelod.js` — while hang gliding: satellite on, 3D detail added back in steps as you come down
+  - `jet.js` — the F/A-18 (✈️ or key 1): its own mode; flight model, chase view and HUD view, G29 / controller / keyboard / touch flying. Model `models/f18.glb` ("F18" by manilov.ap, CC BY 4.0, prepared by `tools/make-f18.py`)
+  - `jetsound.js` — the F/A-18's synthesized sounds: engines, afterburner, APU start, wind, gear, touchdown, cockpit warnings
   - `ice.js` — water freezes at 32 °F or below (from the real weather) so you can skate on it
   - `playkit.js`, `hoops.js`, `darts.js` — games indoors on foot: shoot baskets in school gyms (ball cart, 2s and 3s on the scoreboard), darts in bars (501, 301, Cricket, Around the clock, Count-up)
   - `rink.js` — ice arenas get a hockey rink inside, with a puck and nets

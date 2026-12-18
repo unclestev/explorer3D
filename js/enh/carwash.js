@@ -148,7 +148,7 @@ FRAME_HOOKS.push(function carwashRoom(dt){ if(off||mode!=='car'||!window.WALK||!
 onTick(200,function carwashWatch(){ if(off||typeof S==='undefined') return; const el=eligible(), b=document.getElementById('washBtn');
   if(b){ b.style.display=el?'':'none'; }
   if(el){ const near=el.f.t>-3&&Math.abs(el.f.w)<2.4&&(S.v||0)*SPEEDUP<6; if(near) begin(el.s,el.e); } });
-onTick(1500,function carwashBind(){ if(off||typeof S==='undefined'||mode==='glider') return;
+onTick(1500,function carwashBind(){ if(off||typeof S==='undefined'||flying()) return;
   if(!W.at||Math.hypot((S.lat-W.at[0])*MLAT,(S.lng-W.at[1])*MLAT*Math.cos(S.lat*RAD))>3500) load(); bind(); });
 const wb=document.getElementById('washBtn'); if(wb) wb.addEventListener('click',e=>{ e.stopPropagation(); safe('carwash',()=>press('button')); });
 

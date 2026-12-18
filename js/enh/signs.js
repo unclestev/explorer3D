@@ -130,7 +130,7 @@ onTick(500,function signalTick(){
 // rail crossings: a bump as you cross (checked along the path travelled, so it can't be skipped at speed) and a heads-up
 onTick(100,function xingTick(){
   const x=S.lng*MLNG, y=S.lat*MLAT, p=ENH.prevXY||[x,y]; ENH.prevXY=[x,y];
-  if(!OX.xings.length||mode==='glider'||mode==='boat'||mode==='walk') return;
+  if(!OX.xings.length||flying()||mode==='boat'||mode==='walk') return;
   const sp=Math.abs(S.v), now=Date.now(), hx=Math.sin(rad(S.hdg)), hy=Math.cos(rad(S.hdg));
   for(const o of OX.xings){
     const dx=o.x-x, dy=o.y-y, d=Math.hypot(dx,dy);
@@ -222,7 +222,7 @@ onReady(function signs3d(){
 });
 FRAME_HOOKS.push(function streetSigns(dt){
   if(!G3) return false;
-  if(mode==='glider'){ if(G3.visible){ G3.visible=false; return true; } return false; }
+  if(flying()){ if(G3.visible){ G3.visible=false; return true; } return false; }
   let changed=false;
   if(SG.dirty){ syncSigns(); changed=true; }
   if(!signs3.size) return changed;
@@ -283,7 +283,7 @@ function csSync(){ CS.dirty=false; const cx=S.lng*MLNG, cy=S.lat*MLAT, R=POWER?2
   for(const [k,g] of CS.map) if(!want.has(k)){ csKill(g); CS.map.delete(k); }
   for(const [k,o] of want) if(!CS.map.has(k)) CS.map.set(k,csMake(o)); }
 FRAME_HOOKS.push(function cockpitSigns(dt){
-  const FP=!!(window.COCKPIT&&COCKPIT.on)&&mode!=='glider';
+  const FP=!!(window.COCKPIT&&COCKPIT.on)&&!flying();
   if(map.getLayer('sg-icons')&&CS.vis!==FP){ CS.vis=FP; try{ map.setLayoutProperty('sg-icons','visibility',FP?'none':'visible'); }catch(e){} }   // the flat icons only outside
   if(!FP){ if(CS.g&&CS.g.visible){ CS.g.visible=false; return true; } return false; }
   if(!CS.g){ CS.g=new THREE.Group(); scene.add(CS.g); CS.dirty=true; }

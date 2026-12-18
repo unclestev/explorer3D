@@ -37,7 +37,7 @@ onTick(1000,function timeTick(){
 onTick(250,function distTick(){
   const x=S.lng*MLNG, y=S.lat*MLAT;
   if(lastPos){ const d=Math.hypot(x-lastPos[0],y-lastPos[1]);
-    if(d<600){ const m=d/(mode==='glider'?GSPEED:SPEEDUP), mi=m/GAME_MILE;       // miles as the speedometer counts them
+    if(d<600){ const m=mode==='jet'?0:d/(mode==='glider'?GSPEED:SPEEDUP), mi=m/GAME_MILE;       // miles as the speedometer counts them
       P.dist[mode]=(P.dist[mode]||0)+mi;
       if(driving()&&mi>0){ P.safe.streak+=mi; if(P.safe.streak>P.safe.best) P.safe.best=P.safe.streak;
         clean+=mi; while(clean>=.25){ clean-=.25; P.safe.score=Math.min(100,P.safe.score+1); } } } }
@@ -84,7 +84,7 @@ onTick(1000,function exploreTick(){
   if(driving()&&onRoad&&roadName){ const k=roadName.trim();
     if(k&&!P.streets[k]){ P.streets[k]={t:Date.now(),town:townNow()}; const n=Object.keys(P.streets).length;
       if(n===1||n%10===0) pop('🛣️ '+n+(n===1?' street':' streets')+' driven'); emit('street',{name:k}); save(); } }
-  if(mode==='glider') return;
+  if(flying()) return;
   const x=S.lng*MLNG, y=S.lat*MLAT;
   const visit=(q,cls)=>{ const d=Math.hypot(q.lng*MLNG-x,q.lat*MLAT-y); if(d>45) return;
     const key=q.name+'@'+q.lat.toFixed(4)+','+q.lng.toFixed(4); if(P.spots[key]) return;

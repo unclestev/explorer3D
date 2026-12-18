@@ -181,7 +181,7 @@ function load(){ if(busy||typeof ovFetch!=='function'||typeof S==='undefined'||D
     .catch(()=>{ let c=null; try{ c=JSON.parse(localStorage.getItem(ck)||'null'); }catch(_){} busy=false; retryT=Date.now()+120000; if(c) done(c); }); }
 
 onReady(function waterparks(){ layers(); map.on('styledata',()=>{ if(!map.getLayer('wp-solid')) layers(); }); });
-onTick(3000,function waterparksTick(){ if(typeof S==='undefined'||mode==='glider') return;
+onTick(3000,function waterparksTick(){ if(typeof S==='undefined'||flying()) return;
   if(!at||Math.hypot((S.lat-at[0])*111320,(S.lng-at[1])*111320*Math.cos(S.lat*Math.PI/180))>3000) load(); });
 
 /* ---------- questions from the rest of the game ---------- */

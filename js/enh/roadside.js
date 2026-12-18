@@ -286,7 +286,7 @@ onReady(function roadside(){
 // rebuild after driving ~80 m (Low: 120 m) or when the road lines were refreshed; never while gliding
 onTick(700,function roadsideTick(){
   if(!map.getLayer('rs-fw')||!map.getLayer('rs-fwj')) footways();
-  if(!map.getSource('roadside')||mode==='glider') return;
+  if(!map.getSource('roadside')||flying()) return;
   const moved=RS.at?meters(RS.at[1],RS.at[0],S.lat,S.lng):1e9;
   if(moved>(POWER?120:80)||(roadGeo.t&&roadGeo.t!==RS.geoT&&moved>25)) safe('roadside',build);
   // lamps glow after dark

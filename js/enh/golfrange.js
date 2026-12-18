@@ -93,7 +93,7 @@ function offer(){
   if(v){ offered=v; GOLF.say('🎯 '+v.name+'\nPick a game. You play from where you stand'+(v.range?'':', facing the way you face now'));
     GOLF.buttons(Object.keys(GAMES).map((k,i)=>({t:GAMES[k].label+(i?'':' (Enter)'),go:!i,enter:!i,f:()=>{ offered=null; play(v,k); }}))); }
   else if(offered){ offered=null; GOLF.say(''); GOLF.buttons([]); } }
-onTick(5000,function rangeLoad(){ if(typeof mode!=='undefined'&&mode!=='glider') safe('range load',load); });
+onTick(5000,function rangeLoad(){ if(typeof mode!=='undefined'&&!flying()) safe('range load',load); });
 onTick(500,function rangeDesk(){ safe('range desk',offer); });
 window.GOLFRANGE={venues:()=>venues,setVenues:v=>{ venues=v; at=[S.lat,S.lng]; },play,stop,offering:()=>!!offered,state:()=>G};
 })();

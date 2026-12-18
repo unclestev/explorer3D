@@ -195,5 +195,5 @@ function load(){
 
 window.GOLFMAP={redraw:()=>{ dirty2=true; },courses:()=>[...loaded.values()],list:()=>found,load,frame,parse,inRing,inEdge,edgeDist,centre,busy:()=>busy};
 onReady(function golf(){ setTimeout(()=>safe('golf',load),5000); });
-onTick(5000,function golfTick(){ if(typeof mode!=='undefined'&&mode!=='glider') safe('golf',load); });
+onTick(5000,function golfTick(){ if(typeof mode!=='undefined'&&!flying()) safe('golf',load); });
 })();

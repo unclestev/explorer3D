@@ -242,7 +242,7 @@ function newPart(anyY){ const w=innerWidth, h=innerHeight, W=AT.wx,   /* the pag
   return p; }
 function wxFrame(now){
   if(!WX.run) return;
-  const idle=Math.abs(S.v)<.3&&mode!=='glider';
+  const idle=Math.abs(S.v)<.3&&!flying();
   if(POWER&&now-WX.last<(idle?120:32)){ requestAnimationFrame(wxFrame); return; }
   const dt=Math.min(.05,(now-WX.last)/1000); WX.last=now;
   const W=AT.wx, x=wxCv.getContext('2d');

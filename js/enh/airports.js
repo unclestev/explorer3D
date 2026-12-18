@@ -199,7 +199,7 @@ function dropLights(){ for(const k of ['rw','tw','bc']) if(NL[k]){ NL[k].geometr
 const isNight=()=>{ const a=YD.AT; return !!(a&&a.k>.55); };
 FRAME_HOOKS.push(function airportLights(dt){
   if(!NL.rw) return false;
-  const want=isNight()&&NL.n>0&&mode!=='glider'&&!(window.WALK&&WALK.inside&&WALK.inside.rec);
+  const want=isNight()&&NL.n>0&&!flying()&&!(window.WALK&&WALK.inside&&WALK.inside.rec);
   let changed=!!NL.dirty; NL.dirty=false;
   if(want!==NL.on){ NL.on=want; for(const k of ['rw','tw','bc']) NL[k].visible=want; changed=true; }
   if(!want) return changed;

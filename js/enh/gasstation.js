@@ -162,7 +162,7 @@ function layers(){ safe('gas layers',()=>{
 function tileFuel(){ let fs=[]; try{ fs=map.querySourceFeatures(bSrc,{sourceLayer:'poi',filter:['==',['get','class'],'fuel']}); }catch(e){ return []; }
   const out=[]; for(const f of fs){ const c=f.geometry&&f.geometry.coordinates; if(c&&!out.some(s=>meters(s.lat,s.lng,c[1],c[0])<50)) out.push({id:'t'+c[0].toFixed(5)+','+c[1].toFixed(5),lng:c[0],lat:c[1]}); }
   return out; }
-function tick(){ if(off||typeof S==='undefined'||mode==='glider'||!map||!map.getSource) return; chain();
+function tick(){ if(off||typeof S==='undefined'||flying()||!map||!map.getSource) return; chain();
   if(!D.at||meters(D.at[0],D.at[1],S.lat,S.lng)>4000||(!D.ok&&Date.now()-D.t>200000)) load();
   if(!D.ok&&D.busy&&Date.now()-D.t<60000) return;                             /* give Overpass a minute before falling back to the tiles */
   let todo=null; for(const s of (D.ok?D.fuel:tileFuel()).concat(D.ev)) if(!done.has(s.id)&&meters(s.lat,s.lng,S.lat,S.lng)<220){ todo=s; break; }   /* one a tick: the buildings round it must be loaded, and fitting takes a moment */

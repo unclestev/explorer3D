@@ -369,7 +369,7 @@ function* occJob(){
   OCC.o=[ox,oy]; }
 function placeOcc(px,py,m,b){
   if(OCC.job){ const t=performance.now(); try{ while(performance.now()-t<4){ if(OCC.job.next().done){ OCC.job=null; break; } } }catch(e){ console.warn('building blockers',e); OCC.job=null; } }
-  if(!(T.on&&mode!=='glider')){ if(OCC.mesh) OCC.mesh.visible=false; return; }
+  if(!(T.on&&!flying())){ if(OCC.mesh) OCC.mesh.visible=false; return; }
   const moved=OCC.at?meters(OCC.at[1],OCC.at[0],S.lat,S.lng):1e9, age=performance.now()-OCC.t;
   if(!OCC.job&&(moved>180||OCC.ter!==terrainOn||(OCC.dirty&&age>(POWER?6000:3000))||(!OCC.mesh&&age>1500))) safe('building blockers',buildOcc);
   const M=OCC.mesh; if(!M||!OCC.o) return; M.visible=true;
@@ -380,7 +380,7 @@ function placeOcc(px,py,m,b){
 let occT=0;
 function frame(dt){
   if(!T.group) return false;
-  if(!T.on||mode==='glider'||!T.segs.length){ if(OCC.mesh) OCC.mesh.visible=false; if(T.group.visible){ T.group.visible=false; return true; } return false; }
+  if(!T.on||flying()||!T.segs.length){ if(OCC.mesh) OCC.mesh.visible=false; if(T.group.visible){ T.group.visible=false; return true; } return false; }
   T.group.visible=true;
   const px=S.lng*MLNG, py=S.lat*MLAT, ph=rad(S.hdg), pv=S.v*SPEEDUP, m=mpp(S.lat,S.zoom), b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
   placeOcc(px,py,m,b);
@@ -427,7 +427,7 @@ onReady(function trafficInit(){
 });
 // rebuild the road graph as you drive into new map tiles
 onTick(1500,function trafficGraph(){
-  if(!T.on||!T.parts||mode==='glider') return;
+  if(!T.on||!T.parts||flying()) return;
   const moved=T.builtAt?meters(T.builtAt[1],T.builtAt[0],S.lat,S.lng):1e9, age=performance.now()-T.builtT;
   if(moved>350||(T.tilesDirty&&age>(POWER?8000:4000))) safe('traffic graph',build);
   else if(YD.OX&&YD.OX.at!==T.oxAt&&T.segs.length) safe('traffic signs',markControls);   // new stop/light data: attach it now
