@@ -138,7 +138,7 @@ split_steering()
 HINGE = {'DoorL': np.array([.15, 1.10, 0]), 'DoorR': np.array([-.15, 1.10, 0])}
 def split_doors():
     count = dict.fromkeys(HINGE, 0)
-    for k in [k for k in GROUPS if k[0] == 'body']:
+    for k in [k for k in GROUPS if k[0] == 'body' and k[1] != 'EngineA']:
         P, N, UV, I = join(GROUPS[k]); lab = components(P, I)
         masks = {n: np.zeros(len(I), bool) for n in HINGE}
         for l in np.unique(lab):
