@@ -338,7 +338,8 @@ function roomKind(r,SH){ if(SH) return 'store'; if(window.RINK&&RINK.arena(r)) r
 // the look of one building's room, picked from its key alone: {kind, HC (ceiling height), wallM, floorM, ceilM, trof}
 /* a business (js/enh/interiors.js, owner 2026-12-03): restaurant, bank, gym… from the map's business points in the building; in a
    strip of shops, the one nearest where you stand (the door you came in by). null = not a business we know: the kinds below */
-function bizLook(r,SH){ if(SH||r.house||r.gym||!window.INTERIOR||!window.ROOFS||!ROOFS.bizOf||(window.RINK&&RINK.arena(r))) return null;
+function bizLook(r,SH){ if(!SH&&window.BOWLING&&window.INTERIOR&&BOWLING.isAlley(r)) return INTERIOR.look(Object.assign({},r,{biz:[{cls:'bowling_alley',sub:'bowling_alley',name:'',x:0,y:0}]}),prng(seedOf(r.key+'|biz')),null);   /* a bowling alley (js/enh/bowling.js) */
+  if(SH||r.house||r.gym||!window.INTERIOR||!window.ROOFS||!ROOFS.bizOf||(window.RINK&&RINK.arena(r))) return null;
   if(r.furnish) return INTERIOR.look(Object.assign({},r,{biz:[{cls:r.furnish,sub:r.furnish,name:'',x:0,y:0}]}),prng(seedOf(r.key+'|biz')),null);   /* a building that says what it is (Traughber's school: js/enh/traughber.js) */
   r.biz=ROOFS.bizOf(r); if(!r.biz.length) return null; const at=r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null;
   return INTERIOR.look(r,prng(seedOf(r.key+'|biz')),at); }
@@ -546,7 +547,8 @@ function buildRoom(r){
   LKEY=r.key; { const sv=LSWS[r.key]; LSW[0]=sv?sv[0]:true; LSW[1]=sv?sv[1]:true; }     // each building keeps its own switch positions
   ROOM.dimM=[wallM,floorM,ceilM]; ROOM.gm=(r.gym||GZ)&&GYMM.list?GYMM.list.concat([rmat('truss',0xeeeeea,0x2a2a28)]):null;
   /* furniture for a business (js/enh/interiors.js phase 2): laid out from the door you're at / came in by; it dims with the switches */
-  if(LK.biz&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
+  if(LK.biz&&LK.biz.fam==='bowling'){ if(window.BOWLING) safe('lanes',()=>{ const res=BOWLING.build(g,r,{HC}); if(res) ROOM.gm=(ROOM.gm||[]).concat(res.mats); }); }   /* the lanes, always (js/enh/bowling.js) */
+  else if(LK.biz&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
     if(res&&res.mats.length) ROOM.gm=(ROOM.gm||[]).concat(res.mats); });
   if(LK.trof){ troffers(g,p,HC,GZ&&GZ.ring); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
   else { let cx=0,cy=0; for(const q of p){ cx+=q[0]; cy+=q[1]; } cx/=p.length; cy/=p.length;       // a ceiling light in the middle of the room

@@ -89,6 +89,8 @@ const T={
     floors:[['carpet','#3a2a4a'],['carpet','#5a2228']],walls:[DRY('#3a3240'),DRY('#4a2a2e')],ceils:[['deck','#1e1c22']]},
   library:{fam:'rows',label:'Library',HC:[3,4.2,.6],
     floors:[['carpet','#5f6b77'],['carpet','#6b5f52']],walls:[DRY('#efe9de'),DRY('#e2e6e8')],ceils:[DROP]},
+  bowling:{fam:'bowling',label:'Bowling alley',HC:[3.6,5,1],
+    floors:[['carpet','#2c2350'],['carpet','#1f2c55'],['carpet','#43224a']],walls:[DRY('#2a2f4a'),DRY('#3a2440'),DRY('#23384a')],ceils:[['deck','#1b1a22']]},
   /* Open floor */
   gym:{fam:'open',label:'Fitness',HC:[3.2,5,.8],
     floors:[['rubber','#3a3a3a'],['rubber','#2e3440']],walls:[DRY('#e9eaec'),DRY('#30343a'),['block','#ffffff','#e6e6e2','#4a4f57']],ceils:[['deck','#2a2a2a'],['deck','#d8d8d8']]},
@@ -127,12 +129,13 @@ const SUB={
   place_of_worship:'worship',cinema:'cinema',theatre:'cinema',library:'library',
   fitness_centre:'gym',sports_centre:'gym',yoga:'gym',
   childcare:'childcare',kindergarten:'childcare',
+  bowling_alley:'bowling',
   community_centre:'civic',townhall:'civic',courthouse:'civic',fire_station:'civic',police:'civic',social_facility:'civic',public_building:'civic',museum:'civic',
   hotel:'hotel',motel:'hotel',hostel:'hotel',guest_house:'hotel',
   car_repair:'auto',car_wash:'auto',tyres:'auto',
   office:'office',company:'office',government:'office',schoolrooms:'schoolrooms'
 };
-const CLS={carwash:'carwash',barber:'barber',restaurant:'restaurant',fast_food:'fast_food',cafe:'cafe',ice_cream:'icecream',bakery:'cafe',bar:'bar',beer:'bar',
+const CLS={carwash:'carwash',bowling_alley:'bowling',barber:'barber',restaurant:'restaurant',fast_food:'fast_food',cafe:'cafe',ice_cream:'icecream',bakery:'cafe',bar:'bar',beer:'bar',
   grocery:'grocery',alcohol_shop:'grocery',pharmacy:'pharmacy',hardware:'hardware',books:'books',music:'books',electronics:'books',mobile_phone:'books',
   clothing_store:'clothing',department_store:'clothing',shoe_shop:'clothing',jewelry:'jewelry',optician:'jewelry',furniture:'furniture',florist:'florist',
   bicycle:'bicycle',car:'car',bank:'bank',insurance:'bank',real_estate:'bank',travel_agent:'bank',post:'post',
@@ -1065,7 +1068,7 @@ function onEdge(p,A,B){ let best=null;
   return best; }
 function areaOf(p){ let a=0; for(let i=0;i<p.length;i++){ const q=p[i], r=p[(i+1)%p.length]; a+=q[0]*r[1]-r[0]*q[1]; } return Math.abs(a)/2; }
 function units(rec){
-  if(!rec||rec.store||rec.house||rec.parent||!rec.p||!rec.kx||!window.ROOFS||!ROOFS.bizOf||(rec.doors||[]).length<2) return null;
+  if(!rec||rec.store||rec.house||rec.parent||(window.BOWLING&&BOWLING.isAlley(rec))||!rec.p||!rec.kx||!window.ROOFS||!ROOFS.bizOf||(rec.doors||[]).length<2) return null;
   const biz=ROOFS.bizOf(rec).filter(b=>typeOf(b)), sig=biz.length+'|'+rec.doors.length+'|'+(rec.win||[]).length;
   const c=UNITS.get(rec.key); if(c&&c.sig===sig) return c.list;
   let list=null;
