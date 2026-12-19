@@ -36,13 +36,22 @@ function ballTex(){ const c=document.createElement('canvas'); c.width=256; c.hei
   return new THREE.CanvasTexture(c); }
 
 /* ---------- the scoreboard on the wall ---------- */
-function paintBoard(){ if(!C||!C.board) return; const {canvas,tex}=C.board, x=canvas.getContext('2d'), s=C.score, n=v=>String(v).padStart(2,'0');
-  x.fillStyle='#0c0d10'; x.fillRect(0,0,256,96); x.textBaseline='alphabetic';
-  x.fillStyle='#e8a43a'; x.font='bold 22px monospace'; x.textAlign='left'; x.fillText('SCORE',14,38);
-  x.fillStyle='#ff5a36'; x.font='bold 46px monospace'; x.textAlign='right'; x.fillText(n(s.pts),242,46);
-  x.fillStyle='#e8a43a'; x.font='bold 19px monospace'; x.textAlign='center'; x.fillText('2PT '+n(s.two)+'  3PT '+n(s.three),128,71);
-  x.fillStyle='#9aa0aa'; x.font='bold 16px monospace'; x.fillText('SHOTS '+n(s.shots),128,90);
-  tex.needsUpdate=true; }
+const fmt=t=>{ t=Math.max(0,Math.ceil(t)); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); };
+function paintBoard(){ if(!C||!C.board) return; const {canvas,tex}=C.board, x=canvas.getContext('2d'), s=C.score, n=v=>String(v).padStart(2,'0'), up=s.left<=0&&s.over, blink=up&&Math.floor(C.t*2)%2===0;
+  x.fillStyle='#0c0d10'; x.fillRect(0,0,320,128); x.textBaseline='alphabetic';
+  x.fillStyle='#e8a43a'; x.font='bold 22px monospace'; x.textAlign='left'; x.fillText('TIME',14,44);
+  x.fillStyle=blink?'#2a0d08':(s.run?'#5aff7a':'#ff5a36'); x.font='bold 56px monospace'; x.textAlign='right'; x.fillText(fmt(s.left),306,54);
+  x.fillStyle='#2a2d34'; x.fillRect(14,64,292,2);
+  x.fillStyle='#e8a43a'; x.font='bold 22px monospace'; x.textAlign='left'; x.fillText('SCORE',14,100);
+  x.fillStyle='#ff5a36'; x.font='bold 46px monospace'; x.textAlign='right'; x.fillText(n(s.pts),306,102);
+  x.fillStyle='#9aa0aa'; x.font='bold 17px monospace'; x.textAlign='center'; x.fillText('2PT '+n(s.two)+'  3PT '+n(s.three)+'  SHOTS '+n(s.shots),160,124);
+  tex.needsUpdate=true; C.shown=fmt(s.left)+(blink?'b':'')+(s.run?'r':''); }
+/* the game clock (owner 2026-12-19): counts down while it runs, buzzes at 00:00 */
+function clockTick(dt){ const s=C.score; if(!s.run) return;
+  s.left-=dt; if(s.left<=0){ s.left=0; s.run=false; s.over=true; C.msg='⏱ Time!'; C.msgT=4; if(PLAY.sfx.buzzer) PLAY.sfx.buzzer(); paintBoard(); } }
+function clockSet(m){ const s=C.score; s.set=clamp(Math.round((s.set||600)/60+m),1,60)*60; if(!s.run){ s.left=s.set; s.over=false; } paintBoard(); }
+function clockGo(){ const s=C.score; if(s.run){ s.run=false; } else { if(s.left<=0){ s.left=s.set; } s.over=false; s.run=true; } paintBoard(); }
+function clockReset(){ const s=C.score; s.run=false; s.over=false; s.left=s.set; paintBoard(); }
 
 /* ---------- the cart: a rolling two-tier rack ---------- */
 function cart(g,x,y,ang,ballGeo,ballMat){
@@ -68,7 +77,7 @@ function build(g,r,o){
   drop(); if(!o||!o.court||!o.hoops) return;
   const court=o.court, ballGeo=new THREE.SphereGeometry(BR,24,18), ballMat=new THREE.MeshLambertMaterial({map:ballTex(),emissive:0x2a1406});
   const at=cartSpot(r,court), K=cart(g,at[0],at[1],court.ang,ballGeo,ballMat);
-  let score=SCORES.get(r.key); if(!score){ score={pts:0,two:0,three:0,shots:0}; SCORES.set(r.key,score); }
+  let score=SCORES.get(r.key); if(!score){ score={pts:0,two:0,three:0,shots:0,set:600,left:600,run:false,over:false}; SCORES.set(r.key,score); }
   const ux=Math.cos(court.ang), uy=Math.sin(court.ang);
   /* the two baskets, in room coordinates; lift follows the winch (the hoops hang up high until lowered) */
   const hoops=o.hoops.list.map((h,i)=>{ const e=h.e!=null?h.e:(i?1:-1), ax=h.ax||[ux,uy], bx=h.H.position.x, by=-h.H.position.z; return {e,ax,side:!!h.side,H:h.H,bx,by,x:bx-ax[0]*.45*e,y:by-ax[1]*.45*e}; });   /* the side baskets point across the court */
@@ -145,7 +154,8 @@ function made(b){ const s=C.score; s.pts+=b.worth; if(window.SPORTS) SPORTS.hoop
 function step(dt,rec,me,io){
   if(!C) return null;
   if(!me||!rec||rec.key!==C.key){ C.view.visible=false; if(C.st!=='none'){ C.st='none'; refill(); } return null; }
-  C.me=me; PLAY.eye(C.view,me); C.t+=dt; if(C.msgT>0) C.msgT-=dt;
+  C.me=me; PLAY.eye(C.view,me); C.t+=dt; if(C.msgT>0) C.msgT-=dt; clockTick(dt);
+  { const s0=C.score, k=fmt(s0.left)+((s0.left<=0&&s0.over&&Math.floor(C.t*2)%2===0)?'b':'')+(s0.run?'r':''); if(k!==C.shown) paintBoard(); }
   /* loose balls: fly, settle, and after a while go back to the cart */
   for(let i=C.flying.length-1;i>=0;i--){ const b=C.flying[i]; b.t+=dt;
     const n=Math.max(1,Math.ceil(dt*240)); for(let k=0;k<n;k++) fly(b,dt/n);
@@ -183,9 +193,10 @@ function step(dt,rec,me,io){
   if(C.st==='none'&&io.down&&(near||loose)) grab();
   if(C.st==='none'&&!near&&!loose&&!(C.flying.length&&C.flying.some(b=>b.t<4))) return null;
   const buttons=[];
-  if(C.st==='none'){ if(near||loose) buttons.push({t:'🏀 Grab a ball (Enter)',f:grab}); if(near&&(s.shots||s.pts)) buttons.push({t:'Reset score',f:()=>{ s.pts=s.two=s.three=s.shots=0; paintBoard(); }}); }
+  if(C.st==='none'){ if(near||loose) buttons.push({t:'🏀 Grab a ball (Enter)',f:grab}); if(near&&(s.shots||s.pts)) buttons.push({t:'Reset score',f:()=>{ s.pts=s.two=s.three=s.shots=0; paintBoard(); }});
+    if(near){ buttons.push({t:s.run?'⏸ Pause clock':'▶ Start clock ('+fmt(s.left>0?s.left:s.set)+')',f:clockGo}); if(!s.run){ buttons.push({t:'Clock −1 min',f:()=>clockSet(-1)}); buttons.push({t:'Clock +1 min',f:()=>clockSet(1)}); } if(s.left!==s.set||s.run) buttons.push({t:'Reset clock',f:clockReset}); } }
   else if(C.st==='hold'||C.st==='charge'){ buttons.push({t:'🏀 Hold to shoot (Space)',hold:true,go:true}); buttons.push({t:'Put it back',f:putBack}); }
-  let hud='🏀 '+s.pts+' points · 2s: '+s.two+' · 3s: '+s.three+' · shots: '+s.shots;
+  let hud='🏀 '+fmt(s.left)+' · '+s.pts+' points · 2s: '+s.two+' · 3s: '+s.three+' · shots: '+s.shots;
   if(C.msgT>0) hud+='\n'+C.msg;
   else if(C.st==='hold'||C.st==='charge') hud+='\n'+(C.winch.o<1?'Hoops coming down…':h?'From here: '+pts(h,me.x,me.y)+' points':'Turn to face a basket');
   return {hud,buttons,power:C.st==='charge'||C.st==='push'?C.q:null,sweet:SWEET}; }
