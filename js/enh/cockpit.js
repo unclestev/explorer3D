@@ -2963,6 +2963,7 @@ function n9Trim(G,W,parts){ const K=stitchKit(G,'#a9885c'), {hit,stitch,every}=K
   const back=(l,cx,z)=>stitch(every(l).map(([dx,y])=>hit(seats,new V3(cx+dx,y,z),new V3(0,0,1)))), flat=(l,cx,y)=>stitch(every(l).map(([dx,z])=>hit(seats,new V3(cx+dx,y,z),new V3(0,-1,0))));
   for(const cx of [-.459,.459]){ for(const l of [N9S.back,...N9S.cross,...N9S.shoulders,...N9S.bolsters]) back(l,cx,-.30); for(const l of N9S.cush) flat(l,cx+(cx<0?.006:-.006),.95); }
   for(const cx of [-.472,.472]) for(const l of [N9S.back2,...N9S.cross2]) back(l,cx,.70);
+  for(const l of [[[-.47,.985],[-.505,1.01],[-.505,1.25],[-.475,1.295],[.475,1.295],[.505,1.25],[.505,1.01],[.47,.985],[-.47,.985]]]) back(l,0,1.25);   /* third-row bench */
   for(const side of [-1,1]) for(const l of N9S.door) stitch(every(l).map(([u,y])=>hit(doors,new V3(side*.45,y,-u),new V3(side,0,0),p=>Math.abs(p.x)>.72,.001)),null,true);
   if(wm.length) K.rim(W,K.index(wm),.172,.172,[[22,158],[215,325]]);
   const D=dashKit(G,parts), all=K.index(K.parts(/./)), top=(x,z)=>{ const h=hit(all,new V3(x,1.18,z),new V3(0,-1,0),null,.0001); return (h?h.y:1.07)+.002; };
@@ -3023,13 +3024,14 @@ function aviTrim(G,W,parts){ const K=stitchKit(G,'#c4986a'), mine=re=>K.index(K.
   const back=(l,cx,z)=>stitch(every(l).map(([dx,y])=>hit(seats,new V3(cx+dx,y,z),new V3(0,0,1)))), flat=(l,cx,y)=>stitch(every(l).map(([dx,z])=>hit(seats,new V3(cx+dx,y,z),new V3(0,-1,0))));
   for(const cx of [-.423,.423]){ back(AVS.back,cx,-.55); for(const l of [...AVS.cross,...AVS.shoulders]) back(l,cx,-.55); for(const l of AVS.cush) flat(l,cx,.95); }
   for(const cx of [-.442,.442]){ back(AVS.back2,cx,.62); for(const l of [...AVS.cross2,...AVS.shoulders2]) back(l,cx,.62); for(const l of AVS.cush2) flat(l,cx,.8); }
+  for(const cx of [-.308,.308]) for(const l of [[[.150,.775],[.150,1.120],[.138,1.150],[.115,1.166],[-.115,1.166],[-.138,1.150],[-.150,1.120],[-.150,.775]],[[.138,1.001],[-.138,1.001]],[[.245,1.217],[.152,1.148]],[[-.245,1.217],[-.152,1.148]]]) back(l,cx,1.3);   /* third row */
   for(const side of [-1,1]) for(const l of AVS.door) stitch(every(l).map(([u,y])=>hit(doors,new V3(side*.45,y,-u),new V3(side,0,0),p=>Math.abs(p.x)>.72,.001)),null,true);
   K.rim(W,wheel,.152,.146,[[22,158],[210,330]]);
   /* the console */
   const lit=parts.lit=[], glow=o=>{ const m=new THREE.MeshBasicMaterial(Object.assign({toneMapped:false},o)); lit.push({m,c:m.color.clone()}); return m; };
   const all=K.index(K.parts(/./)), front=(x,y)=>{ const h=hit(all,new V3(x,y,-.48),new V3(0,0,-1),null,.0001); return h?h.z:-.72; };
   const face=(x,y,z,t)=>{ const o=new THREE.Group(); o.position.set(x,y,z); o.rotation.x=-(t==null?40:t)*DEG; G.add(o); return o; };   /* the stack leans back */
-  { const T=canvasTex(512,64), o=face(0,1.033,front(0,1.033)+.01), pl=mesh(new THREE.PlaneGeometry(.15,.019),new THREE.MeshBasicMaterial({map:T.t,transparent:true,toneMapped:false}),o,false,false); parts.prnd={T,lux:true,cur:null,m:pl.material}; }
+  { const T=canvasTex(512,64), o=face(0,1.033,front(0,1.033)+.01), pl=mesh(new THREE.PlaneGeometry(.15,.019),new THREE.MeshBasicMaterial({map:T.t,transparent:true,toneMapped:false}),o,false,false); parts.prnd={T,lux:true,bright:true,cur:null,m:pl.material}; }
   const label=(x,y,w,h,z,text,px)=>{ const T=canvasTex(128,Math.round(128*h/w)), c=T.x; c.textAlign='center'; c.textBaseline='middle'; c.font='600 '+px+'px system-ui,Arial'; c.fillStyle='#dfe8f6'; c.fillText(text,64,T.c.height/2);
     mesh(new THREE.PlaneGeometry(w,h),glow({map:T.t,transparent:true}),face(x,y,z),false,false); };
   const kz=front(0,.995)+.012; mesh(new THREE.TorusGeometry(.026,.0018,8,48),glow({color:0x5fb0ff}),face(0,.995,kz),false,false); label(0,.968,.04,.012,kz,'VOL',38);
