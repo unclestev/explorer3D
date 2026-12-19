@@ -431,15 +431,16 @@ function gymDecor(g,p,HC,r,TH2){
       const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1),new THREE.MeshBasicMaterial({map:tex})), q=[a[0]+ux*sm-nx*(TH2+.03),a[1]+uy*sm-ny*(TH2+.03)];
       m.position.set(q[0],y,-q[1]); m.rotation.y=Math.atan2(-nx,ny); g.add(m); } }
   /* the PA (owner 2026-12-19: "put the speakers in the spots at Traughber junior high in the gym"): four black two-way cabinets hung
-     on cables from the trusses, spread over the ceiling (two rows of three), and a floor subwoofer in
+     on cables from the trusses, spread over the ceiling, some over the middle, and a floor subwoofer in
      a corner at each end. Their spots are kept in ROOM.spk (room metres, three.js axes: x, up, -y) for the sound (js/enh/gymaudio.js) */
   if(window.GYMSPK){ const list=[], SY=Math.max(3.6,Math.min(HC-1.9,7.6)), TY=HC-1.4, P2=(u,v)=>[UX*u+VX*v,UY*u+VY*v];
     const put=(kind,u,v,y,o)=>{ const q=P2(u,v), m=GYMSPK.make(kind,rmat,o), k=(o&&o.k!=null)?o.k:1, dx=(cx-q[0])*k, dz=-(cy-q[1])*k, d=Math.hypot(dx,dz)||.01, ty=kind==='sub'?y:1.4;
       m.position.set(q[0],y,-q[1]); m.rotation.order='YXZ'; m.rotation.y=Math.atan2(dx,dz); m.rotation.x=kind==='sub'?0:Math.atan2(y-ty,d); g.add(m);
       const dy=ty-y, dl=Math.hypot(dx,dy,dz); list.push({sub:kind==='sub',x:q[0],y:y,z:-q[1],dx:dx/dl,dy:dy/dl,dz:dz/dl}); };
     /* spread over the ceiling, not along the walls (owner 2026-12-19): two rows of three hung cabinets over the floor, each aimed mostly down and a little toward the middle; a floor subwoofer in a corner at each end */
-    for(const f of [-.3,0,.3]){ const u=um+f*LU, seg=across(u);
-      if(seg&&seg[1]-seg[0]>=9){ const sm=(seg[0]+seg[1])/2, off=Math.min(5.5,(seg[1]-seg[0])/4); for(const s of [-1,1]) put('hung',u,sm+s*off,SY,{cable:TY-(SY+.35),k:.25}); } }
+    /* staggered, so some hang over the middle of the floor and not only toward the sides: two toward each side at the ends, two over the centre line between them */
+    for(const [f,r] of [[-.33,-1],[-.33,1],[.33,-1],[.33,1],[-.12,0],[.12,0]]){ const u=um+f*LU, seg=across(u);
+      if(seg&&seg[1]-seg[0]>=9){ const sm=(seg[0]+seg[1])/2, off=r*Math.min(5.5,(seg[1]-seg[0])/4); put('hung',u,sm+off,SY,{cable:TY-(SY+.35),k:.25}); } }
     for(const e of [-1,1]){ const us=um+e*(LU/2-TH2-.6), sg=across(us); if(sg&&sg[1]-sg[0]>=6) put('sub',us,e<0?sg[1]-TH2-.7:sg[0]+TH2+.7,.35); }
     if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
