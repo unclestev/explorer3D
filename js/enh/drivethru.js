@@ -43,12 +43,12 @@ const toLL=(s,x,y)=>[s.lng+x/s.kx,s.lat+y/MLAT];
 function near(lng,lat){ return D.list.find(L=>Math.abs(lng-L.s.lng)*L.s.kx<400&&Math.abs(lat-L.s.lat)*MLAT<400); }
 /* is a wall piece (middle at lng/lat, half as long as `half`, bottom at b metres) over an opening? */
 function blocks(lng,lat,half,b){ if(b>=TALL) return false; const L=near(lng,lat); if(!L) return false; const x=(lng-L.s.lng)*L.s.kx, y=(lat-L.s.lat)*MLAT;
-  for(const bl of L.blds) for(const o of bl.ops){ const dx=x-o.x, dy=y-o.y; if(Math.abs(dx*o.ux+dy*o.uy)<WIDE/2+half&&Math.abs(dx*o.nx+dy*o.ny)<2) return true; }
+  for(const bl of L.blds) if(!bl.wash) for(const o of bl.ops){ const dx=x-o.x, dy=y-o.y; if(Math.abs(dx*o.ux+dy*o.uy)<WIDE/2+half&&Math.abs(dx*o.nx+dy*o.ny)<2) return true; }
   return false; }
 /* the outline (lng/lat, closed) with a recess at each opening, for the walls below the header; null when it has none */
 function notch(ring){ const L=near(ring[0][0],ring[0][1]); if(!L) return null; const s=L.s, p=ring.slice(0,-1).map(q=>[(q[0]-s.lng)*s.kx,(q[1]-s.lat)*MLAT]), per={};
   let any=false; const ccw=area(p)>0?1:-1;
-  for(const bl of L.blds) for(const o of bl.ops){ const n=nearest(p,o.x,o.y); if(!n||n.d>3||Math.abs(n.ux*o.ux+n.uy*o.uy)<.8) continue;
+  for(const bl of L.blds) if(!bl.wash) for(const o of bl.ops){ const n=nearest(p,o.x,o.y); if(!n||n.d>3||Math.abs(n.ux*o.ux+n.uy*o.uy)<.8) continue;
     const a=p[n.i], b=p[(n.i+1)%p.length], E=Math.hypot(b[0]-a[0],b[1]-a[1]); if(E<3) continue;
     const w=Math.min(WIDE,E-.6), c=Math.max(w/2+.3,Math.min(E-w/2-.3,(n.x-a[0])*n.ux+(n.y-a[1])*n.uy));
     let deep=60; const mx=a[0]+n.ux*c, my=a[1]+n.uy*c; for(let j=0;j<p.length;j++){ if(j===n.i) continue; const q=cross([mx,my],[mx-n.nx*60,my-n.ny*60],p[j],p[(j+1)%p.length]); if(q) deep=Math.min(deep,Math.hypot(q[0]-mx,q[1]-my)); }
@@ -82,11 +82,13 @@ function washDir(w){ for(const L of D.list) for(const q of L.washes){ const m=to
 function alignWash(){ if(!window.WASH) return;
   for(const w of WASH.state.sites){ if(w.kind!=='tunnel'||w.mapped===D.ver||!w.doors) continue; const r=w.rec, o=w.o;
     for(const L of D.list) for(const q of L.washes){ const m=toLL(L.s,(q.a[0]+q.z[0])/2,(q.a[1]+q.z[1])/2), x=(m[0]-r.cx)*r.kx-o.cx, y=(m[1]-r.cy)*r.ky-o.cy;
-      if(Math.hypot(x,y)>40) continue; const off=-x*o.uy+y*o.ux; w.mapped=D.ver; if(Math.abs(off)<.3||Math.abs(off)>8) continue;
+      if(Math.hypot(x,y)>40) continue; const off=-x*o.uy+y*o.ux; w.mapped=D.ver; const dir=washDir(w); if(dir&&dir!==w.e0){ w.e0=dir; WASH.rewall(); }   /* the equipment is laid out from the entrance end */
+       if(Math.abs(off)<.3||Math.abs(off)>8) continue;
       o.cx-=o.uy*off; o.cy+=o.ux*off;
       for(const g of w.doors){ const gw=Math.hypot(g.x1-g.x0,g.y1-g.y0), n=nearest(r.p,(g.x0+g.x1)/2-o.uy*off,(g.y0+g.y1)/2+o.ux*off); if(!n) continue;
         const a=r.p[n.i], b=r.p[(n.i+1)%r.p.length], E=Math.hypot(b[0]-a[0],b[1]-a[1]), wd=Math.min(gw,E-.8), c=Math.max(wd/2+.4,Math.min(E-wd/2-.4,(n.x-a[0])*n.ux+(n.y-a[1])*n.uy));
         Object.assign(g,{ei:n.i,s0:c-wd/2,s1:c+wd/2,x0:a[0]+n.ux*(c-wd/2),y0:a[1]+n.uy*(c-wd/2),x1:a[0]+n.ux*(c+wd/2),y1:a[1]+n.uy*(c+wd/2),nx:n.nx,ny:n.ny}); }
+      WASH.rewall();
       if(window.WALK&&WALK.redrawInside&&WALK.inside&&WALK.inside.rec===r) WALK.redrawInside(); } } }
 
 /* ---------- the openings on the walk-in records, so the room shows them ---------- */
@@ -136,15 +138,15 @@ function makeSigns(L){ const G=new THREE.Group(), s=L.s, BLUE='#0b3fae';
     sign(G,[inN.x+inN.nx*.3,inN.y+inN.ny*.3],inN.nx,inN.ny,TALL,board(['CAR WASH','ENTRANCE ▼'],BLUE,8));
     sign(G,[outN.x+outN.nx*.3,outN.y+outN.ny*.3],outN.nx,outN.ny,TALL,board(['EXIT ONLY'],'#b3261e',6));
     const pts=approach(s,q); let total=0; for(let i=0;i+1<pts.length;i++) total+=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);
-    for(const d of [12,45,80,115]){ const k=Math.min(d,total-2), at=along(pts,k); if(!at) continue;
+    for(const d of [55,125]){ const k=Math.min(d,total-2), at=along(pts,k); if(!at) continue;   /* two on the way in (owner 2026-12-18: not every few metres), then the one over the door */
       /* t = the way a driver is heading here; the sign stands to their right, facing them; the arrow says which way the drive goes next */
       const ahead=along(pts,Math.max(0,k-18)), t=at.t, u=ahead?unit(ahead.p[0]-at.p[0],ahead.p[1]-at.p[1]):t, turn=t[0]*u[1]-t[1]*u[0];
       const arrow=turn>.3?'◀ CAR WASH':turn<-.3?'CAR WASH ▶':'CAR WASH ▲';
-      sign(G,[at.p[0]+t[1]*4.2,at.p[1]-t[0]*4.2],-t[0],-t[1],1.6,board([arrow,d<20?'ENTER HERE':'ENTRANCE'],BLUE,4.2),true);
+      sign(G,[at.p[0]+t[1]*4.2,at.p[1]-t[0]*4.2],-t[0],-t[1],1.6,board([arrow,'ENTRANCE'],BLUE,4.2),true);
       if(k<d) break; } }
-  for(const bl of L.blds) for(const o of bl.ops) frame(G,o,bl.wash?0x1456d9:0x1f7a46);
+  for(const bl of L.blds) if(!bl.wash) for(const o of bl.ops) frame(G,o,0x1f7a46);   /* not on a wash mouth: it stays clear */
   for(const bl of L.blds){ if(bl.wash) continue; const B=board(['DETAIL CENTER','DRIVE IN'],'#14532d',4.4);
-    for(const o of bl.ops) sign(G,[o.x+o.nx*.25,o.y+o.ny*.25],o.nx,o.ny,TALL,B); }
+    const o=bl.ops.find(o=>o.ny<0)||bl.ops[0]; sign(G,[o.x+o.nx*.25,o.y+o.ny*.25],o.nx,o.ny,TALL,B); }   /* one per building */
   return G; }
 
 onTick(1000,function driveThru(){ if(typeof S==='undefined'||!window.DSLIGHTS||!DSLIGHTS.sites) return;

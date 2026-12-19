@@ -369,8 +369,9 @@ function buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: f
       const pr2={c:HM?HM.wall:trj?TRJ.wall:c,cc:HM?HM.roof:house?L.roof:trj?TRJ.roof:FLAT[seed%2],b:b0,h:hS}; if(!POWER) pr2.pat=HM?'hw-hm'+HM.n:house?L.pat:trj?'hw-trj':otherLook(seed,h,zoneAt(cx,cy,A,kx,ky));
       const ft={type:'Feature',id:f.id,properties:pr2,geometry:{type:'Polygon',coordinates:rings}};
       if(HM&&HM.upper&&hS>5){ pr2.h=b0+3.2; const p3={c:HM.upper,cc:HM.roof,b:b0+3.2,h:hS}; if(!POWER) p3.pat='hw-hm'+HM.n+'u'; ft.up={type:'Feature',id:f.id,properties:p3,geometry:{type:'Polygon',coordinates:rings}}; }   /* brick below, siding above (js/enh/homes.js) */
-      const cut=!ft.up&&b0===0&&hS>4&&window.DRIVETHRU?DRIVETHRU.notch(outer):null;      /* drive-through openings: recessed walls below a header (js/enh/drivethru.js) */
-      if(cut){ ft.up={type:'Feature',id:f.id,properties:Object.assign({},pr2,{b:DRIVETHRU.TALL}),geometry:{type:'Polygon',coordinates:rings}}; pr2.h=DRIVETHRU.TALL; ft.geometry={type:'Polygon',coordinates:[cut].concat(rings.slice(1))}; }
+      let cut=null; if(!ft.up&&b0===0&&hS>4){ const lanes=window.WASH&&WASH.cut?WASH.cut(outer):null;      /* a car wash lane cut clean through (js/enh/carwash.js) */
+        if(lanes&&lanes.length) cut={type:'MultiPolygon',coordinates:lanes}; else { const n=window.DRIVETHRU?DRIVETHRU.notch(outer):null; if(n) cut={type:'Polygon',coordinates:[n].concat(rings.slice(1))}; } }   /* drive-through openings: recessed walls below a header (js/enh/drivethru.js) */
+      if(cut){ ft.up={type:'Feature',id:f.id,properties:Object.assign({},pr2,{b:3.8}),geometry:{type:'Polygon',coordinates:rings}}; pr2.h=3.8; ft.geometry=cut; }
       W.cache.set(sk,ft); feats.push(ft); if(ft.up) feats.push(ft.up); } }
   if(W.cache.size>20000) W.cache.clear();
   const sig=[...hid].sort().join(',')+'|'+[...tiles].sort().join(',')+'|'+TRJV();
@@ -738,7 +739,8 @@ function facades(P,kx,ky,res,rich){
   const zone=house?null:zoneAt(P.cx,P.cy,A,kx,ky), school=zone==='school', industrial=zone==='industrial';
   const toLL=q=>[+(P.cx+q[0]/kx).toFixed(7),+(P.cy+q[1]/ky).toFixed(7)], frames=!POWER, fine=frames&&rich;                  // fine: the nearest houses get the small trim too
   // one shape standing out from a wall: along the wall from s0 to s1 (m), o0..o1 m out from it, z from b to h
-  const open=(E,s0,s1,b)=>{ if(!window.DRIVETHRU) return false; const m=(s0+s1)/2; return DRIVETHRU.blocks(P.cx+(E.a[0]+E.ux*m)/kx,P.cy+(E.a[1]+E.uy*m)/ky,Math.abs(s1-s0)/2,b); };   /* nothing over a drive-through opening (js/enh/drivethru.js) */
+  const open=(E,s0,s1,b)=>{ const m=(s0+s1)/2, x=P.cx+(E.a[0]+E.ux*m)/kx, y=P.cy+(E.a[1]+E.uy*m)/ky, h=Math.abs(s1-s0)/2;
+    return b<3.8&&!!window.WASH&&!!window.WASH.mouth&&window.WASH.mouth(x,y,h)||!!window.DRIVETHRU&&DRIVETHRU.blocks(x,y,h,b); };   /* nothing over a car wash mouth (js/enh/carwash.js) or a drive-through opening (js/enh/drivethru.js) */
   const put=(E,s0,s1,o0,o1,b,h,c,lit,arr)=>{ if(open(E,s0,s1,b)) return; const a=[E.a[0]+E.ux*s0,E.a[1]+E.uy*s0], z=[E.a[0]+E.ux*s1,E.a[1]+E.uy*s1];
     const ring=[[a[0]+E.nx*o0,a[1]+E.ny*o0],[z[0]+E.nx*o0,z[1]+E.ny*o0],[z[0]+E.nx*o1,z[1]+E.ny*o1],[a[0]+E.nx*o1,a[1]+E.ny*o1]].map(toLL); ring.push(ring[0]);
     const pr={c,b:+b.toFixed(2),h:+h.toFixed(2)}; if(lit!=null) pr.lit=lit; (arr||out).push({type:'Feature',properties:pr,geometry:{type:'Polygon',coordinates:[ring]}}); };

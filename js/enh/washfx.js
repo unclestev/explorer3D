@@ -146,7 +146,7 @@ function makeBrushes(s){ const o=s.o, e=s.e0||1, ux=o.ux*e, uy=o.uy*e, SP=Math.m
 let prevT=0;
 FRAME_HOOKS.push(function washFx(){
   const now=performance.now(), dt=Math.min(.05,(now-prevT)/1000)||0; prevT=now; let moved=false;
-  const rec=!off&&window.WALK&&WALK.inside&&WALK.inside.rec, s=rec&&rec.wash&&rec.wash.kind==='tunnel'?rec.wash:null;
+  const rec=!off&&window.WALK&&(WALK.inside&&WALK.inside.rec||WALK.peek&&WALK.peek.r), s=rec&&rec.wash&&rec.wash.kind==='tunnel'?rec.wash:null;
   if(B&&B.s!==s){ scene.remove(B.root); B=null; moved=true; }
   if(s&&!B){ B=makeBrushes(s); moved=true; }
   if(B){ const r=B.s.rec, m=mpp(S.lat,S.zoom), b=S.camB*RAD, sb=Math.sin(b), cb=Math.cos(b), dx=(r.cx-S.lng)*MLAT*Math.cos(S.lat*RAD), dy=(r.cy-S.lat)*MLAT;

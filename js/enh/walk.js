@@ -518,7 +518,7 @@ function buildRoom(r){
   const fl=new THREE.Mesh(new THREE.ShapeGeometry(csh),floorM); fl.rotation.x=-Math.PI/2; fl.position.y=.01; g.add(fl);   // shape (x, y=north) -> (x, z=-north)
   const ce=new THREE.Mesh(new THREE.ShapeGeometry(csh),ceilM); ce.rotation.x=-Math.PI/2; ce.position.y=HC; g.add(ce); g.userData.ce=ce;
   // walls along the outline, with the doorways (and garage openings) cut out; jambs give them depth
-  const wall=[], wuv=[], trim=[], wq=(a,b,y0,y1,u0,u1)=>{ quad(wall,a,b,y0,y1); wuv.push(u0,y0,u1,y0,u1,y1,u0,y0,u1,y1,u0,y1); }, ways=r.doors.map(d=>({d,h:DH,gar:false})).concat((r.garages||[]).map(d=>({d,h:2.2,gar:true})));
+  const wall=[], wuv=[], trim=[], wq=(a,b,y0,y1,u0,u1)=>{ quad(wall,a,b,y0,y1); wuv.push(u0,y0,u1,y0,u1,y1,u0,y0,u1,y1,u0,y1); }, ways=r.doors.map(d=>({d,h:DH,gar:false})).concat((r.garages||[]).map(d=>({d,h:d.h||2.2,gar:true})));
   for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue;
     const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=(t,o)=>[a[0]+ux*t-nx*o,a[1]+uy*t-ny*o];
     const gaps=ways.filter(w=>w.d.ei===i).map(w=>({s0:w.d.s0,s1:w.d.s1,h:w.h})).sort((x,y)=>x.s0-y.s0);
@@ -590,7 +590,7 @@ function buildRoom(r){
   /* the garage itself (owner 2026-11-29): behind the garage doors a bay as deep as the garage (q.D, the depth the car may drive
      in, js/enh/garage.js) with a grey concrete floor, plain drywall walls closing it off from the house and a ceiling light, so
      an open door shows a garage, not the living room, and the car sits in a garage when you pull in */
-  { const byE={}; for(const q of r.garages||[]) if(!q.thru) (byE[q.ei]=byE[q.ei]||[]).push(q);   /* a drive-through opening (js/enh/drivethru.js) has no garage bay behind it */
+  { const byE={}; for(const q of r.garages||[]) if(!q.thru&&!q.h) (byE[q.ei]=byE[q.ei]||[]).push(q);   /* a drive-through opening (js/enh/drivethru.js) or a car wash doorway (q.h) has no garage bay behind it: its back wall stood across the lane */
     const gw=[], gf=[];
     for(const k in byE){ const G=byE[k], q0=G[0], L0=Math.hypot(q0.x1-q0.x0,q0.y1-q0.y0)||1, ux=(q0.x1-q0.x0)/L0, uy=(q0.y1-q0.y0)/L0, nx=q0.nx, ny=q0.ny;
       const a=p[q0.ei], b=p[(q0.ei+1)%p.length], LE=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -798,7 +798,7 @@ function switchNear(){ const r=ROOM.r; let near=false;
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
 function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
-  G2.m.scale.y=h; G2.m.position.y=b0+h/2; } }
+  G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
 function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat();
   const rk=r.base||r.key, inThis=!!(IN.rec&&IN.rec.key===rk&&(mode!=='walk'||CAMX.inst||HID.key===rk)), U=ROOM.g.userData;       // on foot: once the camera is through the door (hideSync)
@@ -904,13 +904,17 @@ function peekPick(recs){
     if(nd&&(nd.dist<2.6||(PEEK.r&&nd.r.key===PEEK.r.key&&nd.dist<4.5))) return nd.r; }
   if(window.GARAGE&&window.ROOFS&&ROOFS.doorsNear){ const lim=45;
     for(const r of ROOFS.doorsNear()){ if(!(r.garages||[]).some(g=>GARAGE.openness(g.gk)>.02)) continue;
-      const q=loc(r,S.lat,S.lng), d=Math.hypot(q[0],q[1]); if(d<lim&&d<bd){ bd=d; best=r; } } }
+      const q=loc(r,S.lat,S.lng); let d=Math.hypot(q[0],q[1]);
+      if(r.wash) for(const g of r.garages) if(g.h) d=Math.min(d,Math.hypot(q[0]-(g.x0+g.x1)/2,q[1]-(g.y0+g.y1)/2)-15);   /* a long wash tunnel: measured to its doorways, so the equipment shows as you drive up */
+      if(d<lim&&d<bd){ bd=d; best=r; } } }
   return best; }
 function peekTick(recs){
   const t=performance.now(); if(t-PEEK.t<250) return; PEEK.t=t;
   const r=safe('peek',()=>peekPick(recs||recsNear(S.lat,S.lng)))||null;
-  if((r?r.key:null)===(PEEK.r?PEEK.r.key:null)) return;
+  const stale=!!(r&&r.wash&&PEEK.r&&r!==PEEK.r);   /* a car wash's record was rebuilt (its lane or doorways moved): draw its room again */
+  if((r?r.key:null)===(PEEK.r?PEEK.r.key:null)&&!stale) return;
   PEEK.r=r;
+  if(stale&&!IN.rec) dropRoom();
   if(r){ safe('peek room',()=>tm('peek room',()=>buildRoom(r))); setTimeout(()=>{ if(PEEK.r===r) restPrep(r); },60); } else if(!IN.rec) dropRoom();   /* the neighbour list for the moment you cross, made while you walk up */
   if(window.TRAFFIC&&TRAFFIC.occRebuild) tm('peek occ',()=>TRAFFIC.occRebuild());       /* the shell stands in for that building's blocker */
   dirty=true; }
