@@ -110,7 +110,7 @@ SPECS.navi19={style:'lux', glb:'models/navigator-2019.glb?v=1', own:'navi', eye:
     col:{dash:0x2b2522,top:0x1f1b19,trim:0x3a332c,lower:0x2b2522,seat:0x3a332c,head:0x2a2724,stitch:0,accent:'wood',carpet:0x17130f},
     eng:'ecoboost35', vmaxG:160, red:6.0, tachMax:8};
 // 2020 Aviator (tools/make-aviator.py): the model's own cabin; the cluster, centre screen and inside mirror are the game's.
-SPECS.aviator={style:'lux', glb:'models/aviator-cabin.glb?v=1', own:'avi', eye:[-.42,1.52,-.08], pitch:79, yaw0:6, hfov:86,
+SPECS.aviator={style:'lux', glb:'models/aviator-cabin.glb?v=1', own:'avi', eye:[-.42,1.52,-.08], pitch:79, yaw0:0, hfov:86,
     ws:{zB:-1.31,yB:1.20,hwB:.80,zT:-.42,yT:1.66,hwT:.68,bow:.06}, belt:1.17, door:.88,
     wheel:{c:[-.421,1.156,-.662],r:.175,tilt:22,rim:.018},
     cluster:{c:[-.421,1.205,-.80],w:.26,h:.10,tilt:8},
@@ -119,7 +119,7 @@ SPECS.aviator={style:'lux', glb:'models/aviator-cabin.glb?v=1', own:'avi', eye:[
     eng:'ecoboost30', vmaxG:160, red:6.0, tachMax:8};
 // 2020 Explorer XLT (tools/make-fords.py xltcab): the downloaded model's own cabin, its parts sorted into finishes (xlMat),
 // with the game's screens, mirrors, overhead console (map and dome lights) and a sunroof in its glass-roof opening.
-SPECS.explorerxlt={style:'sport', ex:true, wiperK:[1.25,1.1], glb:'models/explorer-xlt-cabin.glb?v=4', own:'xlt', eye:[-.50,1.46,-.16], pitch:79, yaw0:6, hfov:86,
+SPECS.explorerxlt={style:'sport', ex:true, wiperK:[1.25,1.1], glb:'models/explorer-xlt-cabin.glb?v=4', own:'xlt', eye:[-.50,1.46,-.16], pitch:79, yaw0:0, hfov:86,
     ws:{zB:-1.30,yB:1.19,hwB:.80,zT:-.56,yT:1.66,hwT:.68,bow:.05}, roof:{y:1.712,hw:.66,zR:1.9}, consoleTilt:.26, belt:1.17, door:.84,
     sunroof:{hw:.47,z0:-.22,z1:.91,y:1.745},
     wheel:{c:[-.50,1.04,-.80],r:.2,tilt:24,rim:.02}, cluster:{c:[-.50,1.06,-.97],w:.24,h:.098,tilt:10},
@@ -129,7 +129,7 @@ SPECS.explorerxlt={style:'sport', ex:true, wiperK:[1.25,1.1], glb:'models/explor
 // black with red stitching and "ST" on the wheel and front seats (stTrim). Its download has no interior of its own.
 SPECS.explorerst={...SPECS.explorerxlt, trim:'st'};
 // 2024 Raptor R (tools/make-fords.py): the model's own cabin, like the Aviator's. It has no sunroof.
-SPECS.raptor={style:'sport', glb:'models/raptor-cabin.glb?v=1', own:'rap', eye:[-.455,1.77,-.34], pitch:79, yaw0:6, hfov:86,
+SPECS.raptor={style:'sport', glb:'models/raptor-cabin.glb?v=1', own:'rap', eye:[-.455,1.77,-.34], pitch:79, yaw0:0, hfov:86,
     ws:{zB:-1.62,yB:1.45,hwB:.86,zT:-.75,yT:1.91,hwT:.74,bow:.06}, belt:1.42, door:.93,
     wheel:{c:[-.457,1.43,-.924],r:.2,tilt:23,rim:.019},
     cluster:{c:[-.456,1.44,-1.19],w:.285,h:.108,tilt:10},
