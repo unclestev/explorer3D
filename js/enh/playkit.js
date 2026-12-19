@@ -81,7 +81,10 @@ function tone(f,f2,dur,vol,type){ const c=actx(); if(!c) return; const t=c.curre
   o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+.02); }
 function noise(dur,vol,freq,q){ const c=actx(); if(!c) return; const n=Math.ceil(c.sampleRate*dur), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
   const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(); s.buffer=b; f.type='bandpass'; f.frequency.value=freq; f.Q.value=q||1; g.gain.value=vol; s.connect(f); f.connect(g); g.connect(c.destination); s.start(); }
-const sfx={ bounce:v=>tone(140,60,.14,.25*clamp(v,0,1)), rim:v=>{ tone(520,500,.3,.08*clamp(v,0,1),'triangle'); tone(1310,1290,.18,.04*clamp(v,0,1),'triangle'); },
+/* a gym horn (owner 2026-12-19): one long blast, two slightly detuned buzzing tones and an octave, cut off sharply */
+function buzzer(){ const c=actx(); if(!c) return; const t=c.currentTime, L=1.7, g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.32,t+.03); g.gain.setValueAtTime(.32,t+L-.05); g.gain.linearRampToValueAtTime(0,t+L); const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2600; g.connect(lp); lp.connect(c.destination);
+  for(const [f,ty,v] of [[233,'sawtooth',.55],[236.5,'square',.4],[466,'sawtooth',.2]]){ const o=c.createOscillator(), og=c.createGain(); o.type=ty; o.frequency.value=f; og.gain.value=v; o.connect(og); og.connect(g); o.start(t); o.stop(t+L+.02); } }
+const sfx={ buzzer, bounce:v=>tone(140,60,.14,.25*clamp(v,0,1)), rim:v=>{ tone(520,500,.3,.08*clamp(v,0,1),'triangle'); tone(1310,1290,.18,.04*clamp(v,0,1),'triangle'); },
   board:v=>tone(230,150,.12,.14*clamp(v,0,1),'square'), swish:()=>noise(.28,.3,3200,.8), dart:()=>{ noise(.05,.35,900,2); tone(190,120,.07,.12); }, throwing:()=>noise(.12,.08,1800,.7) };
 
 /* ---------- the games ---------- */
