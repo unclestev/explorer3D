@@ -3113,8 +3113,8 @@ function n9Trim(G,W,parts){ const K=stitchKit(G,'#665236',{r:.0006,rf:.0004,lift
   if(wm.length) K.rim(W,K.index(wm),.172,.172,[[22,158],[215,325]]);
   const D=dashKit(G,parts), all=K.index(K.parts(/./)), top=(x,z)=>{ const h=hit(all,new V3(x,1.18,z),new V3(0,-1,0),null,.0001); return (h?h.y:1.07)+.002; };
   const flatAt=(x,z,w,h)=>D.at(x,w?Math.max(...[-.5,0,.5].flatMap(i=>[top(x+i*w,z-h/2),top(x+i*w,z+h/2)])):top(x,z),z,90);
-  for(const x of [-.085,.085]) D.ring(flatAt(x,-.634),.017);
-  D.ring(flatAt(0,-.590),.029);
+  /* these three knobs stand on a panel leaning about 30 degrees: each ring lies on the panel round its foot, not flat over its cap (owner 2026-12-19) */
+  const foot=(x,z,r)=>D.ring(D.at(x,(top(x-r-.006,z)+top(x+r+.006,z))/2,z,60),r); for(const x of [-.085,.085]) foot(x,-.630,.0125); foot(-.002,-.587,.0215);
   D.ring(flatAt(-.052,-.285),.022,0xffa53a); D.label(flatAt(-.052,-.245,.09,.018),.09,.018,'DRIVE MODE',34); D.label(flatAt(-.115,-.285),.022,.022,'A',150,'#5fd08a');
   dirty=true; }
 /* the 2023 Navigator (cabin built by tools/make-navigator-2023.py): tan thread along its own pads, bolsters and door creases, replacing
@@ -3139,7 +3139,7 @@ function n23Trim(G,W,parts){ G.traverse(o=>{ if(o.isMesh&&o.userData.fin==='NvSt
   if(parts.prnd) parts.prnd.bright=true;   /* the piano keys' letters were too faint to read */
   { const D=dashKit(G,parts); for(const x of [-.064,.064]) D.ring(D.at(x,.916,-.105,90),.046,0x3f8fe0); }   /* light round the cup holders */
   const spin=G.getObjectByName('Spin'), wm=[]; if(spin) spin.traverse(o=>{ if(o.isMesh) wm.push(o); });
-  if(wm.length) K.rim(W,K.index(wm),.180,.176,[[22,158],[215,325]]);
+  if(wm.length) K.rim(W,K.index(wm),.180,.176,[[22,158],[215,244],[296,325]]);
   /* under the doors and beside the footwells the file has nothing: carpet, so the road and the paint do not show through */
   for(const side of [-1,1]) mesh(new THREE.BoxGeometry(.03,.34,2.0),M({color:0x101010,roughness:.97}),G,false,false).position.set(side*.885,.40,.23);
   for(const side of [-1,1]) mesh(new THREE.BoxGeometry(.02,.66,.56),M({color:0x101010,roughness:.97}),G,false,false).position.set(side*.872,.60,-1.02);
@@ -3307,7 +3307,7 @@ function cabinX(G,P,parts){
         for(let i=0;i<q.count;i++){ uv[i*2]=(b.max.x-q.getX(i))/(b.max.x-b.min.x); uv[i*2+1]=(q.getY(i)-b.min.y)/(b.max.y-b.min.y); }
         o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false,side:THREE.DoubleSide}); MIR.uv(o.geometry,mid?.34:left?.64:0,mid?.66:left?1:.36); MIR.mats.push(o.material); }
-      else { if(P.own==='navi'&&/^Interior(Main|Dash|Steering|Wood)$/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='InteriorWood'?1.6:5,o); if(P.own==='avi'&&/^(leather|interior|wood)/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='wood'?1.6:5,o); if(xlt&&/^Xl/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:/Head|Carpet/.test(o.material.name)?6:5,o); if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5,o); if(esc&&/^Es/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?(esc?1.8:1.6):/Head|Carpet/.test(o.material.name)?6:5,o); if(esc&&o.material.name==='EsWood') grainAft(o.geometry); o.userData.fin=o.material.name; if(esc&&o.material.name==='EsWheel') softShade(o.geometry); o.material=mat(o.material); }
+      else { if(P.own==='navi'&&/^Interior(Main|Dash|Steering|Wood)$/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='InteriorWood'?1.6:5,o); if(P.own==='avi'&&/^(leather|interior|wood)/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='wood'?1.6:5,o); if(xlt&&/^Xl/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:/Head|Carpet/.test(o.material.name)?6:5,o); if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5,o); if(esc&&/^Es/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?(esc?1.8:1.6):/Head|Carpet/.test(o.material.name)?6:5,o); if(esc&&o.material.name==='EsWood') grainAft(o.geometry); o.userData.fin=o.material.name; if(esc&&o.material.name==='EsWheel'||P.own==='navi'&&o.material.name==='InteriorSteering') softShade(o.geometry); o.material=mat(o.material); }
       o.castShadow=true; o.receiveShadow=!xlt&&!esc; });   /* this thinned, layered cabin shadows itself in ragged patches */
     /* these cabins' grain was set while it could not be seen (boxUV); at full strength it pebbles like orange peel */
     if(xlt||n23||P.own==='navi'||P.own==='avi'){ const calm=new Set(); g.traverse(o=>{ const m=o.isMesh&&o.userData.fin&&o.material; if(m&&m.normalScale&&m.normalMap&&!calm.has(m)){ calm.add(m); m.normalScale.multiplyScalar(.35); } }); }
