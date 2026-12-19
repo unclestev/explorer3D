@@ -123,7 +123,7 @@ SPECS.explorerxlt={style:'sport', ex:true, wiperK:[1.25,1.1], glb:'models/explor
     ws:{zB:-1.30,yB:1.19,hwB:.80,zT:-.56,yT:1.66,hwT:.68,bow:.05}, roof:{y:1.712,hw:.66,zR:1.9}, consoleTilt:.26, belt:1.17, door:.84,
     sunroof:{hw:.47,z0:-.22,z1:.91,y:1.745},
     wheel:{c:[-.50,1.04,-.80],r:.2,tilt:24,rim:.02}, cluster:{c:[-.50,1.06,-.97],w:.24,h:.098,tilt:10},
-    screen:{c:[.01,1.05,-.95],w:.19,h:.28,tilt:0}, rv:[0,1.55,-.58],
+    screen:{c:[.01,1.14,-.95],w:.19,h:.28,tilt:0}, rv:[0,1.55,-.58],
     col:SPECS.explorer.col, eng:'ecoboost30', vmaxG:160, red:6.25, tachMax:8};
 // Explorer ST (owner: "starting with the final xlt version and updating colors and accents/st symboling"): the XLT's cabin in
 // black with red stitching and "ST" on the wheel and front seats (stTrim). Its download has no interior of its own.
@@ -2900,8 +2900,8 @@ function stTrim(G,W){ const root=CK.cab.scene, ray=new THREE.Raycaster(); root.u
   const stitch=(pts,into)=>{ let run=[]; const lay=()=>{ if(run.length>2){ const c=new THREE.CatmullRomCurve3(run), t=dash.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(c.getLength()/.01)),1);
           const m=mesh(new THREE.TubeGeometry(c,run.length*3,.001,5),M({map:t,transparent:true,alphaTest:.5,roughness:.85}),G,false,false)   /* thread, not a lamp: thin, dark and lit like the leather */; if(into) into.attach(m); } run=[]; };
     for(const p of pts){ if(!p||run.length&&p.distanceTo(run[run.length-1])>.07){ lay(); if(!p) continue; } run.push(p); } lay(); };
-  const mark=(w,at,normal,into)=>{ const c=cnv(256,160), y=c.getContext('2d'); y.font='italic 900 130px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.lineWidth=10; y.strokeStyle='#d9dce0'; y.strokeText('ST',128,86); y.fillStyle='#a3161e'; y.fillText('ST',128,86);
-    const m=mesh(new THREE.PlaneGeometry(w,w*.625),M({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,roughness:.5}),G,false,false);
+  const mark=(w,at,normal,into)=>{ const c=cnv(256,160), y=c.getContext('2d'); y.font='italic 900 130px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.fillStyle='#7a1a1f'; y.fillText('ST',128,86);
+    const m=mesh(new THREE.PlaneGeometry(w,w*.625),M({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,roughness:.85}),G,false,false);   /* the stitching's own red and finish */
     m.position.copy(at).addScaledVector(normal,.006); m.lookAt(G.localToWorld(at.clone().add(normal))); m.renderOrder=6; if(into) into.attach(m); };
   const seats=parts(/^Xl(Saddle|Leather)$/), dashl=parts(/^XlSaddle$/), wheel=parts(/^XlWheel$/), N=n=>Array.from({length:n},(_,i)=>i/(n-1));
   for(const cx of [-.47,.47]){ for(const s of [-.125,.125]){ stitch(N(16).map(t=>hit(seats,new V3(cx+s,lerp(.72,1.19,t),-.66),new V3(0,0,1))));      /* backrest */
@@ -3011,7 +3011,8 @@ function cabinX(G,P,parts){
       h.updateMatrixWorld(true); rotor.attach(spin); parts.wheel=rotor; }
     const lever=own&&g.getObjectByName('StalkL');                  // the left stalk swings about its root on the column
     if(lever){ const piv=new THREE.Group(); if(n23) piv.position.set(-.57,1.232,-.575); else piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
-    if(xlt){ xltKeys(G,g,P); xltConsole(G,parts); }
+    if(xlt){ xltKeys(G,g,P); xltConsole(G,parts);
+      mesh(rbox(.15,.17,.03,.008,.012),M({color:0x0a0a0c,roughness:.45,metalness:.2}),G,false,false).position.set(P.screen.c[0],P.screen.c[1]-P.screen.h/2-.02,P.screen.c[2]-.028); }   /* the raised screen's mount: it stands on the dash, not in the air */
     if(P.trim==='st') stTrim(G,W);
     // the inside mirror's glass (the file has only its body)
     const rv=mesh(MIR.uv(new THREE.PlaneGeometry(n23?.214:.19,n23?.068:.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
