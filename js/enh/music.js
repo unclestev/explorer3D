@@ -60,7 +60,7 @@ const MU={now:null,queue:[],qi:-1};
 /* the music follows the engine (owner 2026-11-22): it goes quiet when the engine is switched off and comes back, on the
    same station or song, once the engine has caught (js/enh/ignition.js IGN.state: on / crank / stop / off). Picking
    something while the engine is off is remembered and starts when the engine is on. */
-const carOn=()=>!window.IGN||IGN.state==='on'||!!(window.COCKPIT&&COCKPIT.accessory&&COCKPIT.accessory());   // or the screen woken with its ⏻ while the car's off (accessory)
+const carOn=()=>!window.IGN||IGN.state==='on'||(window.GYMAUDIO&&GYMAUDIO.in())||!!(window.COCKPIT&&COCKPIT.accessory&&COCKPIT.accessory());   // or the screen woken with its ⏻ while the car's off (accessory)
 let wasOn=true, resume=false;
 function setNow(){ const n=MU.now, sg=n&&n.radio&&typeof NP!=='undefined'&&NP.song&&NP.key===ihr(n)?NP.song:null;
   $('musicNow').textContent=n?(au.paused?'⏸ ':n.radio?'📻 ':'♪ ')+n.title+(sg?' — '+sg.title+(sg.artist?' · '+sg.artist:''):n.artist?' — '+n.artist:''):'Nothing playing';
@@ -240,6 +240,6 @@ MU.prev=()=>{ const n=MU.now; if(n&&n.radio){ const P=presets(); if(!P.length) r
   if(n&&!au.paused&&au.currentTime>3){ au.currentTime=0; return; }                       // like a car stereo: first back to the start of the song
   if(MU.qi>0){ MU.qi--; play(MU.queue[MU.qi]); } else if(n){ au.currentTime=0; } };
 MU.volStep=d=>{ vol=Math.round(Math.max(0,Math.min(1,vol+d*.05))*100)/100; au.volume=vol*duckF; $('musicVol').value=vol; LSs('ydMusicVol',vol); announce(); say('🔊 Volume '+Math.round(vol*100),900); };
-MU.duck=duck; MU.ytVol=ytVol; MU.vol=()=>vol; MU.open=open; MU.close=close; MU.pause=()=>{ if(!au.paused) au.pause(); }; MU.playing=()=>!!MU.now&&!au.paused; MU.toggle=toggle; MU.presets=presets; MU.playStation=playStation;
+MU.au=au; MU.duck=duck; MU.ytVol=ytVol; MU.vol=()=>vol; MU.open=open; MU.close=close; MU.pause=()=>{ if(!au.paused) au.pause(); }; MU.playing=()=>!!MU.now&&!au.paused; MU.toggle=toggle; MU.presets=presets; MU.playStation=playStation;
 window.MUSIC=MU;
 })();

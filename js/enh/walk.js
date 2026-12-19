@@ -430,6 +430,19 @@ function gymDecor(g,p,HC,r,TH2){
       const tex=new THREE.CanvasTexture(c); ROOM.board={canvas:c,tex};   /* js/enh/hoops.js keeps the score on it */
       const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1),new THREE.MeshBasicMaterial({map:tex})), q=[a[0]+ux*sm-nx*(TH2+.03),a[1]+uy*sm-ny*(TH2+.03)];
       m.position.set(q[0],y,-q[1]); m.rotation.y=Math.atan2(-nx,ny); g.add(m); } }
+  /* the PA (owner 2026-12-19: "put the speakers in the spots at Traughber junior high in the gym"): four black two-way cabinets hung
+     on cables from the trusses, spread over the ceiling, some over the middle, and a floor subwoofer in
+     a corner at each end. Their spots are kept in ROOM.spk (room metres, three.js axes: x, up, -y) for the sound (js/enh/gymaudio.js) */
+  if(window.GYMSPK){ const list=[], SY=Math.max(3.6,Math.min(HC-1.9,7.6)), TY=HC-1.4, P2=(u,v)=>[UX*u+VX*v,UY*u+VY*v];
+    const put=(kind,u,v,y,o)=>{ const q=P2(u,v), m=GYMSPK.make(kind,rmat,o), k=(o&&o.k!=null)?o.k:1, dx=(cx-q[0])*k, dz=-(cy-q[1])*k, d=Math.hypot(dx,dz)||.01, ty=kind==='sub'?y:1.4;
+      m.position.set(q[0],y,-q[1]); m.rotation.order='YXZ'; m.rotation.y=Math.atan2(dx,dz); m.rotation.x=kind==='sub'?0:Math.atan2(y-ty,d); g.add(m);
+      const dy=ty-y, dl=Math.hypot(dx,dy,dz); list.push({sub:kind==='sub',x:q[0],y:y,z:-q[1],dx:dx/dl,dy:dy/dl,dz:dz/dl}); };
+    /* spread over the ceiling, not along the walls (owner 2026-12-19): two rows of three hung cabinets over the floor, each aimed mostly down and a little toward the middle; a floor subwoofer in a corner at each end */
+    /* staggered, so some hang over the middle of the floor and not only toward the sides: two toward each side at the ends, two over the centre line between them */
+    for(const [f,r] of [[-.33,-1],[-.33,1],[.33,-1],[.33,1],[-.12,0],[.12,0]]){ const u=um+f*LU, seg=across(u);
+      if(seg&&seg[1]-seg[0]>=9){ const sm=(seg[0]+seg[1])/2, off=r*Math.min(5.5,(seg[1]-seg[0])/4); put('hung',u,sm+off,SY,{cable:TY-(SY+.35),k:.25}); } }
+    for(const e of [-1,1]){ const us=um+e*(LU/2-TH2-.6), sg=across(us); if(sg&&sg[1]-sg[0]>=6) put('sub',us,e<0?sg[1]-TH2-.7:sg[0]+TH2+.7,.35); }
+    if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
   { const list=[], up=Math.max(1.5,HC-1.6-3.6), o0=HOOPO[r.key]||0;
     for(const e of [-1,1]){ const hx=cx+UX*e*(CL/2-1.2), hy=cy+UY*e*(CL/2-1.2), H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=ang; g.add(H);
@@ -796,7 +809,7 @@ function switchNear(){ const r=ROOM.r; let near=false;
   if(r&&ROOM.sw&&ROOM.sw.length&&mode==='walk'){ const q=loc(r,S.lat,S.lng); near=ROOM.sw.some(w=>Math.hypot(q[0]-w.pos[0],q[1]-w.pos[1])<2.2); }
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=Math.hypot(q[0]-ROOM.hs[0],q[1]-ROOM.hs[1])<2.4; } if(hn!==(hoopBtn.style.display==='block')){ hoopBtn.style.display=hn?'block':'none'; if(hn) hoopLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.spk=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
@@ -1154,6 +1167,7 @@ window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (porta
   parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
   insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),
   perf:PERF, camx:CAMX, fpv:FPV,
+  gym:()=>{ const r=IN.rec; if(!(r&&r.gym&&ROOM.spk&&ROOM.r&&ROOM.r.key===r.key&&inRec(r,S.lat,S.lng))) return null; const q=loc(r,S.lat,S.lng); return {key:r.key,spk:ROOM.spk,x:q[0],y:q[1],hdg:(typeof S.camB==='number'?S.camB:S.hdg)}; },   /* the gym you stand in and where its speakers hang (js/enh/gymaudio.js) */
   refreshRoom:()=>safe('room refresh',()=>{ const r=ROOM.r; if(r){ dropRoom(); buildRoom(r); } }),
   setInside:r=>safe('inside',()=>{ if((r?r.key:null)!==IN.key) setInside(r); }), deepIn,redrawInside:()=>{ if(IN.rec) safe('inside draw',()=>{ if(ROOM.g) garUpdate(); else drawInterior(IN.rec); }); }, inRec};
 updateBtn();
