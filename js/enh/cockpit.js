@@ -2853,6 +2853,65 @@ function n23Mat(n){ const lea=()=>({normalMap:rep(textures().leather,1,1),normal
     NvHeadliner:{color:0x34302c,roughness:.95},NvStitch:{color:0x8a7558,roughness:.7},Seam:{color:0x050505,roughness:.9},Lens:{color:0x9aa0a8,roughness:.2,metalness:.4},
     Matte:{color:0x060606,roughness:.9},BlackPlastic:{color:0x0c0c0d,roughness:.5}}[n];
   return L?M(L):null; }
+/* The 2020 Aviator's own cabin (models/aviator.glb) arrives as flat-coloured panels with no grain; these give each of its
+   materials a real finish (owner 2026-12-18: "clean up the interior of the Aviator, more detailed and realistic"): pebbled
+   leather (dark slate on the dash top and wheel, cognac on the lower dash, doors and wheel spokes), woven headliner and pillar
+   cloth, soft-touch plastics, open-pore walnut with a gloss coat, brushed / satin / dark metal, piano black, an amber
+   ambient strip. Names are the file's own material names. boxUV gives the grain a world scale. */
+const AVI_UV={leatherA:5,leatherB:5,wood:1.4,interiorA:9,plasticGrey:6,plastic_int:6,plasticblack:6};
+function aviMat(n){ const T=textures(), V2=k=>new THREE.Vector2(k,k), lea=k=>({normalMap:rep(T.leather,1,1),normalScale:V2(k)}), soft=k=>({normalMap:rep(T.grain,1,1),normalScale:V2(k)});
+  const L={leatherA:{color:0x1a1817,roughness:.5,...lea(.45)}, leatherB:{color:0x55301a,roughness:.46,...lea(.45)},
+    interiorA:{color:0x2d2b2a,roughness:.96,normalMap:rep(T.fabric,1,1),normalScale:V2(.5)}, interiorB:{color:0x0d0d0e,roughness:.82,...soft(.25)},
+    wood:{color:0xa77c52,map:rep(T.ash,1,1),roughness:.26,clearcoat:.7,clearcoatRoughness:.07,env:.8},
+    plasticGrey:{color:0x2b2c2f,roughness:.58,...soft(.35)}, plastic_int:{color:0x141416,roughness:.6,...soft(.35)}, plasticblack:{color:0x0b0b0c,roughness:.52,...soft(.3)},
+    black:{color:0x050505,roughness:.85}, plasticGlossy:{color:0x050506,roughness:.1,metalness:.3,env:.9},
+    metal_def:{color:0xb9bdc3,roughness:.34,metalness:.85,env:1}, metal_dark:{color:0x55585d,roughness:.4,metalness:.8,env:.9},
+    chrome:{color:0xd6dade,roughness:.14,metalness:1,env:1}, rimB:{color:0x9ea2a8,roughness:.3,metalness:.9,env:1},
+    material_16:{color:0x050506,roughness:.12,metalness:.2,env:.8},
+    glass_orange:{color:0x2a1204,emissive:0xff7a1f,emissiveIntensity:.55,roughness:.3}}[n];
+  if(!L) return null; const m=M(L); m.name=n; return m; }
+/* The Aviator file's own switches (wheel pods, console bars and knob, dash vents) are crumpled blobs: they are cut out by piece and rebuilt as clean parts */
+function aviClean(g,G,spin){
+  const CUT=[[-.56,-.455,1.065,1.185,-.70,-.62,300],[-.395,-.29,1.065,1.185,-.70,-.62,300],[-.11,.11,.96,1.05,-.69,-.57,300],[-.80,.80,1.11,1.16,-.80,-.73,80]], v=new V3(); g.updateMatrixWorld(true);
+  g.traverse(o=>{ if(!o.isMesh||!o.geometry.index||/^Mirror/.test(o.name)) return; const q=o.geometry.attributes.position, ix=o.geometry.index.array, par=new Int32Array(q.count), f=x=>{ while(par[x]!==x){ par[x]=par[par[x]]; x=par[x]; } return x; };
+    for(let i=0;i<q.count;i++) par[i]=i; for(let i=0;i<ix.length;i+=3){ const a=f(ix[i]); par[f(ix[i+1])]=a; par[f(ix[i+2])]=a; }
+    const W=[]; for(let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld); G.worldToLocal(v); W.push([v.x,v.y,v.z]); }
+    const C={}; for(let i=0;i<ix.length;i+=3){ const r=f(ix[i]), c=C[r]||(C[r]={n:0,mn:[9,9,9],mx:[-9,-9,-9]}); c.n++; for(let k=0;k<3;k++){ const p=W[ix[i+k]]; for(let d=0;d<3;d++){ if(p[d]<c.mn[d]) c.mn[d]=p[d]; if(p[d]>c.mx[d]) c.mx[d]=p[d]; } } }
+    for(const r in C){ const c=C[r]; C[r].cut=CUT.some(b=>c.n<=b[6]&&c.mn[0]>=b[0]&&c.mx[0]<=b[1]&&c.mn[1]>=b[2]&&c.mx[1]<=b[3]&&c.mn[2]>=b[4]&&c.mx[2]<=b[5]); }
+    const keep=[]; for(let i=0;i<ix.length;i+=3) if(!C[f(ix[i])].cut) keep.push(ix[i],ix[i+1],ix[i+2]); if(keep.length<ix.length) o.geometry.setIndex(keep); });
+  const dark=M({color:0x0c0d0f,roughness:.38,metalness:.15,env:.6}), face=M({color:0x17181b,roughness:.3,metalness:.2,env:.7}), sat=M({color:0xc4c8ce,roughness:.3,metalness:.95,env:1}), knurl=M({color:0x2a2c30,roughness:.45,metalness:.8,env:.8});
+  const glyph=(draw,col)=>{ const T=canvasTex(64,64), x=T.x; x.fillStyle='#17181b'; x.fillRect(0,0,64,64); x.strokeStyle=x.fillStyle=col||'#e4e7ea'; x.lineWidth=6; x.lineCap=x.lineJoin='round'; draw(x); T.t.needsUpdate=true; return new THREE.MeshBasicMaterial({map:T.t,toneMapped:false}); };
+  const G_={ up:x=>{ x.beginPath(); x.moveTo(16,40); x.lineTo(32,22); x.lineTo(48,40); x.stroke(); }, dn:x=>{ x.beginPath(); x.moveTo(16,24); x.lineTo(32,42); x.lineTo(48,24); x.stroke(); },
+    lt:x=>{ x.beginPath(); x.moveTo(40,14); x.lineTo(22,32); x.lineTo(40,50); x.stroke(); }, rt:x=>{ x.beginPath(); x.moveTo(24,14); x.lineTo(42,32); x.lineTo(24,50); x.stroke(); },
+    ok:x=>{ x.beginPath(); x.arc(32,32,13,0,7); x.stroke(); }, mic:x=>{ x.fillRect(26,12,12,24); x.beginPath(); x.arc(32,36,12,0,Math.PI); x.stroke(); x.fillRect(30,46,4,8); },
+    cru:x=>{ x.beginPath(); x.arc(32,36,18,Math.PI,0); x.stroke(); x.beginPath(); x.moveTo(32,36); x.lineTo(42,22); x.stroke(); }, ph:x=>{ x.beginPath(); x.moveTo(16,20); x.quadraticCurveTo(30,36,46,48); x.stroke(); x.fillRect(12,14,10,10); x.fillRect(40,44,10,10); },
+    gap:x=>{ x.beginPath(); x.moveTo(14,44); x.lineTo(50,44); x.moveTo(14,32); x.lineTo(40,32); x.moveTo(14,20); x.lineTo(30,20); x.stroke(); }, vol:x=>{ x.fillRect(16,26,10,12); x.beginPath(); x.moveTo(26,26); x.lineTo(38,16); x.lineTo(38,48); x.lineTo(26,38); x.fill(); } };
+  /* a real button: dark rounded cap with a thin satin edge and its symbol on a flat face */
+  const btn=(par,key,w,h,x,y,z,rx)=>{ const gr=new THREE.Group(); gr.position.set(x,y,z); gr.rotation.x=rx; par.add(gr);
+    mesh(rbox(w+.003,h+.003,.006,.0015,.004),sat,gr,false,false); const c=mesh(rbox(w,h,.007,.002,.004),dark,gr,false,false); c.position.z=.0012;
+    if(key){ const fp=mesh(new THREE.PlaneGeometry(w*.78,h*.78),glyph(G_[key]),gr,false,false); fp.position.z=.0052; } return gr; };
+  const t=-22*DEG, W=new THREE.Group(); G.add(W);
+  /* wheel pods: a column of four on each side, tilted with the wheel */
+  const pod=(cx,keys)=>{ keys.forEach((k,i)=>btn(W,k[0],.021,.017,cx+(k[1]||0),1.158-i*.0225,-.652+(.0225*i)*Math.sin(t)*-1*0+(-.0225*i)*Math.sin(t)*0,t)); };
+  pod(-.505,[['up'],['ok'],['dn'],['vol']].map(k=>k)); pod(-.337,[['cru'],['ph'],['mic'],['gap']]);
+  /* centre console, after the owner's photo (original parts, no lettering): chrome-framed strip of gear keys, then a slot with a rotary knob and a row of small keys, then two chrome-rimmed brushed-wood trays, a small cubby and a second dial in the well */
+  const tc=-74*DEG, chrome=sat, wood=M({color:0x2a211b,map:rep(textures().walnut,2,2),roughness:.32,clearcoat:.5,clearcoatRoughness:.1,env:.7}), well=M({color:0x070708,roughness:.5,metalness:.2,env:.5});
+  const frame=(par,w,d,x,y,z,rx,t)=>{ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.x=rx; par.add(g);
+    mesh(rbox(w+2*t,d+2*t,.004,.0012,.004),chrome,g,false,false); const f=mesh(rbox(w,d,.005,.001,.003),well,g,false,false); f.position.z=.0012; return g; };
+  { const g=frame(G,.2,.018,0,1.041,-.69,tc,.0025); ['P','R','N','D','S'].forEach((k,i)=>btn(g,null,.03,.012,-.08+i*.04,0,.002,0)); }
+  { const g=frame(G,.2,.03,0,1.027,-.632,tc,.0025);
+    const kn=new THREE.Group(); kn.position.set(-.075,0,.003); g.add(kn);
+    mesh(new THREE.CylinderGeometry(.0125,.0135,.011,36),knurl,kn,false,false).rotation.x=Math.PI/2; const kc=mesh(new THREE.CylinderGeometry(.01,.01,.002,30),chrome,kn,false,false); kc.rotation.x=Math.PI/2; kc.position.z=.0065;
+    ['up','dn','lt','rt','ok','vol'].forEach((k,i)=>btn(g,null,.02,.015,-.03+i*.0245,0,.002,0)); }
+  const tray=(z,d)=>{ const g=new THREE.Group(); g.position.set(0,.9025,z); g.rotation.x=-Math.PI/2; G.add(g); mesh(rbox(.17,d+.006,.004,.001,.005),chrome,g,false,false); const f=mesh(rbox(.164,d,.0045,.001,.004),wood,g,false,false); f.position.z=.0012; return g; };
+  tray(-.505,.07); tray(-.42,.06);
+  { const g=frame(G,.034,.026,.06,.9025,-.37,-Math.PI/2,.002); mesh(new THREE.BoxGeometry(.012,.002,.012),sat,G,false,false).position.set(.06,.904,-.37); }
+  { const dl=new THREE.Group(); dl.position.set(.07,.9,-.405); dl.rotation.x=-Math.PI/2; G.add(dl);
+    mesh(new THREE.CylinderGeometry(.025,.027,.004,40),chrome,dl,false,false).rotation.x=Math.PI/2; const k2=mesh(new THREE.CylinderGeometry(.02,.022,.013,40),knurl,dl,false,false); k2.rotation.x=Math.PI/2; k2.position.z=.008; const c2=mesh(new THREE.CylinderGeometry(.015,.015,.002,32),sat,dl,false,false); c2.rotation.x=Math.PI/2; c2.position.z=.0156; }
+  /* dash vents: a dark slot with one satin blade */
+  [[-.68,1.134,-.766,.19],[-.099,1.133,-.743,.11],[.0995,1.133,-.743,.11],[.69,1.133,-.782,.16]].forEach(([x,y,z,w])=>{ mesh(rbox(w,.017,.006,.0025,.005),face,G,false,false).position.set(x,y,z+.001);
+    const b=mesh(rbox(w*.86,.0035,.004,.0015,.003),sat,G,false,false); b.position.set(x,y,z+.0045); });
+  if(spin) for(const m of [...W.children]) spin.attach(m); }
 function cabinX(G,P,parts){
   const ws=P.ws, W=P.wheel, wsP=(u,v)=>{ const s=u*2-1; return [s*lerp(ws.hwB,ws.hwT,v),lerp(ws.yB,ws.yT,v),lerp(ws.zB,ws.zT,v)-ws.bow*(1-s*s)*Math.sin(Math.PI*(.3+.7*v))]; };
   const n23=P.own==='navi23', own=P.own==='navi'||n23, dmc=P.own==='dmc', avi=P.own==='avi'||P.own==='rap';
@@ -2876,6 +2935,7 @@ function cabinX(G,P,parts){
         for(const t of [m.map,m.emissiveMap]) if(t){ t.encoding=THREE.LinearEncoding; t.needsUpdate=true; }
         m.envMap=CK.cab.scene.environment||null; m.envMapIntensity=.4; if(m.emissiveMap) m.emissiveIntensity=/^Lamp/.test(n)?.3:1; return mats[n]=m; }
       if(n==='MirrorGlass') return mats[n]=null;
+      if(P.own==='avi'){ const m=aviMat(n); if(m) return mats[n]=m; }
       if(avi){ const m=src.clone(); if(m.color&&Math.max(m.color.r,m.color.g,m.color.b)>=.05) m.color.convertLinearToSRGB();
         if(n==='Paint') m.color.set(CARSPEC.paint); else if(P.own==='rap'&&m.color&&Math.max(m.color.r,m.color.g,m.color.b)<.3) m.color.lerp(new THREE.Color(0x55575e),.45);   /* the Raptor's near-black cabin reads as one black shape from the seat */
         m.envMap=CK.cab.scene.environment||null; m.envMapIntensity=.4; return mats[n]=m; }
@@ -2897,7 +2957,7 @@ function cabinX(G,P,parts){
         for(let i=0;i<q.count;i++){ uv[i*2]=(b.max.x-q.getX(i))/(b.max.x-b.min.x); uv[i*2+1]=(q.getY(i)-b.min.y)/(b.max.y-b.min.y); }
         o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false,side:THREE.DoubleSide}); MIR.uv(o.geometry,mid?.34:left?.64:0,mid?.66:left?1:.36); MIR.mats.push(o.material); }
-      else { if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); o.material=mat(o.material); }
+      else { if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); else if(P.own==='avi'&&AVI_UV[o.material.name]) boxUV(o.geometry,AVI_UV[o.material.name]); o.material=mat(o.material); }
       o.castShadow=o.receiveShadow=true; });
     // your own headrest wraps round your eye (you sit in it): your head moving back filled the screen with it, so it is left out
     if(!dmc){ const e=P.eye, v=new V3(); g.updateMatrixWorld(true);
@@ -2906,6 +2966,7 @@ function cabinX(G,P,parts){
         for(let i=0;i<ix.length;i+=3) if(!(near[ix[i]]||near[ix[i+1]]||near[ix[i+2]])) keep.push(ix[i],ix[i+1],ix[i+2]);
         if(keep.length<ix.length) o.geometry.setIndex(keep); }); }
     const spin=g.getObjectByName('Spin'); if(spin){ parts.wheel=spin; }
+    if(P.own==='avi') aviClean(g,G,spin);
     const lever=own&&g.getObjectByName('StalkL');                  // the left stalk swings about its root on the column
     if(lever){ const piv=new THREE.Group(); if(n23) piv.position.set(-.57,1.232,-.575); else piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
     // the inside mirror's glass (the file has only its body)
