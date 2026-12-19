@@ -2894,14 +2894,20 @@ function aviClean(g,G,spin){
   /* wheel pods: a column of four on each side, tilted with the wheel */
   const pod=(cx,keys)=>{ keys.forEach((k,i)=>btn(W,k[0],.021,.017,cx+(k[1]||0),1.158-i*.0225,-.652+(.0225*i)*Math.sin(t)*-1*0+(-.0225*i)*Math.sin(t)*0,t)); };
   pod(-.505,[['up'],['ok'],['dn'],['vol']].map(k=>k)); pod(-.337,[['cru'],['ph'],['mic'],['gap']]);
-  /* centre console: a row of five keys above a clean rotary dial */
-  const tc=-55*DEG; ['lt','up','ok','dn','rt'].forEach((k,i)=>btn(G,k,.021,.017,-.066+i*.033,1.035,-.664,tc));
-  const dial=new THREE.Group(); dial.position.set(0,.996,-.604); dial.rotation.x=tc+.2; G.add(dial);
-  mesh(new THREE.CylinderGeometry(.034,.036,.004,40),dark,dial,false,false).rotation.x=Math.PI/2;
-  const kn=mesh(new THREE.CylinderGeometry(.027,.029,.018,48),knurl,dial,false,false); kn.rotation.x=Math.PI/2; kn.position.z=.011;
-  const cap=mesh(new THREE.CylinderGeometry(.0225,.0225,.003,40),sat,dial,false,false); cap.rotation.x=Math.PI/2; cap.position.z=.0212;
-  const dot=mesh(new THREE.CylinderGeometry(.0028,.0028,.002,16),face,dial,false,false); dot.rotation.x=Math.PI/2; dot.position.set(0,.015,.0232);
-  btn(G,'vol',.021,.017,-.066,.992,-.606,tc+.2); btn(G,'gap',.021,.017,.066,.992,-.606,tc+.2);
+  /* centre console, after the owner's photo (original parts, no lettering): chrome-framed strip of gear keys, then a slot with a rotary knob and a row of small keys, then two chrome-rimmed brushed-wood trays, a small cubby and a second dial in the well */
+  const tc=-74*DEG, chrome=sat, wood=M({color:0x2a211b,map:rep(textures().walnut,2,2),roughness:.32,clearcoat:.5,clearcoatRoughness:.1,env:.7}), well=M({color:0x070708,roughness:.5,metalness:.2,env:.5});
+  const frame=(par,w,d,x,y,z,rx,t)=>{ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.x=rx; par.add(g);
+    mesh(rbox(w+2*t,d+2*t,.004,.0012,.004),chrome,g,false,false); const f=mesh(rbox(w,d,.005,.001,.003),well,g,false,false); f.position.z=.0012; return g; };
+  { const g=frame(G,.2,.018,0,1.041,-.69,tc,.0025); ['P','R','N','D','S'].forEach((k,i)=>btn(g,null,.03,.012,-.08+i*.04,0,.002,0)); }
+  { const g=frame(G,.2,.03,0,1.027,-.632,tc,.0025);
+    const kn=new THREE.Group(); kn.position.set(-.075,0,.003); g.add(kn);
+    mesh(new THREE.CylinderGeometry(.0125,.0135,.011,36),knurl,kn,false,false).rotation.x=Math.PI/2; const kc=mesh(new THREE.CylinderGeometry(.01,.01,.002,30),chrome,kn,false,false); kc.rotation.x=Math.PI/2; kc.position.z=.0065;
+    ['up','dn','lt','rt','ok','vol'].forEach((k,i)=>btn(g,null,.02,.015,-.03+i*.0245,0,.002,0)); }
+  const tray=(z,d)=>{ const g=new THREE.Group(); g.position.set(0,.9025,z); g.rotation.x=-Math.PI/2; G.add(g); mesh(rbox(.17,d+.006,.004,.001,.005),chrome,g,false,false); const f=mesh(rbox(.164,d,.0045,.001,.004),wood,g,false,false); f.position.z=.0012; return g; };
+  tray(-.505,.07); tray(-.42,.06);
+  { const g=frame(G,.034,.026,.06,.9025,-.37,-Math.PI/2,.002); mesh(new THREE.BoxGeometry(.012,.002,.012),sat,G,false,false).position.set(.06,.904,-.37); }
+  { const dl=new THREE.Group(); dl.position.set(.07,.9,-.405); dl.rotation.x=-Math.PI/2; G.add(dl);
+    mesh(new THREE.CylinderGeometry(.025,.027,.004,40),chrome,dl,false,false).rotation.x=Math.PI/2; const k2=mesh(new THREE.CylinderGeometry(.02,.022,.013,40),knurl,dl,false,false); k2.rotation.x=Math.PI/2; k2.position.z=.008; const c2=mesh(new THREE.CylinderGeometry(.015,.015,.002,32),sat,dl,false,false); c2.rotation.x=Math.PI/2; c2.position.z=.0156; }
   /* dash vents: a dark slot with one satin blade */
   [[-.68,1.134,-.766,.19],[-.099,1.133,-.743,.11],[.0995,1.133,-.743,.11],[.69,1.133,-.782,.16]].forEach(([x,y,z,w])=>{ mesh(rbox(w,.017,.006,.0025,.005),face,G,false,false).position.set(x,y,z+.001);
     const b=mesh(rbox(w*.86,.0035,.004,.0015,.003),sat,G,false,false); b.position.set(x,y,z+.0045); });
