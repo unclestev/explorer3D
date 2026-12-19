@@ -425,7 +425,7 @@ function gymDecor(g,p,HC,r,TH2){
   /* the PA (owner 2026-12-19: "put the speakers in the spots at Traughber junior high in the gym"): four black two-way cabinets hung
      on cables from the trusses, two at each end of the court beside the hoops and aimed at the middle, and a floor subwoofer in
      a corner at each end. Their spots are kept in ROOM.spk (room metres, three.js axes: x, up, -y) for the sound (js/enh/gymaudio.js) */
-  if(window.GYMSPK){ const list=[], SY=Math.max(3.6,Math.min(HC-3.0,6.4)), TY=HC-1.4, P2=(u,v)=>[UX*u+VX*v,UY*u+VY*v];
+  if(window.GYMSPK){ const list=[], SY=Math.max(3.6,Math.min(HC-1.9,7.6)), TY=HC-1.4, P2=(u,v)=>[UX*u+VX*v,UY*u+VY*v];
     const put=(kind,u,v,y,o)=>{ const q=P2(u,v), m=GYMSPK.make(kind,rmat,o), dx=cx-q[0], dz=-(cy-q[1]), d=Math.hypot(dx,dz)||1, ty=kind==='sub'?y:1.4;
       m.position.set(q[0],y,-q[1]); m.rotation.order='YXZ'; m.rotation.y=Math.atan2(dx,dz); m.rotation.x=kind==='sub'?0:Math.atan2(y-ty,d); g.add(m);
       const dy=ty-y, dl=Math.hypot(dx,dy,dz); list.push({sub:kind==='sub',x:q[0],y:y,z:-q[1],dx:dx/dl,dy:dy/dl,dz:dz/dl}); };
