@@ -110,7 +110,7 @@ SPECS.navi19={style:'lux', glb:'models/navigator-2019.glb?v=1', own:'navi', eye:
     col:{dash:0x2b2522,top:0x1f1b19,trim:0x3a332c,lower:0x2b2522,seat:0x3a332c,head:0x2a2724,stitch:0,accent:'wood',carpet:0x17130f},
     eng:'ecoboost35', vmaxG:160, red:6.0, tachMax:8};
 // 2020 Aviator (tools/make-aviator.py): the model's own cabin; the cluster, centre screen and inside mirror are the game's.
-SPECS.aviator={style:'lux', glb:'models/aviator.glb?v=1', own:'avi', eye:[-.42,1.52,-.08], pitch:79, yaw0:6, hfov:86,
+SPECS.aviator={style:'lux', glb:'models/aviator-cabin.glb?v=1', own:'avi', eye:[-.42,1.52,-.08], pitch:79, yaw0:6, hfov:86,
     ws:{zB:-1.31,yB:1.20,hwB:.80,zT:-.42,yT:1.66,hwT:.68,bow:.06}, belt:1.17, door:.88,
     wheel:{c:[-.421,1.156,-.662],r:.175,tilt:22,rim:.018},
     cluster:{c:[-.421,1.205,-.80],w:.26,h:.10,tilt:8},
@@ -125,8 +125,11 @@ SPECS.explorerxlt={style:'sport', ex:true, wiperK:[1.25,1.1], glb:'models/explor
     wheel:{c:[-.50,1.04,-.80],r:.2,tilt:24,rim:.02}, cluster:{c:[-.50,1.06,-.97],w:.24,h:.098,tilt:10},
     screen:{c:[.01,1.05,-.95],w:.19,h:.28,tilt:0}, rv:[0,1.55,-.58],
     col:SPECS.explorer.col, eng:'ecoboost30', vmaxG:160, red:6.25, tachMax:8};
+// Explorer ST (owner: "starting with the final xlt version and updating colors and accents/st symboling"): the XLT's cabin in
+// black with red stitching and "ST" on the wheel and front seats (stTrim). Its download has no interior of its own.
+SPECS.explorerst={...SPECS.explorerxlt, trim:'st'};
 // 2024 Raptor R (tools/make-fords.py): the model's own cabin, like the Aviator's. It has no sunroof.
-SPECS.raptor={style:'sport', glb:'models/raptor.glb?v=1', own:'rap', eye:[-.455,1.77,-.34], pitch:79, yaw0:6, hfov:86,
+SPECS.raptor={style:'sport', glb:'models/raptor-cabin.glb?v=1', own:'rap', eye:[-.455,1.77,-.34], pitch:79, yaw0:6, hfov:86,
     ws:{zB:-1.62,yB:1.45,hwB:.86,zT:-.75,yT:1.91,hwT:.74,bow:.06}, belt:1.42, door:.93,
     wheel:{c:[-.457,1.43,-.924],r:.2,tilt:23,rim:.019},
     cluster:{c:[-.456,1.44,-1.19],w:.285,h:.108,tilt:10},
@@ -164,7 +167,7 @@ SPECS.sled={style:'sled', eye:[0,1.36,.32], pitch:66,   /* looking down at the d
     gauge:{c:[0,1.06,-.43],w:.21,h:.108},
     col:{seat:0x18181a,carpet:0x111112},
     eng:'sled', vmaxG:100, red:8.6, tachMax:9};
-const specKey=k=>k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='navi23'?'navi23':k==='aviator'?'aviator':k==='raptor'?'raptor':k==='explorerxlt'?'explorerxlt':k==='tractor'?'tractor':k==='timemachine'?'timemachine':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'?'expedition':'explorer';
+const specKey=k=>k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='navi23'?'navi23':k==='aviator'?'aviator':k==='raptor'?'raptor':k==='explorerxlt'?'explorerxlt':k==='explorer'?'explorerst':k==='tractor'?'tractor':k==='timemachine'?'timemachine':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'?'expedition':'explorer';
 
 /* ---------- procedural textures ---------- */
 function cnv(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
@@ -2855,13 +2858,57 @@ function n23Wood(){ if(N23WOOD) return N23WOOD; const c=cnv(512,512), x=c.getCon
   for(let i=0;i<260;i++){ const y=r()*512, a=.08+r()*.22; x.strokeStyle=r()<.5?`rgba(20,8,3,${a})`:`rgba(150,88,45,${a*.7})`; x.lineWidth=1+r()*4; x.beginPath(); x.moveTo(0,y);
     for(let X=0;X<=512;X+=32) x.lineTo(X,y+Math.sin(X/512*Math.PI*2+i)*5); x.stroke(); }
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return N23WOOD=t; }
+// the Aviator's finishes: cognac leather with a grain, black wheel and dash, satin metal and wood
+function aviMat(n){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1,1),normalScale:new THREE.Vector2(k,k)});
+  const L={leatherA:{color:0x242327,roughness:.5,...lea(.4)},leatherB:{color:0x7c4a2b,roughness:.52,...lea(.45)},interiorA:{color:0x3a3a3f,roughness:.65,...lea(.2)},
+    interiorB:{color:0x1c1b1e,roughness:.8,...lea(.2)},wood:{color:0xffffff,map:rep(n23Wood(),1,1),roughness:.3,env:.6},plasticblack:{color:0x141416,roughness:.7},
+    plasticGlossy:{color:0x08080a,roughness:.16,metalness:.25,env:1},plastic_int:{color:0x222226,roughness:.6},metal_def:{color:0x6d7075,roughness:.45,metalness:.7,env:.8},
+    chrome:{color:0xbfc4ca,roughness:.22,metalness:.9,env:1}}[n];
+  return L?M(L):null; }
 // the Explorer XLT's finishes: black leather with saddle inserts, console and lower dash, a light headliner, satin metal
-function xlMat(n){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1,1),normalScale:new THREE.Vector2(k,k)}), cloth=(k)=>({normalMap:rep(T.fabric,1,1),normalScale:new THREE.Vector2(k,k)});
+function xlMat(n,trim){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1,1),normalScale:new THREE.Vector2(k,k)}), cloth=(k)=>({normalMap:rep(T.fabric,1,1),normalScale:new THREE.Vector2(k,k)});
   const L={XlLeather:{color:0x26262a,roughness:.52,...lea(.4)},XlSaddle:{color:0x70462a,roughness:.55,...lea(.45)},XlSoft:{color:0x2b2b2f,roughness:.72,...lea(.2)},
     XlHead:{color:0x8e8b85,roughness:.95,...cloth(.5)},XlDoor:{color:0x1f1f23,roughness:.68,...lea(.2)},XlPiano:{color:0x08080a,roughness:.16,metalness:.25,env:1},
     XlMetal:{color:0xaeb3b9,roughness:.32,metalness:.85,env:1},XlCarpet:{color:0x141416,roughness:1,...cloth(.8)},XlWheel:{color:0x1b1b1e,roughness:.5,...lea(.35)},
     XlWood:{color:0xffffff,map:rep(n23Wood(),1,1),roughness:.3,env:.6},XlScreen:{color:0x050506,roughness:.12,metalness:.2}}[n];
-  return L?M(L):null; }
+  const ST={XlLeather:{color:0x1c1c20,roughness:.5,...lea(.4)},XlSaddle:{color:0x2b2b30,roughness:.62,...cloth(.9)},XlHead:{color:0x26262a,roughness:.95,...cloth(.5)},
+    XlWood:{color:0x1a1b1e,roughness:.3,metalness:.4,env:.8,...cloth(1)},XlMetal:{color:0x9ca1a8,roughness:.34,metalness:.85,env:1}};
+  const look=trim==='st'&&ST[n]||L;
+  return look?M(look):null; }
+/* the ST's red stitching and "ST" marks, laid on the cabin's own surfaces: each point is found by looking straight at the part */
+function stTrim(G,W){ const root=CK.cab.scene, ray=new THREE.Raycaster(); root.updateMatrixWorld(true);
+  const parts=re=>{ const a=[]; G.traverse(o=>{ if(o.isMesh&&re.test(o.userData.fin||'')) a.push(o); });   /* G, not g: the wheel has moved onto its column */ return a; };
+  const hit=(list,from,dir)=>{ const o=G.localToWorld(from.clone()), d=G.localToWorld(from.clone().add(dir)).sub(o).normalize(); ray.set(o,d); const h=ray.intersectObjects(list,false)[0];
+    return h?G.worldToLocal(h.point.clone()).addScaledVector(dir,-.0025):null; };
+  const C=cnv(64,8), x=C.getContext('2d'); x.fillStyle='#e0202c'; x.fillRect(0,0,44,8); const dash=new THREE.CanvasTexture(C); dash.wrapS=THREE.RepeatWrapping;
+  const stitch=(pts,into)=>{ let run=[]; const lay=()=>{ if(run.length>2){ const c=new THREE.CatmullRomCurve3(run), t=dash.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(c.getLength()/.016)),1);
+          const m=mesh(new THREE.TubeGeometry(c,run.length*3,.0022,5),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.5,toneMapped:false}),G,false,false); if(into) into.attach(m); } run=[]; };
+    for(const p of pts){ if(!p||run.length&&p.distanceTo(run[run.length-1])>.07){ lay(); if(!p) continue; } run.push(p); } lay(); };
+  const mark=(w,at,normal,into)=>{ const c=cnv(256,160), y=c.getContext('2d'); y.font='italic 900 130px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.lineWidth=10; y.strokeStyle='#d9dce0'; y.strokeText('ST',128,86); y.fillStyle='#e0202c'; y.fillText('ST',128,86);
+    const m=mesh(new THREE.PlaneGeometry(w,w*.625),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false}),G,false,false);
+    m.position.copy(at).addScaledVector(normal,.006); m.lookAt(G.localToWorld(at.clone().add(normal))); m.renderOrder=6; if(into) into.attach(m); };
+  const seats=parts(/^Xl(Saddle|Leather)$/), dashl=parts(/^XlSaddle$/), wheel=parts(/^XlWheel$/), N=n=>Array.from({length:n},(_,i)=>i/(n-1));
+  for(const cx of [-.47,.47]){ for(const s of [-.15,.15]){ stitch(N(16).map(t=>hit(seats,new V3(cx+s,lerp(.72,1.19,t),-.66),new V3(0,0,1))));      /* backrest */
+        stitch(N(12).map(t=>hit(seats,new V3(cx+s,.95,lerp(-.52,-.14,t)),new V3(0,-1,0)))); }                                                   /* cushion */
+    const top=hit(seats,new V3(cx,1.22,-.66),new V3(0,0,1)); if(top){ top.z-=.016; mark(.11,top,new V3(0,0,-1)); } }
+  stitch(N(30).map(t=>hit(dashl,new V3(lerp(-.08,.74,t),.955,-.42),new V3(0,0,-1))));                                                           /* passenger's side of the dash */
+  const spin=G.getObjectByName('Spin'); if(spin&&wheel.length){ const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), up=new V3(0,Math.cos(tl),-Math.sin(tl)), c=new V3(...W.c);
+    const on=(a,r)=>hit(wheel,c.clone().add(new V3(Math.cos(a)*r,0,0)).addScaledVector(up,Math.sin(a)*r).addScaledVector(ax,.2),ax.clone().negate());
+    for(const [a0,a1] of [[25,155],[196,344]]) stitch(N(40).map(t=>on(lerp(a0,a1,t)*DEG,.209)),spin);
+    const h=on(-Math.PI/2,.028)||on(Math.PI/2,.001); if(h) mark(.062,h,ax,spin); }
+  dirty=true; }
+/* push-button start, hazard and the garage opener on a file's cabin (the XLT and ST), laid on its own dash and mirror */
+function xltKeys(G,g,P){ CK.cab.scene.updateMatrixWorld(true); const ray=new THREE.Raycaster();
+  const face=(x,y)=>{ const o=G.localToWorld(new V3(x,y,-.40)), d=G.localToWorld(new V3(x,y,-1.40)).sub(o).normalize(); ray.set(o,d); const h=ray.intersectObject(g,true)[0]; const b=new THREE.Group(); G.add(b);
+    b.position.set(x,y,(h?G.worldToLocal(h.point.clone()).z:-.90)+.014); return b; };
+  { const b=face(-.215,1.07), T=canvasTex(128,128), x=T.x; x.fillStyle='#101114'; x.fillRect(0,0,128,128); x.fillStyle='#dfe2e6'; x.textAlign='center'; x.textBaseline='middle'; x.font='700 22px system-ui,Arial'; x.fillText('ENGINE',64,42); x.fillText('START',64,68); x.font='600 17px system-ui,Arial'; x.fillText('STOP',64,92);
+    mesh(new THREE.TorusGeometry(.0175,.003,10,40),M({color:0xc9ced4,metalness:.9,roughness:.2,env:1.6}),b); mesh(new THREE.CircleGeometry(.0165,40),M({map:T.t,roughness:.35}),b,false,false).position.z=.001;
+    const k=mesh(new THREE.BoxGeometry(.05,.05,.02),new THREE.MeshBasicMaterial({visible:false}),b,false,false); CK.startKeys.push(k); }
+  { const b=face(P.screen.c[0],P.screen.c[1]-P.screen.h/2-.028); mesh(rbox(.05,.032,.01,.004,.006),M({color:0x0c0d0f,roughness:.3}),b).position.z=-.004; hazKey(b,0,0,.002,.024,.022);
+    const T=canvasTex(64,64), x=T.x; x.strokeStyle='#e0303a'; x.lineWidth=6; x.beginPath(); x.moveTo(32,10); x.lineTo(56,52); x.lineTo(8,52); x.closePath(); x.stroke();
+    mesh(new THREE.PlaneGeometry(.022,.02),new THREE.MeshBasicMaterial({map:T.t,transparent:true}),b,false,false).position.z=.0016; }
+  { const v=new THREE.Group(); v.position.set(P.rv[0],P.rv[1],P.rv[2]+.018); G.add(v); G.updateMatrixWorld(true); v.lookAt(G.localToWorld(new V3(...P.eye))); mirrorHL(v,.24,.08); }
+  dirty=true; }
 function n23Mat(n){ const lea=()=>({normalMap:rep(textures().leather,1,1),normalScale:new THREE.Vector2(.35,.35)});
   const L={NvLeather:{color:0x1b1918,roughness:.5,...lea()},NvCognac:{color:0x55290f,roughness:.55,...lea()},NvSoft:{color:0x141415,roughness:.75,...lea()},
     InteriorSteering:{color:0x151413,roughness:.45,...lea()},NvWood:{color:0xffffff,map:n23Wood(),roughness:.22,env:.6},NvPiano:{color:0x08080a,roughness:.08,metalness:.3,env:.9},
@@ -2892,9 +2939,12 @@ function cabinX(G,P,parts){
         for(const t of [m.map,m.emissiveMap]) if(t){ t.encoding=THREE.LinearEncoding; t.needsUpdate=true; }
         m.envMap=CK.cab.scene.environment||null; m.envMapIntensity=.4; if(m.emissiveMap) m.emissiveIntensity=/^Lamp/.test(n)?.3:1; return mats[n]=m; }
       if(n==='MirrorGlass') return mats[n]=null;
-      if(xlt){ const m=xlMat(n); if(m) return mats[n]=m; }
+      if(xlt){ const m=xlMat(n,P.trim); if(m) return mats[n]=m; }
+      if(P.own==='rap'&&src.map){ const m=src.clone(); m.color.convertLinearToSRGB(); for(const t of [m.map,m.normalMap]) if(t){ t.encoding=THREE.LinearEncoding; t.anisotropy=8; t.needsUpdate=true; }   /* the file's own button symbols, stitching and weave */
+        if(m.normalMap) m.normalScale.set(.5,-.5); m.envMap=CK.cab.scene.environment||null; m.envMapIntensity=.4; return mats[n]=m; }
+      if(P.own==='avi'){ const m=aviMat(n); if(m) return mats[n]=m; }
       if(avi){ const m=src.clone(); if(m.color&&Math.max(m.color.r,m.color.g,m.color.b)>=.05) m.color.convertLinearToSRGB();
-        if(n==='Paint') m.color.set(CARSPEC.paint); else if(P.own==='rap'&&m.color&&Math.max(m.color.r,m.color.g,m.color.b)<.3) m.color.lerp(new THREE.Color(0x55575e),.45);   /* the Raptor's near-black cabin reads as one black shape from the seat */
+        if(n==='Paint') m.color.set(CARSPEC.paint); else if(P.own==='rap'&&m.color&&!m.map&&Math.max(m.color.r,m.color.g,m.color.b)<.3) m.color.lerp(new THREE.Color(0x55575e),.45);   /* the Raptor's near-black cabin reads as one black shape from the seat */
         m.envMap=CK.cab.scene.environment||null; m.envMapIntensity=.4; return mats[n]=m; }
       if(n23){ const m=n23Mat(n); if(m) return mats[n]=m; }
       const c=src.color.clone(); if(Math.max(c.r,c.g,c.b)>=.05) c.convertLinearToSRGB();
@@ -2914,7 +2964,7 @@ function cabinX(G,P,parts){
         for(let i=0;i<q.count;i++){ uv[i*2]=(b.max.x-q.getX(i))/(b.max.x-b.min.x); uv[i*2+1]=(q.getY(i)-b.min.y)/(b.max.y-b.min.y); }
         o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false,side:THREE.DoubleSide}); MIR.uv(o.geometry,mid?.34:left?.64:0,mid?.66:left?1:.36); MIR.mats.push(o.material); }
-      else { if(xlt&&/^Xl/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:/Head|Carpet/.test(o.material.name)?6:5); if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); o.material=mat(o.material); }
+      else { if(P.own==='avi'&&/^(leather|interior|wood)/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='wood'?1.6:5); if(xlt&&/^Xl/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:/Head|Carpet/.test(o.material.name)?6:5); if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); o.userData.fin=o.material.name; o.material=mat(o.material); }
       o.castShadow=o.receiveShadow=true; });
     // your own headrest wraps round your eye (you sit in it): your head moving back filled the screen with it, so it is left out
     if(!dmc){ const e=P.eye, v=new V3(); g.updateMatrixWorld(true);
@@ -2928,6 +2978,8 @@ function cabinX(G,P,parts){
       h.updateMatrixWorld(true); rotor.attach(spin); parts.wheel=rotor; }
     const lever=own&&g.getObjectByName('StalkL');                  // the left stalk swings about its root on the column
     if(lever){ const piv=new THREE.Group(); if(n23) piv.position.set(-.57,1.232,-.575); else piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
+    if(xlt) xltKeys(G,g,P);
+    if(P.trim==='st') stTrim(G,W);
     // the inside mirror's glass (the file has only its body)
     const rv=mesh(MIR.uv(new THREE.PlaneGeometry(n23?.214:.19,n23?.068:.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
     if(g.getObjectByName('MirrorC')) rv.visible=false; else MIR.mats.push(rv.material);   /* a file with its own inside-mirror glass shows the picture on that */
@@ -3088,7 +3140,7 @@ function buildIndex(){ BI.t=performance.now(); BI.at=[S.lng,S.lat]; BI.cells=new
   BI.kx=kx; BI.o=[S.lng,S.lat]; }
 // where this car's headlights are, for the cockpit beams (atmos.js makeCkBeams): lamp centres off the centre line and the
 // front of the car (m), and the colour of the light (LED white on the Fords, warm halogen on the Javelin and the tractor)
-const LAMPS={explorerxlt:{lamp:.74,front:2.45,col:[236,244,255]},timemachine:{lamp:.58,front:2.12,col:[255,232,190]},explorer:{lamp:.74,front:2.45,col:[236,244,255]},raptor:{lamp:.93,front:2.92,col:[240,246,255]},expedition:{lamp:.80,front:2.67,col:[236,244,255]},navigator:{lamp:.75,front:2.64,col:[236,244,255]},aviator:{lamp:.74,front:2.45,col:[240,246,255]},navi19:{lamp:.75,front:2.62,col:[240,246,255]},navi23:{lamp:.74,front:2.62,col:[240,246,255]},
+const LAMPS={explorerst:{lamp:.74,front:2.45,col:[236,244,255]},explorerxlt:{lamp:.74,front:2.45,col:[236,244,255]},timemachine:{lamp:.58,front:2.12,col:[255,232,190]},explorer:{lamp:.74,front:2.45,col:[236,244,255]},raptor:{lamp:.93,front:2.92,col:[240,246,255]},expedition:{lamp:.80,front:2.67,col:[236,244,255]},navigator:{lamp:.75,front:2.64,col:[236,244,255]},aviator:{lamp:.74,front:2.45,col:[240,246,255]},navi19:{lamp:.75,front:2.62,col:[240,246,255]},navi23:{lamp:.74,front:2.62,col:[240,246,255]},
   javelin:{lamp:.60,front:2.36,col:[255,238,205]},modely:{lamp:.66,front:2.30,col:[240,246,255]},modelx:{lamp:.72,front:2.40,col:[240,246,255]},tractor:{lamp:.34,front:1.86,col:[255,236,200]},sled:{lamp:.17,front:1.05,col:[236,244,255]}};
 CK.lamps=function(){ const k=mode==='tractor'?'tractor':specKey(CARKEY), L=LAMPS[k]||LAMPS.explorer; return {...L,key:k}; };
 CK.blocksNear=function(lng,lat){                                   /* the footprints in this 25 m cell and its 8 neighbours (game.js bldGap) */

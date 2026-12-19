@@ -6,6 +6,7 @@
   The built file is a modified copy under the same licence (non-commercial, share alike).
 
   python3 tools/make-aviator.py path/to/unzipped/scene.gltf models/aviator.glb
+  python3 tools/make-aviator.py path/to/unzipped/scene.gltf models/aviator-cabin.glb cab     (the view from the seat)
 
 What changes: node transforms baked in and scaled to the real 5.06 m (front +z, ground y 0, driver +x); the maker's
 badges and lettering left out; the four wheels become Wheel_* nodes; the steering wheel becomes the node "Spin"; the door mirrors' glass becomes MirrorL / MirrorR / MirrorC;
@@ -16,6 +17,7 @@ import numpy as np
 import fast_simplification as fs
 
 SRC, OUT = sys.argv[1], sys.argv[2]
+CAB = 'cab' in sys.argv[3:]             # "cab": models/aviator-cabin.glb, the view from the seat, with far more of the detail kept
 g = json.load(open(SRC))
 BIN = open(os.path.join(os.path.dirname(SRC), g['buffers'][0]['uri']), 'rb').read()
 CT = {5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: 'u1'}
@@ -277,13 +279,17 @@ def node(name, mats, translation):
     out['nodes'].append({'name': name, 'translation': [float(v) for v in translation], 'children': [len(out['nodes']) - 1]})
     out['scenes'][0]['nodes'].append(len(out['nodes']) - 1)
 
+if CAB:                                 # road wheels, glass and lamps are not seen from the seat
+    for k in [k for k in GROUPS if k[0].startswith('Wheel') or k[1] in ('Glass', 'Privacy', 'LampCover', 'glass_lens', 'Taillight', 'glass_red', 'glass_orange', 'black', 'tire')]: GROUPS.pop(k)
+    KEEP = {'Paint': .08, 'leatherA': .7, 'leatherB': .42, 'interiorA': .7, 'interiorB': .7, 'plastic_int': .32, 'plasticblack': .16,
+            'plasticGlossy': .12, 'chrome': .14, 'reflect': .02, 'metal_def': .1, 'metal_dark': .5, 'rimB': .08, 'rimDark': .1}
 tree, before, after = {}, 0, 0
 for (grp, mat), lst in GROUPS.items():
     P, N, I = join(lst)
     if not len(I): continue
     before += len(I)
     n0 = len(I)
-    P, N, I = decimate(P, N, I, 1 if grp.startswith('Mirror') else KEEP.get(mat, 1), 1 if mat in ('Paint', 'chrome') else 4)
+    P, N, I = decimate(P, N, I, 1 if grp.startswith('Mirror') or CAB and grp == 'Spin' else KEEP.get(mat, 1), 1 if CAB and mat in ('leatherA', 'leatherB', 'interiorA', 'interiorB') or not CAB and mat in ('Paint', 'chrome') else 4)
     after += len(I)
     print('  %-10s %-24s %7d -> %6d' % (grp, mat, n0, len(I)))
     tree.setdefault(grp, {})[mat] = (P, N, I)
