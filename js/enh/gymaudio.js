@@ -20,18 +20,23 @@ function impulse(ctx,secs,rt){ const n=Math.floor(ctx.sampleRate*secs), buf=ctx.
     for(let i=pre;i<n;i++){ const t=(i-pre)/ctx.sampleRate; seed=(seed*1664525+1013904223)>>>0; const w=seed/2147483648-1;
       const k=Math.min(.95,.25+t*.55); lp+=(w-lp)*(1-k);                      /* a one-pole low-pass that closes with time: the highs die first */
       d[i]=lp*Math.exp(-t*6.9/rt)*(i-pre<ctx.sampleRate*.004?(i-pre)/(ctx.sampleRate*.004):1); } }
+  for(let c=0;c<2;c++){ const d=buf.getChannelData(c); for(const [ms,a] of [[11,.5],[19,.4],[27,.34],[38,.3],[52,.24],[71,.18]]){ const i=Math.floor(ctx.sampleRate*(ms+c*3.7)/1000); if(i<n) d[i]+=(c?-1:1)*a; } }  /* the first bounces off the near walls and floor, which is what makes a hall sound like a hall */
   return buf; }
+/* a cabinet: it can't play the deepest lows or the top octave, has a honk in the upper mids and a bite at the top, and breaks up a little when pushed */
+function cabinet(ctx,inp,mk){ const hp=mk('highpass',95,.8), lo=mk('lowshelf',200,null,-2), mid=mk('peaking',1700,.9,3.5), pres=mk('peaking',4200,1.1,2.5), air=mk('lowpass',13500,.6);
+  const ws=ctx.createWaveShaper(), n=1024, c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(1.5*x)/Math.tanh(1.5); } ws.curve=c;
+  inp.connect(hp); hp.connect(lo); lo.connect(mid); mid.connect(pres); pres.connect(ws); ws.connect(air); return air; }
 /* the speaker graph. `inp` is any node that carries the song; returns what the tick moves. Kept apart so it can be tested offline. */
 function build(ctx,inp,spk){ const o={pan:[]}, mk=(t,f,q,g)=>{ const b=ctx.createBiquadFilter(); b.type=t; b.frequency.value=f; if(q!=null) b.Q.value=q; if(g!=null) b.gain.value=g; return b; };
   o.master=ctx.createGain(); o.master.gain.value=0; const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-14; comp.knee.value=12; comp.ratio.value=5; comp.attack.value=.006; comp.release.value=.25;
   o.master.connect(comp); comp.connect(ctx.destination);
   const hp1=mk('highpass',SUBF,.707), hp2=mk('highpass',SUBF,.707), lp1=mk('lowpass',SUBF,.707), lp2=mk('lowpass',SUBF,.707), boom=mk('peaking',62,.9,5);
   inp.connect(hp1); hp1.connect(hp2); inp.connect(lp1); lp1.connect(lp2); lp2.connect(boom);
-  const rev=ctx.createConvolver(); rev.buffer=impulse(ctx,2.2,1.8); const send=ctx.createGain(), wet=ctx.createGain(); send.gain.value=.55; wet.gain.value=.5; hp2.connect(send); send.connect(rev); rev.connect(wet); wet.connect(o.master);
+  const rev=ctx.createConvolver(); rev.buffer=impulse(ctx,2.2,1.8); const send=ctx.createGain(), wet=ctx.createGain(); send.gain.value=.55; wet.gain.value=.5; const cab=cabinet(ctx,hp2,mk); cab.connect(send); send.connect(rev); rev.connect(wet); wet.connect(o.master);
   const hung=spk.filter(s=>!s.sub), subs=spk.filter(s=>s.sub), gh=hung.length?1/Math.sqrt(hung.length)*1.9:0;
   for(const s of spk){ const p=ctx.createPanner(), g=ctx.createGain();
-    if(s.sub){ p.panningModel='equalpower'; p.distanceModel='inverse'; p.refDistance=5; p.rolloffFactor=.5; g.gain.value=1.1/Math.max(1,subs.length)*1.4; boom.connect(g); }
-    else { p.panningModel='HRTF'; p.distanceModel='inverse'; p.refDistance=3; p.rolloffFactor=.85; p.coneInnerAngle=90; p.coneOuterAngle=250; p.coneOuterGain=.3; g.gain.value=gh; hp2.connect(g); }
+    if(s.sub){ p.panningModel='equalpower'; p.distanceModel='inverse'; p.refDistance=5; p.rolloffFactor=.5; g.gain.value=1.1/Math.max(1,subs.length)*1.4; const rum=mk('highpass',34,.7); boom.connect(rum); rum.connect(g); }
+    else { p.panningModel='HRTF'; p.distanceModel='inverse'; p.refDistance=3; p.rolloffFactor=.85; p.coneInnerAngle=90; p.coneOuterAngle=250; p.coneOuterGain=.3; g.gain.value=gh; const dl=ctx.createDelay(.5), lp=mk('lowpass',16000,.5); cab.connect(dl); dl.connect(lp); lp.connect(g); o.air=o.air||[]; o.air.push({s,dl,lp}); }
     p.maxDistance=400; const set=(k,v)=>{ if(p[k]) p[k].value=v; };
     if(p.positionX){ set('positionX',s.x); set('positionY',s.y); set('positionZ',s.z); set('orientationX',s.sub?0:s.dx); set('orientationY',s.sub?0:s.dy); set('orientationZ',s.sub?-1:s.dz); }
     else { p.setPosition(s.x,s.y,s.z); p.setOrientation(s.sub?0:s.dx,s.sub?0:s.dy,s.sub?-1:s.dz); }
@@ -39,6 +44,11 @@ function build(ctx,inp,spk){ const o={pan:[]}, mk=(t,f,q,g)=>{ const b=ctx.creat
     g.connect(p); p.connect(o.master); o.pan.push(p); }
   const fill=ctx.createGain(); fill.gain.value=.16; boom.connect(fill); fill.connect(o.master);     /* the bass you feel everywhere in a room this size */
   return o; }
+/* sound takes time and loses its highs on the way: each cabinet is delayed by its distance (343 m/s) and darkened by it, so near and far ones
+   arrive at different moments, as in a real hall (x, y: your spot; same axes as listen) */
+function air(ctx,o,x,y){ if(!o||!o.air) return; const now=ctx.currentTime;
+  for(const a of o.air){ const d=Math.hypot(a.s.x-x,a.s.y-1.65,a.s.z+y);
+    a.dl.delayTime.setTargetAtTime(Math.min(.45,d/343),now,.12); a.lp.frequency.setTargetAtTime(Math.max(2500,15000/(1+d*.07)),now,.12); } }
 /* where you listen from: your spot and which way the camera faces (h degrees clockwise from north); three.js axes: x east, y up, z = -north */
 function listen(ctx,x,y,h,t){ const L=ctx.listener, r=h*Math.PI/180, fx=Math.sin(r), fz=-Math.cos(r), now=ctx.currentTime;
   if(L.positionX){ L.positionX.setTargetAtTime(x,now,.04); L.positionY.setTargetAtTime(1.65,now,.04); L.positionZ.setTargetAtTime(-y,now,.04);
@@ -64,7 +74,7 @@ function tick(){ const g=cur=(window.WALK&&WALK.gym&&WALK.gym())||null;
   if(!A.blob) return;                                    /* radio, or not fetched yet: plays through the normal player */
   if(!ensure(g)) return;
   if(A.ctx.state!=='running') A.ctx.resume().catch(()=>{});
-  listen(A.ctx,g.x,g.y,g.hdg);
+  listen(A.ctx,g.x,g.y,g.hdg); air(A.ctx,A.g,g.x,g.y);
   const want=Math.max(0,Math.min(1,au.volume))*1.0;
   if(!A.on){ if(A.el.src!==A.blob) A.el.src=A.blob; A.el.currentTime=au.currentTime; const p=A.el.play(); if(p&&p.catch) p.catch(()=>{});
     A.on=true; au.muted=true; A.muted=true; }
@@ -81,5 +91,5 @@ mb.onclick=()=>{ const f=document.getElementById('musicFiles'); if(f) f.click();
 document.body.appendChild(mb);
 setInterval(()=>{ try{ const on=!!cur; if(on!==(mb.style.display==='block')) mb.style.display=on?'block':'none';
   if(on){ const t=(window.MUSIC&&MUSIC.playing&&MUSIC.playing())?'🎵 Change my music':'🎵 Play my music'; if(mb.textContent!==t) mb.textContent=t; } }catch(_){} },300);
-window.GYMAUDIO={in:()=>!!cur, active:()=>A.on, build, impulse, listen, SUBF, state:A};
+window.GYMAUDIO={in:()=>!!cur, active:()=>A.on, build, impulse, listen, air, SUBF, state:A};
 }catch(e){ console.warn('gym audio',e); } })();
