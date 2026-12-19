@@ -17,8 +17,8 @@ const IGN={state:'on',t:0};
 function HOLD(u){ return Math.min(1,u*5)*(u<1?1:Math.exp(-(u-1)*3.2)); }
 window.IGN=IGN;
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1600); };
-const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&(isTesla(CARKEY)||CARKEY==='golfcart'))?'ev':/^javelin|^muscle70$|^raptor$/.test(CARKEY||'')?'v8':/^(navi(gator|19|23)|aviator)$/.test(CARKEY||'')?'lux':CARKEY==='timemachine'?'dmc':'gas';
-const CRANK={dmc:1.7,gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
+const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&(isTesla(CARKEY)||CARKEY==='golfcart'))?'ev':/^javelin|^muscle70$|^raptor$/.test(CARKEY||'')?'v8':/^(navi(gator|19|23)|aviator)$/.test(CARKEY||'')?'lux':CARKEY==='timemachine'?'dmc':CARKEY==='escalade'?'l87':'gas';
+const CRANK={l87:.75,dmc:1.7,gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
                                                                   // as the engine comes quietly to life (owner 2026-11-21)                       // seconds of cranking before it catches
 IGN.drive=()=>IGN.state==='on';
 IGN.set=function(s){ IGN.state=s; IGN.t=0; show(); };       /* no sound, no cranking (js/enh/golfround.js hands a vehicle back running) */
@@ -32,7 +32,7 @@ IGN.button=function(){
   else { const k=kind();
     if(k==='ev'){ IGN.state='on'; if(!custom()) teslaChime(); say('⏻ '+CARSPEC.name.replace('Tesla ','')+' on — ready to drive'); }
     else { IGN.state='crank'; IGN.t=0; const own=custom();             // your own start-up sound (⚙️), if you chose one, replaces the chimes
-      if(k==='gas'){ startLayer(); if(!own) explorerChime(); } else if(k!=='lux') starter(CRANK[k],k); if(!own&&k==='lux') welcome(); say('🔑 Starting…',1000); } }
+      if(k==='gas'){ startLayer(); if(!own) explorerChime(); } else if(k!=='lux') starter(CRANK[k],k); if(!own&&k==='lux') welcome(); if(!own&&k==='l87') cadillacChime(); say('🔑 Starting…',1000); } }
   show();
 };
 // how the engine's revs compare with a running engine's (sound.js multiplies its idle by this while starting/stopping):
@@ -53,7 +53,7 @@ IGN.rpm=function(idle){ const k=kind(), c=CRANK[k];
 // the throttle the engine sound should use while starting: a little while cranking; the Explorer fires hard (as loud as
 // a good push on the gas) and quietens as it settles, the way it does in the owner's video
 IGN.load=function(){ if(IGN.state!=='crank') return 0; const k=kind(), c=CRANK[k];
-  if(IGN.t<c) return .15; if(k==='sled') return .5*Math.exp(-(IGN.t-c)*3.2); if(k!=='gas') return 0; return .6*HOLD(IGN.t-c); };
+  if(IGN.t<c) return .15; if(k==='sled') return .5*Math.exp(-(IGN.t-c)*3.2); if(k==='l87') return .5*HOLD(IGN.t-c); if(k!=='gas') return 0; return .6*HOLD(IGN.t-c); };
 FRAME_HOOKS.push(function ignition(dt){
   if(IGN.state==='crank'){ IGN.t+=dt; if(IGN.t>CRANK[kind()]+(kind()==='gas'?2.4:kind()==='sled'?1.8:1.2)){ IGN.state='on'; show(); } }
   else if(IGN.state==='stop'){ IGN.t+=dt; if(IGN.t>.8){ IGN.state='off'; show(); } }
@@ -151,9 +151,25 @@ function starter(len,k){
       const pulse=sl?(.55+.45*Math.pow(.5+.5*Math.sin(2*Math.PI*t*4.5),1.6)):.75+.25*Math.sin(2*Math.PI*t*(k==='diesel'?4:5));   // the compression strokes load it
       const env=Math.min(1,t/(sl?.012:.03))*Math.min(1,(len+.05-t)/.05), clack=sl&&t<.05?Math.exp(-t*140)*nz*3:0;
       d[i]=sl?((Math.sin(ph)*.42+Math.sin(ph*2)*.2+Math.sin(ph2)*.09+lp*.3+lp2*.55*pulse)*pulse*env*.55+clack*.5):(Math.sin(ph)*.5+Math.sin(ph*2)*.25+Math.sin(ph2)*.12+lp*.6)*pulse*env*.5*stut; }
-    const src=A.ctx.createBufferSource(); src.buffer=b; const g=A.ctx.createGain(); g.gain.value=(window.COCKPIT&&COCKPIT.on?.8:.45)*(k==='gas'?.5:1);   // the Explorer's starter is barely heard
+    const src=A.ctx.createBufferSource(); src.buffer=b; const g=A.ctx.createGain(); g.gain.value=(window.COCKPIT&&COCKPIT.on?.8:.45)*(k==='gas'?.5:k==='l87'?.7:1);   // the Explorer's starter is barely heard
     src.connect(g); g.connect(A.bus); src.start(); }catch(e){ console.warn('starter',e); } }
 
+/* 2021 Escalade: its own start-up chime (owner 2026-12-19: "i wanted both"). No recording of the real one to measure yet, so
+   this is our own tune in that manner: a slow, soft rising chord on a felted piano (D, A, E, F#) with a low note under it and a
+   quiet high bell to finish. A file set in ⚙️ → Start-up sound replaces it. */
+function CADILLAC_CHIME(sr){ const len=4.2, n=Math.round(sr*len), out=new Float32Array(n);
+  const note=(t0,f,g,d,atk,parts)=>{ const i0=Math.round(t0*sr); for(const [r,a,k] of parts){ const w=2*Math.PI*f*r/sr, dec=Math.exp(-1/(d*k*sr)); let e=g*a; for(let i=i0;i<n&&e>1e-5;i++){ const j=i-i0; out[i]+=Math.sin(w*j)*e*Math.min(1,j/(sr*atk)); e*=dec; } } };
+  const piano=[[1,1,1],[2.001,.34,.55],[3.004,.12,.35],[4.01,.05,.2]], bell=[[1,1,1],[2.76,.12,.3]];
+  note(.35,146.83,.5,1.3,.03,piano);
+  [[.35,293.66],[.62,440],[.89,659.25],[1.2,739.99]].forEach(([t,f],i)=>note(t,f,.55-i*.04,.85,.012,piano));
+  note(1.55,1174.66,.14,.9,.006,bell);
+  let pk=0; for(const v of out) pk=Math.max(pk,Math.abs(v)); for(let i=0;i<n;i++) out[i]=out[i]/pk*.75*Math.min(1,(n-i)/(sr*.5));
+  return out; }
+let CCHIME=null;
+function cadillacChime(){ const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!SOUND.on||A.ctx.state!=='running') return;
+  try{ const sr=A.ctx.sampleRate; if(!CCHIME||CCHIME.sampleRate!==sr){ const d=CADILLAC_CHIME(sr); CCHIME=A.ctx.createBuffer(1,d.length,sr); CCHIME.getChannelData(0).set(d); }
+    const src=A.ctx.createBufferSource(); src.buffer=CCHIME; const g=A.ctx.createGain(); g.gain.value=window.COCKPIT&&COCKPIT.on?.5:.28;
+    src.connect(g); g.connect(A.ctx.destination); src.start(); }catch(e){ console.warn('cadillac chime',e); } }
 /* Lincoln Navigator: the start-up chime (owner 2026-11-21, a recording of starting a 2025 Navigator). Transcribed from it
    note by note and played on our own synthesized instruments (not the recording; the exact recording can be loaded in
    ⚙️ → Start-up sound): one 1.77 s phrase in F-sharp major — a high A#6 bell over F#5, a soft F#3 string swell, marimba
@@ -203,7 +219,7 @@ function custom(){ const d=stored(); if(!d) return false;
   else { const bin=atob(d.split(',')[1]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
     A.ctx.decodeAudioData(u.buffer).then(b=>{ DEC[d.length+d.slice(-32)]=b; play(b); }).catch(e=>{ console.warn('start sound',e); say('That sound file can\'t be played here'); }); }
   return true; }
-function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&(/^navi(gator|19|23)$/.test(CARKEY)||isTesla(CARKEY)))?'Built-in chime':'None — just the engine'; }
+function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&(/^(navi(gator|19|23)|escalade)$/.test(CARKEY)||isTesla(CARKEY)))?'Built-in chime':'None — just the engine'; }
 { const fb=document.getElementById('startSndBtn'), fi=document.getElementById('startSndFile'), rb=document.getElementById('startSndReset');
   if(fb&&fi){ fb.addEventListener('click',e=>{ e.stopPropagation(); fi.click(); });
     fi.addEventListener('change',()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(!f) return;
