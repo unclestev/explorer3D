@@ -486,8 +486,10 @@ function gymDecor(g,p,HC,r,TH2){
       for(const y of [yb,yt]){ dm.position.set(m[0],y,-m[1]); dm.rotation.set(0,rotV,0); dm.scale.set(L,1,1); dm.updateMatrix(); chords.setMatrixAt(ci++,dm.matrix); }
       for(let j=0;j<q.n;j++){ const a=q.s0+j*L/q.n, b=a+L/q.n, up=j%2===0, ya=up?yb:yt, yc=up?yt:yb, e=P(q.u,(a+b)/2), L2=Math.hypot(L/q.n,yc-ya);
         dm.position.set(e[0],(ya+yc)/2,-e[1]); dm.rotation.set(0,rotV,0); dm.rotateZ(Math.atan2(yc-ya,L/q.n)); dm.scale.set(L2,1,1); dm.updateMatrix(); diags.setMatrixAt(di++,dm.matrix); }
-      const c0=q.s0+1.8, c1=q.s1-1.8, nb=c1<c0?0:Math.max(1,Math.round((c1-c0)/7)+1);                                                       // lights every ~7 m along it
-      for(let j=0;j<nb;j++) bulbs.push([...P(q.u,nb>1?c0+j*(c1-c0)/(nb-1):(c0+c1)/2),q.k%2]); }
+      /* the lights sit up on the ceiling (owner 2026-12-19: "put it on the ceiling instead of those metal poles"): halfway between two trusses, not hung from them */
+      const u2=q.u+LU/nT/2, sg2=u2<u0+LU-1.2?across(u2):null; if(!sg2) continue;
+      const c0=sg2[0]+TH2+1.8, c1=sg2[1]-TH2-1.8, nb=c1<c0?0:Math.max(1,Math.round((c1-c0)/7)+1);                                               // lights every ~7 m along it
+      for(let j=0;j<nb;j++) bulbs.push([...P(u2,nb>1?c0+j*(c1-c0)/(nb-1):(c0+c1)/2),q.k%2]); }
     chords.count=ci; diags.count=di; chords.instanceMatrix.needsUpdate=diags.instanceMatrix.needsUpdate=true; chords.frustumCulled=diags.frustumCulled=false; g.add(chords); g.add(diags);
     // round UFO high-bay lights (owner 2026-11-24, product photo): black finned body with a ring, hook up to the truss, white lens under it, a soft glow
     // two banks of lights (every other truss), one per switch (owner 2026-11-24: "add light switches in the gym")
@@ -499,12 +501,12 @@ function gymDecor(g,p,HC,r,TH2){
     const cnt=[0,1,2].map(k=>bulbs.filter(q=>q[2]===k).length);
     const lens=[0,1,2].map(k=>new THREE.InstancedMesh(new THREE.CircleGeometry(.31,16),lms[k],Math.max(1,cnt[k]))), knob=[0,1,2].map(k=>new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.075,.07,16),lms[k],Math.max(1,cnt[k]))),
       halo=[0,1,2].map(k=>new THREE.InstancedMesh(new THREE.CircleGeometry(1.1,12),glowM,Math.max(1,cnt[k]))), ci2=[0,0,0];
-    bulbs.forEach(([bx,by,bk],i)=>{ const y=yb-.7, j2=ci2[bk]++;
-      dm.rotation.set(0,(i*1.7)%6.28,0); dm.scale.set(1,1,1); dm.position.set(bx,y,-by); dm.updateMatrix(); body.setMatrixAt(i,dm.matrix); hook.setMatrixAt(i,dm.matrix);
-      dm.rotation.set(Math.PI/2,0,0); dm.position.set(bx,y+.025,-by); dm.updateMatrix(); lens[bk].setMatrixAt(j2,dm.matrix);
-      dm.rotation.set(0,0,0); dm.position.set(bx,y-.01,-by); dm.updateMatrix(); knob[bk].setMatrixAt(j2,dm.matrix);
-      dm.rotation.set(Math.PI/2,0,0); dm.position.set(bx,y-.15,-by); dm.updateMatrix(); halo[bk].setMatrixAt(j2,dm.matrix); });
-    body.count=hook.count=bulbs.length; for(const k of [0,1,2]){ lens[k].count=knob[k].count=halo[k].count=cnt[k]; halo[k].renderOrder=1; }
+    bulbs.forEach(([bx,by,bk],i)=>{ const y=HC-.16, j2=ci2[bk]++;   /* a low flush-mounted body against the ceiling, no hook or hanger */
+      dm.rotation.set(0,(i*1.7)%6.28,0); dm.scale.set(1,.35,1); dm.position.set(bx,y,-by); dm.updateMatrix(); body.setMatrixAt(i,dm.matrix);
+      dm.rotation.set(Math.PI/2,0,0); dm.scale.set(1,1,1); dm.position.set(bx,y+.01,-by); dm.updateMatrix(); lens[bk].setMatrixAt(j2,dm.matrix);
+      dm.rotation.set(0,0,0); dm.position.set(bx,y-.005,-by); dm.updateMatrix(); knob[bk].setMatrixAt(j2,dm.matrix);
+      dm.rotation.set(Math.PI/2,0,0); dm.position.set(bx,y-.08,-by); dm.updateMatrix(); halo[bk].setMatrixAt(j2,dm.matrix); });
+    body.count=bulbs.length; hook.count=0; for(const k of [0,1,2]){ lens[k].count=knob[k].count=halo[k].count=cnt[k]; halo[k].renderOrder=1; }
     for(const o of [body,hook,...lens,...knob,...halo]){ o.instanceMatrix.needsUpdate=true; o.frustumCulled=false; g.add(o); }
     ROOM.glow=[[halo[0]],[halo[1]],[halo[2]]]; ROOM.tro=lms; }
 }
