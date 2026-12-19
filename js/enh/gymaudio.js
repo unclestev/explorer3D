@@ -23,16 +23,18 @@ function impulse(ctx,secs,rt){ const n=Math.floor(ctx.sampleRate*secs), buf=ctx.
   for(let c=0;c<2;c++){ const d=buf.getChannelData(c); for(const [ms,a] of [[11,.5],[19,.4],[27,.34],[38,.3],[52,.24],[71,.18]]){ const i=Math.floor(ctx.sampleRate*(ms+c*3.7)/1000); if(i<n) d[i]+=(c?-1:1)*a; } }  /* the first bounces off the near walls and floor, which is what makes a hall sound like a hall */
   return buf; }
 /* a cabinet: it can't play the deepest lows or the top octave, has a honk in the upper mids and a bite at the top, and breaks up a little when pushed */
-function cabinet(ctx,inp,mk){ const hp=mk('highpass',150,.9), lo=mk('lowshelf',250,null,-4), mid=mk('peaking',1600,.8,6), pres=mk('peaking',4000,1,4), air=mk('lowpass',9500,.7);
+function cabinet(ctx,inp,mk,voice){ if(voice){ /* speech: clean and forward, no break-up, no honk; the consonants (2-4 kHz) lifted so words stay clear */
+    const hp=mk('highpass',130,.8), mud=mk('peaking',300,.9,-3), pres=mk('peaking',3000,.9,5), air=mk('lowpass',8500,.7); inp.connect(hp); hp.connect(mud); mud.connect(pres); pres.connect(air); return air; }
+  const hp=mk('highpass',150,.9), lo=mk('lowshelf',250,null,-4), mid=mk('peaking',1600,.8,6), pres=mk('peaking',4000,1,4), air=mk('lowpass',9500,.7);
   const ws=ctx.createWaveShaper(), n=1024, c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(2.6*x)/Math.tanh(2.6); } ws.curve=c;
   inp.connect(hp); hp.connect(lo); lo.connect(mid); mid.connect(pres); pres.connect(ws); ws.connect(air); return air; }
 /* the speaker graph. `inp` is any node that carries the song; returns what the tick moves. Kept apart so it can be tested offline. */
-function build(ctx,inp,spk){ const o={pan:[]}, mk=(t,f,q,g)=>{ const b=ctx.createBiquadFilter(); b.type=t; b.frequency.value=f; if(q!=null) b.Q.value=q; if(g!=null) b.gain.value=g; return b; };
+function build(ctx,inp,spk,opt){ const voice=!!(opt&&opt.voice), o={pan:[]}, mk=(t,f,q,g)=>{ const b=ctx.createBiquadFilter(); b.type=t; b.frequency.value=f; if(q!=null) b.Q.value=q; if(g!=null) b.gain.value=g; return b; };
   o.master=ctx.createGain(); o.master.gain.value=0; const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-14; comp.knee.value=12; comp.ratio.value=5; comp.attack.value=.006; comp.release.value=.25;
   o.master.connect(comp); comp.connect(ctx.destination);
   const hp1=mk('highpass',SUBF,.707), hp2=mk('highpass',SUBF,.707), lp1=mk('lowpass',SUBF,.707), lp2=mk('lowpass',SUBF,.707), boom=mk('peaking',62,.9,5);
   inp.connect(hp1); hp1.connect(hp2); inp.connect(lp1); lp1.connect(lp2); lp2.connect(boom);
-  const rev=ctx.createConvolver(); rev.buffer=impulse(ctx,2.2,1.8); const send=ctx.createGain(), wet=ctx.createGain(); send.gain.value=.9; wet.gain.value=.85; const cab=cabinet(ctx,hp2,mk); cab.connect(send); send.connect(rev); rev.connect(wet); wet.connect(o.master);
+  const rev=ctx.createConvolver(); rev.buffer=impulse(ctx,2.2,1.8); const send=ctx.createGain(), wet=ctx.createGain(); send.gain.value=voice?.18:.9; wet.gain.value=voice?.4:.85; const cab=cabinet(ctx,hp2,mk,voice); cab.connect(send); send.connect(rev); rev.connect(wet); wet.connect(o.master);
   const hung=spk.filter(s=>!s.sub), subs=spk.filter(s=>s.sub), gh=hung.length?1/Math.sqrt(hung.length)*1.5:0;
   for(const s of spk){ const p=ctx.createPanner(), g=ctx.createGain();
     if(s.sub){ p.panningModel='equalpower'; p.distanceModel='inverse'; p.refDistance=5; p.rolloffFactor=.5; g.gain.value=1.1/Math.max(1,subs.length)*1.4; const rum=mk('highpass',34,.7); boom.connect(rum); rum.connect(g); }
@@ -70,7 +72,7 @@ function usable(t){ if(!t||t.radio) return Promise.resolve(null); if(/^blob:|^da
 const M={on:false,pend:false,stream:null,src:null,o:null,inp:null,key:null};
 const say=(t,ms)=>{ try{ if(typeof toast==='function') toast(t,ms||2600); }catch(_){} };
 function micGraph(g){ if(!A.ctx) A.ctx=new AC(); const ctx=A.ctx; if(M.o&&M.key!==g.key){ try{ M.o.master.disconnect(); M.inp.disconnect(); }catch(e){} M.o=null; }
-  if(!M.o){ M.inp=ctx.createGain(); M.inp.gain.value=1.7; M.o=build(ctx,M.inp,g.spk); M.key=g.key; } }
+  if(!M.o){ M.inp=ctx.createGain(); M.inp.gain.value=2.6; M.o=build(ctx,M.inp,g.spk,{voice:true}); M.key=g.key; } }
 async function micOn(){ if(M.on||M.pend||!cur) return M.on;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ say('This browser can\'t give the game a microphone'); return false; }
   M.pend=true;
