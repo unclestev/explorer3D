@@ -89,13 +89,21 @@ if(zb){ pbtn=document.createElement('button'); pbtn.id='phoneBtn'; pbtn.title='P
 // ---------- status bar
 function clock(){ return new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M$/i,''); }
 let bat=null; if(navigator.getBattery) navigator.getBattery().then(b=>{ bat=b; }).catch(()=>{});
-function status(){ $('phT').textContent=clock(); $('phBat').textContent=bat?Math.round(bat.level*100)+'% 🔋':'📶 🔋';
+const inGym=()=>!!(window.GYMAUDIO&&GYMAUDIO.in());
+function status(){ $('phT').textContent=clock(); $('phBat').textContent=(inGym()?'🔊 ':'')+(bat?Math.round(bat.level*100)+'% 🔋':'📶 🔋');
   ph.classList.toggle('driving',mph()>8&&cur!=null); }
 
 // ---------- apps
 const APPS=[];
 let cur=null, cleanup=null, tick=null;
 function app(id,name,icon,bg,run,dock){ APPS.push({id,name,icon,bg,run,dock}); }
+/* In a school gym the phone pairs with the room's speakers (owner 2026-12-19: "when I'm in the gym the phone in the game connects to the speaker").
+   The Music app (previews, your own files, radio) goes through them; Spotify / YouTube play inside their own embedded players, which the
+   browser won't let us reroute, so those say so. */
+function gymStrip(bd,routed){ const d=el('div','gymst'); d.style.cssText='margin:4px 0 8px;padding:8px 10px;border-radius:10px;font-size:12px;display:none';
+  bd.prepend(d); const f=()=>{ if(!d.isConnected){ clearInterval(t); return; } const g=inGym(); d.style.display=g?'block':'none';
+    if(g){ d.style.background=routed?'#14532d':'#3b2f12'; d.innerHTML=routed?'🔊 <b>Connected to gym speakers</b> — songs you play here come out of the room\'s speakers.':'🔊 Gym speakers are on, but this app plays in its own player, which can\'t come out of them. Use the <b>Music</b> app or 📁 My music.'; } }, t=setInterval(f,700); f(); }
+let gymWas=false; setInterval(()=>{ try{ const g=inGym(); if(g!==gymWas){ gymWas=g; status(); if(typeof toast==='function') toast(g?'📱 Phone connected to the gym speakers':'📱 Phone disconnected from the gym speakers'); } }catch(_){} },700);
 function home(){ end(); cur=null; body.innerHTML='';
   const g=document.createElement('div'); g.className='grid'; const d=document.createElement('div'); d.className='dock';
   for(const a of APPS){ const b=document.createElement('button'); b.className='ap'; b.innerHTML='<div class="ic" style="background:'+a.bg+'">'+a.icon+'</div><span>'+esc(a.name)+'</span>';
@@ -105,7 +113,7 @@ function end(){ if(cleanup) try{ cleanup(); }catch(e){} cleanup=null; clearInter
 function openApp(id){ const a=APPS.find(x=>x.id===id); if(!a) return; end(); cur=id; body.innerHTML='';
   const w=document.createElement('div'); w.className='app'; w.innerHTML='<div class="hd"><button>‹ Home</button><span></span></div><div class="bd"></div>';
   w.querySelector('.hd span').textContent=a.name; w.querySelector('.hd button').onclick=home; body.appendChild(w);
-  const r=a.run(w.querySelector('.bd'),w); if(typeof r==='function') cleanup=r; status(); }
+  const r=a.run(w.querySelector('.bd'),w); if(typeof r==='function') cleanup=r; if(id==='spotify'||id==='ytmusic'||id==='tube') gymStrip(w.querySelector('.bd'),false); status(); }
 const every=(ms,f)=>{ f(); clearInterval(tick); tick=setInterval(f,ms); };
 const el=(tag,cls,html)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
 const li=(title,sub,onclick,img)=>{ const e=el('div','li'); if(img){ const i=el('img'); i.src=img; i.alt=''; i.loading='lazy'; e.appendChild(i); }
@@ -135,6 +143,7 @@ app('music','Music','🎵','linear-gradient(#fb7185,#e11d48)',bd=>{
     '<form class="row" id="phSongF"><input id="phSongQ" placeholder="Song or artist"><button class="btn">Play</button></form>'+
     '<form class="row" id="phRadF"><input id="phRadQ" placeholder="Radio station (93.9, WGN…)"><button class="btn">Tune</button></form><div class="sec">Radio presets</div><div id="phPre"></div>';
   const MU=window.MUSIC; if(!MU){ bd.innerHTML='<div class="muted">Music isn\'t available.</div>'; return; }
+  gymStrip(bd,true);
   const clickId=id=>{ const b=$(id); if(b) b.click(); };
   bd.querySelector('#phPrev').onclick=()=>MU.prev&&MU.prev(); bd.querySelector('#phNext').onclick=()=>MU.next?MU.next():clickId('musicNext');
   bd.querySelector('#phPlay').onclick=()=>clickId('musicPlay'); bd.querySelector('#phStop').onclick=()=>MU.stop&&MU.stop();
