@@ -102,7 +102,7 @@ SPECS.modelx={style:'ev', glb:'models/model-x-cabin.bin?v=3', eye:[-.54,1.44,.02
     eng:'tesla', vmaxG:155, red:0, tachMax:1};
 // 2019 Navigator: the cabin is the Sketchfab model's own (the same file as the outside car, tools/make-navigator-2019.py);
 // the game's cluster, centre screen, gear keys, mirrors, wipers and buttons are placed on it.
-SPECS.navi19={style:'lux', glb:'models/navigator-2019.glb?v=1', own:'navi', eye:[-.455,1.63,.02], pitch:79, yaw0:6, hfov:86,
+SPECS.navi19={style:'lux', glb:'models/navigator-2019.glb?v=1', own:'navi', eye:[-.455,1.63,.02], pitch:79, yaw0:0, hfov:86,
     ws:{zB:-1.36,yB:1.30,hwB:.86,zT:-.48,yT:1.80,hwT:.72,bow:.06}, belt:1.30, door:.90,
     wheel:{c:[-.459,1.292,-.545],r:.19,tilt:21,rim:.018},
     cluster:{c:[-.456,1.306,-.874],w:.288,h:.111,tilt:10},
@@ -2942,6 +2942,35 @@ function stTrim(G,W,st){ const {parts,index,hit,stitch,every,rim}=stitchKit(G,st
   const spin=G.getObjectByName('Spin'); if(spin&&wheels.length){ rim(W,wheel,.212,.195,[[22,158],[196,344]]);
     const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), at=new V3(...W.c).addScaledVector(new V3(0,Math.cos(tl),-Math.sin(tl)),-.028).addScaledVector(ax,.2), h=hit(wheel,at,ax.clone().negate()); if(st&&h) mark(.062,h,ax,spin); }
   dirty=true; }
+/* lit markings laid on a file's dash or console; they dim with the engine off (parts.lit) */
+function dashKit(G,parts){ const lit=parts.lit=[], glow=o=>{ const m=new THREE.MeshBasicMaterial(Object.assign({toneMapped:false},o)); lit.push({m,c:m.color.clone()}); return m; };
+  const at=(x,y,z,t)=>{ const o=new THREE.Group(); o.position.set(x,y,z); o.rotation.x=-(t||0)*DEG; G.add(o); return o; };   /* t: leaning back; 90 lies flat */
+  const label=(o,w,h,text,px,col)=>{ const T=canvasTex(256,Math.round(256*h/w)), c=T.x; c.textAlign='center'; c.textBaseline='middle'; c.font='600 '+px+'px system-ui,Arial'; c.fillStyle=col||'#dfe8f6'; c.fillText(text,128,T.c.height/2);
+    mesh(new THREE.PlaneGeometry(w,h),glow({map:T.t,transparent:true}),o,false,false); };
+  const ring=(o,r,col)=>mesh(new THREE.TorusGeometry(r,.0017,8,48),glow({color:col||0x5fb0ff}),o,false,false);
+  return {glow,at,label,ring}; }
+/* the 2019 Navigator: tan thread on its seats, doors and wheel, lit rings on the console's bare knobs */
+const N9S={back:[[.127,.900],[.127,1.265],[.114,1.280],[.089,1.292],[-.091,1.292],[-.114,1.280],[-.125,1.260],[-.125,.900]],
+  cross:[[[.120,1.137],[-.120,1.137]]], shoulders:[[[.184,1.350],[.117,1.288]],[[-.186,1.345],[-.113,1.285]]],
+  bolsters:[[[.194,1.345],[.232,1.250],[.236,1.165],[.205,1.140],[.124,1.124]],[[-.191,1.340],[-.213,1.250],[-.210,1.165],[-.181,1.140],[-.121,1.124]]],
+  cush:[[[-.175,-.415],[-.159,-.210],[-.129,.045]],[[.178,-.415],[.151,-.210],[.115,.045]],[[-.157,-.202],[.148,-.202]]],
+  back2:[[.162,.820],[.162,1.255],[.146,1.272],[-.146,1.272],[-.162,1.255],[-.166,.820]], cross2:[[[.155,1.115],[-.160,1.115]]],
+  door:[[[-.030,1.208],[.205,1.195],[.290,1.156],[.620,1.153]],[[.000,1.022],[.620,1.018]],
+        [[-1.075,1.185],[-.810,1.180],[-.740,1.152],[-.400,1.152]],[[-1.100,1.040],[-.400,1.033]]]};   /* doors: [-z, y] */
+function n9Trim(G,W,parts){ const K=stitchKit(G,'#a9885c'), {hit,stitch,every}=K;
+  const seats=K.index(K.parts(/^InteriorMain$/)), doors=K.index(K.parts(/^Interior(Main|Dash|Wood|Metal)$|^BlackPlastic$|^Chrome$/));
+  const spin=G.getObjectByName('Spin'), wm=[]; if(spin) spin.traverse(o=>{ if(o.isMesh) wm.push(o); });
+  const back=(l,cx,z)=>stitch(every(l).map(([dx,y])=>hit(seats,new V3(cx+dx,y,z),new V3(0,0,1)))), flat=(l,cx,y)=>stitch(every(l).map(([dx,z])=>hit(seats,new V3(cx+dx,y,z),new V3(0,-1,0))));
+  for(const cx of [-.459,.459]){ for(const l of [N9S.back,...N9S.cross,...N9S.shoulders,...N9S.bolsters]) back(l,cx,-.30); for(const l of N9S.cush) flat(l,cx+(cx<0?.006:-.006),.95); }
+  for(const cx of [-.472,.472]) for(const l of [N9S.back2,...N9S.cross2]) back(l,cx,.70);
+  for(const side of [-1,1]) for(const l of N9S.door) stitch(every(l).map(([u,y])=>hit(doors,new V3(side*.45,y,-u),new V3(side,0,0),p=>Math.abs(p.x)>.72,.001)),null,true);
+  if(wm.length) K.rim(W,K.index(wm),.172,.172,[[22,158],[215,325]]);
+  const D=dashKit(G,parts), all=K.index(K.parts(/./)), top=(x,z)=>{ const h=hit(all,new V3(x,1.18,z),new V3(0,-1,0),null,.0001); return (h?h.y:1.07)+.002; };
+  const flatAt=(x,z,w,h)=>D.at(x,w?Math.max(...[-.5,0,.5].flatMap(i=>[top(x+i*w,z-h/2),top(x+i*w,z+h/2)])):top(x,z),z,90);
+  for(const x of [-.085,.085]) D.ring(flatAt(x,-.634),.017);
+  D.ring(flatAt(0,-.590),.029);
+  D.ring(flatAt(-.052,-.285),.022,0xffa53a); D.label(flatAt(-.052,-.245,.09,.018),.09,.018,'DRIVE MODE',34); D.label(flatAt(-.115,-.285),.022,.022,'A',150,'#5fd08a');
+  dirty=true; }
 /* the Aviator: tan thread on its seams (traced from head-on renders of the file), and lit keys on its bare black console */
 const AVS={back:[[.151,.750],[.152,1.000],[.152,1.160],[.142,1.188],[.120,1.203],[.093,1.207],[-.092,1.207],[-.119,1.203],[-.140,1.188],[-.152,1.160],[-.152,1.000],[-.152,.750]],
   cross:[[[.140,1.010],[-.140,1.010]],[[.140,.846],[-.140,.846]]], shoulders:[[[.211,1.300],[.138,1.192]],[[-.212,1.302],[-.139,1.192]]],
@@ -3048,7 +3077,10 @@ function cabinX(G,P,parts){
       if(n==='Paint') return mats[n]=M({color:CARSPEC.paint,metalness:.08,roughness:.42,clearcoat:1,clearcoatRoughness:.05,out:true,env:.55});
       if(n==='InteriorSeat') return mats[n]=M({color:SEATS[CK.seats],emissive:SEATS[CK.seats],emissiveIntensity:CK.seats==='white'?.12:0,roughness:.6,normalMap:rep(textures().leather,3,3),normalScale:new THREE.Vector2(.2,.2)});
       if(own){ const L={InteriorSteering:[0x1c1a19,.45,0],InteriorDash:[0x2e2825,.7,0],InteriorMain:[0x3b342e,.65,0],InteriorWood:[0x4a2c17,.28,.1],InteriorMetal:[0xb9bdc2,.3,.8],InteriorScreen:[0x050506,.12,.2],BlackPlastic:[0x1b1a1a,.45,.1]}[n];
-        return mats[n]=M({color:L?L[0]:c,roughness:L?L[1]:Math.max(.3,src.roughness),metalness:L?L[2]:Math.min(.7,src.metalness),env:L&&L[2]>.5?1:.4}); }
+        const m=M({color:L?L[0]:c,roughness:L?L[1]:Math.max(.3,src.roughness),metalness:L?L[2]:Math.min(.7,src.metalness),env:L&&L[2]>.5?1:.4});
+        if(/^Interior(Main|Dash|Steering)$/.test(n)){ m.normalMap=rep(textures().leather,1,1); m.normalScale.set(.4,.4); }
+        if(n==='InteriorWood'){ m.color.set(0xffffff); m.map=rep(n23Wood(),1,1); }
+        return mats[n]=m; }
       const look={InteriorSteering:[0x232326,.5],InteriorDash:[0x2a2a2e,.75],InteriorTrim:[0x333338,.65],InteriorFloor:[0x151516,.95],InteriorVent:[0x3a3a40,.4]}[n];   // the file's blacks vanish into each other from the seat
       return mats[n]=M({color:look?look[0]:c,roughness:look?look[1]:Math.max(.35,src.roughness),metalness:look?0:Math.min(.5,src.metalness),env:.4}); };
     const g=root.clone(true); g.rotation.y=Math.PI; G.add(g);
@@ -3061,7 +3093,7 @@ function cabinX(G,P,parts){
         for(let i=0;i<q.count;i++){ uv[i*2]=(b.max.x-q.getX(i))/(b.max.x-b.min.x); uv[i*2+1]=(q.getY(i)-b.min.y)/(b.max.y-b.min.y); }
         o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false,side:THREE.DoubleSide}); MIR.uv(o.geometry,mid?.34:left?.64:0,mid?.66:left?1:.36); MIR.mats.push(o.material); }
-      else { if(P.own==='avi'&&/^(leather|interior|wood)/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='wood'?1.6:5); if(xlt&&/^Xl/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:/Head|Carpet/.test(o.material.name)?6:5); if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); o.userData.fin=o.material.name; o.material=mat(o.material); }
+      else { if(P.own==='navi'&&/^Interior(Main|Dash|Steering|Wood)$/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='InteriorWood'?1.6:5); if(P.own==='avi'&&/^(leather|interior|wood)/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='wood'?1.6:5); if(xlt&&/^Xl/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:/Head|Carpet/.test(o.material.name)?6:5); if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); o.userData.fin=o.material.name; o.material=mat(o.material); }
       o.castShadow=true; o.receiveShadow=!xlt; });   /* this thinned, layered cabin shadows itself in ragged patches */
     // your own headrest wraps round your eye (you sit in it): your head moving back filled the screen with it, so it is left out
     if(!dmc){ const e=P.eye, v=new V3(); g.updateMatrixWorld(true);
@@ -3079,13 +3111,14 @@ function cabinX(G,P,parts){
       mesh(rbox(.15,.17,.03,.008,.012),M({color:0x0a0a0c,roughness:.45,metalness:.2}),G,false,false).position.set(P.screen.c[0],P.screen.c[1]-P.screen.h/2-.02,P.screen.c[2]-.028); }   /* the raised screen's mount: it stands on the dash, not in the air */
     if(xlt) stTrim(G,W,P.trim==='st');
     if(P.own==='avi') aviTrim(G,W,parts);
+    if(P.own==='navi') n9Trim(G,W,parts);
     // the inside mirror's glass (the file has only its body)
     const rv=mesh(MIR.uv(new THREE.PlaneGeometry(n23?.214:.19,n23?.068:.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
     if(g.getObjectByName('MirrorC')) rv.visible=false; else MIR.mats.push(rv.material);   /* a file with its own inside-mirror glass shows the picture on that */
     if(n23){ const h=new THREE.Group(); h.position.set(...P.rv); h.rotation.y=-20*DEG; G.add(h);     /* housing and glass turn to the driver as one */
       mesh(rbox(.234,.088,.034,.006,.012),M({color:0x08080a,roughness:.25,metalness:.25}),h); h.add(rv); rv.position.z=.0185; }
     else { rv.position.set(...P.rv); rv.lookAt(new V3(0,0,0)); }
-    if(P.own==='avi'||P.own==='xlt'&&!P.trim){ detailPass(CK.cab); CK.cab.aoSoft=true; CK.cab.ao=aoJob(CK.cab); }   /* corner shading and wear */
+    if(P.own==='avi'||P.own==='navi'||P.own==='xlt'&&!P.trim){ detailPass(CK.cab); CK.cab.aoSoft=true; CK.cab.ao=aoJob(CK.cab); }   /* corner shading and wear */
     dirty=true; };
   if(xlt){ sunroof(G,P,{y:P.sunroof.y},null,null,parts); parts.sunroof.roll=P.sunroof.z1; overheadEx(G,P,ws);
     mesh(grid(16,2,(u,v)=>[(u*2-1)*P.roof.hw,lerp(1.665,1.74,v),lerp(-.60,-.46,v)]),M({color:0x0a0a0b,roughness:.9}),G,false); }   /* header strip: no sliver of sky between the windshield frame and the lining */
