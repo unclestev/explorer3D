@@ -438,6 +438,11 @@ const CARS={
   // cockpit.js SPECS.navi23). 3.5 L twin-turbo V6, 440 hp, 10-speed.
   navi23:{name:'2023 Lincoln Navigator',paint:0xe9ebed,model:'models/navigator-2023.glb?v=2',W:2.05,lamp:.74,front:2.62,sound:'ecoboost35',perf:{t60:6.0,top:115,a0:7.3},
     redSig:true, sig:{rear:[.80,1.10,-2.69,.10,.16,Math.PI], front:[.74,1.04,2.30,.26,.05,.5], side:[1.11,1.34,.70,.12,.035,Math.PI/2]}},
+  // 2020 Lincoln Aviator: "3D_Lincoln_Aviator_2020_model" by MattDoesBlender (Sketchfab, CC BY-NC-SA 4.0: non-commercial),
+  // modified by tools/make-aviator.py (badges and lettering left out, lighter). One file outside and from the seat
+  // (cockpit.js SPECS.aviator). 3.0 L twin-turbo V6, 400 hp, 10-speed: 0-60 in ~5.7 s.
+  aviator:{name:'2020 Lincoln Aviator',paint:0xdfe1e3,model:'models/aviator.glb?v=1',W:2.02,lamp:.74,front:2.45,sound:'ecoboost30',perf:{t60:5.7,top:130,a0:7.6},
+    redSig:true, sig:{rear:[.72,1.07,-2.46,.14,.08,Math.PI], front:[.73,.97,2.36,.26,.04,.55], side:[1.10,1.30,.80,.12,.035,Math.PI/2]}},
   // AMC Javelin AMX (the only Javelin since 2026-11-23; the photo Javelin and the owner's two .glb versions were removed):
   // built by tools/make-javelin.py from the owner's photos (black with the gold stripe, open flared wheel arches)
   javelin3d2:{name:'AMC Javelin AMX',paint:0x141518,model:'models/javelin-amx-v3.glb?v=10',W:1.96,lamp:.5,front:2.67,sound:'amc401',vmax:120/2.237,perf:{t60:6.8,top:120,a0:6.0}},

@@ -46,7 +46,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setHead"><b>Settings</b><button id="setX" aria-label="Close settings">✕</button></div>
   <div class="setTabs" id="setTabs" role="tablist"></div>
   <div class="setGrp" data-tab="Vehicle">
-    <div class="setRow carRow"><span>Car</span><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="navi19">2019 Navigator</button><button data-car="navi23">2023 Navigator</button><button data-car="modelx">Model X</button><button data-car="modely">Model Y</button><button data-car="expedition">Expedition</button><button data-car="timemachine">Time Machine</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="snowmobile" style="display:none">🛷 Snowmobile</button><button data-car="boat">🚤 Boat</button></div></div>
+    <div class="setRow carRow"><span>Car</span><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="navi19">2019 Navigator</button><button data-car="navi23">2023 Navigator</button><button data-car="modelx">Model X</button><button data-car="modely">Model Y</button><button data-car="aviator">Aviator</button><button data-car="expedition">Expedition</button><button data-car="timemachine">Time Machine</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="snowmobile" style="display:none">🛷 Snowmobile</button><button data-car="boat">🚤 Boat</button></div></div>
     <div class="setRow" id="startSndRow"><span>Start-up sound<small id="startSndStat">None — just the engine</small></span><div class="stepper"><button id="startSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="startSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="startSndFile" accept="audio/*,video/*" hidden></div>
     <div class="setRow" id="revSndRow"><span>Reversing sound<small id="revSndStat">Built-in reversing sound</small></span><div class="stepper"><button id="revSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="revSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="revSndFile" accept="audio/*,video/*" hidden></div>
     <div class="setRow carRow" id="seatRow" style="display:none"><span>Model Y seats<small>Interior colour in the cockpit view</small></span><div class="seg" id="seatPick"><button data-s="white">White</button><button data-s="black">Black</button></div></div>
@@ -105,7 +105,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 </div>
 <script src="js/errors.js?v=4"></script>
 <script src="js/update.js?v=4"></script>
-<script src="js/game.js?v=153"></script>
+<script src="js/game.js?v=154"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -126,7 +126,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/roads.js?v=11"></script>
 <script src="js/enh/signs.js?v=21"></script>
 <script src="js/enh/nav.js?v=13"></script>
-<script src="js/enh/atmos.js?v=38"></script>
+<script src="js/enh/atmos.js?v=39"></script>
 <script src="js/enh/textures.js?v=16"></script>
 <script src="js/enh/lakes.js?v=1"></script>
 <script src="js/enh/parking.js?v=16"></script>
@@ -142,9 +142,9 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/challenges.js?v=17"></script>
 <script src="js/enh/police.js?v=18"></script>
 <script src="js/enh/satellite.js?v=5"></script>
-<script src="js/enh/credits.js?v=7"></script>
+<script src="js/enh/credits.js?v=8"></script>
 <script src="js/enh/towers.js?v=31"></script>
-<script src="js/enh/sound.js?v=21"></script>
+<script src="js/enh/sound.js?v=22"></script>
 <script src="js/enh/jetsound.js?v=1"></script>
 <script src="js/enh/jet.js?v=1"></script>
 <script src="js/enh/playkit.js?v=2"></script>
@@ -170,18 +170,18 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/savepos.js?v=5"></script>
 <script src="js/enh/quality.js?v=3"></script>
 <script src="js/enh/feel.js?v=8"></script>
-<script src="js/enh/cockpit.js?v=139"></script>
+<script src="js/enh/cockpit.js?v=140"></script>
 <script src="js/enh/roadside.js?v=17"></script>
 <script src="js/enh/music.js?v=13"></script>
 <script src="js/enh/tube.js?v=8"></script>
 <script src="js/enh/phone.js?v=13"></script>
-<script src="js/enh/voice.js?v=30"></script>
-<script src="js/enh/signals.js?v=17"></script>
+<script src="js/enh/voice.js?v=31"></script>
+<script src="js/enh/signals.js?v=18"></script>
 <script src="js/enh/teslaparts.js?v=1"></script>
-<script src="js/enh/ignition.js?v=26"></script>
+<script src="js/enh/ignition.js?v=27"></script>
 <script src="js/enh/drive.js?v=3"></script>
 <script src="js/enh/revsound.js?v=4"></script>
-<script src="js/enh/revlights.js?v=6"></script>
+<script src="js/enh/revlights.js?v=7"></script>
 <script src="js/enh/delorean.js?v=2"></script>
 <script src="js/enh/plow.js?v=8"></script>
 <script src="js/enh/sled.js?v=2"></script>
