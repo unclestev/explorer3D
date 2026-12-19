@@ -304,6 +304,7 @@ async function handle(raw){
 // ---------- listening (one sentence per press)
 let rec=null, busy=false;
 function listen(){
+  if(window.GYMAUDIO&&GYMAUDIO.in()){ GYMAUDIO.mic(); return; }                  /* in a school gym the voice button is the microphone: your voice goes out of the gym speakers (gymaudio.js) */
   if(!SR){ say('Voice commands need Chrome or Edge.'); return; }
   if(busy){ try{ rec&&rec.stop(); }catch(e){} return; }                     // pressed again: stop listening
   try{ speechSynthesis.cancel(); }catch(e){}
