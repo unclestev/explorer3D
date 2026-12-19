@@ -140,7 +140,7 @@ function makePool(C,ck){
 }
 /* a soft glow on each headlamp while the lights are on (chase view only: from the seat the lamps are out of sight), at
    the lamp's height on this car (LAMPY, m above the ground; anything else .8) */
-const LAMPY={timemachine:.56,explorer:.99,explorerphoto:.86,explorerxlt:1.0,raptor:1.15,navigator:.95,navi19:.93,aviator:.93,navi23:.95,javelin3d2:.62,muscle70:.62,modely:.90,modelx:.85,expedition:1.0,snowplow:1.3,tractor:1.35,snowmobile:.72};
+const LAMPY={timemachine:.56,explorer:.99,explorerphoto:.86,explorerxlt:1.0,raptor:1.15,escalade:1.13,navigator:.95,navi19:.93,aviator:.93,navi23:.95,javelin3d2:.62,muscle70:.62,modely:.90,modelx:.85,expedition:1.0,snowplow:1.3,tractor:1.35,snowmobile:.72};
 let glowTex=null;
 function makeGlow(){
   const C=(typeof CARSPEC!=='undefined'&&CARSPEC)||{lamp:.68,front:2.4}, key=typeof CARKEY==='string'?CARKEY:'';

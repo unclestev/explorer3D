@@ -434,6 +434,11 @@ const CARS={
   // 720 hp, 10-speed. Its own cabin is the view from the seat (cockpit.js SPECS.raptor). The model has no sunroof.
   raptor:{name:'2024 F-150 Raptor R',paint:0x464c56,model:'models/raptor.glb?v=1',W:2.2,lamp:.93,front:2.92,sound:'sc52',perf:{t60:3.9,top:112,a0:9.4},
     redSig:true, sig:{rear:[.91,1.12,-2.91,.11,.24,Math.PI], front:[.90,1.15,2.87,.15,.15,.35], side:[1.20,1.38,1.11,.12,.04,Math.PI/2]}},
+  // 2021 Cadillac Escalade: "2021 Cadillac Escalade" by David_Holiday (Sketchfab, CC BY 4.0), modified by
+  // tools/make-escalade.py (black, crests and plates removed). Its own cabin is the view from the seat (cockpit.js
+  // SPECS.escalade). 6.2 L V8, 420 hp, 10-speed.
+  escalade:{name:'2021 Cadillac Escalade',paint:0x2a2d36,model:'models/escalade.glb?v=1',W:2.1,lamp:.86,front:2.71,sound:'sc52',perf:{t60:5.9,top:124,a0:7.3},
+    redSig:true, sig:{rear:[.80,1.14,-2.52,.11,.24,Math.PI], front:[.74,1.13,2.54,.28,.05,.55], side:[1.15,1.45,.84,.12,.04,Math.PI/2]}},
   // the earlier Explorer, the owner's own photos (Garage → Graveyard, owner 2026-12-18; may be removed later)
   explorerphoto:{name:'Ford Explorer ST (photo)',paint:0x3e4855,img:'img/explorer-rear.webp?v=2',W:2.35,piv:.38,glow:[[.088,.37],[.912,.37]],gw:.26,gh:.3,lamp:.68,front:2.4,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
     fimg:'img/explorer-front.webp?v=1',fW:4.4,fpiv:[.525,.141]},     // front: front-left three-quarter

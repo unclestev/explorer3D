@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'models', 'traffic')
 PICS = os.path.join(ROOT, 'tools', '_ref', 'traffic')
-CARS = {'explorer': 'explorer-st.glb', 'explorerxlt': 'explorer-xlt.glb', 'raptor': 'raptor.glb', 'navi19': 'navigator-2019.glb',
+CARS = {'explorer': 'explorer-st.glb', 'explorerxlt': 'explorer-xlt.glb', 'raptor': 'raptor.glb', 'escalade': 'escalade.glb', 'navi19': 'navigator-2019.glb',
         'navi23': 'navigator-2023.glb', 'aviator': 'aviator.glb', 'javelin3d2': 'javelin-amx-v3.glb', 'muscle70': 'muscle-70s.glb',
         'modely': 'model-y.glb', 'modelx': 'model-x.bin', 'expedition': 'expedition.glb', 'snowplow': 'snowplow.glb'}
 NEAR = (16000, 1100)        # triangles: whole car, each wheel

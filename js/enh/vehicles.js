@@ -151,12 +151,13 @@ function buildPolice(shadowMat){
    plus 2-3 per wheel. The low-poly design underneath (`lo`) shows only until the copy has loaded, or if it can't.
    len / wid: metres, for spacing, bumps (js/enh/feel.js) and the shadow. The time machine is left out; the snow plow only
    turns up while it snows or snow lies, and drives slowly. */
-const VER='?v=1';                                   // bump when tools/make-traffic.py's files change
+const VER='?v=2';                                   // bump when tools/make-traffic.py's files change
 const PAINTS=[0xf1f3f5,0x141518,0xaab2bb,0x6b7280,0xb91c1c,0x1d4ed8,0x1c2b40,0x14532d,0x7a1b1b,0x3a2a22,0xb4c3d2,0x0f766e];
 const REAL={
   explorer:{lo:'big',colors:PAINTS,len:5.05,wid:2.0},
   explorerxlt:{lo:'big',colors:PAINTS,len:5.05,wid:2.0},
   raptor:{lo:'offroad',colors:[...PAINTS,0xc2410c],len:5.9,wid:2.2},
+  escalade:{lo:'big',colors:PAINTS,len:5.4,wid:2.1},
   navi19:{lo:'big',colors:PAINTS,len:5.35,wid:2.05},
   navi23:{lo:'big',colors:PAINTS,len:5.7,wid:2.05},
   aviator:{lo:'luxury',colors:PAINTS,len:5.1,wid:2.02},
