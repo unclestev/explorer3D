@@ -21,10 +21,10 @@ function make(kind,rm,o){ o=o||{}; const g=new THREE.Group(), shell=rm('spkcream
   /* the hung cabinet, after the owner's photo of Traughber's gym (2026-12-19): a near-square box painted cream-white, a flat dark
      grey cloth grille filling the front with a thin cream border and one small dark hole low on it, hung by a short pipe and a
      plate from the steel truss, nodded down toward the floor. No woofer, horn or lettering showing. */
-  const W=.46,H=.5,D=.34, y0=0, cream=rm('spkcream',0xd4d1c3,0x2a2924), cloth=rm('spkcloth',0x4c4a43,0x0c0c0a), dark=rm('spkhole',0x0e0e0d,0x020202);
+  const W=.38,H=.62,D=.36, y0=0, cream=rm('spkcream',0xd4d1c3,0x2a2924), cloth=rm('spkcloth',0x4c4a43,0x0c0c0a), dark=rm('spkhole',0x0e0e0d,0x020202);
   g.add(B(W,H,D,cream,0,y0,0));
   g.add(B(W-.07,H-.07,.012,cloth,0,y0,D/2+.004));                                       /* the grille, set in a 3.5 cm cream border */
-  g.add(C(.012,.012,.006,dark,-.12,y0-.14,D/2+.012,10));                                 /* the small dark hole low on the grille */
+  g.add(C(.012,.012,.006,dark,-.1,y0-.19,D/2+.012,10));                                 /* the small dark hole low on the grille */
   const cl=Math.max(.2,o.cable||1.5), pipe=rm('spkpipe',0xcfccbd,0x24231f);
   g.add(B(.2,.02,.2,pipe,0,y0+H/2+.01,0));                                               /* the mounting plate on top */
   const p=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,cl,8),pipe); p.position.set(0,y0+H/2+.02+cl/2,0); g.add(p);

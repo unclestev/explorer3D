@@ -430,7 +430,7 @@ function gymDecor(g,p,HC,r,TH2){
       m.position.set(q[0],y,-q[1]); m.rotation.order='YXZ'; m.rotation.y=Math.atan2(dx,dz); m.rotation.x=kind==='sub'?0:Math.atan2(y-ty,d); g.add(m);
       const dy=ty-y, dl=Math.hypot(dx,dy,dz); list.push({sub:kind==='sub',x:q[0],y:y,z:-q[1],dx:dx/dl,dy:dy/dl,dz:dz/dl}); };
     for(const e of [-1,1]){ const u=um+e*(LU/2-2.2), seg=across(u);
-      if(seg&&seg[1]-seg[0]>=9){ const sm=(seg[0]+seg[1])/2, off=Math.min(4.6,(seg[1]-seg[0])/2-2.4); for(const s of [-1,1]) put('hung',u,sm+s*off,SY,{cable:TY-(SY+.27)}); }
+      if(seg&&seg[1]-seg[0]>=9){ const sm=(seg[0]+seg[1])/2, off=Math.min(4.6,(seg[1]-seg[0])/2-2.4); for(const s of [-1,1]) put('hung',u,sm+s*off,SY,{cable:TY-(SY+.35)}); }
       const us=um+e*(LU/2-TH2-.6), sg=across(us); if(sg&&sg[1]-sg[0]>=6) put('sub',us,e<0?sg[1]-TH2-.7:sg[0]+TH2+.7,.35); }
     if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
