@@ -10,6 +10,7 @@
           https://sketchfab.com/3d-models/2024-ford-f-150-raptor-r-9fbd01c5acfb45e7a7bbdf4c8e2c4aa8
 
   python3 tools/make-fords.py xlt|st|raptor path/to/unzipped/scene.gltf out.glb
+  python3 tools/make-fords.py xltcab        ... models/explorer-xlt-cabin.glb, the XLT's interior for the seat view
 
 Same conventions as tools/make-aviator.py (metres, front +z, ground y 0, driver +x, Wheel_* nodes, "Spin",
 MirrorL/R/C, attributes quantized). Badges, lettering and number plates are left out; textures become flat colours.
@@ -20,6 +21,8 @@ import fast_simplification as fs
 from PIL import Image
 
 CAR, SRC, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+CAB = CAR == 'xltcab'                       # the XLT's own interior, for the view from the seat
+if CAB: CAR = 'xlt'
 g = json.load(open(SRC))
 DIR = os.path.dirname(SRC)
 BIN = open(os.path.join(DIR, g['buffers'][0]['uri']), 'rb').read()
@@ -282,6 +285,64 @@ if CAR == 'raptor':
         node_name = 'MirrorC' if abs(c[0]) < .2 else 'MirrorL' if c[0] > 0 else 'MirrorR'
         print(node_name, 'glass at', np.round(c, 3), 'size', np.round(b - a, 3))
         add(node_name, 'mirror', take(P, N, I, m))
+def cabin():
+    """the XLT's seat view: road wheels, lamps and glass left out; the interior sorted into named finishes (the game
+    gives each its colour and grain, cockpit.js xlMat); the steering wheel becomes "Spin"; the oval on it is left out"""
+    for k in [k for k in GROUPS if k[0] != 'body' or k[1] in ('Glass', 'Privacy', 'LampCover', 'Taillight', 'Reflector', 'Headlight_lamp',
+                                                                'Rubber', 'Brake', 'material', 'Steel_Bumper', 'Trim_Bumper')]: GROUPS.pop(k)
+    def split(mat, fn):
+        """fn(P, N, I) -> {new group or (group, material): triangle mask}"""
+        P, N, I = join(GROUPS.pop(('body', mat))); left = np.ones(len(I), bool)
+        for key, m in fn(P, N, I):
+            m = m & left; left &= ~m
+            if m.any(): add(*(key if isinstance(key, tuple) else ('body', key)), take(P, N, I, m))
+        if left.any(): add('body', mat, take(P, N, I, left))
+    def piece(P, I, test):
+        lab, bx = boxes(P, I); return np.isin(lab, [l for l, (a, b) in bx.items() if test(a, b, b - a, (a + b) / 2)])
+    wheel_box = lambda a, b, s, c: a[0] > .26 and b[0] < .74 and a[1] > .81 and b[1] < 1.27 and a[2] > .66 and b[2] < .93
+    badge = lambda a, b, s, c: abs(c[0] - .5) < .05 and 1.02 < c[1] < 1.09 and .73 < c[2] < .82 and s[0] < .1 and s[1] < .05
+    for grp, mat in [k for k in list(GROUPS) if k[1] not in ('Paint', 'Mirror', 'Carpet', 'Trim')]:
+        split(mat, lambda P, N, I: [(('Drop', 'x'), piece(P, I, badge)), (('Spin', 'XlWheel'), piece(P, I, wheel_box))] if len(I) else [])
+    GROUPS.pop(('Drop', 'x'), None)
+    C = lambda P, I: P[I].mean(1)
+    split('Paint', lambda P, N, I: [(('Drop', 'x'), C(P, I)[:, 1] > 1.45)])      # the outer roof and pillars: they poked through the lining
+    GROUPS.pop(('Drop', 'x'), None)
+    def mirrors(P, N, I):
+        c = C(P, I)
+        return [(('MirrorL', 'mirror'), c[:, 0] > .85), (('MirrorR', 'mirror'), c[:, 0] < -.85),
+                (('MirrorC', 'mirror'), c[:, 1] > 1.4), ('XlScreen', c[:, 1] <= 1.4)]
+    split('Mirror', mirrors)
+    def trim(P, N, I):
+        c = C(P, I); n = N[I].mean(1); seat = piece(P, I, lambda a, b, s, m: s[1] > .9 and s[0] > .45 and a[1] < .5)
+        cx = np.where(np.abs(c[:, 0]) > .3, np.sign(c[:, 0]) * .47, np.sign(c[:, 0]) * .30)
+        back = (n[:, 2] > .35) & (c[:, 1] > .66) & (c[:, 1] < 1.24)
+        base = (n[:, 1] > .6) & (c[:, 1] < .76) & (c[:, 1] > .55)
+        rail = piece(P, I, lambda a, b, s, m: b[1] < .52)
+        return [('XlSaddle', seat & (np.abs(c[:, 0] - cx) < .14) & (back | base)), ('XlLeather', seat), ('XlMetal', rail),
+                ('XlSoft', (c[:, 2] > .9) & (c[:, 1] < 1.27)), ('XlHead', (c[:, 1] > 1.16) & (np.abs(c[:, 0]) > .55)), ('XlSoft', np.ones(len(I), bool))]
+    split('Trim', trim)
+    def lower(P, N, I):
+        c = C(P, I); column = piece(P, I, lambda a, b, s, m: .3 < m[0] < .7 and b[2] > 1.2)
+        return [('XlSoft', column), ('XlPiano', piece(P, I, lambda a, b, s, m: (abs(m[0]) < .1 and s[0] < .45 and b[1] < .98))),
+                ('XlWood', piece(P, I, lambda a, b, s, m: m[0] < -.3 and m[2] > .95 and s[1] < .1)),
+                ('XlMetal', piece(P, I, lambda a, b, s, m: m[1] > .93 and m[2] > .95 and s[0] < .2)),
+                ('XlSaddle', c[:, 1] > .72), ('XlDoor', np.ones(len(I), bool))]
+    split('Interior_Matte_brown', lower)
+    def door(P, N, I):
+        c = C(P, I); frame = piece(P, I, lambda a, b, s, m: b[1] > 1.6)
+        return [('XlPiano', frame), ('XlDoor', np.ones(len(I), bool))]                     # one finish: a split by height left a ragged edge
+    for m in ('Trim_FrontDoor', 'Trim_RearDoor'): split(m, door)
+    for m in ('Trim_Roof', 'Base_Roof'):
+        if ('body', m) in GROUPS: move(m, 'XlHead')
+    for m in names(r'^Steel(_(FrontDoor|RearDoor|Wheel))?$'):
+        if m == 'Steel': split(m, lambda P, N, I: [('XlHead', C(P, I)[:, 1] > 1.2), ('XlDoor', np.ones(len(I), bool))])
+        else: move(m, 'XlMetal')
+    move('Carpet', 'XlCarpet')
+    for m in names(r'^(BlackPlastic|Trim_|Steel_|Paint$)'):
+        if m != 'Paint': move(m, 'XlDoor')
+
+if CAB: cabin()
+
 def decimate(P, N, I, keep, agg):
     key = np.round(np.hstack([P / .0004, N * 12])).astype(np.int64)
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
@@ -316,12 +377,15 @@ KEEP = {'xlt': {'Paint': .3, 'Trim': .06, 'Rubber': .04, 'Trim_RearFender': .1, 
                 'Steel_Bumper': .4, 'Glass': .2, 'Privacy': .2, 'LampCover': .25, 'Interior_Matte_brown': .2, 'Carpet': .4},
         'st': {}, 'raptor': {'tire': .5, 'Exhaust': .35, 'RaptorENG_Plastic': .2, 'Metal_Int': .3, 'RaptorMETAL_ENG': .4}}[CAR]
 
+if CAB: KEEP = {'XlLeather': .16, 'XlSaddle': .5, 'XlSoft': .4, 'XlHead': .7, 'XlDoor': .34, 'XlPiano': .5, 'XlMetal': .4,
+                'XlCarpet': .6, 'Paint': .12}
 # name -> (linear colour, metalness, roughness, opacity)
 LOOK = {'Paint': (PAINT, .35, .32, 1), 'Glass': ([.03, .04, .05], 0, .05, .26), 'Privacy': ([0, 0, 0], 0, .05, .7),
         'LampCover': ([.5, .55, .6], 0, .05, .2), 'Taillight': ([.35, .01, .01], .1, .2, 1), 'Reflector': ([.22, .005, .005], .2, .3, 1),
         'Amber': ([.6, .24, .005], .1, .25, 1), 'LampAmber': ([.6, .24, .005], .1, .25, 1), 'Headlight_lamp': ([.55, .57, .6], .7, .2, 1),
         'ReverseLens': ([.45, .46, .48], .5, .2, 1), 'LampRed': ([.3, .008, .008], .2, .3, 1), 'LampClear': ([.3, .31, .33], .6, .25, 1), 'BlackPlastic': ([.012, .012, .013], 0, .6, 1), 'ScreenBlack': ([.004, .005, .006], .2, .15, 1),
         'mirror': ([.3, .31, .33], .85, .15, 1), 'Rubber': ([.01, .01, .011], 0, .9, 1), 'tire': ([.01, .01, .011], 0, .9, 1)}
+LOOK.update({'Xl' + n: ([v / 8 for v in (1, 1, 1)], 0, .6, 1) for n in ('Leather', 'Saddle', 'Soft', 'Head', 'Door', 'Piano', 'Metal', 'Carpet', 'Wheel', 'Wood', 'Screen')})
 if CAR == 'st':
     LOOK.update({'wire_080080080': ([.008, .008, .009], 0, .65, 1), 'Logos_wire_080080080': ([.006, .006, .007], .2, .35, 1),
                  'Logos_wire_155000000': ([.02, .02, .024], .8, .3, 1), 'wire_155000000': ([.35, .01, .01], .2, .4, 1),
@@ -383,12 +447,13 @@ for (grp, mat), lst in GROUPS.items():
     if not len(I): continue
     before += len(I)
     n0 = len(I)
+    if CAB and grp == 'Spin': P = P - np.array([.50, 1.04, .80])
     P, N, I = decimate(P, N, I, 1 if grp.startswith('Mirror') else KEEP.get(mat, 1), 1 if mat == 'Paint' else 4)
     after += len(I)
     print('  %-10s %-24s %7d -> %6d' % (grp, mat, n0, len(I)))
     tree.setdefault(grp, {})[mat] = (P, N, I)
 for grp, mats in tree.items():
-    node(grp, mats, WHEELS[grp][0] if grp in WHEELS else STEER_C if grp == 'Spin' else (0, 0, 0))
+    node(grp, mats, WHEELS[grp][0] if grp in WHEELS else (.50, 1.04, .80) if grp == 'Spin' and CAB else STEER_C if grp == 'Spin' else (0, 0, 0))
 
 while len(body) % 4: body.append(0)
 out['buffers'] = [{'byteLength': len(body)}]
