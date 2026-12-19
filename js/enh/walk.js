@@ -424,10 +424,14 @@ function gymDecor(g,p,HC,r,TH2){
       const bl3=new THREE.Mesh(new THREE.BoxGeometry(bl,3.2,1.5),rmat('bleach',0x1c2433,0x0a0e16)); bl3.position.set(mx,1.6,-my); bl3.rotation.y=Math.atan2(uy,ux); g.add(bl3);
       for(const y of [.8,1.6,2.4]){ const rl=new THREE.Mesh(new THREE.BoxGeometry(bl,.05,.04),rmat('rail',0x2d5fd0,0x102050)); rl.position.set(mx-nx*.77,y,-(my-ny*.77)); rl.rotation.y=bl3.rotation.y; g.add(rl); } } }
   // the scoreboard high on the end wall, beside any window there
-  if(cross){ const {i,a,L,ux,uy,nx,ny}=cross, y=Math.min(HC-2.2,6.2), W2=wins(i); let sm=null;
-    for(let k=0;k<30&&sm==null;k++){ const s=L/2+(k%2?1:-1)*Math.ceil(k/2)*.8; if(s>2.3&&s<L-2.3&&W2.every(w=>s+2.2<w.s0||s-2.2>w.s1||y+.9<w.b||y-.9>w.h)) sm=s; }
-    if(sm!=null){ const c=document.createElement('canvas'); c.width=320; c.height=128; const x=c.getContext('2d'); x.fillStyle='#0c0d10'; x.fillRect(0,0,320,128); x.fillStyle='#e8a43a'; x.font='bold 30px monospace'; x.fillText('SCOREBOARD',22,70);
-      const tex=new THREE.CanvasTexture(c); ROOM.board={canvas:c,tex};   /* js/enh/hoops.js keeps the score on it */
+  /* a second board on the opposite end wall (owner 2026-12-19: "put another Scoreboard on the other side of the gym"): the same canvas and texture, so both always show the same score and clock */
+  let cross2=null; if(cross){ for(let i=0;i<n;i++){ if(i===cross.i) continue; const w=wallOf(i); if(Math.abs(w.ux*UX+w.uy*UY)<.3&&w.L>=6&&w.nx*cross.nx+w.ny*cross.ny<-.5&&(!cross2||w.L>cross2.L)) cross2=w; } }
+  { const y=Math.min(HC-2.2,6.2); let tex=null;
+    for(const cw of [cross,cross2]){ if(!cw) continue; const {i,a,L,ux,uy,nx,ny}=cw, W2=wins(i); let sm=null;
+      for(let k=0;k<30&&sm==null;k++){ const s=L/2+(k%2?1:-1)*Math.ceil(k/2)*.8; if(s>2.3&&s<L-2.3&&W2.every(w=>s+2.2<w.s0||s-2.2>w.s1||y+.9<w.b||y-.9>w.h)) sm=s; }
+      if(sm==null) continue;
+      if(!tex){ const c=document.createElement('canvas'); c.width=320; c.height=128; const x=c.getContext('2d'); x.fillStyle='#0c0d10'; x.fillRect(0,0,320,128); x.fillStyle='#e8a43a'; x.font='bold 30px monospace'; x.fillText('SCOREBOARD',22,70);
+        tex=new THREE.CanvasTexture(c); ROOM.board={canvas:c,tex}; }   /* js/enh/hoops.js keeps the score on it */
       const m=new THREE.Mesh(new THREE.PlaneGeometry(3.9,1.56),new THREE.MeshBasicMaterial({map:tex})), q=[a[0]+ux*sm-nx*(TH2+.03),a[1]+uy*sm-ny*(TH2+.03)];
       m.position.set(q[0],y,-q[1]); m.rotation.y=Math.atan2(-nx,ny); g.add(m); } }
   /* the PA (owner 2026-12-19: "put the speakers in the spots at Traughber junior high in the gym"): four black two-way cabinets hung
