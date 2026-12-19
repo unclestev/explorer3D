@@ -444,7 +444,7 @@ function gymDecor(g,p,HC,r,TH2){
     for(const e of [-1,1]){ const us=um+e*(LU/2-TH2-.6), sg=across(us); if(sg&&sg[1]-sg[0]>=6) put('sub',us,e<0?sg[1]-TH2-.7:sg[0]+TH2+.7,.35); }
     if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
-  { const list=[], up=Math.max(1.5,HC-1.6-3.6), o0=HOOPO[r.key]||0;
+  { const list=[], up=Math.max(1.5,HC-1.6-3.6), o0=HOOPO[r.key]||[];
     /* the two end baskets (e = which end) and, across the court from each other, two side baskets (owner 2026-12-19): board toward the wall, rim toward the middle; ax = the way the rim points away from the board's plane */
     const sv=(()=>{ let half=CW/2+.5; for(const q of [1,-1]){ const seg=across(um+q*CL/4); if(!seg) return 0; half=Math.min(half,(seg[1]-seg[0])/2-TH2-2.4); } return half>=3?half:0; })();   /* quarter point, so the divider curtain at the middle isn't in the way */
     const specs=[[-1,0],[1,0]].concat(sv?[[-1,1],[1,1],[-1,-1],[1,-1]]:[]);   /* a pair on each side of the divider curtain */
@@ -455,8 +455,8 @@ function gymDecor(g,p,HC,r,TH2){
       const net=new THREE.Mesh(new THREE.CylinderGeometry(.23,.13,.4,12,1,true),new THREE.MeshBasicMaterial({color:0xf4f4f4,wireframe:true})); net.position.set(-.45*e,2.85,0); H.add(net);
       const arm=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,.05),rmat('harm',0x2a2c30,0x08080a)); arm.position.set(-.25*e,3.05,0); H.add(arm);
       const cabs=[-.7,.7].map(z=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1,6),rmat('hcab',0x1b1c1f,0x050506)); c.position.set(0,0,z); H.add(c); return c; });
-      list.push({H,cabs,e,side:!!side,ax:[Math.cos(th),Math.sin(th)]}); }
-    ROOM.hoops={list,up,top:HC-1.4,o:o0,t:o0}; hoopPose(); }
+      list.push({H,cabs,e,side:!!side,ax:[Math.cos(th),Math.sin(th)],o:o0[list.length]||0,t:o0[list.length]||0}); }
+    ROOM.hoops={list,up,top:HC-1.4,o:Math.max(0,...list.map(q=>q.o)),t:Math.max(0,...list.map(q=>q.t)),lt:0}; ROOM.hoops.lt=ROOM.hoops.t; hoopPose(); }
   /* a gym divider curtain across the middle (owner 2026-12-19, from his photo of Traughber's): a grey vinyl curtain rolled up in a lumpy tube hung just under the middle truss; a wall switch lowers it
      (12 s) to a hand's width off the floor and it splits the gym in two (walking can't cross it); the switch raises it again. */
   { const seg=across(um), yb=HC-1.4;
@@ -587,12 +587,24 @@ function buildRoom(r){
       const globe=new THREE.Mesh(new THREE.SphereGeometry(.17,20,10,0,Math.PI*2,Math.PI/2,Math.PI/2),new THREE.MeshBasicMaterial({color:0xfff6df,side:THREE.DoubleSide}));
       globe.position.set(x3,HC-.03,z3); g.add(globe); ROOM.tro=[globe.material]; }          // one light, one switch by the door
     switches(g,r,HC,r.gym?2:1);
-    if(r.gym&&ROOM.hoops&&ROOM.sw&&ROOM.sw[0]){ const lv=ROOM.sw[0].lv, th=lv.rotation.y, ax=Math.cos(th), az=-Math.sin(th);             // a second, blue-levered plate beside the light switch: the hoop winch
-      const pl=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.012),rmat('swplate',0xf6f5f1,0x55544f)); pl.position.set(lv.position.x+ax*.22,1.2,lv.position.z+az*.22); pl.rotation.y=th; g.add(pl);
-      const hl=new THREE.Mesh(new THREE.BoxGeometry(.022,.045,.02),rmat('swlever2',0x3a7bd5,0x1a3a6a)); hl.position.set(pl.position.x+ax*.013*0,1.2,pl.position.z); hl.position.x+=Math.sin(th)*.013; hl.position.z+=Math.cos(th)*.013; hl.rotation.y=th; g.add(hl);
-      const q0=ROOM.sw[0].pos; ROOM.hs=[q0[0]+ax*.22,q0[1]-az*.22];
-      if(ROOM.curt){ const pl2=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.012),rmat('swplate',0xf6f5f1,0x55544f)); pl2.position.set(lv.position.x+ax*.44,1.2,lv.position.z+az*.44); pl2.rotation.y=th; g.add(pl2);       /* the curtain's: a grey lever */
-        const cl=new THREE.Mesh(new THREE.BoxGeometry(.022,.045,.02),rmat('swlever3',0x8a8d92,0x3a3b3d)); cl.position.set(pl2.position.x+Math.sin(th)*.013,1.2,pl2.position.z+Math.cos(th)*.013); cl.rotation.y=th; g.add(cl); ROOM.cs=[q0[0]+ax*.44,q0[1]-az*.44]; } } }
+    if(r.gym&&ROOM.hoops&&ROOM.sw&&ROOM.sw[0]){ const lv=ROOM.sw[0].lv, th=lv.rotation.y, ax=Math.cos(th), az=-Math.sin(th), q0=ROOM.sw[0].pos, H=ROOM.hoops, nH=H.list.length, wH=.045*nH+.055;
+      /* beside the light switch (owner 2026-12-19): one blue lever per hoop on a plate of its own, then the curtain's grey lever; the same bank is mirrored onto the opposite wall below */
+      const plateAt=(d,w)=>{ const pl=new THREE.Mesh(new THREE.BoxGeometry(w,.13,.012),rmat('swplate',0xf6f5f1,0x55544f)); pl.position.set(lv.position.x+ax*d,1.2,lv.position.z+az*d); pl.rotation.y=th; g.add(pl); ROOM.bank.push(pl); return pl; };
+      const leverAt=(pl,d,mat)=>{ const l=new THREE.Mesh(new THREE.BoxGeometry(.022,.045,.02),mat); l.rotation.order='YXZ'; l.position.set(pl.position.x+ax*d+Math.sin(th)*.013,1.2,pl.position.z+az*d+Math.cos(th)*.013); l.rotation.y=th; g.add(l); ROOM.bank.push(l); return l; };
+      const dh=.17+wH/2, ph=plateAt(dh,wH), blue=rmat('swlever2',0x3a7bd5,0x1a3a6a);
+      H.list.forEach((q,i)=>{ q.lvs=[leverAt(ph,(i-(nH-1)/2)*.045,blue)]; });
+      ROOM.hs=[[q0[0]+ax*dh,q0[1]-az*dh]];
+      let dc=0; if(ROOM.curt){ dc=.17+wH+.025+.05; const pc=plateAt(dc,.1); leverAt(pc,0,rmat('swlever3',0x8a8d92,0x3a3b3d)); ROOM.cs=[[q0[0]+ax*dc,q0[1]-az*dc]]; }
+      /* the same bank on the opposite wall: a half-turn about the middle of the gym, if that spot is a wall too (a plain rectangle is) */
+      { const p=r.p; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
+        const mx=(x0+x1)/2, my=(y0+y1)/2, pl0=ROOM.bank[0], rx=pl0.position.x, ry=-pl0.position.z, ox=2*mx-q0[0], oy=2*my-q0[1], gx=2*mx-rx, gy=2*my-ry;
+        const dx=gx-ox, dy=gy-oy, dl=Math.hypot(dx,dy)||1, out=inP(p,gx+dx/dl*.5,gy+dy/dl*.5);          /* the spot standing 0.6 m out from the new bank is in the room, a hand's width behind the plate is not */
+        if(inP(p,ox,oy)&&inP(p,gx,gy)&&!out){ const mir=m=>{ const c=m.clone(); c.position.set(2*(mx)-m.position.x,m.position.y,-(2*my)-m.position.z); c.rotation.order='YXZ'; c.rotation.y=m.rotation.y+Math.PI; c.rotation.x=m.rotation.x; g.add(c); return c; };
+          const mm=new Map(); for(const m of ROOM.bank) mm.set(m,mir(m));
+          for(const w of ROOM.sw.slice()) ROOM.sw.push({lv:mm.get(w.lv),k:w.k,pos:[2*mx-w.pos[0],2*my-w.pos[1]]});
+          for(const q of H.list) q.lvs.push(mm.get(q.lvs[0]));
+          ROOM.hs.push([2*mx-ROOM.hs[0][0],2*my-ROOM.hs[0][1]]); if(ROOM.cs) ROOM.cs.push([2*mx-ROOM.cs[0][0],2*my-ROOM.cs[0][1]]); } }
+      hoopPose(); } }
   // door leaves, hinged at the jamb; double doors on the wide glass entrances
   ROOM.leaves=[];
   const SEE=()=>STX.see||(STX.see=new THREE.MeshLambertMaterial({color:0x9db4c6,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));   // clear glass
@@ -773,14 +785,14 @@ function troffers(g,p,HC,skip){
 /* the two light switches: on the wall just inside the way in, at 1.2 m, a white two-gang plate. Walk up to them and a
    button shows (or say "turn off the lights" / "lights on"); each flips its half of the lights (every other one). Remembered while you play. */
 const LSW=[true,true], GYMM={list:null};
-function switches(g,r,HC,n){ ROOM.sw=[]; const d=r.doors[0]; if(!d){ lightsApply(); return; }
+function switches(g,r,HC,n){ ROOM.sw=[]; ROOM.bank=[]; const d=r.doors[0]; if(!d){ lightsApply(); return; }
   const p=r.p, a=p[d.ei], b=p[(d.ei+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1])||1, ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux;
   let s=d.s1+.55; if(s+.5>L) s=d.s0-.75;                              // beside the door's latch side, or the other side if it's a corner
   const at=(t,o)=>[a[0]+ux*t-nx*o,a[1]+uy*t-ny*o], ang=Math.atan2(-to3(-nx,-ny)[1],-nx);   // facing into the store
   const plate=new THREE.Mesh(new THREE.BoxGeometry(n===1?.1:.2,.13,.012),rmat('swplate',0xf6f5f1,0x55544f)), [px,pz]=to3(...at(s,.212));
-  plate.position.set(px,1.2,pz); plate.rotation.y=ang+Math.PI/2; g.add(plate);
+  plate.position.set(px,1.2,pz); plate.rotation.y=ang+Math.PI/2; g.add(plate); ROOM.bank.push(plate);
   for(const k of n===1?[0]:[0,1]){ const lv=new THREE.Mesh(new THREE.BoxGeometry(.022,.045,.02),rmat('swlever',0xffffff,0x6a6a66)), off=n===1?0:(k?.045:-.045);
-    const [lx,lz]=to3(...at(s+off,.225)); lv.position.set(lx,1.2,lz); lv.rotation.y=ang+Math.PI/2; g.add(lv);
+    const [lx,lz]=to3(...at(s+off,.225)); lv.position.set(lx,1.2,lz); lv.rotation.order='YXZ'; lv.rotation.y=ang+Math.PI/2; g.add(lv); ROOM.bank.push(lv);
     ROOM.sw.push({lv,k,pos:at(s+off,.6)}); }
   lightsApply(); }
 /* the greeter (owner 2026-11-23: "a greeter at the entrance of every Meijer … and every Walmart"): a plain team member in the
@@ -820,17 +832,24 @@ swBtn.style.cssText='position:absolute;left:50%;bottom:calc(var(--gap,10px) + 12
 for(const k of [0,1]){ const b=document.createElement('button'); b.style.cssText='font:600 15px system-ui;padding:10px 14px;border-radius:12px;border:0;background:rgba(20,24,32,.85);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.4)';
   b.onclick=e=>{ e.stopPropagation(); flipLights(k); swLabel(); }; swBtn.appendChild(b); }
 document.body.appendChild(swBtn);
-const hoopBtn=document.createElement('button'); hoopBtn.style.cssText='position:absolute;left:50%;bottom:calc(var(--gap,10px) + 176px);transform:translateX(-50%);z-index:32;display:none;font:600 15px system-ui;padding:10px 14px;border-radius:12px;border:0;background:rgba(20,24,32,.85);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.4)';
-const curtBtn=document.createElement('button'); curtBtn.style.cssText=hoopBtn.style.cssText.replace('+ 176px','+ 232px');
+const hoopBtn=document.createElement('div'); hoopBtn.style.cssText='position:absolute;left:50%;bottom:calc(var(--gap,10px) + 288px);transform:translateX(-50%);z-index:32;display:none;grid-template-columns:1fr 1fr;gap:6px;width:min(92vw,420px)';
+const BSTYLE='font:600 15px system-ui;padding:10px 14px;border-radius:12px;border:0;background:rgba(20,24,32,.85);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.4)';
+const curtBtn=document.createElement('button'); curtBtn.style.cssText=BSTYLE+';position:absolute;left:50%;bottom:calc(var(--gap,10px) + 232px);transform:translateX(-50%);z-index:32;display:none';
 curtBtn.onclick=e=>{ e.stopPropagation(); const c=ROOM.curt; if(c){ c.t=c.t>.5?0:1; curtLabel(); } }; document.body.appendChild(curtBtn);
 function curtLabel(){ const c=ROOM.curt; if(!c) return; curtBtn.textContent=c.o!==c.t?(c.t>c.o?'🎭 Lowering the curtain…  (tap to stop and raise)':'🎭 Raising the curtain…  (tap to lower)'):(c.o>=1?'🎭 Curtain: down. Raise it':'🎭 Curtain: up. Lower it'); }
-hoopBtn.onclick=e=>{ e.stopPropagation(); const h=ROOM.hoops; if(h){ h.t=h.t>.5?0:1; if(h.o===h.t) h.o=h.t; hoopLabel(); } }; document.body.appendChild(hoopBtn);
-function hoopLabel(){ const h=ROOM.hoops; if(!h) return; hoopBtn.textContent=h.o!==h.t?(h.t>h.o?'🏀 Lowering the hoops…  (tap to stop and raise)':'🏀 Raising the hoops…  (tap to lower)'):(h.o>=1?'🏀 Hoops: down. Raise them':'🏀 Hoops: up. Lower them'); }
+document.body.appendChild(hoopBtn);
+function hoopLabel(){ const h=ROOM.hoops; if(!h) return; const L=h.list;
+  while(hoopBtn.children.length<L.length+1){ const i=hoopBtn.children.length-1, b=document.createElement('button'); b.style.cssText=BSTYLE+(i<0?';grid-column:1 / 3':'');
+    b.onclick=e=>{ e.stopPropagation(); const hh=ROOM.hoops; if(!hh) return; if(i<0){ hh.t=hh.t>.5?0:1; } else { const q=hh.list[i]; q.t=q.t>.5?0:1; hh.t=hh.lt=Math.max(...hh.list.map(z=>z.t)); } hoopLabel(); hoopPose(); }; hoopBtn.appendChild(b); }
+  while(hoopBtn.children.length>L.length+1) hoopBtn.lastChild.remove();
+  const kids=[...hoopBtn.children], anyDown=L.some(q=>q.t>.5);
+  const set=(el,t)=>{ if(el.textContent!==t) el.textContent=t; }; set(kids[0],anyDown?'🏀 All hoops: raise':'🏀 All hoops: lower');
+  L.forEach((q,i)=>{ const n=q.side?'Side '+(L.filter((z,j)=>j<=i&&z.side).length):'End '+(i+1), mv=q.o!==q.t; set(kids[i+1],'🏀 '+n+': '+(mv?(q.t>q.o?'lowering…':'raising…'):q.o>=1?'down · raise':'up · lower')); }); }
 function swLabel(){ const one=ROOM.sw&&ROOM.sw.length===1; [...swBtn.children].forEach((b,k)=>{ b.style.display=one&&k?'none':''; b.textContent=(LSW[k]?'💡':'⚫')+(one?' Light: ':' Switch '+(k+1)+': ')+(LSW[k]?'on':'off'); }); }
 function switchNear(){ const r=ROOM.r; let near=false;
   if(r&&ROOM.sw&&ROOM.sw.length&&mode==='walk'){ const q=loc(r,S.lat,S.lng); near=ROOM.sw.some(w=>Math.hypot(q[0]-w.pos[0],q[1]-w.pos[1])<2.2); }
-  { let cn=false; if(r&&ROOM.cs&&ROOM.curt&&mode==='walk'){ const q=loc(r,S.lat,S.lng); cn=Math.hypot(q[0]-ROOM.cs[0],q[1]-ROOM.cs[1])<2.4; } if(cn!==(curtBtn.style.display==='block')){ curtBtn.style.display=cn?'block':'none'; if(cn) curtLabel(); } }
-  { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=Math.hypot(q[0]-ROOM.hs[0],q[1]-ROOM.hs[1])<2.4; } if(hn!==(hoopBtn.style.display==='block')){ hoopBtn.style.display=hn?'block':'none'; if(hn) hoopLabel(); } }
+  { let cn=false; if(r&&ROOM.cs&&ROOM.curt&&mode==='walk'){ const q=loc(r,S.lat,S.lng); cn=ROOM.cs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(cn!==(curtBtn.style.display==='block')){ curtBtn.style.display=cn?'block':'none'; if(cn) curtLabel(); } }
+  { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=ROOM.hs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(hn!==(hoopBtn.style.display==='grid')){ hoopBtn.style.display=hn?'grid':'none'; if(hn) hoopLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
 function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.spk=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
@@ -855,10 +874,15 @@ function curtTick(dt){ const c=ROOM.curt; if(!c||c.o===c.t) return; const st=dt/
 /* a lowered curtain (hem under 2 m) is a wall: stepping across the line it hangs on is blocked */
 function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const e=c.o*c.o*(3-2*c.o); if(c.top-e*(c.hD-.04)>2) return false;
   const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; return (d0<0&&d1>=0)||(d0>0&&d1<=0); }
-function hoopPose(){ const h=ROOM.hoops; if(!h) return; const e=h.o*h.o*(3-2*h.o);                    // eased
-  for(const q of h.list){ q.H.position.y=(1-e)*h.up; const by=q.H.position.y+4.15, len=Math.max(.05,h.top-by); for(const c of q.cabs){ c.scale.y=len; c.position.y=by+len/2; } }
+function hoopPose(){ const h=ROOM.hoops; if(!h) return;
+  for(const q of h.list){ const e=q.o*q.o*(3-2*q.o); q.H.position.y=(1-e)*h.up; const by=q.H.position.y+4.15, len=Math.max(.05,h.top-by); for(const c of q.cabs){ c.scale.y=len; c.position.y=by+len/2; }
+    for(const l of q.lvs||[]){ l.position.y=1.2+(q.t>.5?.012:-.012); l.rotation.x=q.t>.5?-.35:.35; } }   /* each hoop's own lever: up = raise, down = lower */
   if(typeof hoopLabel==='function') hoopLabel(); }
-function hoopTick(dt){ const h=ROOM.hoops; if(!h||h.o===h.t) return; const st=dt/16; h.o=h.t>h.o?Math.min(h.t,h.o+st):Math.max(h.t,h.o-st); HOOPO[ROOM.r&&ROOM.r.key]=h.o; hoopPose(); dirty=true; }   // 16 s from up to down
+/* every hoop has its own winch and switch (owner 2026-12-19); h.t / h.o stay as "any hoop" for js/enh/hoops.js: h.t = the highest target, h.o = the most lowered; setting h.t sends every hoop there */
+function hoopTick(dt){ const h=ROOM.hoops; if(!h) return; if(h.t!==h.lt){ for(const q of h.list) q.t=h.t; h.lt=h.t; }
+  let mv=false; for(const q of h.list){ if(q.o===q.t) continue; mv=true; const st=dt/16; q.o=q.t>q.o?Math.min(q.t,q.o+st):Math.max(q.t,q.o-st); }
+  h.o=Math.max(...h.list.map(q=>q.o)); h.t=h.lt=Math.max(...h.list.map(q=>q.t));
+  if(mv){ HOOPO[ROOM.r&&ROOM.r.key]=h.list.map(q=>q.o); hoopPose(); dirty=true; } }   // 16 s from up to down
 function doorSwing(dt){ const r=ROOM.r; if(!r) return; const q=loc(r,S.lat,S.lng);
   greeterTick(dt,q);
   for(const L of ROOM.leaves){ const mx=(L.d.x0+L.d.x1)/2, my=(L.d.y0+L.d.y1)/2, near=Math.hypot(q[0]-mx,q[1]-my)<(L.auto?3.8:1.8);   // automatic doors sense you from further off, and open quicker

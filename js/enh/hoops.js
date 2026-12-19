@@ -86,7 +86,7 @@ function grab(){ if(!C||!C.me||C.st!=='none') return false; const me=C.me, loose
   else if(nearCart(me)){ const m=C.cart.balls.find(b=>b.visible); if(!m) return false; m.visible=false; }
   else return false;
   C.st='hold'; C.t=0; C.pos=[.05,-.7,-.6]; C.view.visible=true; C.held.visible=true;
-  if(C.winch.t<1){ C.winch.t=1; toast('🏀 Lowering the hoops… (16 seconds)',3200); }
+  if(!C.winch.list.some(q=>q.t>.5)){ C.winch.t=1; toast('🏀 Lowering the hoops… (16 seconds)',3200); }
   else if(!C.told) toast('🏀 Face a basket, hold SHOOT (Space) and let go in the green',3600);
   C.told=true; return true; }
 function putBack(){ if(!C||C.st!=='hold') return false; C.st='none'; C.view.visible=false; refill(); return true; }
@@ -96,7 +96,7 @@ function act(){ if(!C||!C.me) return false; return C.st==='hold'?putBack():grab(
 
 /* ---------- the shot ---------- */
 /* the basket you're facing (within 30 degrees) */
-function target(me){ let best=null, bd=.52; for(const h of C.hoops){ const d=Math.atan2(h.x-me.x,h.y-me.y)-me.hdg, a=Math.abs(Math.atan2(Math.sin(d),Math.cos(d))); if(a<bd){ bd=a; best=h; } } return best; }
+function target(me){ let best=null, bd=.52; for(const h of C.hoops){ if(h.H.position.y>.5) continue; const d=Math.atan2(h.x-me.x,h.y-me.y)-me.hdg, a=Math.abs(Math.atan2(Math.sin(d),Math.cos(d))); if(a<bd){ bd=a; best=h; } } return best; }
 function release(me){
   const h=target(me); let yaw=me.hdg;
   const off=C.q-SWEET, err=Math.abs(off)<.045?0:off-Math.sign(off)*.045;
