@@ -334,14 +334,14 @@ def cabin():
     seat = piece(P, I, lambda a, b, s, m: s[1] > .9 and s[0] > .45 and a[1] < .5)
     rest = take(P, N, I, ~seat)
     P, N, I = decimate(*take(P, N, I, seat), .3, 4)
-    seats = [(sx, half) for sx in (-.47, -.30, .30, .47) for half in (-.135, .135)]
+    seats = [(sx, half) for sx in (-.47, -.30, .30, .47) for half in (-.105, .105)]
     for sx, half in seats: P, N, I = cut(P, N, I, sx + half)
     for y0 in (.55, 1.22): P, N, I = cut(P, N, I, y0, 1)
     c = P[I].mean(1)
     cx = np.where(np.abs(c[:, 0]) > .3, np.sign(c[:, 0]) * .47, np.sign(c[:, 0]) * .30)
     # chosen by place alone: the quilting is layered, and any test of which way a face points left teeth along the edges
-    saddle = (np.abs(c[:, 0] - cx) < .135) & (c[:, 1] > .55) & (c[:, 1] < 1.22)
-    add('body', 'XlSaddle', take(P, N, I, saddle)); add('body', 'XlLeather', take(P, N, I, ~saddle))
+    saddle = (np.abs(c[:, 0] - cx) < .105) & (c[:, 1] > .55) & (c[:, 1] < 1.22)
+    add('pre', 'XlSaddle', take(P, N, I, saddle)); add('pre', 'XlLeather', take(P, N, I, ~saddle))    # "pre": already thinned
     def trim(P, N, I):
         c = C(P, I); rail = piece(P, I, lambda a, b, s, m: b[1] < .52)
         return [('XlMetal', rail),
@@ -353,7 +353,13 @@ def cabin():
                 ('XlWood', piece(P, I, lambda a, b, s, m: m[0] < -.3 and m[2] > .95 and s[1] < .1)),
                 ('XlMetal', piece(P, I, lambda a, b, s, m: m[1] > .93 and m[2] > .95 and s[0] < .2)),
                 ('XlSaddle', c[:, 1] > .72), ('XlDoor', np.ones(len(I), bool))]
-    split('Interior_Matte_brown', lower)
+    # the brown lower dash and doors: thinned as one, then cut along y = .72 so the colour ends in a straight line
+    P, N, I = decimate(*join(GROUPS.pop(('body', 'Interior_Matte_brown'))), .2, 4)
+    P, N, I = cut(P, N, I, .72, 1)
+    left = np.ones(len(I), bool)
+    for mat, m in lower(P, N, I):
+        m = m & left; left &= ~m
+        if m.any(): add('pre', mat, take(P, N, I, m))
     def door(P, N, I):
         c = C(P, I); frame = piece(P, I, lambda a, b, s, m: b[1] > 1.6)
         return [('XlPiano', frame), ('XlDoor', np.ones(len(I), bool))]                     # one finish: a split by height left a ragged edge
@@ -474,7 +480,7 @@ for (grp, mat), lst in GROUPS.items():
     before += len(I)
     n0 = len(I)
     if CAB and grp == 'Spin': P = P - np.array([.50, 1.04, .80])
-    P, N, I = decimate(P, N, I, 1 if grp.startswith('Mirror') or CAB and mat in ('XlSaddle', 'XlLeather') else KEEP.get(mat, 1), 1 if mat == 'Paint' else 4)
+    P, N, I = decimate(P, N, I, 1 if grp.startswith('Mirror') or grp == 'pre' else KEEP.get(mat, 1), 1 if mat == 'Paint' else 4)
     after += len(I)
     print('  %-10s %-24s %7d -> %6d' % (grp, mat, n0, len(I)))
     tree.setdefault(grp, {})[mat] = (P, N, I)
