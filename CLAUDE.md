@@ -104,6 +104,11 @@ Developed on the Explorer XLT / ST cabins. **Every new car gets all of it from t
 5. **Clean colour edges:** never split a quilted or curved surface into two colours; cut flat parts with a plane. No ragged shadows (check seat seams and where greys meet); turn sun shadows off a thinned cabin if it shadows itself in patches.
 6. **No blank black slabs:** console and dash controls get lit buttons, dials and screens that do something when tapped, and go dark with the engine off.
 7. **Check** from the driver's seat, then looking at the console, both doors and every row, in each car that shares the cabin; confirm the Garage marks the car you are in.
+8. **Close-up finish pass** (owner 2026-12-19: check for these on every new build). Zoom in; a whole-cabin screenshot hides all of them.
+   - **Shading:** no hard lines, blotches or facets on the wheel rim or chrome. Keep the file's own normals where a piece is not thinned (`make-escalade.py` `decimate`, `keep>=1`); smooth a faceted piece with `softShade` (cockpit.js; some wheels are modelled twice, inward and outward, so never average all normals in one place or it turns black).
+   - **Grain:** check leather, wood and cloth really show (a flat single colour means the UV scale is wrong: `boxUV` needs the mesh, for the node scale of quantized files). Wood reads as open-pore veneer, not flat brown or tiger stripes; leather fine-pored, not orange peel.
+   - **Stitching:** follows the grip bumps, no spikes where the wheel rim meets a spoke (leave a gap in the `rim` arcs), no thread across chrome.
+   - **Added parts** (cup holders, dials, gear letters, lit rings): find where they sit on the real car from a photo, then measure the model's own panel and shifter (cast rays) and centre them on those; on a sloped panel tilt them to the slope, round the knob's foot. Nothing floating, buried or off to one side. Check from above and from the driver's seat.
 
 ## 4. Running and testing
 
