@@ -23,6 +23,9 @@ function points(court,e,x,y){ const {cx,cy,ang,CL,R3}=court, ux=Math.cos(ang), u
   const a=(e*(CL/2-1.65)-s)*e;                                  /* how far out from the ring toward half court */
   return (a>=0?Math.hypot(a,l):Math.abs(l))<=R3+.03?2:3; }
 
+/* a basket's worth from (x, y): end baskets use the painted line; a side basket the same radius round its ring */
+function pts(h,x,y){ return h.side?(Math.hypot(x-h.x,y-h.y)<=C.court.R3+.03?2:3):points(C.court,h.e,x,y); }
+
 function ballTex(){ const c=document.createElement('canvas'); c.width=256; c.height=128; const x=c.getContext('2d');
   x.fillStyle='#d8661f'; x.fillRect(0,0,256,128);
   for(let i=0;i<1400;i++){ x.fillStyle=Math.random()<.5?'rgba(90,35,5,.25)':'rgba(255,170,90,.22)'; x.fillRect(Math.random()*256,Math.random()*128,1.6,1.6); }
@@ -68,7 +71,7 @@ function build(g,r,o){
   let score=SCORES.get(r.key); if(!score){ score={pts:0,two:0,three:0,shots:0}; SCORES.set(r.key,score); }
   const ux=Math.cos(court.ang), uy=Math.sin(court.ang);
   /* the two baskets, in room coordinates; lift follows the winch (the hoops hang up high until lowered) */
-  const hoops=o.hoops.list.map((h,i)=>{ const e=i?1:-1, bx=h.H.position.x, by=-h.H.position.z; return {e,H:h.H,bx,by,x:bx-ux*.45*e,y:by-uy*.45*e}; });
+  const hoops=o.hoops.list.map((h,i)=>{ const e=h.e!=null?h.e:(i?1:-1), ax=h.ax||[ux,uy], bx=h.H.position.x, by=-h.H.position.z; return {e,ax,side:!!h.side,H:h.H,bx,by,x:bx-ax[0]*.45*e,y:by-ax[1]*.45*e}; });   /* the side baskets point across the court */
   const view=new THREE.Group(), A=PLAY.arms(.72), held=new THREE.Mesh(ballGeo,ballMat); held.scale.setScalar(.72); /* drawn a little under size so it doesn't hide the basket */ view.add(A.group,held); view.visible=false; g.add(view); PLAY.draw(view);
   C={key:r.key,r,g,court,hoops,winch:o.hoops,HC:o.HC,board:o.board,score,cart:K,ballGeo,ballMat,view,A,held,flying:[],st:'none',t:0,q:0,pos:[.05,-.42,-.68],told:false,pitch0:null,msg:'',msgT:0};
   PLAY.draw(K.group); paintBoard(); }
@@ -110,7 +113,7 @@ function release(me){
   const m=new THREE.Mesh(C.ballGeo,C.ballMat); C.g.add(m); PLAY.draw(m);
   /* drawn from where your hand had it, easing onto the true path over the first tenth of a second */
   const from=PLAY.toRoom(C.view,C.pos).sub(p);
-  C.flying.push({p,v:vel,m,from,t:0,rest:0,worth:points(C.court,h?h.e:(Math.cos(yaw-Math.PI/2+C.court.ang)>0?1:-1),me.x,me.y),made:false,hit:false,spin:new THREE.Vector3(rx,0,-ry)});
+  C.flying.push({p,v:vel,m,from,t:0,rest:0,worth:h?pts(h,me.x,me.y):points(C.court,Math.cos(yaw-Math.PI/2+C.court.ang)>0?1:-1,me.x,me.y),made:false,hit:false,spin:new THREE.Vector3(rx,0,-ry)});
   C.score.shots++; if(window.SPORTS) SPORTS.hoop('shot'); paintBoard(); sfx.throwing(); }
 
 /* one small step of a loose ball */
@@ -124,8 +127,7 @@ function fly(b,h){
   for(let i=0;i<P.length;i++){ const a=P[i], c=P[(i+1)%P.length], dx=c[0]-a[0], dy=c[1]-a[1], L2=dx*dx+dy*dy||1, t=clamp(((x-a[0])*dx+(y-a[1])*dy)/L2,0,1), qx=x-a[0]-dx*t, qy=y-a[1]-dy*t, d=Math.hypot(qx,qy);
     if(d>=W) continue; const L=Math.sqrt(L2); let nx=-dy/L, ny=dx/L; if(!inP(P,(a[0]+c[0])/2+nx*.1,(a[1]+c[1])/2+ny*.1)){ nx=-nx; ny=-ny; }
     const side=qx*nx+qy*ny, k=W-(side>=0?d:-d); p.x+=nx*k; p.z-=ny*k; bounce(nx,0,-ny,.65,sfx.bounce); }
-  const ux=Math.cos(C.court.ang), uy=Math.sin(C.court.ang);
-  for(const hp of C.hoops){ const lift=hp.H.position.y;
+  for(const hp of C.hoops){ const ux=hp.ax[0], uy=hp.ax[1], lift=hp.H.position.y;
     /* the board */
     const bx=p.x-hp.bx, by=-p.z-hp.by, s=bx*ux+by*uy, l=-bx*uy+by*ux, yy=p.y-lift;
     if(Math.abs(s)<BR+.03&&Math.abs(l)<.9+BR*.6&&yy>3.075-BR*.6&&yy<4.125+BR*.6){ const sg=s*hp.e<0?-hp.e:hp.e, k=sg*(BR+.03)-s; p.x+=ux*k; p.z-=uy*k; bounce(ux*sg,0,-uy*sg,.62,sfx.board); b.hit=true; }
@@ -185,7 +187,7 @@ function step(dt,rec,me,io){
   else if(C.st==='hold'||C.st==='charge'){ buttons.push({t:'🏀 Hold to shoot (Space)',hold:true,go:true}); buttons.push({t:'Put it back',f:putBack}); }
   let hud='🏀 '+s.pts+' points · 2s: '+s.two+' · 3s: '+s.three+' · shots: '+s.shots;
   if(C.msgT>0) hud+='\n'+C.msg;
-  else if(C.st==='hold'||C.st==='charge') hud+='\n'+(C.winch.o<1?'Hoops coming down…':h?'From here: '+points(C.court,h.e,me.x,me.y)+' points':'Turn to face a basket');
+  else if(C.st==='hold'||C.st==='charge') hud+='\n'+(C.winch.o<1?'Hoops coming down…':h?'From here: '+pts(h,me.x,me.y)+' points':'Turn to face a basket');
   return {hud,buttons,power:C.st==='charge'||C.st==='push'?C.q:null,sweet:SWEET}; }
 /* the cart is solid */
 function blocks(rec,a,b){ if(!C||!rec||rec.key!==C.key) return false;
