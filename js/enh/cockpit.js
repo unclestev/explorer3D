@@ -2853,6 +2853,23 @@ function n23Mat(n){ const lea=()=>({normalMap:rep(textures().leather,1,1),normal
     NvHeadliner:{color:0x34302c,roughness:.95},NvStitch:{color:0x8a7558,roughness:.7},Seam:{color:0x050505,roughness:.9},Lens:{color:0x9aa0a8,roughness:.2,metalness:.4},
     Matte:{color:0x060606,roughness:.9},BlackPlastic:{color:0x0c0c0d,roughness:.5}}[n];
   return L?M(L):null; }
+/* The 2020 Aviator's own cabin (models/aviator.glb) arrives as flat-coloured panels with no grain; these give each of its
+   materials a real finish (owner 2026-12-18: "clean up the interior of the Aviator, more detailed and realistic"): pebbled
+   leather (dark slate on the dash top and wheel, cognac on the lower dash, doors and wheel spokes), woven headliner and pillar
+   cloth, soft-touch plastics, open-pore walnut with a gloss coat, brushed / satin / dark metal, piano black, an amber
+   ambient strip. Names are the file's own material names. boxUV gives the grain a world scale. */
+const AVI_UV={leatherA:5,leatherB:5,wood:1.4,interiorA:9,plasticGrey:6,plastic_int:6,plasticblack:6};
+function aviMat(n){ const T=textures(), V2=k=>new THREE.Vector2(k,k), lea=k=>({normalMap:rep(T.leather,1,1),normalScale:V2(k)}), soft=k=>({normalMap:rep(T.grain,1,1),normalScale:V2(k)});
+  const L={leatherA:{color:0x1a1817,roughness:.5,...lea(.45)}, leatherB:{color:0x55301a,roughness:.46,...lea(.45)},
+    interiorA:{color:0x2d2b2a,roughness:.96,normalMap:rep(T.fabric,1,1),normalScale:V2(.5)}, interiorB:{color:0x0d0d0e,roughness:.82,...soft(.25)},
+    wood:{color:0xa77c52,map:rep(T.ash,1,1),roughness:.26,clearcoat:.7,clearcoatRoughness:.07,env:.8},
+    plasticGrey:{color:0x2b2c2f,roughness:.58,...soft(.35)}, plastic_int:{color:0x141416,roughness:.6,...soft(.35)}, plasticblack:{color:0x0b0b0c,roughness:.52,...soft(.3)},
+    black:{color:0x050505,roughness:.85}, plasticGlossy:{color:0x050506,roughness:.1,metalness:.3,env:.9},
+    metal_def:{color:0xb9bdc3,roughness:.34,metalness:.85,env:1}, metal_dark:{color:0x55585d,roughness:.4,metalness:.8,env:.9},
+    chrome:{color:0xd6dade,roughness:.14,metalness:1,env:1}, rimB:{color:0x9ea2a8,roughness:.3,metalness:.9,env:1},
+    material_16:{color:0x050506,roughness:.12,metalness:.2,env:.8},
+    glass_orange:{color:0x2a1204,emissive:0xff7a1f,emissiveIntensity:.55,roughness:.3}}[n];
+  return L?M(L):null; }
 function cabinX(G,P,parts){
   const ws=P.ws, W=P.wheel, wsP=(u,v)=>{ const s=u*2-1; return [s*lerp(ws.hwB,ws.hwT,v),lerp(ws.yB,ws.yT,v),lerp(ws.zB,ws.zT,v)-ws.bow*(1-s*s)*Math.sin(Math.PI*(.3+.7*v))]; };
   const n23=P.own==='navi23', own=P.own==='navi'||n23, dmc=P.own==='dmc', avi=P.own==='avi'||P.own==='rap';
@@ -2876,6 +2893,7 @@ function cabinX(G,P,parts){
         for(const t of [m.map,m.emissiveMap]) if(t){ t.encoding=THREE.LinearEncoding; t.needsUpdate=true; }
         m.envMap=CK.cab.scene.environment||null; m.envMapIntensity=.4; if(m.emissiveMap) m.emissiveIntensity=/^Lamp/.test(n)?.3:1; return mats[n]=m; }
       if(n==='MirrorGlass') return mats[n]=null;
+      if(P.own==='avi'){ const m=aviMat(n); if(m) return mats[n]=m; }
       if(avi){ const m=src.clone(); if(m.color&&Math.max(m.color.r,m.color.g,m.color.b)>=.05) m.color.convertLinearToSRGB();
         if(n==='Paint') m.color.set(CARSPEC.paint); else if(P.own==='rap'&&m.color&&Math.max(m.color.r,m.color.g,m.color.b)<.3) m.color.lerp(new THREE.Color(0x55575e),.45);   /* the Raptor's near-black cabin reads as one black shape from the seat */
         m.envMap=CK.cab.scene.environment||null; m.envMapIntensity=.4; return mats[n]=m; }
@@ -2897,7 +2915,7 @@ function cabinX(G,P,parts){
         for(let i=0;i<q.count;i++){ uv[i*2]=(b.max.x-q.getX(i))/(b.max.x-b.min.x); uv[i*2+1]=(q.getY(i)-b.min.y)/(b.max.y-b.min.y); }
         o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false,side:THREE.DoubleSide}); MIR.uv(o.geometry,mid?.34:left?.64:0,mid?.66:left?1:.36); MIR.mats.push(o.material); }
-      else { if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); o.material=mat(o.material); }
+      else { if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); else if(P.own==='avi'&&AVI_UV[o.material.name]) boxUV(o.geometry,AVI_UV[o.material.name]); o.material=mat(o.material); }
       o.castShadow=o.receiveShadow=true; });
     // your own headrest wraps round your eye (you sit in it): your head moving back filled the screen with it, so it is left out
     if(!dmc){ const e=P.eye, v=new V3(); g.updateMatrixWorld(true);
