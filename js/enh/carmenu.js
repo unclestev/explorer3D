@@ -7,7 +7,7 @@
    window.CARMENU = {open, close, toggle, isOpen} */
 (()=>{
 'use strict';
-const PICS='img/garage/', V='?v=4';
+const PICS='img/garage/', V='?v=5';
 /* [name on the card, small line, picture if not img/garage/<key>.webp] */
 const CARS_={ aviator:['Aviator','2020'], navi19:['Navigator','2019'], navi23:['Navigator','2023'], navigator:['Navigator','2026','img/navigator-rear.webp?v=2'],
   explorer:['Explorer ST',''], explorerphoto:['Explorer ST','Photo','img/explorer-front.webp?v=1'], explorerxlt:['Explorer XLT','2020'], raptor:['F-150 Raptor R','2024'], expedition:['Expedition','2025'], escalade:['Escalade','2021'], modely:['Model Y',''], modelx:['Model X',''],

@@ -504,7 +504,7 @@ const CARS={
     vmax:75/2.237,perf:{t60:15,top:75,a0:2.8}},   // owner 2026-11-23: "a little more faster" — was 65 mph, 0-60 in 20 s
   // the farm tractor as its own choice (owner 2026-11-20: "just another car option… don't change to the tractor automatically
   // when you enter a farm field"): drives in tractor mode (its 3D model, 75% speed, diesel sound) wherever you take it
-  tractor:{name:'Farm tractor',tractor:true,paint:0x367c2b,W:2.3,lamp:.55,front:2.1,sound:'jd68'},
+  tractor:{name:'Farm tractor',tractor:true,paint:0x367c2b,W:3.2,lamp:.3,front:2.45,sound:'jd68'},
   // a snowmobile (owner 2026-11-29: "a snowmobile that is accessible when it is snowing… a realistic cockpit view… it
   // should drive like a snowmobile"): an original trail sled built in code (js/enh/sled.js), offered only while it snows or
   // snow lies on the ground (pickSled). 4-stroke triple + CVT, 0-60 in ~4 s on snow, ~95 mph; skis and a track instead of
@@ -735,41 +735,34 @@ function loadBoat(){
   },fail),fail);
 }
 /* reflections dim with the daylight, as on the cars */
-function lightBoat(){
+function dimModel(M){
   const hemi=scene.children.find(o=>o&&o.isHemisphereLight), b=Math.max(.32,Math.min(1,(hemi?hemi.intensity:.85)/.85+.08));
-  if(Math.abs(b-BOAT.lit)>.01&&BOAT.mats.length){ BOAT.lit=b; for(const m of BOAT.mats) m.envMapIntensity=b; }
+  if(Math.abs(b-M.lit)>.01&&M.mats.length){ M.lit=b; for(const m of M.mats) m.envMapIntensity=b; }
 }
 
-/* ---------- FARM TRACTOR (⚙️ Car → Tractor; no longer swaps in on farmland by itself) ---------- */
+/* ---------- FARM TRACTOR (⚙️ Car → Tractor; no longer swaps in on farmland by itself) ----------
+   models/tractor.glb, built by tools/make-tractor.py from "John Deere R8" by socolouy (CC BY 4.0, js/enh/credits.js),
+   lettering and logos removed: real size, front to +z, y = 0 at the ground. Fetched the first time you take the tractor.
+   The view from its seat is still code-built (js/enh/cockpit.js tractorCab). */
 const tractorG=new THREE.Group(); tractorG.visible=false; car.add(tractorG);
-const tRed=new THREE.MeshPhongMaterial({color:0x367c2b,specular:0xd9f5c8,shininess:70});   // tractor green
-const tCream=new THREE.MeshPhongMaterial({color:0xffde00,shininess:50});                        // yellow wheels & trim
-const tGlass=new THREE.MeshPhongMaterial({color:0x9fc3d9,transparent:true,opacity:.35,shininess:120,depthWrite:false});
-function tb(w,h,d,mat,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); tractorG.add(m); return m; }
-tb(.9,.78,2.1,tRed,0,1.18,-.78);                        // hood / engine
-tb(.7,.35,1.4,black,0,.72,-.9);                          // frame
-tb(.84,.58,.08,black,0,1.14,-1.84);                      // grille
-[-.46,.46].forEach(x=>tb(.02,.07,2.0,tCream,x,1.38,-.78));   // yellow hood stripes
-[-.3,.3].forEach(x=>tb(.18,.12,.05,headM,x,1.4,-1.87));  // headlights
-tb(1.3,.55,1.35,tRed,0,1.18,.72);                        // cab base
-[-1.0,1.0].forEach(x=>tb(.55,.1,1.7,tRed,x,1.8,.95));    // rear fenders
-[[-.62,.18],[.62,.18],[-.62,1.42],[.62,1.42]].forEach(([x,z])=>tb(.07,1.3,.07,black,x,2.1,z));  // cab posts
-tb(1.5,.1,1.5,tRed,0,2.8,.8);                            // roof
-tb(1.22,1.1,.03,tGlass,0,2.05,.18); tb(1.22,1.1,.03,tGlass,0,2.05,1.42);
-tb(.03,1.1,1.2,tGlass,-.62,2.05,.8); tb(.03,1.1,1.2,tGlass,.62,2.05,.8);
-tb(.5,.14,.45,black,0,1.62,.95); tb(.5,.5,.1,black,0,1.9,1.18);   // seat
-const sw=new THREE.Mesh(new THREE.TorusGeometry(.18,.03,6,16),black); sw.position.set(0,1.95,.42); sw.rotation.x=-1.0; tractorG.add(sw);
-const ex=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.3,10),black); ex.position.set(.3,2.2,-1.3); tractorG.add(ex);
 const tWheels=[];
-[[-1.0,.95,.85,.5,0],[1.0,.95,.85,.5,0],[-.72,-1.35,.48,.3,1],[.72,-1.35,.48,.3,1]].forEach(([x,z,r,w,front])=>{
-  const pivot=new THREE.Group(); pivot.position.set(x,r,z); tractorG.add(pivot);
-  const spin=new THREE.Group(); pivot.add(spin);
-  const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,20),tire); t.rotation.z=Math.PI/2; spin.add(t);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*.55,r*.55,w+.02,12),tCream); hub.rotation.z=Math.PI/2; spin.add(hub);
-  for(let i=0;i<6;i++){ const lug=new THREE.Mesh(new THREE.BoxGeometry(w+.04,.08,r*.25),black); const a=i/6*Math.PI*2;   // tread lugs
-    lug.position.set(0,Math.cos(a)*r*.95,Math.sin(a)*r*.95); lug.rotation.x=-a; spin.add(lug); }
-  tWheels.push({pivot,spin,front,r});
-});
+const TRAC={busy:false,done:false,mats:[],lit:-1};
+function loadTractor(){
+  if(TRAC.busy||TRAC.done) return;
+  TRAC.busy=true;
+  const fail=e=>{ TRAC.busy=false; console.warn('tractor model could not load',e); };
+  gltfReady().then(()=>loadGLB('models/tractor.glb?v=1',gl=>{
+    const env=envTex(), seen=new Set();
+    gl.scene.traverse(o=>{ if(!o.isMesh) return; const m=o.material; if(seen.has(m)) return; seen.add(m);
+      m.envMap=env; m.needsUpdate=true; TRAC.mats.push(m); });   /* this file's colours are already display values: no sRGB step, unlike the cars */
+    for(const n of ['Wheel_RL','Wheel_RR','Steer_FL','Steer_FR']){
+      const o=gl.scene.getObjectByName(n); if(!o) continue;
+      const front=n[0]==='S', spin=front?gl.scene.getObjectByName('Wheel_F'+n.slice(-1)):o;
+      tWheels.push({pivot:o,spin,front,r:o.position.y});
+    }
+    gl.scene.rotation.y=Math.PI; tractorG.add(gl.scene); TRAC.busy=false; TRAC.done=true; dirty=true;
+  },fail),fail);
+}
 
 /* ---------- HANG GLIDER (attached to the camera: a chase view from just behind the pilot) ---------- */
 scene.add(camera);
@@ -1424,7 +1417,7 @@ function setMode(m){
   const was=mode; mode=m; boat=(m==='boat');
   const vis=m==='walk'?((window.WALK&&WALK.parked())||'car'):m;   // on foot (js/enh/walk.js): show the parked vehicle
   glideBtn.classList.toggle('on',m==='glider');
-  body.visible=(vis==='car'); boatG.visible=(vis==='boat'); if(vis==='boat') loadBoat(); tractorG.visible=(vis==='tractor'); shadow.visible=(vis!=='boat'&&m!=='glider'&&m!=='jet');
+  body.visible=(vis==='car'); boatG.visible=(vis==='boat'); if(vis==='boat') loadBoat(); tractorG.visible=(vis==='tractor'); if(vis==='tractor') loadTractor(); shadow.visible=(vis!=='boat'&&m!=='glider'&&m!=='jet');
   car.visible=(m!=='glider'&&m!=='jet'); gliderG.visible=(m==='glider'); surfEl.style.color=''; step.surf=null;
   if(m!=='boat') boatG.position.y=boatG.rotation.x=boatG.rotation.z=0;
   if(m==='glider'||m==='walk'||was==='walk'){ /* no ground puff in the air or when getting in/out */ }
@@ -1697,7 +1690,7 @@ function step(now){
   const nLat=S.lat+Math.cos(h)*dm/111320, nLng=S.lng+Math.sin(h)*dm/(111320*Math.cos(rad(S.lat)));
   let blocked=false, inBuilding=false; const CKP=!!(window.COCKPIT&&COCKPIT.on), QG=QGEO();   // QG: answer from the map data, not the screen   // cockpit view (js/enh/cockpit.js): the car is under the camera, off screen
   // realistic driving: buildings, trees and traffic are solid. The car is drawn larger than life (EXAG), so its nose is too.
-  const SOLID=REAL&&(mode==='car'||mode==='tractor'), NOSE=2.4*(SOLID?Math.max(1,EXAG*.85):1);
+  const SOLID=REAL&&(mode==='car'||mode==='tractor'), NOSE=(mode==='tractor'?3.6:2.4)*(SOLID?Math.max(1,EXAG*.85):1);
   if(Math.abs(S.v)>(SOLID?.05:.5) && styleReady && blockIds.length){
     const ahead=[nLng+Math.sin(h)*NOSE/(111320*Math.cos(rad(S.lat)))*Math.sign(S.v), nLat+Math.cos(h)*NOSE/111320*Math.sign(S.v)];
     // garages (js/enh/garage.js): through an open door and around inside one, its walls rule instead of the house's
@@ -1832,13 +1825,14 @@ function step(now){
   const bz=S.bz||0, bx=S.bx||0;                                  // rough ground and jolts (js/enh/feel.js)
   body.rotation.z=S.roll+S.sr+bz; body.rotation.x=S.pitch+S.sp+bx; body.position.y=S.by||0;
   tractorG.rotation.z=S.roll*.6+S.sr+bz; tractorG.rotation.x=S.pitch*.6+S.sp+bx;
-  if(boatG.visible) lightBoat();
+  if(boatG.visible) dimModel(BOAT);
+  if(tractorG.visible) dimModel(TRAC);
   if(boat){ boatG.rotation.z=-S.roll*1.6+Math.sin(now/420)*.03;   /* a planing boat banks INTO the turn (a car rolls out of it) */ boatG.rotation.x=S.pitch+Math.sin(now/510)*.025; boatG.position.y=-.1+Math.sin(now/360)*.05;
     if(Math.abs(S.v)>3 && every('wake',.035)) spawn(0,Math.min(3,1+Math.floor(Math.abs(S.v)/15)),1,0xf4fbff); }
   S.dist+=S.v*dt;
   if(mode==='car') wheels.forEach(w=>{ w.spin.rotation.x=-S.dist/.38; if(w.front) w.pivot.rotation.y=-S.steer; });
   else if(mode==='tractor'){
-    tWheels.forEach(w=>{ w.spin.rotation.x=-S.dist/w.r; if(w.front) w.pivot.rotation.y=-S.steer; });
+    tWheels.forEach(w=>{ w.spin.rotation.x=S.dist/w.r; if(w.front) w.pivot.rotation.y=-S.steer; });
     if(Math.abs(S.v)>4 && every('dirt',.07)) spawn(0,1,1,0xa0825a);     // dirt kicked up behind
   }
   if(carDark()) braking=false;                                   /* switched off: no brake lights */

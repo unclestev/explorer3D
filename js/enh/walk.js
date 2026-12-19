@@ -1037,7 +1037,7 @@ function getOut(){
   Object.assign(PK,{mode,lat:S.lat,lng:S.lng,hdg:S.hdg});
   // step out of the driver's door (left); the other side, behind or in front if a building is in the way
   const EX=WX;                                                     // the parked car is drawn real size while you're on foot
-  const h=rad(S.hdg), half=(mode==='tractor'?1.15:((CARSPEC&&CARSPEC.W)||2.35)/2)*EX, side=half+.55*EX, end=3.4*EX;
+  const h=rad(S.hdg), half=(mode==='tractor'?1.6:((CARSPEC&&CARSPEC.W)||2.35)/2)*EX, side=half+.55*EX, end=3.4*EX;
   const spots=[[-side,0],[side,0],[0,-end],[0,end]];
   let at=offsetPt(S.lat,S.lng,h,spots[0][0],spots[0][1]);
   const ir=IN.rec&&inRec(IN.rec,S.lat,S.lng)?IN.rec:null;
