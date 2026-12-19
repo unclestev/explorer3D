@@ -454,6 +454,20 @@ function gymDecor(g,p,HC,r,TH2){
       const cabs=[-.7,.7].map(z=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1,6),rmat('hcab',0x1b1c1f,0x050506)); c.position.set(0,0,z); H.add(c); return c; });
       list.push({H,cabs}); }
     ROOM.hoops={list,up,top:HC-1.4,o:o0,t:o0}; hoopPose(); }
+  /* a gym divider curtain across the middle (owner 2026-12-19, from his photo of Traughber's): a grey vinyl curtain rolled up in a lumpy tube hung just under the middle truss; a wall switch lowers it
+     (12 s) to a hand's width off the floor and it splits the gym in two (walking can't cross it); the switch raises it again. */
+  { const seg=across(um), yb=HC-1.4;
+    if(seg&&seg[1]-seg[0]>=8){ const s0=seg[0]+TH2+.05, s1=seg[1]-TH2-.05, W=s1-s0, vc=(s0+s1)/2, c=[UX*um+VX*vc,UY*um+VY*vc], C=new THREE.Group();
+      C.position.set(c[0],0,-c[1]); C.rotation.y=ang+Math.PI/2; g.add(C);                      /* local x runs across the room, local z along it */
+      const top=yb-.3, hD=top-.12, cm=rmat('curt',0x5b5e63,0x202225), cm2=rmat('curtd',0x44474b,0x141517);
+      const tg=new THREE.CylinderGeometry(.24,.24,W,12,Math.max(8,Math.round(W/.45)),false); tg.rotateZ(Math.PI/2); { const ps=tg.attributes.position; for(let i=0;i<ps.count;i++){ const x=ps.getX(i), y=ps.getY(i), z=ps.getZ(i), k=1+.13*Math.sin(x*2.3)+.07*Math.sin(x*5.1+1); ps.setY(i,y*k+.04*Math.sin(x*.9)); ps.setZ(i,z*k); } tg.computeVertexNormals(); }
+      const tube=new THREE.Mesh(tg,cm); tube.position.set(0,top,0); C.add(tube);
+      const sg=new THREE.PlaneGeometry(W,1,Math.max(12,Math.round(W/.1)),1); { const ps=sg.attributes.position; for(let i=0;i<ps.count;i++){ ps.setZ(i,.035*Math.sin(ps.getX(i)*Math.PI*2/.3)); } sg.computeVertexNormals(); }
+      const sheet=new THREE.Mesh(sg,cm2.clone()); sheet.material.side=THREE.DoubleSide; C.add(sheet);
+      const rail=new THREE.Mesh(new THREE.BoxGeometry(W,.03,.03),rmat('hcab',0x1b1c1f,0x050506)); rail.position.set(0,yb-.03,0); C.add(rail);
+      for(let x=-W/2+1.2;x<W/2-.6;x+=3){ const hk=new THREE.Mesh(new THREE.BoxGeometry(.07,.12,.07),rmat('hcab',0x1b1c1f,0x050506)); hk.position.set(x,yb-.1,0); C.add(hk); }
+      const bar=new THREE.Mesh(new THREE.BoxGeometry(W,.06,.06),rmat('hcab',0x1b1c1f,0x050506)); C.add(bar);       /* the weighted hem */
+      ROOM.curt={C,tube,sheet,bar,top,hD,W,uc:um,UX,UY,o:CURTO[r.key]||0,t:CURTO[r.key]||0}; curtPose(); } }
   /* the roof: white steel trusses across the room every ~6 m, each running wall to wall (cut to the inside of the outline, so
      none pokes through a wall), with round high-bay lights hung under them, kept 1.8 m clear of the walls */
   { const nT=Math.max(2,Math.floor(LU/6)), yb=HC-1.4, yt=HC-.2, rows=[];
@@ -573,7 +587,9 @@ function buildRoom(r){
     if(r.gym&&ROOM.hoops&&ROOM.sw&&ROOM.sw[0]){ const lv=ROOM.sw[0].lv, th=lv.rotation.y, ax=Math.cos(th), az=-Math.sin(th);             // a second, blue-levered plate beside the light switch: the hoop winch
       const pl=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.012),rmat('swplate',0xf6f5f1,0x55544f)); pl.position.set(lv.position.x+ax*.22,1.2,lv.position.z+az*.22); pl.rotation.y=th; g.add(pl);
       const hl=new THREE.Mesh(new THREE.BoxGeometry(.022,.045,.02),rmat('swlever2',0x3a7bd5,0x1a3a6a)); hl.position.set(pl.position.x+ax*.013*0,1.2,pl.position.z); hl.position.x+=Math.sin(th)*.013; hl.position.z+=Math.cos(th)*.013; hl.rotation.y=th; g.add(hl);
-      const q0=ROOM.sw[0].pos; ROOM.hs=[q0[0]+ax*.22,q0[1]-az*.22]; } }
+      const q0=ROOM.sw[0].pos; ROOM.hs=[q0[0]+ax*.22,q0[1]-az*.22];
+      if(ROOM.curt){ const pl2=new THREE.Mesh(new THREE.BoxGeometry(.1,.13,.012),rmat('swplate',0xf6f5f1,0x55544f)); pl2.position.set(lv.position.x+ax*.44,1.2,lv.position.z+az*.44); pl2.rotation.y=th; g.add(pl2);       /* the curtain's: a grey lever */
+        const cl=new THREE.Mesh(new THREE.BoxGeometry(.022,.045,.02),rmat('swlever3',0x8a8d92,0x3a3b3d)); cl.position.set(pl2.position.x+Math.sin(th)*.013,1.2,pl2.position.z+Math.cos(th)*.013); cl.rotation.y=th; g.add(cl); ROOM.cs=[q0[0]+ax*.44,q0[1]-az*.44]; } } }
   // door leaves, hinged at the jamb; double doors on the wide glass entrances
   ROOM.leaves=[];
   const SEE=()=>STX.see||(STX.see=new THREE.MeshLambertMaterial({color:0x9db4c6,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));   // clear glass
@@ -802,14 +818,18 @@ for(const k of [0,1]){ const b=document.createElement('button'); b.style.cssText
   b.onclick=e=>{ e.stopPropagation(); flipLights(k); swLabel(); }; swBtn.appendChild(b); }
 document.body.appendChild(swBtn);
 const hoopBtn=document.createElement('button'); hoopBtn.style.cssText='position:absolute;left:50%;bottom:calc(var(--gap,10px) + 176px);transform:translateX(-50%);z-index:32;display:none;font:600 15px system-ui;padding:10px 14px;border-radius:12px;border:0;background:rgba(20,24,32,.85);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.4)';
+const curtBtn=document.createElement('button'); curtBtn.style.cssText=hoopBtn.style.cssText.replace('+ 176px','+ 232px');
+curtBtn.onclick=e=>{ e.stopPropagation(); const c=ROOM.curt; if(c){ c.t=c.t>.5?0:1; curtLabel(); } }; document.body.appendChild(curtBtn);
+function curtLabel(){ const c=ROOM.curt; if(!c) return; curtBtn.textContent=c.o!==c.t?(c.t>c.o?'🎭 Lowering the curtain…  (tap to stop and raise)':'🎭 Raising the curtain…  (tap to lower)'):(c.o>=1?'🎭 Curtain: down. Raise it':'🎭 Curtain: up. Lower it'); }
 hoopBtn.onclick=e=>{ e.stopPropagation(); const h=ROOM.hoops; if(h){ h.t=h.t>.5?0:1; if(h.o===h.t) h.o=h.t; hoopLabel(); } }; document.body.appendChild(hoopBtn);
 function hoopLabel(){ const h=ROOM.hoops; if(!h) return; hoopBtn.textContent=h.o!==h.t?(h.t>h.o?'🏀 Lowering the hoops…  (tap to stop and raise)':'🏀 Raising the hoops…  (tap to lower)'):(h.o>=1?'🏀 Hoops: down. Raise them':'🏀 Hoops: up. Lower them'); }
 function swLabel(){ const one=ROOM.sw&&ROOM.sw.length===1; [...swBtn.children].forEach((b,k)=>{ b.style.display=one&&k?'none':''; b.textContent=(LSW[k]?'💡':'⚫')+(one?' Light: ':' Switch '+(k+1)+': ')+(LSW[k]?'on':'off'); }); }
 function switchNear(){ const r=ROOM.r; let near=false;
   if(r&&ROOM.sw&&ROOM.sw.length&&mode==='walk'){ const q=loc(r,S.lat,S.lng); near=ROOM.sw.some(w=>Math.hypot(q[0]-w.pos[0],q[1]-w.pos[1])<2.2); }
+  { let cn=false; if(r&&ROOM.cs&&ROOM.curt&&mode==='walk'){ const q=loc(r,S.lat,S.lng); cn=Math.hypot(q[0]-ROOM.cs[0],q[1]-ROOM.cs[1])<2.4; } if(cn!==(curtBtn.style.display==='block')){ curtBtn.style.display=cn?'block':'none'; if(cn) curtLabel(); } }
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=Math.hypot(q[0]-ROOM.hs[0],q[1]-ROOM.hs[1])<2.4; } if(hn!==(hoopBtn.style.display==='block')){ hoopBtn.style.display=hn?'block':'none'; if(hn) hoopLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.spk=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.spk=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
@@ -825,7 +845,13 @@ function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat()
   const dx=(r.cx-S.lng)*kx, dy=(r.cy-S.lat)*111320, sb=Math.sin(b), cb=Math.cos(b), f=dx*sb+dy*cb, rr=dx*cb-dy*sb;
   ROOM.g.position.set(rr/m,r.lvl?FH/m:0,-f/m); ROOM.g.scale.setScalar(1/m); ROOM.g.rotation.y=b; }
 // doors swing open when you're within ~1.8 m of them, and shut again behind you
-const HOOPO={};
+const HOOPO={}, CURTO={};
+function curtPose(){ const c=ROOM.curt; if(!c) return; const e=c.o*c.o*(3-2*c.o), h=Math.max(.04,.04+e*(c.hD-.04));
+  c.sheet.scale.y=h; c.sheet.position.y=c.top-h/2; c.sheet.visible=e>.01; c.bar.position.y=c.top-h; c.bar.visible=e>.01; c.tube.scale.set(1,1-.5*e,1-.5*e); c.tube.position.y=c.top-.24*.5*e; }
+function curtTick(dt){ const c=ROOM.curt; if(!c||c.o===c.t) return; const st=dt/12; c.o=c.t>c.o?Math.min(c.t,c.o+st):Math.max(c.t,c.o-st); CURTO[ROOM.r&&ROOM.r.key]=c.o; curtPose(); dirty=true; if(curtBtn.style.display==='block') curtLabel(); }
+/* a lowered curtain (hem under 2 m) is a wall: stepping across the line it hangs on is blocked */
+function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const e=c.o*c.o*(3-2*c.o); if(c.top-e*(c.hD-.04)>2) return false;
+  const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; return (d0<0&&d1>=0)||(d0>0&&d1<=0); }
 function hoopPose(){ const h=ROOM.hoops; if(!h) return; const e=h.o*h.o*(3-2*h.o);                    // eased
   for(const q of h.list){ q.H.position.y=(1-e)*h.up; const by=q.H.position.y+4.15, len=Math.max(.05,h.top-by); for(const c of q.cabs){ c.scale.y=len; c.position.y=by+len/2; } }
   if(typeof hoopLabel==='function') hoopLabel(); }
@@ -1064,7 +1090,8 @@ function walkStep(dt,st,gas,now){
     const fence=!thru&&!wall&&!boards&&!furn&&!IN.rec&&!!(window.WATERPARKS&&safe('fence',()=>WATERPARKS.cross(S.lat,S.lng,probe[0],probe[1])));   /* water-park fences (js/enh/waterparks.js): use a gate */
     const gymw=!thru&&!wall&&!!(IN.rec&&window.SCHOOLS_IN&&safe('gym wall',()=>SCHOOLS_IN.blocks(IN.rec,[S.lat,S.lng],probe)));
     const cart=!thru&&!wall&&!!(IN.rec&&window.PLAY&&safe('cart',()=>PLAY.blocks(IN.rec,[S.lat,S.lng],probe)));
-    const block=!thru&&(wall||gymw||boards||furn||fence||cart||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
+    const curt=!thru&&!wall&&!!(IN.rec&&ROOM.curt&&safe('curtain',()=>curtBlocks(IN.rec,[S.lat,S.lng],probe)));
+    const block=!thru&&(wall||gymw||boards||furn||fence||cart||curt||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
     if(block){
       // walking at a wall right by a door: slide along it into the doorway
       const nd=LVL||fence?null:(wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null);
@@ -1142,7 +1169,7 @@ function walkStep(dt,st,gas,now){
   // car layer: you at the centre, the parked vehicle where you left it (same projection as the traffic)
   const m=mpp(S.lat,S.zoom), sc=WX/m, b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
   person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.visible=CAMX.d>.5&&!(window.GOLF&&GOLF.hidden);   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
-  if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); }
+  if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); curtTick(dt); }
   /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
   let playing=false;
   if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&FPV.on?IN.rec:null;
