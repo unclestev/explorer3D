@@ -2897,8 +2897,10 @@ const STS={back:[[.163,.650],[.162,.710],[.157,.790],[.152,.867],[.144,.928],[.1
   shoulderL:[[.243,1.116],[.190,1.080],[.123,1.028]], shoulderR:[[-.259,1.117],[-.200,1.075],[-.131,1.026]],
   cush:[[-.172,-.090],[-.171,-.150],[-.167,-.230],[-.157,-.310],[-.143,-.380],[-.127,-.418],[-.100,-.440],[-.035,-.444],[.045,-.439],[.110,-.428],[.145,-.406],[.159,-.360],[.163,-.270],[.158,-.170],[.147,-.090]],
   bolsterL:[[-.168,-.580],[-.140,-.510],[-.122,-.440]], bolsterR:[[.240,-.555],[.196,-.480],[.152,-.420]],
-  doorF:[[[.782,1.132],[.870,1.164],[.970,1.180],[1.190,1.180],[1.390,1.176],[1.480,1.168]].map(p=>[p[0]-.750,p[1]]),[[.864,.714],[1.010,.714],[1.080,.730],[1.200,.810],[1.310,.872],[1.400,.880],[1.560,.876],[1.600,.850],[1.650,.784],[1.660,.720]].map(p=>[p[0]-.750,p[1]])],
-  doorR:[[[.660,1.196],[.900,1.184],[1.120,1.192],[1.340,1.204]].map(p=>[p[0]-1.750,p[1]]),[[1.070,.790],[1.150,.868],[1.220,.894],[1.400,.864],[1.460,.800],[1.476,.720]].map(p=>[p[0]-1.750,p[1]])]};
+  doorF:[[[.045,1.004],[.117,1.007],[.189,1.009],[.261,1.011],[.333,1.014],[.370,1.020],[.404,1.030],[.438,1.042],[.473,1.053],[.506,1.062],[.542,1.066]],
+         [[.118,.719],[.154,.709],[.226,.709],[.261,.709],[.296,.713],[.328,.725],[.359,.743],[.389,.762],[.450,.800],[.511,.839],[.526,.849]]],
+  doorR:[[[-1.138,1.073],[-1.066,1.078],[-.994,1.081],[-.922,1.083],[-.850,1.083],[-.778,1.080],[-.742,1.087],[-.708,1.099],[-.675,1.110],[-.641,1.115],[-.569,1.118],[-.497,1.120],[-.425,1.121]],
+         [[-.705,.786],[-.675,.807],[-.647,.829],[-.620,.853],[-.591,.876],[-.558,.893],[-.521,.901],[-.484,.900],[-.449,.893],[-.413,.886],[-.378,.877],[-.349,.856],[-.323,.831],[-.295,.805],[-.269,.776],[-.263,.740]]]};   /* doors: [-z, y], snapped onto the door's own creases */
 function stTrim(G,W){ CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(true);
   const parts=re=>{ const a=[]; G.traverse(o=>{ if(o.isMesh&&re.test(o.userData.fin||'')) a.push(o); });   /* G, not g: the wheel has moved onto its column */ return a; };
   /* thousands of points on a 500,000-triangle cabin: the triangles are filed by where they are, so a ray only tries the ones beside it */
@@ -2909,13 +2911,13 @@ function stTrim(G,W){ CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(
           for(let X=lo('x');X<=hi('x');X++) for(let Y=lo('y');Y<=hi('y');Y++) for(let Z=lo('z');Z<=hi('z');Z++){ const k=key((X+.5)*CELL,(Y+.5)*CELL,(Z+.5)*CELL); let c=cells.get(k); if(!c) cells.set(k,c=[]); c.push(t); } } }
     return cells; };
   const ray=new THREE.Ray(), tmp=new V3();
-  const hit=(cells,from,dir,ok)=>{ ray.origin.copy(from); ray.direction.copy(dir).normalize(); const seen=new Set(); let best=null, far=1.3;
+  const hit=(cells,from,dir,ok,lift)=>{ ray.origin.copy(from); ray.direction.copy(dir).normalize(); const seen=new Set(); let best=null, far=1.3;
     for(let d=0;d<far;d+=CELL/4){ tmp.copy(ray.direction).multiplyScalar(d).add(from); const k=key(tmp.x,tmp.y,tmp.z); if(seen.has(k)) continue; seen.add(k);
       for(const t of cells.get(k)||[]){ const p=ray.intersectTriangle(t[0],t[1],t[2],false,new V3()); if(!p||ok&&!ok(p)) continue; const at=p.distanceTo(from); if(!best||at<best.at){ best={p,at}; far=Math.min(far,at+CELL*2); } } }
-    return best?best.p.addScaledVector(ray.direction,-.0022):null; };
+    return best?best.p.addScaledVector(ray.direction,-(lift||.0022)):null; };
   const C=cnv(64,8), x=C.getContext('2d'); x.fillStyle='#7a1a1f'; x.fillRect(0,0,44,8); const dash=new THREE.CanvasTexture(C); dash.wrapS=THREE.RepeatWrapping;
-  const stitch=(pts,into)=>{ let run=[]; const lay=()=>{ if(run.length>2){ const c=new THREE.CatmullRomCurve3(run,false,'centripetal'), t=dash.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(c.getLength()/.01)),1);
-          const m=mesh(new THREE.TubeGeometry(c,run.length*3,.001,5),M({map:t,transparent:true,alphaTest:.5,roughness:.85}),G,false,false)   /* thread, not a lamp: thin, dark and lit like the leather */; if(into) into.attach(m); } run=[]; };
+  const stitch=(pts,into,fine)=>{ let run=[]; const lay=()=>{ if(run.length>2){ const c=new THREE.CatmullRomCurve3(run,false,'centripetal'), t=dash.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(c.getLength()/(fine?.007:.01))),1);
+          const m=mesh(new THREE.TubeGeometry(c,run.length*3,fine?.00048:.001,5),M({map:t,transparent:true,alphaTest:.5,roughness:.85}),G,false,false)   /* thread, not a lamp: thin, dark and lit like the leather */; if(into) into.attach(m); } run=[]; };
     for(const p of pts){ if(!p||run.length&&p.distanceTo(run[run.length-1])>.045){ lay(); if(!p) continue; } run.push(p); } lay(); };
   const every=line=>{ const out=[]; for(let i=1;i<line.length;i++){ const [a,b]=line[i-1], [c,d]=line[i], n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.009)); for(let k=i>1?1:0;k<=n;k++) out.push([lerp(a,c,k/n),lerp(b,d,k/n)]); } return out; };
   const mark=(w,at,normal,into)=>{ const c=cnv(256,160), y=c.getContext('2d'); y.font='italic 900 130px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.fillStyle='#7a1a1f'; y.fillText('ST',128,86);
@@ -2928,7 +2930,7 @@ function stTrim(G,W){ CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(
     for(const l of [STS.back,STS.shoulderL,STS.shoulderR]) back(l,cx,z);
     for(const l of [STS.cush,STS.bolsterL,STS.bolsterR]) flat(l,cx+(cx<0?.019:-.019),dz,h); }
   for(const cx of [-.484,.482]){ const top=hit(seats,new V3(cx,1.22,-.66),new V3(0,0,1)); if(top){ top.z-=.016; mark(.11,top,new V3(0,0,-1)); } }
-  for(const side of [-1,1]) for(const l of [...STS.doorF,...STS.doorR]) stitch(every(l).map(([u,y])=>hit(doors,new V3(side*.45,y,-u),new V3(side,0,0),p=>Math.abs(p.x)>.70)));
+  for(const side of [-1,1]) for(const l of [...STS.doorF,...STS.doorR]) stitch(every(l).map(([u,y])=>hit(doors,new V3(side*.45,y,-u),new V3(side,0,0),p=>Math.abs(p.x)>.70,.001)),null,true);
   stitch(N(60).map(t=>hit(dashl,new V3(lerp(-.08,.74,t),.955,-.42),new V3(0,0,-1))));                                                           /* passenger's side of the dash */
   const spin=G.getObjectByName('Spin'); if(spin&&wheels.length){ const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), up=new V3(0,Math.cos(tl),-Math.sin(tl)), c=new V3(...W.c);
     const rad=a=>new V3(Math.cos(a),0,0).addScaledVector(up,Math.sin(a));
