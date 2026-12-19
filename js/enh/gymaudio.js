@@ -74,5 +74,12 @@ function tick(){ const g=cur=(window.WALK&&WALK.gym&&WALK.gym())||null;
 setInterval(()=>{ try{ tick(); }catch(e){ console.warn('gym audio tick',e); off(); } },50);
 /* a browser only starts sound after a tap or key; the first one wakes this room's audio too */
 for(const ev of ['pointerdown','touchend','keydown']) document.addEventListener(ev,()=>{ if(cur&&A.ctx&&A.ctx.state!=='running') A.ctx.resume().catch(()=>{}); },{passive:true});
+/* a button in the gym that opens your phone / PC's file picker straight away (owner 2026-12-19: "make it so I can play my own music"):
+   whole songs from the device, played through the speakers; the 🎵 panel (M) is still there for search, radio and skipping */
+const mb=document.createElement('button'); mb.type='button'; mb.style.cssText='position:fixed;left:12px;bottom:calc(var(--gap,10px) + 176px);z-index:32;display:none;font:600 15px system-ui;padding:10px 14px;border-radius:12px;border:0;background:rgba(20,24,32,.85);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.4)';
+mb.onclick=()=>{ const f=document.getElementById('musicFiles'); if(f) f.click(); else if(window.MUSIC) MUSIC.open(); };
+document.body.appendChild(mb);
+setInterval(()=>{ try{ const on=!!cur; if(on!==(mb.style.display==='block')) mb.style.display=on?'block':'none';
+  if(on){ const t=(window.MUSIC&&MUSIC.playing&&MUSIC.playing())?'🎵 Change my music':'🎵 Play my music'; if(mb.textContent!==t) mb.textContent=t; } }catch(_){} },300);
 window.GYMAUDIO={in:()=>!!cur, active:()=>A.on, build, impulse, listen, SUBF, state:A};
 }catch(e){ console.warn('gym audio',e); } })();
