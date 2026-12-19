@@ -94,6 +94,8 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow"><span>Start at<small>When you open the game</small></span><div class="seg" id="startPick"><button data-start="last">Last spot</button><button data-start="random">Random place</button></div></div>
     <div class="setRow"><span>Go to now<small>Leaves where you are</small></span><div class="stepper"><button id="randomBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Random</button><button id="homeBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Raging Waves</button></div></div>
     <div class="setRow"><span>Other experiences<small>Walk in through a water park's entrance gate to play Splash Bay</small></span><div class="seg" id="xpPick"><button data-xp="on">On</button><button data-xp="off">Off</button></div></div>
+    <div class="setRow"><span>School bell<small>Rings on the game's clock at the times you add · heard from the ceiling speakers in a school and through the gym speakers</small></span><div class="seg" id="bellPick"><button data-bell="on">On</button><button data-bell="off">Off</button></div></div>
+    <div class="setRow"><span>Bell times<small>Add as many as you like</small></span><div id="bellList"></div></div>
   </div>
 </div>
 <div id="ctl">
@@ -150,12 +152,12 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/playkit.js?v=2"></script>
 <script src="js/enh/bowlingcore.js?v=2"></script>
 <script src="js/enh/bowling.js?v=3"></script>
-<script src="js/enh/hoops.js?v=3"></script>
+<script src="js/enh/hoops.js?v=4"></script>
 <script src="js/enh/darts.js?v=2"></script>
 <script src="js/enh/sports.js?v=2"></script>
 <script src="js/enh/interiors.js?v=30"></script>
 <script src="js/enh/gymspk.js?v=4"></script>
-<script src="js/enh/walk.js?v=82"></script>
+<script src="js/enh/walk.js?v=84"></script>
 <script src="js/enh/look.js?v=7"></script>
 <script src="js/enh/wheel.js?v=13"></script>
 <script src="js/enh/ffb.js?v=3"></script>
@@ -174,11 +176,12 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/cockpit.js?v=184"></script>
 <script src="js/enh/roadside.js?v=17"></script>
 <script src="js/enh/music.js?v=15"></script>
-<script src="js/enh/gymaudio.js?v=4"></script>
+<script src="js/enh/gymaudio.js?v=5"></script>
+<script src="js/enh/schoolbell.js?v=1"></script>
 <script src="js/enh/tube.js?v=8"></script>
 <script src="js/enh/phone.js?v=15"></script>
 <script src="js/enh/carmenu.js?v=4"></script>
-<script src="js/enh/voice.js?v=33"></script>
+<script src="js/enh/voice.js?v=34"></script>
 <script src="js/enh/signals.js?v=20"></script>
 <script src="js/enh/teslaparts.js?v=1"></script>
 <script src="js/enh/ignition.js?v=30"></script>
