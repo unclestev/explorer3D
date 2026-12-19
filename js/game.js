@@ -344,7 +344,9 @@ const glass=new THREE.MeshPhongMaterial({color:0x0b1220,specular:0x8899bb,shinin
 const black=new THREE.MeshPhongMaterial({color:0x111214,shininess:30});
 const tire =new THREE.MeshPhongMaterial({color:0x141414,shininess:10});
 const rim  =new THREE.MeshPhongMaterial({color:0x9aa3ad,specular:0xffffff,shininess:100});
-const tailOff=new THREE.MeshBasicMaterial({color:0x8a1216}), tailOn=new THREE.MeshBasicMaterial({color:0xff2a2a});
+const tailOff=new THREE.MeshBasicMaterial({color:0x8a1216}), tailOn=new THREE.MeshBasicMaterial({color:0xff2a2a}), tailDark=new THREE.MeshBasicMaterial({color:0x8a1216});
+// the player's car switched off (js/enh/ignition.js): every lamp on it goes dark (owner 2026-12-13); traffic is not affected
+function carDark(){ return !!(window.IGN&&(IGN.state==='off'||IGN.state==='stop')); }
 const headM=new THREE.MeshBasicMaterial({color:0xf4f8ff});
 
 const car=new THREE.Group(); scene.add(car);       // yaw + scale
@@ -421,12 +423,43 @@ const crest=(()=>{ const c=document.createElement('canvas'); c.width=128; c.heig
 //   sound engine in js/enh/sound.js; vmax top speed in m/s (speedometer units) — cars without one keep the old behaviour
 //   model a .glb 3D model (metres, front +z, ground at y 0, wheels as nodes named Wheel_*) drawn instead of a photo
 const CARS={
-  explorer:{name:'Ford Explorer ST',paint:0x3e4855,img:'img/explorer-rear.webp?v=2',W:2.35,piv:.38,glow:[[.088,.37],[.912,.37]],gw:.26,gh:.3,lamp:.68,front:2.4,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
-    fimg:'img/explorer-front.webp?v=1',fW:4.4,fpiv:[.525,.141]},     // front: the owner's Explorer ST photo, front-left three-quarter
+  // The two Explorers and the Raptor are 3D models built by tools/make-fords.py (badges, lettering and plates left out).
+  // Explorer ST: "Ford Explorer ST" by David_Holiday (Sketchfab, CC BY 4.0); it replaced the owner's flat photo 2026-12-18.
+  // XLT: "2020 Ford Explorer XLT" by blarg (CC BY 4.0). Both use the Explorer cabin (cockpit.js SPECS.explorer) and sounds.
+  explorer:{name:'Ford Explorer ST',paint:0x3e4855,model:'models/explorer-st.glb?v=1',W:2.0,lamp:.74,front:2.45,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
+    sig:{rear:[.73,1.05,-2.40,.11,.16,Math.PI], front:[.75,.99,2.34,.24,.05,.5], side:[1.09,1.24,.72,.11,.03,Math.PI/2]}},
+  explorerxlt:{name:'2020 Ford Explorer XLT',paint:0x57595c,model:'models/explorer-xlt.glb?v=2',W:2.0,lamp:.70,front:2.48,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},
+    sig:{rear:[.77,1.09,-2.39,.14,.18,Math.PI], front:[.70,.99,2.42,.28,.06,.5], side:[1.11,1.24,.72,.11,.03,Math.PI/2]}},
+  // 2024 F-150 Raptor R: "2024 Ford F-150 Raptor R" by VTX (CC BY-NC-SA 4.0: non-commercial). 5.2 L supercharged V8,
+  // 720 hp, 10-speed. Its own cabin is the view from the seat (cockpit.js SPECS.raptor). The model has no sunroof.
+  raptor:{name:'2024 F-150 Raptor R',paint:0x464c56,model:'models/raptor.glb?v=1',W:2.2,lamp:.93,front:2.92,sound:'sc52',perf:{t60:3.9,top:112,a0:9.4},
+    redSig:true, sig:{rear:[.91,1.12,-2.91,.11,.24,Math.PI], front:[.90,1.15,2.87,.15,.15,.35], side:[1.20,1.38,1.11,.12,.04,Math.PI/2]}},
+  // 2021 Cadillac Escalade: "2021 Cadillac Escalade" by David_Holiday (Sketchfab, CC BY 4.0), modified by
+  // tools/make-escalade.py (black, crests and plates removed). Its own cabin is the view from the seat (cockpit.js
+  // SPECS.escalade). 6.2 L V8, 420 hp, 10-speed.
+  escalade:{name:'2021 Cadillac Escalade',paint:0x2a2d36,model:'models/escalade.glb?v=1',W:2.1,lamp:.86,front:2.71,sound:'sc52',perf:{t60:5.9,top:124,a0:7.3},
+    redSig:true, sig:{rear:[.80,1.14,-2.52,.11,.24,Math.PI], front:[.74,1.13,2.54,.28,.05,.55], side:[1.15,1.45,.84,.12,.04,Math.PI/2]}},
+  // the earlier Explorer, the owner's own photos (Garage → Graveyard, owner 2026-12-18; may be removed later)
+  explorerphoto:{name:'Ford Explorer ST (photo)',paint:0x3e4855,img:'img/explorer-rear.webp?v=2',W:2.35,piv:.38,glow:[[.088,.37],[.912,.37]],gw:.26,gh:.3,lamp:.68,front:2.4,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
+    fimg:'img/explorer-front.webp?v=1',fW:4.4,fpiv:[.525,.141]},     // front: front-left three-quarter
   // 2026 Lincoln Navigator (the owner's photo, white, lit bar): the red full-width light bar and wrap-around corner lamps
   // glow from a mask cut from the photo's own red pixels (img/navigator-lights.webp), so the light covers all of that red
   navigator:{name:'Lincoln Navigator',paint:0xe6e8ea,img:'img/navigator-rear.webp?v=2',lights:'img/navigator-lights.webp?v=1',W:2.4,piv:.40,glow:[],
     gw:.1,gh:.1,lamp:.74,front:2.67,sound:'ecoboost35',perf:{t60:6.1,top:115,a0:7.2}},
+  // 2019 Lincoln Navigator, a second Navigator beside the 2026 one: "2019 Lincoln Navigator" by David_Holiday (Sketchfab,
+  // CC BY 4.0), modified by tools/make-navigator-2019.py (silver, badges and plates removed). Its own cabin is the cockpit
+  // (cockpit.js SPECS.navi19). 3.5 L twin-turbo V6, 450 hp, 10-speed: 0-60 in ~5.8 s. redSig: US rear signals are red.
+  navi19:{name:'2019 Lincoln Navigator',paint:0xbcc0c4,model:'models/navigator-2019.glb?v=1',W:2.03,lamp:.75,front:2.62,sound:'ecoboost35',perf:{t60:5.8,top:116,a0:7.5},
+    redSig:true, sig:{rear:[.865,1.15,-2.50,.11,.17,Math.PI], front:[.745,.93,2.47,.30,.06,.55], side:[1.12,1.362,.75,.13,.045,Math.PI/2]}},
+  // 2023 Lincoln Navigator: the owner's supplied model outside, a cabin rebuilt from photos (tools/make-navigator-2023.py,
+  // cockpit.js SPECS.navi23). 3.5 L twin-turbo V6, 440 hp, 10-speed.
+  navi23:{name:'2023 Lincoln Navigator',paint:0xe9ebed,model:'models/navigator-2023.glb?v=2',W:2.05,lamp:.74,front:2.62,sound:'ecoboost35',perf:{t60:6.0,top:115,a0:7.3},
+    redSig:true, sig:{rear:[.80,1.10,-2.69,.10,.16,Math.PI], front:[.74,1.04,2.30,.26,.05,.5], side:[1.11,1.34,.70,.12,.035,Math.PI/2]}},
+  // 2020 Lincoln Aviator: "3D_Lincoln_Aviator_2020_model" by MattDoesBlender (Sketchfab, CC BY-NC-SA 4.0: non-commercial),
+  // modified by tools/make-aviator.py (badges and lettering left out, lighter). One file outside and from the seat
+  // (cockpit.js SPECS.aviator). 3.0 L twin-turbo V6, 400 hp, 10-speed: 0-60 in ~5.7 s.
+  aviator:{name:'2020 Lincoln Aviator',paint:0xdfe1e3,model:'models/aviator.glb?v=1',W:2.02,lamp:.74,front:2.45,sound:'ecoboost30',perf:{t60:5.7,top:130,a0:7.6},
+    redSig:true, sig:{rear:[.72,1.07,-2.46,.14,.08,Math.PI], front:[.73,.97,2.36,.26,.04,.55], side:[1.10,1.30,.80,.12,.035,Math.PI/2]}},
   // AMC Javelin AMX (the only Javelin since 2026-11-23; the photo Javelin and the owner's two .glb versions were removed):
   // built by tools/make-javelin.py from the owner's photos (black with the gold stripe, open flared wheel arches)
   javelin3d2:{name:'AMC Javelin AMX',paint:0x141518,model:'models/javelin-amx-v3.glb?v=10',W:1.96,lamp:.5,front:2.67,sound:'amc401',vmax:120/2.237,perf:{t60:6.8,top:120,a0:6.0}},
@@ -450,6 +483,17 @@ const CARS={
   modely:{name:'Tesla Model Y',paint:0xeceeee,model:'models/model-y.glb?v=18',W:1.92,lamp:.66,front:2.30,sound:'tesla',ev:true,regen:1.7,
     sig:{rear:[.65,1.03,-2.235,.20,.10,Math.PI], front:[.706,.855,1.906,.34,.09,.84], side:[.932,.857,1.073,.14,.055,Math.PI/2]},
     vmax:135/2.237,perf:{t60:4.2,top:135,a0:9.0}},
+  // Tesla Model X (the owner's own download, 2026-12-15, built by tools/make-model-x.py: mirrored to left-hand drive, badges
+  // left out). Drives, sounds and works like the Model Y; Long Range figures (0-60 in 3.8 s, 155 mph). The cockpit shows the
+  // model's own cabin (models/model-x-cabin.glb, cockpit.js cabinX).
+  modelx:{name:'Tesla Model X',paint:0x8f1520,model:'models/model-x.bin?v=4',W:2.0,lamp:.72,front:2.40,sound:'tesla',ev:true,regen:1.7,
+    sig:{rear:[.72,1.05,-2.40,.20,.09,Math.PI], front:[.72,.85,2.24,.30,.07,.72], side:[.99,.90,1.16,.14,.05,Math.PI/2]},
+    vmax:155/2.237,perf:{t60:3.8,top:155,a0:9.6}},
+  // The time machine (owner 2026-12-18): "1985 DeLorean DMC-12 Time Machine BTTF" by Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0),
+  // modified by tools/make-delorean.py (badges left out, lighter). Rear V6, 5-speed; a little quicker than stock so 88 mph is
+  // easy to reach. Lights, time circuits and their sounds: js/enh/delorean.js.
+  timemachine:{name:'Time Machine',paint:0x9a9da1,model:'models/delorean.glb?v=2',W:1.93,lamp:.58,front:2.12,sound:'prv',vmax:110/2.237,perf:{t60:8.5,top:110,a0:5.6},
+    sig:{rear:[.64,.715,-2.01,.07,.12,Math.PI], front:[.48,.425,2.11,.17,.045,0], side:[.822,.375,1.80,.11,.045,Math.PI/2]}},
   // 2025 Ford Expedition (owner 2026-11-22, photos of a light blue-grey one with the black Stealth-look trim): a 3D model
   // built by tools/make-expedition.py (nothing from the photos copied in). 3.5 L EcoBoost V6, 440 hp: 0-60 in ~5.9 s.
   expedition:{name:'Ford Expedition',paint:0xb4c3d2,model:'models/expedition.glb?v=9',W:2.03,lamp:.80,front:2.67,sound:'ecoboost35',perf:{t60:5.9,top:112,a0:7.4}},
@@ -465,14 +509,17 @@ const CARS={
   // should drive like a snowmobile"): an original trail sled built in code (js/enh/sled.js), offered only while it snows or
   // snow lies on the ground (pickSled). 4-stroke triple + CVT, 0-60 in ~4 s on snow, ~95 mph; skis and a track instead of
   // tyres: grips on snow, slides its tail in fast turns, grinds and crawls on bare pavement (js/enh/feel.js snow surfaces)
-  snowmobile:{name:'Snowmobile',sled:true,proc:true,paint:0x6fc10f,W:1.22,lamp:.17,front:1.05,sound:'sled',vmax:95/2.237,perf:{t60:4.2,top:95,a0:8.5}}
+  snowmobile:{name:'Snowmobile',sled:true,proc:true,paint:0x6fc10f,W:1.22,lamp:.17,front:1.05,sound:'sled',vmax:95/2.237,perf:{t60:4.2,top:95,a0:8.5}},
+  // the golf cart, only during a round (js/enh/golfround.js): never saved as your car, not in the Car picker
+  golfcart:{name:'Golf cart',proc:true,golf:true,temp:true,paint:0xf2f4f5,W:1.24,lamp:.17,front:1.15,sound:'tesla',vmax:19/2.237}
 };
+const isTesla=k=>k==='modely'||k==='modelx';          /* what the Model Y does, the Model X does */
 let CARKEY='explorer'; try{ let k=localStorage.getItem('ydCar'); if(k==='javelin'||k==='javelin3d') k='javelin3d2'; if(CARS[k]&&!CARS[k].sled) CARKEY=k; }catch(e){}   /* the snowmobile is never saved: it's picked again in the snow */
 let CARSPEC=CARS[CARKEY];
 const PHOTO={mesh:null,glow:null,lights:null,fm:null,on:!/[?&]car=3d\b/.test(location.search),key:null};
 function loadPhoto(key){
   const c=CARS[key]; if(c&&c.model){ loadModel(key); return; }
-  if(c&&c.proc){ if(window.SLED) SLED.model(key); return; }          // built in code (the snowmobile: js/enh/sled.js)
+  if(c&&c.proc){ if(c.golf){ if(window.GOLF) GOLF.cartModel(key); } else if(window.SLED) SLED.model(key); return; }          // built in code (the snowmobile: js/enh/sled.js)
   if(!PHOTO.on||!c||!c.img) return;                                   // the tractor has its own 3D model, no photo
   new THREE.TextureLoader().load(c.img,tex=>{
     if(key!==CARKEY){ tex.dispose(); return; }                     // switched again while this one was loading
@@ -519,7 +566,7 @@ function setCar(key){
   if(!CARS[key]) return;
   if(mode==='boat'||BOATPICK){ BOATPICK=false; if(mode==='boat') setMode(CARS[key].tractor?'tractor':'car'); if(S.inWater) toast('🌊 Back in the '+(CARS[key].tractor?'tractor':'car')+': wade to the shore',2400); }
   if(key===CARKEY&&PHOTO.key===key) return;
-  CARKEY=key; CARSPEC=CARS[key]; try{ if(!CARSPEC.sled) localStorage.setItem('ydCar',key); }catch(e){}
+  CARKEY=key; CARSPEC=CARS[key]; try{ if(!CARSPEC.sled&&!CARSPEC.temp) localStorage.setItem('ydCar',key); }catch(e){}
   loadPhoto(key); loadFront(key);
   if(mode==='car'||mode==='tractor'){ const m=CARSPEC.tractor?'tractor':'car'; if(m!==mode) setMode(m); }   // the tractor is picked, never switched to by the ground
   try{ if(window.onCarChange) window.onCarChange(key); }catch(e){ console.warn('car change',e); }
@@ -555,36 +602,43 @@ function envTex(){
   const pm=new THREE.PMREMGenerator(renderer); ENVTEX=pm.fromScene(es,.04).texture; pm.dispose(); geo.dispose();
   return ENVTEX;
 }
-/* Model Y front trunk (owner 2026-12-12: "make the trunk in the front open when I press open"): the Sketchfab body is one mesh, so the
-   hood's triangles (upper faces between the fenders, from the windshield's foot to the nose) are copied into their own mesh on a hinge
-   at the cowl, with a dark tray under it. Closed it is the same surface as before. PHONE.frunk (js/enh/phone.js) opens it. */
-function splitFrunk(root){
-  const o=root.getObjectByName('Body'); if(!(o&&o.isMesh&&o.geometry&&o.geometry.index&&o.geometry.attributes.position)) return null;
-  const g=o.geometry, P=g.attributes.position, I=g.index.array, keep=[], lid=[], A=new THREE.Vector3(), B=new THREE.Vector3(), C=new THREE.Vector3(), n=new THREE.Vector3();
-  for(let i=0;i<I.length;i+=3){ A.fromBufferAttribute(P,I[i]); B.fromBufferAttribute(P,I[i+1]); C.fromBufferAttribute(P,I[i+2]);
-    const x=(A.x+B.x+C.x)/3, y=(A.y+B.y+C.y)/3, z=(A.z+B.z+C.z)/3; n.subVectors(B,A).cross(C.clone().sub(A)).normalize();
-    if(Math.abs(x)<.64&&z>1.08&&z<2.34&&y>.8&&n.y>.2) lid.push(I[i],I[i+1],I[i+2]); else keep.push(I[i],I[i+1],I[i+2]); }
-  if(lid.length<300) return null;
-  const big=P.count>65535; g.setIndex(new THREE.BufferAttribute(big?new Uint32Array(keep):new Uint16Array(keep),1));
-  const lg=new THREE.BufferGeometry(); for(const k in g.attributes) lg.setAttribute(k,g.attributes[k]); lg.setIndex(new THREE.BufferAttribute(big?new Uint32Array(lid):new Uint16Array(lid),1));
-  const mat=o.material.clone(), pivot=new THREE.Group(); mat.side=THREE.DoubleSide; pivot.position.set(0,1.1,1.08);
-  const m=new THREE.Mesh(lg,mat); m.position.set(0,-1.1,-1.08); pivot.add(m); root.add(pivot);
-  const dark=new THREE.MeshStandardMaterial({color:0x0b0c0d,roughness:.9,metalness:0}); dark.name='FrunkTray';
-  const tray=new THREE.Mesh(new THREE.BoxGeometry(1.1,.05,1.05),dark); tray.position.set(0,.66,1.65); root.add(tray);
-  for(const sx of [-.55,.55]){ const w=new THREE.Mesh(new THREE.BoxGeometry(.03,.2,1.0),dark); w.position.set(sx,.76,1.62); root.add(w); }
-  return pivot; }
-function safe0g(f){ try{ return f(); }catch(e){ console.warn('frunk',e); return null; } }
+/* The 3D model loader, fetched the first time a 3D car is needed. Shared by the player's car and traffic (vehicles.js).
+   Owner 2026-12-13: on some computers the local file loaded but THREE.GLTFLoader stayed undefined ("is not a constructor"),
+   so this checks it really arrived and otherwise tries the same r128 file from jsdelivr, then unpkg; if none works the
+   car stays the 3D SUV without an error box. */
+window.gltfReady=function(){
+  if(typeof THREE.GLTFLoader==='function') return Promise.resolve();
+  if(gltfReady.p) return gltfReady.p;
+  const srcs=['js/lib/GLTFLoader.js?v=1','https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js','https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'];
+  return gltfReady.p=new Promise((res,rej)=>{ let i=0;
+    const next=()=>{ if(typeof THREE.GLTFLoader==='function') return res();
+      if(i>0) console.warn('GLTFLoader: '+srcs[i-1]+' did not define it'+(i<srcs.length?', trying '+srcs[i]:''));
+      if(i>=srcs.length){ gltfReady.p=null; return rej(new Error('GLTFLoader unavailable')); }
+      const s=document.createElement('script'); if(/^https:/.test(srcs[i])) s.crossOrigin='anonymous'; s.src=srcs[i++]; s.onload=s.onerror=next; document.head.appendChild(s); };
+    next(); }); };
+/* Models whose licence forbids offering the file itself (the Model X) are shipped packed (tools/pack-model.js): gzip + AES-GCM,
+   unlocked here in memory. .glb files load as they always did. */
+const PACKKEY='73b41ab7591e97b937f5eb8898edcc84d74b21e52ed503ae8fdea665286f4850';
+window.loadGLB=function(url,done,fail){
+  if(!/\.bin(\?|$)/.test(url)) return new THREE.GLTFLoader().load(url,done,undefined,fail);
+  (async()=>{ const res=await fetch(url); if(!res.ok) throw new Error(url+' '+res.status);
+    const b=new Uint8Array(await res.arrayBuffer()), raw=Uint8Array.from(PACKKEY.match(/../g),h=>parseInt(h,16));
+    const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12));
+    const glb=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    new THREE.GLTFLoader().parse(glb,'',done,fail); })().catch(fail); };
 function loadModel(key){
   const c=CARS[key]; if(!c||!c.model||MODELS[key]||loadModel.busy===key) return;
   loadModel.busy=key;
-  const go=()=>new THREE.GLTFLoader().load(c.model,gl=>{
+  const go=()=>loadGLB(c.model,gl=>{
     loadModel.busy=null;
     const g=new THREE.Group(), root=gl.scene, env=envTex(), mats=new Set(), wheels=[], photos=[]; let tail=null, head=null, r=.33, tailPhoto=false;
-    g.rotation.y=Math.PI; g.add(root); g.visible=false; const lid=key==='modely'?safe0g(()=>splitFrunk(root)):null;
+    g.rotation.y=Math.PI; g.add(root); g.visible=false; // the Teslas' doors, lids and light show are rigged on this model by js/enh/teslaparts.js
     root.traverse(o=>{
       // the outermost node of each wheel; not wheel *wells* or arches (v2 has a "Wheel_Wells" part, which was being spun round the car)
       const isW=n=>/^wheel/i.test(n||'')&&!/well|arch|house/i.test(n);
       if(isW(o.name)&&!isW(o.parent&&o.parent.name)&&Math.abs(o.position.x)>.2){ o.rotation.order='YXZ'; wheels.push({o,front:o.position.z>0}); }
+      if(/^CabinTrim/.test(o.name)) o.visible=false;          /* linings for the view from the seat only (2023 Navigator) */
       if(!o.isMesh) return;
       const ms=Array.isArray(o.material)?o.material:[o.material];
       // lamps flush with (or just inside) the body would be hidden by the paint: move them 3.5 cm out from the car's end
@@ -603,11 +657,9 @@ function loadModel(key){
         m.needsUpdate=true; }
     });
     for(const w of wheels){ const bb=new THREE.Box3().setFromObject(w.o); r=Math.max(.15,(bb.max.y-bb.min.y)/2); }
-    body.add(g); MODELS[key]={g,wheels,r,tail,head,mats:[...mats],photos,tailPhoto,lit:-1,lid,fo:0}; dirty=true;
-  },undefined,e=>{ loadModel.busy=null; console.warn('car model could not load, using the 3D SUV',e); });
-  if(THREE.GLTFLoader) go();
-  else{ const s=document.createElement('script'); s.src='js/lib/GLTFLoader.js?v=1'; s.onload=go;
-    s.onerror=()=>{ loadModel.busy=null; console.warn('GLTFLoader could not load'); }; document.head.appendChild(s); }
+    body.add(g); MODELS[key]={g,wheels,r,tail,head,mats:[...mats],photos,tailPhoto,lit:-1}; dirty=true;
+  },e=>{ loadModel.busy=null; console.warn('car model could not load, using the 3D SUV',e); });
+  gltfReady().then(()=>{ try{ go(); }catch(e){ loadModel.busy=null; console.warn('car model',e); } },()=>{ loadModel.busy=null; console.warn('GLTFLoader could not load: the 3D SUV stands in'); });
 }
 // every frame for a model car: show it (or the SUV until it has loaded), spin/steer its wheels, light its lamps
 function placeModel(braking,show){
@@ -617,15 +669,14 @@ function placeModel(braking,show){
   suv.visible=!md; if(!show) return;
   if(!md){ if(paint.color.getHex()!==CARSPEC.paint) paint.color.setHex(CARSPEC.paint); body.visible=true; return; }
   body.visible=true;
-  if(md.lid){ const P=window.PHONE; if(P&&P.frunk&&Math.abs(S.v)>1.5) P.frunk=false; const t=P&&P.frunk?1:0; if(md.fo!==t){ md.fo+=Math.sign(t-md.fo)*Math.min(.05,Math.abs(t-md.fo)); md.lid.rotation.x=-1.05*md.fo*md.fo*(3-2*md.fo); dirty=true; } }
   if(mode==='car') for(const w of md.wheels){ w.o.rotation.x=S.dist/md.r; w.o.rotation.y=w.front?-S.steer:0; }
   const hemi=scene.children.find(o=>o&&o.isHemisphereLight), b=Math.max(.32,Math.min(1,(hemi?hemi.intensity:.85)/.85+.08));
-  const night=tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b;              // only touch materials when something changed
+  const night=!carDark()&&tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b+(carDark()?4:0);   // only touch materials when something changed
   if(Math.abs(lit-md.lit)>.01){ md.lit=lit;
     for(const m of md.mats) if(m.isMeshStandardMaterial) m.envMapIntensity=b;
     if(md.tail&&md.tailPhoto){ const e=braking?[2.4,.42,.34]:night?[1,.16,.13]:[0,0,0]; md.tail.emissive.setRGB(e[0],e[1],e[2]); md.tail.emissiveIntensity=1; }   // the photo's own lamps glow red
     else if(md.tail){ if(braking) md.tail.emissive.setRGB(1,.12,.08); else md.tail.emissive.setRGB(1,.04,.02); md.tail.emissiveIntensity=braking?2.2:night?.55:.05; }   /* braking: brighter and hotter than the night tail lights (owner 2026-12-13: brake lights didn't show) */
-    if(md.head) md.head.emissiveIntensity=night?1.6:.35; }
+    if(md.head) md.head.emissiveIntensity=carDark()?0:night?1.6:.35; }
 }
 loadPhoto(CARKEY); loadFront(CARKEY);
 // called every frame after the car transform is set: face the camera, lean with the car's heading and body roll
@@ -659,7 +710,7 @@ function placePhoto(braking){
         lean=ay<=.3?yw:Math.sign(yw)*.3*Math.max(0,1-(ay-.3)/.6);
   m.quaternion.copy(camera.quaternion); m.rotateZ(lean+(walk?0:(S.roll+S.sr+(S.bz||0))*.8));   // same lean directions as the 3D body (camera looks down the car's z axis)
   m.material.color.setScalar(b);
-  PHOTO.glow.opacity=braking?1:(tailOff.color.r>.7?.45:0);        // tailOff turns brighter at night (js/enh/atmos.js)
+  PHOTO.glow.opacity=braking?1:(!carDark()&&tailOff.color.r>.7?.45:0);        // tailOff turns brighter at night (js/enh/atmos.js)
   if(PHOTO.lights) PHOTO.lights.opacity=PHOTO.lights.map?PHOTO.glow.opacity:0;
 }
 
@@ -866,7 +917,7 @@ function setQuality(mode){
 // ⚙️ 3D terrain (owner 2026-11-21: "add a setting to turn terrain on and off"): 'off' never; 'chase' (default) on Medium/High
 // in the chase view only — in the cockpit it made the game ~1 s a frame on the owner's laptop; 'all' also in the cockpit
 let TERRMODE=(()=>{ try{ const v=localStorage.getItem('ydTerrain'); return v==='off'||v==='all'||v==='chase'?v:(GPU.weak?'off':'chase'); }catch(e){ return GPU.weak?'off':'chase'; } })();   // a weak chip: terrain off until chosen (it was 3x slower: 14 M triangles)
-function terrWant(){ return !POWER&&TERRMODE!=='off'&&!(window.COCKPIT&&COCKPIT.on&&TERRMODE!=='all'); }
+function terrWant(){ return !window.INDOORS&&!POWER&&TERRMODE!=='off'&&!(window.COCKPIT&&COCKPIT.on&&TERRMODE!=='all'); }
 function applyTerrain(){ try{ if(!map.getSource('dem')) return; const w=terrWant();
   if(w&&!terrainOn){ map.setTerrain({source:'dem',exaggeration:TERRAIN_X}); terrainOn=true; }
   else if(!w&&terrainOn){ map.setTerrain(null); terrainOn=false; S.sp=0; S.sr=0; } dirty=true; }catch(e){ console.warn('terrain toggle',e); } }
@@ -994,7 +1045,7 @@ function nearRoadGeo(){
     const ex=x1+t*dx-px, ey=y1+t*dy-py, d=Math.hypot(ex,ey);
     if(d<half+M&&d-half<bd){ bd=d-half; best=sg; }
     if(d<300) any=true; }
-  roadGeo.hit=best?{name:best[5],cls:best[6]}:null;               // nearest road under the car (name/class for the cockpit, speed limits)
+  roadGeo.hit=best?{name:best[5],cls:best[6],br:best[9]}:null;              // nearest road under the car (name/class for the cockpit, speed limits)
   if(best) return true;
   return any?false:null;                                          // nothing loaded within 300 m: data missing, not off-road
 }
@@ -1367,15 +1418,18 @@ function drawTowers(){
   try{ if(miniReady) mini.getSource('towers').setData(towerFC(true)); }catch(e){}
 }
 
+/* off the ground: the hang glider or the F/A-18 (js/enh/jet.js) */
+function flying(){ return mode==='glider'||mode==='jet'; }
 function setMode(m){
   if(m===mode) return;
   const was=mode; mode=m; boat=(m==='boat');
   const vis=m==='walk'?((window.WALK&&WALK.parked())||'car'):m;   // on foot (js/enh/walk.js): show the parked vehicle
   glideBtn.classList.toggle('on',m==='glider');
-  body.visible=(vis==='car'); boatG.visible=(vis==='boat'); tractorG.visible=(vis==='tractor'); shadow.visible=(vis!=='boat'&&m!=='glider');
-  car.visible=(m!=='glider'); gliderG.visible=(m==='glider'); surfEl.style.color=''; step.surf=null;
+  body.visible=(vis==='car'); boatG.visible=(vis==='boat'); tractorG.visible=(vis==='tractor'); shadow.visible=(vis!=='boat'&&m!=='glider'&&m!=='jet');
+  car.visible=(m!=='glider'&&m!=='jet'); gliderG.visible=(m==='glider'); surfEl.style.color=''; step.surf=null;
   if(m!=='boat') boatG.position.y=boatG.rotation.x=boatG.rotation.z=0;
   if(m==='glider'||m==='walk'||was==='walk'){ /* no ground puff in the air or when getting in/out */ }
+  else if(m==='jet'||was==='jet'){}
   else if(m==='boat'||was==='boat'){ spawn(0,22,-1,0xcfe9ff); shake=Math.max(shake,.5); }
   else { spawn(0,16,-1,0xa0825a); shake=Math.max(shake,.3); }            // puff of field dirt
   roadEl.textContent=m==='boat'?'Boating':m==='walk'?'On foot':'Driving'; roadEl.className='';
@@ -1432,6 +1486,7 @@ function nearestLift(){
   return arrow+' '+dist;
 }
 function toggleGlider(){
+  if(mode==='jet'){ toast('Get out of the jet first (✈️)'); return; }
   if(mode==='glider'){ if(G.phase!=='land'){ G.phase='land'; toast('Landing: straight down'); } return; }
   Object.assign(G,{alt:0,air:11,bank:0,vs:0,lift:0,phase:'launch',t:0,from:mode});   // from: 'walk' lands you back on foot
   S.v=0; S.steer=0; setMode('glider'); dirty=true; step.W=0; buildClouds(true);
@@ -1529,7 +1584,7 @@ function step(now){
   const wS=WH&&Math.abs(kS)<.05?WH.st:kS, wG=WH&&Math.abs(kG)<.05&&(WH.ok||WH.cal)?WH.gas:kG;
   let st=Math.abs(tSteer)>.05?tSteer:wS, gas=Math.abs(tGas)>.05?tGas:wG; const hand=KH('handbrake');
   // the wheel's pedals as an automatic: gas drives the way the selector says, the brake only ever brakes (js/enh/wheel.js)
-  let wBrake=0; const WA=!!(WH&&WH.ok&&!WH.cal&&Math.abs(kG)<.05&&Math.abs(tGas)<.05&&mode!=='walk'&&mode!=='glider');
+  let wBrake=0; const WA=!!(WH&&WH.ok&&!WH.cal&&Math.abs(kG)<.05&&Math.abs(tGas)<.05&&mode!=='walk'&&mode!=='glider'&&mode!=='jet');
   if(WA){ wBrake=WH.brake||0; gas=WH.sel==='D'?WH.pedal:WH.sel==='R'?-WH.pedal:0; S.sel=WH.sel; } else S.sel=null;
   // Park Assist (js/enh/park.js, Explorer / Expedition): while you hold the park button it steers, drives and brakes itself
   if(window.PARK&&PARK.active){ const pc=PARK.control(dt,{st:Math.max(Math.abs(kS),Math.abs(tSteer))>.05?(Math.abs(kS)>.05?kS:tSteer):0,gas:Math.max(0,WA?(WH.pedal||0):gas),brake:Math.max(wBrake,WA?0:-Math.min(0,gas))});
@@ -1543,8 +1598,10 @@ function step(now){
     if(stIn>.05||Math.abs(gas)>.05||hand||wBrake>.05) AUTO.takeover(); else { const c=AUTO.control(dt); st=c.st; gas=c.gas; wBrake=0; if(window.FFB) FFB.cmd=c.st; } }
   // engine switched off (js/enh/ignition.js): the gas does nothing; the brakes still work, the car rolls to a stop
   if(window.IGN&&!IGN.drive()&&(mode==='car'||mode==='tractor')){ if(window.AUTO&&AUTO.on) AUTO.takeover(); gas=S.v>.5?Math.min(0,gas):S.v<-.5?Math.max(0,gas):0; }
+  if(window.GOLF){ const gi=GOLF.input(st,gas,dt); if(gi){ st=gi[0]; gas=gi[1]; } }   /* standing over a golf ball (js/enh/golfplay.js): steering aims */
   S.gas=gas; S.stIn=st;                                            // pedal + steering input for add-ons (engine sound, cockpit wheel)
   if(mode==='glider'){ glideStep(dt,st,gas,now); return; }
+  if(mode==='jet'&&window.JET){ JET.step(dt,now,{WH,kS,tSteer,tGas}); return; }
   if(mode==='walk'&&window.WALK){ WALK.step(dt,st,gas,now); return; }   // on foot (js/enh/walk.js)
 
   // longitudinal
@@ -1554,7 +1611,7 @@ function step(now){
   const vtop=PF?PF.top:!tractor&&!boat&&CARSPEC.vmax;             // a car with a set top speed reaches it at full throttle
   /* Model Y Chill mode (owner 2026-12-12, js/enh/drive.js DRIVE.mode): the pedal builds over ~0.5 s and feels softer, and the launch is
      held to about half the car's pull, easing to full by ~3/4 of top speed; Sport is the car as it was */
-  const chill=!!PF&&CARKEY==='modely'&&window.DRIVE&&DRIVE.mode==='chill'; let gx=gas, ck=1;
+  const chill=!!PF&&isTesla(CARKEY)&&window.DRIVE&&DRIVE.mode==='chill'; let gx=gas, ck=1;
   if(chill){ S.cg=S.cg||0; S.cg+=(Math.max(gas,0)-S.cg)*Math.min(1,dt*(gas>S.cg?1.8:9)); gx=Math.pow(S.cg,1.35); ck=.5+.5*Math.min(1,Math.max(S.v,0)/(PF.top*.75)); } else S.cg=Math.max(gas,0);
   if(gas>0.05){
     if(PF&&S.v>=0){ const r=Math.min(S.v/PF.top,1), t1=Math.min(1,gx*1.25);   // a firm press is full power; near the top
@@ -1563,24 +1620,45 @@ function step(now){
     else if(vtop&&S.v>0){ const r=Math.min(S.v/(vtop*1.012),1);  // power fades toward the top speed, and also covers
       // the drag there, so any firm press (half the pedal or more) keeps pulling to vtop; how hard you press sets how quickly
       a=gas*12*(1-r*r)+Math.min(1,gas*2)*(.35+.0032*vtop*vtop)*r*r; }
-    else a=gas*(S.v<0?30*mu:12)*pw*(1-Math.min(S.v/vmax,1)**2); }
-  else if(gas<-0.05){ if(S.v>.5){a=-28*(-gas)*mu*bk;braking=true;} else a=gas*14*pw*(sled?.4:1); }
+    else { a=gas*(S.v<0?30*mu:12)*pw*(1-Math.min(S.v/vmax,1)**2); if(S.v<-.05) braking=true; } }   /* gas against a reversing car: that's braking */
+  else if(gas<-0.05){ if(S.v>.5){a=-28*(-gas)*mu*bk;braking=true;} else { a=gas*14*pw*(sled?.4:1); if(S.v>.05) braking=true; } }   /* brake lights on until the car has stopped (owner 2026-12-13) */
   if(hand){a-=Math.sign(S.v)*30*mu*bk; braking=Math.abs(S.v)>.5;}
   const SF=REAL&&window.FEEL&&!boat&&!tractor?FEEL.surf:null;       // realistic driving: what the tyres are on (js/enh/feel.js)
   const cap=boat?BOATMAX:tractor?vmax:(SF?(SF.cap||Math.max(MAXV,vtop||0)):(onRoad?Math.max(MAXV,vtop||0):34));
   // an electric car's regenerative braking off the pedal (Model Y: about 0.17 g at speed, fading out below ~8 mph, as the real one does);
   // none in neutral (G29 shifter in N, S.sel): the real car coasts
-  const regen=CARSPEC.regen&&mode==='car'&&!boat&&S.sel!=='N'&&gas<=.05&&Math.abs(S.v)>.3?CARSPEC.regen*Math.min(1,(Math.abs(S.v)-.3)/3.5)*Math.min(1,mu+.1):0;
-  if(PF) a-=Math.sign(S.v)*(PF.rr+PF.cd*S.v*S.v+(regen||(gas<=.05&&Math.abs(S.v)>.3?.7+.015*Math.abs(S.v):0)));   // rolling + air drag, engine braking (or regen) off the gas
+  /* Regenerative braking with the Tesla's own settings (owner 2026-12-13; js/enh/drive.js DRIVE.regen / DRIVE.stop, ⚙️ Driving):
+     Standard is the full ~0.17 g, Low about half; at speed it is held to what the motor can take back (~70 kW: about
+     35/v m/s^2, so ~1.1 at 70 mph). Stopping mode: Roll fades it out below ~8 mph and the car coasts; Creep fades it out
+     too, then the car creeps at ~3 mph like an automatic; Hold keeps slowing to a full stop and holds the car there until
+     you press the pedal (one-pedal driving). As on the real car, the brake lights come on while regen slows it hard
+     (over ~0.1 g) and while Hold holds it. */
+  const isEV=!!CARSPEC.regen&&mode==='car'&&!boat, D=window.DRIVE, stopM=isEV&&D&&D.stop||'roll', av0=Math.abs(S.v);
+  const offPedal=gas<=.05&&gas>=-.05&&wBrake<=.03&&!hand;
+  const onThrottle=gas>.05&&S.v>-.3||gas<-.05&&S.v<.3;               /* forward, or backing up (the keys' reverse, or R and the pedal) */
+  let regen=0;
+  if(isEV&&S.sel!=='N'&&!onThrottle&&av0>.02){
+    const str=CARSPEC.regen*(D&&D.regen==='low'?.55:1)*Math.min(1,mu+.1);
+    const fade=stopM==='hold'?Math.min(1,av0/.6+.25):Math.min(1,Math.max(0,av0-.3)/3.5);
+    regen=Math.min(str,35/Math.max(av0,1))*fade; if(stopM!=='hold'&&av0<=.3||stopM==='creep'&&av0<1.8) regen=0; }   /* creep: no regen fighting the crawl */
+  S.regenA=regen;
+  if(isEV&&stopM==='hold'&&offPedal&&S.sel!=='N'&&av0<.15&&!S.hold) S.hold=true;       /* came to rest off the pedals: hold it */
+  if(S.hold&&(!isEV||stopM!=='hold'||Math.abs(gas)>.05||S.sel==='N')) S.hold=false;
+  if(isEV&&stopM==='creep'&&offPedal&&S.sel!=='N'&&!(window.IGN&&!IGN.drive())){   /* creep: ~3 mph on its own in D (back in R) */
+    const dir=S.sel==='R'?-1:1; if(S.v*dir<1.6) a+=dir*Math.min(1.6,(1.6-S.v*dir)*1.4); }   /* settles at ~3 mph against the tyres' rolling resistance */
+  S.regenLit=S.hold||(regen>(S.regenLit?.7:1.0))||(stopM==='hold'&&!!S.regenLit&&regen>0);   /* in Hold they stay on all the way to the stop */
+  if(PF) a-=Math.sign(S.v)*(PF.rr+PF.cd*S.v*S.v+(isEV?regen:(gas<=.05&&Math.abs(S.v)>.3?.7+.015*Math.abs(S.v):0)));   // rolling + air drag, engine braking off the gas (an electric car: only its regen)
   else a-=Math.sign(S.v)*((boat?(.25+.0022*S.v*S.v):(.35+.0032*S.v*S.v))+regen);         // rolling + aero drag
   if(SF){ if(SF.drag||SF.rr) a-=S.v*SF.drag+(Math.abs(S.v)>.3?Math.sign(S.v)*SF.rr:0); }   // each surface drags differently (grass, woods, sand, mud...)
   else if(!onRoad&&!boat&&!tractor&&!sled) a-=S.v*.15;                          // mild grass drag
   if(S.inWater&&!boat&&!sled){ a-=S.v*1.2; }                             /* wading through water in a car or tractor: slow going (~5 mph); a snowmobile skims it like ice (owner 2026-12-03), on the ice surface in js/enh/feel.js */
   if(REAL&&terrainOn&&!boat&&Math.abs(S.v)>.3) a-=5*Math.sin(S.sp);      // hills: slower up, faster down (Medium/High graphics, where the ground has height)
-  if(wBrake>.03){ const dec=28*Math.min(1,wBrake*1.15)*mu*bk; braking=Math.abs(S.v)>.5;   // the wheel's brake: slows to a stop and holds there, never reverses
+  if(wBrake>.03){ const dec=28*Math.min(1,wBrake*1.15)*mu*bk; braking=true;                 /* lit the whole time the pedal is pressed, even stopped (owner 2026-12-13) */   // the wheel's brake: slows to a stop and holds there, never reverses
     if(Math.abs(S.v+a*dt)<=dec*dt&&Math.abs(gas)<=wBrake){ S.v=0; a=0; } else a-=Math.sign(S.v||1)*dec*(S.v===0?0:1); }
-  const prevV=S.v; S.v+=a*dt; if(prevV*S.v<0&&(Math.abs(gas)<.05||wBrake>.03)) S.v=0;
-  if(WA&&S.v<-7) S.v=Math.min(-7,S.v+12*dt);                          // reverse in an automatic tops out around 15 mph
+  const prevV=S.v; S.v+=a*dt; if(prevV*S.v<0&&(Math.abs(gas)<.05||wBrake>.03||S.regenA>0)) S.v=0;
+  if(S.hold) S.v=0;                                                     /* Hold: stays put until the pedal is pressed */
+  if(S.regenLit) braking=true;
+  if((WA||isEV)&&S.v<-7) S.v=Math.min(-7,S.v+12*dt);                 // reverse in an automatic (and the Model Y on the keys) tops out around 15 mph
   if(S.v>cap) S.v=Math.max(cap,S.v-25*dt);                     // ease down to a lower cap instead of snapping
   if(S.inWater&&!boat&&!sled) S.v=Math.max(-2,Math.min(2.4,S.v));
   if(sled&&S.v<-4.5) S.v=Math.min(-4.5,S.v+12*dt);                   // the snowmobile's reverse: a walking-pace crawl (~10 mph at most)
@@ -1625,6 +1703,7 @@ function step(now){
     const ahead=[nLng+Math.sin(h)*NOSE/(111320*Math.cos(rad(S.lat)))*Math.sign(S.v), nLat+Math.cos(h)*NOSE/111320*Math.sign(S.v)];
     // garages (js/enh/garage.js): through an open door and around inside one, its walls rule instead of the house's
     let gg=mode==='car'&&window.WASH?WASH.gate(S.lat,S.lng,nLat,nLng,ahead):null;           // car washes (js/enh/carwash.js): the lane through a tunnel
+    if(!gg&&mode==='car'&&window.DRIVETHRU) gg=DRIVETHRU.gate(S.lat,S.lng,nLat,nLng,ahead);          // drive-through openings (js/enh/drivethru.js)
     if(!gg&&mode==='car'&&window.GARAGE) gg=GARAGE.gate(S.lat,S.lng,nLat,nLng,ahead);
     const p=gg?null:map.project(ahead);
     // tall extrusions overlap the car on screen, so candidates are filtered by real footprint under the car's nose.
@@ -1677,7 +1756,10 @@ function step(now){
     //      lng/lat), not from what happens to be drawn under a screen pixel, then debounced by time.
     if(!landCache.at || every('landcache',3) || meters(landCache.at[1],landCache.at[0],S.lat,S.lng)>400) rebuildLandCache();
     const onGeoRoad=QG&&nearRoadGeo()===true;                      // cockpit: the car's own spot is off screen, so bridges/roads come from the road lines
-    const water=inAny(landCache.water,S.lng,S.lat) && !(QG?onGeoRoad:hit(p.x,p.y,5,bridgeIds).length);
+    /* a road over water is road, not water (owner 2026-12-13: driving over a bridge slowed you to a wade): the screen check alone missed
+       often (5 px under the car), so the real road lines decide too; a tunnel under the water doesn't count */
+    const geoBridge=()=>nearRoadGeo()===true&&!(roadGeo.hit&&roadGeo.hit.br==='tunnel');
+    const water=inAny(landCache.water,S.lng,S.lat) && !(QG?geoBridge():(hit(p.x,p.y,5,bridgeIds).length||geoBridge()));
     const farm=!water && inAny(landCache.farm,S.lng,S.lat);
     const realRoad=farm && (QG?onGeoRoad:(hitRoad(p.x,p.y,4)||[]).some(f=>!/^(track|path)$/.test(String(f.properties&&f.properties.class||''))));
     if(water&&!S.inWater&&!boat&&(mode==='car'||mode==='tractor')&&!CARSPEC.sled) toast('🌊 You\'re in the water: pick 🚤 Boat in ⚙️ Car to go boating, or wade back out',3800);
@@ -1759,7 +1841,8 @@ function step(now){
     tWheels.forEach(w=>{ w.spin.rotation.x=-S.dist/w.r; if(w.front) w.pivot.rotation.y=-S.steer; });
     if(Math.abs(S.v)>4 && every('dirt',.07)) spawn(0,1,1,0xa0825a);     // dirt kicked up behind
   }
-  tails.forEach(t=>t.material=braking?tailOn:tailOff);
+  if(carDark()) braking=false;                                   /* switched off: no brake lights */
+  tails.forEach(t=>t.material=braking?tailOn:carDark()?tailDark:tailOff);
   placePhoto(braking);
   const trafficMoving=(window.TRAFFIC?TRAFFIC.frame(dt):false)|runFrameHooks(dt);   // AI cars (js/enh/traffic.js) + add-ons
   const live=updateFx(dt,dm,car.rotation.y);

@@ -190,7 +190,7 @@ function build(){
   const clear=(x,y,g)=>{ if(typeof roadClear!=='function') return true; const q=L(x,y); return roadClear(q[0],q[1])>=g; };
   const ok=(x,y,self,m,pad)=>Math.hypot(x-ox,y-oy)<R&&!onRoad(x,y,self,m)&&!inBuilding(x,y,pad==null?1:pad)&&clear(x,y,Math.min(m,.6));
 
-  const out=[], obs=[], poles=new Map(), mailFor=new Set(), WK=[];
+  const out=[], obs=[], poles=new Map(), mailFor=new Set(), WK=[], SPOTS=[];
   const QL0=Q3(0,1,2);
   for(const s of near){ const [x1,y1,x2,y2,half,name,cls,along,lid]=s; if(/motorway|track|path|service/.test(cls)) continue;
     const len=Math.hypot(x2-x1,y2-y1); if(len<.5) continue; const ux=(x2-x1)/len, uy=(y2-y1)/len, nx=uy, ny=-ux;   // n = right of travel
@@ -221,6 +221,15 @@ function build(){
         out.push(F(rect(L,x-nx*sd*2.1,y-ny*sd*2.1,nx,ny,.7,.32),{k:'lamp',b:7.75,h:7.95,c:'#d7dade'})); });
       // sidewalks both sides (a concrete strip a little back from the curb), drawn under the roads so crossings stay clear
       if(Math.hypot(mid[0]-ox,mid[1]-oy)<R+40+len/2) WK.push({lid,along,len,x1,y1,x2,y2,ux,uy,nx,ny,o:half+2.2});   // chained into continuous strips after the loop
+      /* right-of-way trees (js/enh/parktrees.js): in the grass between curb and sidewalk, in front of houses, one spacing per
+         street, clear of corners and of other streets and driveways */
+      if(/minor|tertiary/.test(cls)){ const gap=11+Math.floor(strHash((name||cls)+'t')*5);
+        for(const sd of [-1,1]) each(gap,sd>0?5:5+gap/2,(px,py)=>{ const x=px+nx*sd*(half+.8), y=py+ny*sd*(half+.8);
+          if(!cents.some(b=>b.a<700&&Math.abs((b.cx-px)*ux+(b.cy-py)*uy)<10&&((b.cx-px)*nx+(b.cy-py)*ny)*sd>half+2&&((b.cx-px)*nx+(b.cy-py)*ny)*sd<half+32)) return;   /* a house behind it */
+          if(!ok(x,y,s,.4,2)) return;
+          for(const o of near){ if(o===s||/path|track/.test(o[6])) continue; const dx=o[2]-o[0], dy=o[3]-o[1], L2=dx*dx+dy*dy||1, l=Math.sqrt(L2); if(Math.abs((dx*ux+dy*uy)/l)>.85&&o[6]!=='service') continue;
+            const t=Math.max(0,Math.min(1,((x-o[0])*dx+(y-o[1])*dy)/L2)); if(Math.hypot(o[0]+t*dx-x,o[1]+t*dy-y)<(o[6]==='service'?3:o[4]+6)) return; }
+          const q=L(x,y); SPOTS.push({lng:q[0],lat:q[1]}); }); }
       // fire hydrants now and then
       each(85,31,(px,py,d)=>{ const sd=hash(lid,Math.round(d))<.5?1:-1, x=px+nx*sd*(half+.9), y=py+ny*sd*(half+.9); if(!ok(x,y,s,.8,0)) return;
         out.push(F(octa(L,x,y,.17),{k:'hyd',b:0,h:.75,c:'#c62828'})); obs.push([x,y,.2]); out.push(F(octa(L,x,y,.11),{k:'hyd',b:.75,h:.85,c:'#c62828'})); });
@@ -257,6 +266,7 @@ function build(){
   RS.n=out.length; RS.obs=obs.map(([x,y,r])=>{ const q=L(x,y); return [q[0]*MLNG,q[1]*MLAT,r]; });   // street lights, hydrants and mailboxes, for the parking sensors (m)
   const src=map.getSource('roadside'); if(src) src.setData({type:'FeatureCollection',features:out});
   RS.at=[S.lng,S.lat]; RS.geoT=roadGeo.t; dirty=true;
+  if(window.PARKWAY) safe('parkway spots',()=>PARKWAY.offer(SPOTS));
 }
 
 onReady(function roadside(){
@@ -286,7 +296,7 @@ onReady(function roadside(){
 // rebuild after driving ~80 m (Low: 120 m) or when the road lines were refreshed; never while gliding
 onTick(700,function roadsideTick(){
   if(!map.getLayer('rs-fw')||!map.getLayer('rs-fwj')) footways();
-  if(!map.getSource('roadside')||mode==='glider') return;
+  if(!map.getSource('roadside')||flying()) return;
   const moved=RS.at?meters(RS.at[1],RS.at[0],S.lat,S.lng):1e9;
   if(moved>(POWER?120:80)||(roadGeo.t&&roadGeo.t!==RS.geoT&&moved>25)) safe('roadside',build);
   // lamps glow after dark

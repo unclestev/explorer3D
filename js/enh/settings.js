@@ -22,6 +22,8 @@ for(const id of ['cp','cm','zi','zo']) document.getElementById(id).addEventListe
 // car picker: Explorer / Javelin / Navigator (setCar in game.js swaps the photo, lights and sound and remembers the choice)
 const pick=document.getElementById('carPick');
 function showCar(){ if(pick) for(const b of pick.querySelectorAll('button')) b.classList.toggle('on',b.dataset.car==='boat'?mode==='boat':mode!=='boat'&&b.dataset.car===CARKEY); }
+/* the car can change without a tap here (golf cart and back, a sled, a script): keep the marked button true to it */
+{ const prev=window.onCarChange; window.onCarChange=k=>{ if(prev) prev(k); showCar(); }; }
 if(pick) pick.addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button[data-car]'); if(b){ if(b.dataset.car==='boat') pickBoat(); else if(b.dataset.car==='snowmobile') pickSled(); else setCar(b.dataset.car); showCar(); } });
 { const prev=window.onModeChange; window.onModeChange=(m,was)=>{ if(prev) prev(m,was); showCar(); }; }   // the Boat button lights while boating
 showCar();

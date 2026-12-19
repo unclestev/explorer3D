@@ -77,7 +77,7 @@ function hit(nLng,nLat,h,NOSE){
   const sg=S.v<0?-1:1, sh=Math.sin(h), ch=Math.cos(h), sp=Math.abs(S.v);
   const cx=nLng*MLNG, cy=nLat*MLAT, nx=cx+sh*NOSE*sg, ny=cy+ch*NOSE*sg;
   // trees: the trunk stops the nose; a trunk off to one side is a glancing blow that knocks speed off and shoves the car away
-  const R=1.5, tp=treePts; let seen=-1;
+  const R=1.5, tp=window.PARKWAY&&PARKWAY.pts.length?treePts.concat(PARKWAY.pts):treePts; let seen=-1;
   for(let i=0;i<tp.length;i+=2){
     const dx=tp[i]-nx; if(dx>R||dx<-R) continue; const dy=tp[i+1]-ny; if(dy>R||dy<-R||dx*dx+dy*dy>R*R) continue;
     const fx=tp[i]-cx, fy=tp[i+1]-cy, fwd=(fx*sh+fy*ch)*sg, lat=fx*ch-fy*sh;      // lat > 0: trunk to the car's right
@@ -91,13 +91,14 @@ function hit(nLng,nLat,h,NOSE){
   if(seen<0) lastTree=-1;
   // traffic: the other car as a box, yours as three circles (front, middle, rear)
   const T=window.TRAFFIC&&TRAFFIC.state; if(!T||!T.on||!T.agents) return null;
-  const E=Math.max(1,EXAG*.85), HL=2.4*E, HW=.9, PR=.9, pvx=sh*S.v*SPEEDUP, pvy=ch*S.v*SPEEDUP;
+  const E=Math.max(1,EXAG*.85), HL=2.4*E, PR=.9, pvx=sh*S.v*SPEEDUP, pvy=ch*S.v*SPEEDUP;
   for(const a of T.agents){
     if(!a.path||!(a.fade>.5)) continue;
-    const dx=a.px-cx, dy=a.py-cy, D2=dx*dx+dy*dy; if(D2>(HL+2.4*E+PR)*(HL+2.4*E+PR)) continue;
+    const u=a.mesh&&a.mesh.userData||{}, TL=(u.len||4.8)/2*E, TW=(u.wid||1.8)/2;   // the other car's own half length and width
+    const dx=a.px-cx, dy=a.py-cy, D2=dx*dx+dy*dy; if(D2>(HL+TL+PR)*(HL+TL+PR)) continue;
     const ah=Math.sin(a.hd), ac=Math.cos(a.hd); let touch=false;
     for(const o of [1.5*E,0,-1.5*E]){ const qx=cx+sh*o-a.px, qy=cy+ch*o-a.py, f=qx*ah+qy*ac, l=qx*ac-qy*ah;
-      const ox=Math.max(-HL,Math.min(HL,f)), oy=Math.max(-HW,Math.min(HW,l)); if(Math.hypot(f-ox,l-oy)<PR){ touch=true; break; } }
+      const ox=Math.max(-TL,Math.min(TL,f)), oy=Math.max(-TW,Math.min(TW,l)); if(Math.hypot(f-ox,l-oy)<PR){ touch=true; break; } }
     if(!touch) continue;
     const D=Math.sqrt(D2)||1, ux=dx/D, uy=dy/D, mine=pvx*ux+pvy*uy, closing=mine-(ah*a.v*ux+ac*a.v*uy);
     if(closing<=.5) continue;                                      // drifting apart: let go

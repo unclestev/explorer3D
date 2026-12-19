@@ -369,6 +369,9 @@ function buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: f
       const pr2={c:HM?HM.wall:trj?TRJ.wall:c,cc:HM?HM.roof:house?L.roof:trj?TRJ.roof:FLAT[seed%2],b:b0,h:hS}; if(!POWER) pr2.pat=HM?'hw-hm'+HM.n:house?L.pat:trj?'hw-trj':otherLook(seed,h,zoneAt(cx,cy,A,kx,ky));
       const ft={type:'Feature',id:f.id,properties:pr2,geometry:{type:'Polygon',coordinates:rings}};
       if(HM&&HM.upper&&hS>5){ pr2.h=b0+3.2; const p3={c:HM.upper,cc:HM.roof,b:b0+3.2,h:hS}; if(!POWER) p3.pat='hw-hm'+HM.n+'u'; ft.up={type:'Feature',id:f.id,properties:p3,geometry:{type:'Polygon',coordinates:rings}}; }   /* brick below, siding above (js/enh/homes.js) */
+      let cut=null; if(!ft.up&&b0===0&&hS>4){ const lanes=window.WASH&&WASH.cut?WASH.cut(outer):null;      /* a car wash lane cut clean through (js/enh/carwash.js) */
+        if(lanes&&lanes.length) cut={type:'MultiPolygon',coordinates:lanes}; else { const n=window.DRIVETHRU?DRIVETHRU.notch(outer):null; if(n) cut={type:'Polygon',coordinates:[n].concat(rings.slice(1))}; } }   /* drive-through openings: recessed walls below a header (js/enh/drivethru.js) */
+      if(cut){ ft.up={type:'Feature',id:f.id,properties:Object.assign({},pr2,{b:3.8}),geometry:{type:'Polygon',coordinates:rings}}; pr2.h=3.8; ft.geometry=cut; }
       W.cache.set(sk,ft); feats.push(ft); if(ft.up) feats.push(ft.up); } }
   if(W.cache.size>20000) W.cache.clear();
   const sig=[...hid].sort().join(',')+'|'+[...tiles].sort().join(',')+'|'+TRJV();
@@ -435,7 +438,7 @@ function build(){
     if(C.house){ if(nh>=maxHouses) continue; nh++; } else if(C.feats.length||C.fac&&C.fac.length){ if(nb>=maxBig) continue; nb++; }
     LIFT.push([C,P]);
     for(const f of C.feats) out.push(f);
-    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld) reg.push(C.bld); if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
+    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld){ C.bld.roof=C.feats; reg.push(C.bld); } if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
     if(C.feats.length||w) sig.push(key+w+(TER?'t'+(C.we!=null?1:0):''));
   }
   /* after the buildings themselves, with its own few ms (it must not eat the time new buildings are made in) */
@@ -736,7 +739,9 @@ function facades(P,kx,ky,res,rich){
   const zone=house?null:zoneAt(P.cx,P.cy,A,kx,ky), school=zone==='school', industrial=zone==='industrial';
   const toLL=q=>[+(P.cx+q[0]/kx).toFixed(7),+(P.cy+q[1]/ky).toFixed(7)], frames=!POWER, fine=frames&&rich;                  // fine: the nearest houses get the small trim too
   // one shape standing out from a wall: along the wall from s0 to s1 (m), o0..o1 m out from it, z from b to h
-  const put=(E,s0,s1,o0,o1,b,h,c,lit,arr)=>{ const a=[E.a[0]+E.ux*s0,E.a[1]+E.uy*s0], z=[E.a[0]+E.ux*s1,E.a[1]+E.uy*s1];
+  const open=(E,s0,s1,b)=>{ const m=(s0+s1)/2, x=P.cx+(E.a[0]+E.ux*m)/kx, y=P.cy+(E.a[1]+E.uy*m)/ky, h=Math.abs(s1-s0)/2;
+    return b<3.8&&!!window.WASH&&!!window.WASH.mouth&&window.WASH.mouth(x,y,h)||!!window.DRIVETHRU&&DRIVETHRU.blocks(x,y,h,b); };   /* nothing over a car wash mouth (js/enh/carwash.js) or a drive-through opening (js/enh/drivethru.js) */
+  const put=(E,s0,s1,o0,o1,b,h,c,lit,arr)=>{ if(open(E,s0,s1,b)) return; const a=[E.a[0]+E.ux*s0,E.a[1]+E.uy*s0], z=[E.a[0]+E.ux*s1,E.a[1]+E.uy*s1];
     const ring=[[a[0]+E.nx*o0,a[1]+E.ny*o0],[z[0]+E.nx*o0,z[1]+E.ny*o0],[z[0]+E.nx*o1,z[1]+E.ny*o1],[a[0]+E.nx*o1,a[1]+E.ny*o1]].map(toLL); ring.push(ring[0]);
     const pr={c,b:+b.toFixed(2),h:+h.toFixed(2)}; if(lit!=null) pr.lit=lit; (arr||out).push({type:'Feature',properties:pr,geometry:{type:'Polygon',coordinates:[ring]}}); };
   const wins=[];                                                   // openings for the room inside (js/enh/walk.js cuts them in its walls)
@@ -811,12 +816,12 @@ function facades(P,kx,ky,res,rich){
   // the doors you can walk through (js/enh/walk.js): local metres around (cx,cy), on the outline p (counter-clockwise)
   const doors=[], garages=[]; let dn=0;
   const door=(E,s0,s1)=>{ const d={ei:E.ei,s0:s0+E.off,s1:s1+E.off,x0:E.a[0]+E.ux*s0,y0:E.a[1]+E.uy*s0,x1:E.a[0]+E.ux*s1,y1:E.a[1]+E.uy*s1,nx:E.nx,ny:E.ny,dk:seed*8+(dn++)};
-    doors.push(d); return d.dk; };
+    if(!open(E,s0,s1,0)) doors.push(d); return d.dk; };
   // glass entrance doors (stores, lobbies): dark frame, two glass leaves, push bars
   const entrance=(E,s)=>{ const dk=door(E,s-.95,s+.95);
     putD(E,s-.95,s+.95,-.04,.05,0,2.45,'#3b4048',dk);
     for(const z of [-1,1]){ putD(E,z<0?s-.87:s+.05,z<0?s-.05:s+.87,-.02,.03,.06,2.37,GLASS,dk); putD(E,z<0?s-.4:s+.1,z<0?s-.1:s+.4,.03,.07,1,1.06,'#c7ccd1'); } };
-  const putD=(E,s0,s1,o0,o1,b,h,c,dk)=>{ put(E,s0,s1,o0,o1,b,h,c); if(dk!=null) out[out.length-1].properties.dk=dk; };
+  const putD=(E,s0,s1,o0,o1,b,h,c,dk)=>{ if(open(E,s0,s1,b)) return; put(E,s0,s1,o0,o1,b,h,c); if(dk!=null) out[out.length-1].properties.dk=dk; };
   if(P.f.id!=null) res.bld={key:P.cx.toFixed(6)+','+P.cy.toFixed(6),id:P.f.id,cx:P.cx,cy:P.cy,kx,ky,p,h:P.h,house,doors,garages,bb:P.bb,zone,area:A,win:wins,gym:school&&isGym(P.cx,P.cy)};
   const sd=(window.STORES&&STORES.list.length&&STORES.frontDir(P.cx,P.cy))||streetDir(P);   // a Meijer faces its parking lot (js/enh/stores.js)
   let front=edges[0]; for(const E of edges){ const sc=(sd?E.nx*sd[0]+E.ny*sd[1]:0)+.02*Math.min(E.L,12), fs=(sd?front.nx*sd[0]+front.ny*sd[1]:0)+.02*Math.min(front.L,12); if(sc>fs) front=E; }
@@ -982,7 +987,7 @@ function facades(P,kx,ky,res,rich){
         if(span[1]-span[0]>=1.6) s=(span[0]+span[1])/2+(fr?0:(hash(seed,41)-.5)*E.L*.3); }
       if(s!=null){
         const dk=door(E,s-.6,s+.6), dc=HM&&HM.door?HM.door:DORS(seed);
-        const porch=fine&&!HM&&hash(seed,85)<.6;                                                                                  // porch roof and posts (below)
+        const porch=fine&&!HM&&hash(seed,85)<.6; if(porch) doors[doors.length-1].porch=1;                                                                                  // porch roof and posts (below)
         if(frames){ put(E,s-.62,s+.62,-.04,.06,0,2.32,trim); put(E,s-.74,s+.74,-.04,.08,2.32,2.44,trim); }       // casing and head trim
         putD(E,s-.48,s+.48,-.04,.05,0,2.1,dc,dk);
         if(fine){ for(const z of [[.25,.95],[1.15,1.85]]) for(const x of [[-.38,-.06],[.06,.38]]) put(E,s+x[0],s+x[1],.05,.065,z[0],z[1],shadeG(dc,-.14));   // four raised panels
@@ -1036,7 +1041,7 @@ function facades(P,kx,ky,res,rich){
       if(E.L>=14&&!(E===front&&E.L<26)) for(const s0 of [4.5,E.L-4.5]) L.push(s0);
       if(!gym&&E.L>=34){ const n=Math.floor(E.L/35); for(let i=1;i<=n;i++) L.push(E.L*i/(n+1)); }
       L.sort((u,v)=>u-v); const out=[]; for(const s0 of L) if(!out.length||s0-out[out.length-1]>7) out.push(s0); return out; };
-    const byLen=edges.slice().sort((u,v)=>v.L-u.L);
+    const byLen=edges.slice().sort((u,v)=>(v===front)-(u===front)||v.L-u.L);   /* the front first: the main entrance is never lost to the door limit */
     for(const E of byLen){ const L=doorsAt(E); if(gym&&nd>=2) break; const keep=[]; for(const s0 of L){ if(nd>=22||(gym&&nd>=2)) break; keep.push(s0); nd++; } if(keep.length) dpos.set(E,keep); }
     if(!gym) for(const w of wkSpots.slice(0,6)){ const L=dpos.get(w.E)||[]; if(L.some(d=>Math.abs(d-w.s)<5)||nd>=22) continue; L.push(w.s); L.sort((u,v)=>u-v); dpos.set(w.E,L); nd++; }   // a door where a path leads in
     if(!dpos.size&&front.L>=6){ dpos.set(front,[mid]); }
@@ -1046,7 +1051,7 @@ function facades(P,kx,ky,res,rich){
       for(let f=0;f<floors;f++){ const b=gym?Math.max(5,P.h-3.6):f*fh+(fh>=3.3?1:.8), h=gym?b+1.6:b+Math.min(1.6,fh-1.3); if(h<b+.5) continue;
         for(let i=0;i<n;i++){ const s=(i+.5)*step; if(f===0&&!gym&&nearDoor(E,s,w/2+1.5)) continue; swin(E,s,w,b,h,k++); }
         if(f===0) for(let i=1;i<n;i++){ const s=i*step; if(nearDoor(E,s,2.6)) continue; if(gym&&i%2) continue; sfix(E,s,gym?P.h*.5:floors>1?fh:P.h*.55,P.h); } } }
-    for(const [E,list] of dpos) for(const s0 of list){ entrance(E,s0); for(const z of [-1,1]) accent(E,s0+z*1.7,2.7,{dn:3,pool:3.5,po:1.6}); }
+    for(const [E,list] of dpos) for(const s0 of list){ entrance(E,s0); if(res.bld&&E===front&&s0===mid&&!gym) res.bld.main=res.bld.doors[res.bld.doors.length-1]; for(const z of [-1,1]) accent(E,s0+z*1.7,2.7,{dn:3,pool:3.5,po:1.6}); }
   } else if(P.h<=12){
     // storefront: glass band on the street side (the middle 60% of very long walls), mullions every ~1.6 m
     /* and on every other long wall facing the same way with parking in front (owner 2026-11-30: a strip of shops showed one
@@ -1144,7 +1149,7 @@ function beam(q,ox,oy,e0,BP,BC,BI,hex){
 }
 FRAME_HOOKS.push(function lampGlow(){
   const P=LG.pts; if(!P) return false;
-  const want=!!night&&!POWER&&LG.n>0&&mode!=='glider'&&!(window.WALK&&WALK.inside&&WALK.inside.rec);
+  const want=!!night&&!POWER&&LG.n>0&&!flying()&&!(window.WALK&&WALK.inside&&WALK.inside.rec);
   let changed=LG.dirty; LG.dirty=false;
   if(want!==P.visible){ P.visible=want; if(LG.bm) LG.bm.visible=want; changed=true; }
   if(!want) return changed;
@@ -1163,7 +1168,7 @@ onReady(function buildings(){
 });
 onTick(700,function roofTick(){
   if(!map.getSource('roofs')) return;
-  if(mode==='glider'){ if(R.count){ safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
+  if(flying()){ if(R.count){ safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
   entLoad(); if(Math.random()<.2) safe('drive pads',padLayer);
   const moved=R.at?meters(R.at[1],R.at[0],S.lat,S.lng):1e9, age=performance.now()-R.t;
   if(moved>(POWER?160:120)||destroyed.length!==R.n||TRJV()!==R.pin||(R.tiles&&age>(POWER?8000:5000))||R.pending) safe('roofs',build);

@@ -20,7 +20,7 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/3.6.2/maplibre-gl.css" rel="stylesheet">
 <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE||document.write('<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
-<link href="css/style.css?v=43" rel="stylesheet">
+<link href="css/style.css?v=44" rel="stylesheet">
 </head>
 <body>
 <div id="load">Loading map…</div>
@@ -46,7 +46,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setHead"><b>Settings</b><button id="setX" aria-label="Close settings">✕</button></div>
   <div class="setTabs" id="setTabs" role="tablist"></div>
   <div class="setGrp" data-tab="Vehicle">
-    <div class="setRow carRow"><span>Car</span><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="modely">Model Y</button><button data-car="expedition">Expedition</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="snowmobile" style="display:none">🛷 Snowmobile</button><button data-car="boat">🚤 Boat</button></div></div>
+    <div class="setRow carRow"><span>Car</span><button id="garOpen">🚘 Open Garage</button><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="explorerxlt">Explorer XLT</button><button data-car="escalade">Escalade</button><button data-car="raptor">Raptor R</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="navi19">2019 Navigator</button><button data-car="navi23">2023 Navigator</button><button data-car="modelx">Model X</button><button data-car="modely">Model Y</button><button data-car="aviator">Aviator</button><button data-car="expedition">Expedition</button><button data-car="explorerphoto">Explorer (photo)</button><button data-car="timemachine">Time Machine</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="snowmobile" style="display:none">🛷 Snowmobile</button><button data-car="boat">🚤 Boat</button></div></div>
     <div class="setRow" id="startSndRow"><span>Start-up sound<small id="startSndStat">None — just the engine</small></span><div class="stepper"><button id="startSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="startSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="startSndFile" accept="audio/*,video/*" hidden></div>
     <div class="setRow" id="revSndRow"><span>Reversing sound<small id="revSndStat">Built-in reversing sound</small></span><div class="stepper"><button id="revSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="revSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="revSndFile" accept="audio/*,video/*" hidden></div>
     <div class="setRow carRow" id="seatRow" style="display:none"><span>Model Y seats<small>Interior colour in the cockpit view</small></span><div class="seg" id="seatPick"><button data-s="white">White</button><button data-s="black">Black</button></div></div>
@@ -56,15 +56,18 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setGrp" data-tab="Driving">
   <div class="setRow carRow"><span>Driving side<small id="sideStat">Auto follows the country you're in</small></span><div class="seg" id="sidePick"><button data-side="auto">Auto</button><button data-side="right">Right</button><button data-side="left">Left</button></div></div>
     <div class="setRow"><span>Drive mode<small id="driveStat">Model Y: Chill is a soft pedal and a slower start · 9 key</small></span><div class="seg" id="drivePick"><button data-drive="chill">Chill</button><button data-drive="sport">Sport</button></div></div>
+    <div class="setRow"><span>Stopping mode<small id="stopStat">Model Y: what happens when you lift off at low speed</small></span><div class="seg" id="stopPick"><button data-stop="creep">Creep</button><button data-stop="roll">Roll</button><button data-stop="hold">Hold</button></div></div>
+    <div class="setRow"><span>Regenerative braking<small id="regenStat">Model Y: how strongly it slows when you lift off</small></span><div class="seg" id="regenPick"><button data-regen="low">Low</button><button data-regen="standard">Standard</button></div></div>
     <div class="setRow"><span>Realistic driving<small>Real acceleration and top speed · grip and bumps by surface and weather · solid buildings, trees and traffic</small></span><button id="realBtn" class="switch" aria-label="Realistic driving"></button></div>
     <div class="setRow" id="ctrlRow" style="display:none"><span>Controls<small>What every key, wheel button and controller button does · / key</small></span><div class="stepper"><button id="ctrlBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Show</button></div></div>
     <div class="setRow"><span>Traffic<small>Other cars on the road</small></span><button id="trafficBtn" class="switch" aria-label="Traffic"></button></div>
   </div>
   <div class="setGrp" data-tab="View">
+    <div class="setRow carRow"><span>Holiday lights<small id="xmasStat">Shows Thanksgiving to January 15 · after dark</small></span><div class="seg" id="xmasPick"><button data-xmas="off">Off</button><button data-xmas="some">Some</button><button data-xmas="typical">Typical</button><button data-xmas="lots">Lots</button></div></div>
     <div class="setRow"><span>View<small>Chase camera, or from behind the wheel · C key</small></span><div class="seg" id="viewPick"><button data-view="chase">Chase</button><button data-view="cockpit">Cockpit</button></div></div>
     <div class="setRow" id="rsRow" style="display:none"><span>Real speed in cockpit<small>The world goes by at what the speedometer says (trips take 3× longer than in chase view)</small></span><button id="rsBtn" class="switch" aria-label="Real speed in cockpit"></button></div>
     <div class="setRow" id="fovRow" style="display:none"><span>Cockpit view angle<small>Wider shows more of the dash · drag to look around, hold Q / E to glance</small></span><div class="stepper"><button id="fovM" aria-label="Narrower">−</button><b id="fovVal">45°</b><button id="fovP" aria-label="Wider">+</button></div></div>
-    <div class="setRow"><span>Camera zoom<small>Or pinch the map with two fingers</small></span><div class="stepper"><button id="zo" aria-label="Zoom out">−</button><b id="zoomVal">1.0×</b><button id="zi" aria-label="Zoom in">+</button></div></div>
+    <div class="setRow"><span>Camera zoom<small>Also zooms the cockpit view · or pinch the map</small></span><div class="stepper"><button id="zo" aria-label="Zoom out">−</button><b id="zoomVal">1.0×</b><button id="zi" aria-label="Zoom in">+</button></div></div>
     <div class="setRow" id="hudRow"><span>Head-up display<small>Speed, limit, gear and next turn on the windshield in the cockpit (not the Navigator or Model Y) · H key</small></span><button id="hudBtn" class="switch" aria-label="Head-up display"></button></div>
     <div class="setRow"><span>Location &amp; speed panel<small>Speed, road, town, weather and what's nearby, top left · every view</small></span><button id="infoBtn" class="switch" aria-label="Location and speed panel"></button></div>
     <div class="setRow"><span>Pop-ups<small>New landmarks, driving mistakes, milestones</small></span><button id="popBtn" class="switch" aria-label="Pop-ups"></button></div>
@@ -100,78 +103,117 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="pedal gas" id="sp"><div class="fill"></div><span>GAS</span></div>
   </div>
 </div>
-<script src="js/errors.js?v=3"></script>
+<script src="js/errors.js?v=4"></script>
 <script src="js/update.js?v=4"></script>
-<script src="js/game.js?v=136"></script>
+<script src="js/game.js?v=158"></script>
+<script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
+   load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
+   ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
+(function(){var K='ydGameRetry',ok=false,n=0;
+try{ok=typeof mpp==='function';}catch(e){ok=true;/* it ran and then stopped: a real bug, let the errors show */}
+if(typeof maplibregl==='undefined'||typeof THREE==='undefined')ok=false;   /* a library didn't download either (same cure) */
+try{n=+(sessionStorage.getItem(K)||0);if(ok)sessionStorage.removeItem(K);}catch(e){}
+if(ok)return; window.YD_HALT=true;
+var l=document.getElementById('load');
+if(n<2){try{sessionStorage.setItem(K,String(n+1));}catch(e){}
+  if(l)l.textContent='Loading again…';
+  var u;try{u=new URL(location.href);u.searchParams.set('upd',String(Date.now()));u=u.toString();}catch(e){u=location.pathname+'?upd='+Date.now();}
+  setTimeout(function(){location.replace(u);},400);}
+else if(l){l.textContent="The game didn't finish downloading. Check your connection, then reload.";l.style.cssText+=';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06091c;color:#fff;font:600 16px system-ui,sans-serif;z-index:9999;text-align:center;padding:20px';}
+})();</script>
 <script src="js/enh/core.js?v=4"></script>
-<script src="js/enh/controls.js?v=13"></script>
+<script src="js/enh/controls.js?v=23"></script>
 <script src="js/enh/roads.js?v=11"></script>
-<script src="js/enh/signs.js?v=20"></script>
-<script src="js/enh/nav.js?v=12"></script>
-<script src="js/enh/atmos.js?v=32"></script>
+<script src="js/enh/signs.js?v=21"></script>
+<script src="js/enh/nav.js?v=13"></script>
+<script src="js/enh/atmos.js?v=42"></script>
 <script src="js/enh/textures.js?v=16"></script>
 <script src="js/enh/lakes.js?v=1"></script>
 <script src="js/enh/parking.js?v=16"></script>
 <script src="js/enh/stores.js?v=18"></script>
 <script src="js/enh/snowcover.js?v=10"></script>
-<script src="js/enh/search.js?v=19"></script>
-<script src="js/enh/teleport.js?v=4"></script>
-<script src="js/enh/autopilot.js?v=16"></script>
-<script src="js/enh/vehicles.js?v=23"></script>
-<script src="js/enh/traffic.js?v=43"></script>
-<script src="js/enh/settings.js?v=26"></script>
-<script src="js/enh/progress.js?v=18"></script>
+<script src="js/enh/search.js?v=20"></script>
+<script src="js/enh/teleport.js?v=5"></script>
+<script src="js/enh/autopilot.js?v=17"></script>
+<script src="js/enh/vehicles.js?v=26"></script>
+<script src="js/enh/traffic.js?v=46"></script>
+<script src="js/enh/settings.js?v=27"></script>
+<script src="js/enh/progress.js?v=20"></script>
 <script src="js/enh/challenges.js?v=17"></script>
-<script src="js/enh/police.js?v=17"></script>
+<script src="js/enh/police.js?v=18"></script>
 <script src="js/enh/satellite.js?v=5"></script>
-<script src="js/enh/credits.js?v=4"></script>
-<script src="js/enh/towers.js?v=23"></script>
-<script src="js/enh/sound.js?v=17"></script>
-<script src="js/enh/interiors.js?v=22"></script>
+<script src="js/enh/credits.js?v=11"></script>
+<script src="js/enh/towers.js?v=31"></script>
+<script src="js/enh/sound.js?v=25"></script>
+<script src="js/enh/jetsound.js?v=1"></script>
+<script src="js/enh/jet.js?v=1"></script>
+<script src="js/enh/playkit.js?v=2"></script>
+<script src="js/enh/bowlingcore.js?v=2"></script>
+<script src="js/enh/bowling.js?v=3"></script>
+<script src="js/enh/hoops.js?v=2"></script>
+<script src="js/enh/darts.js?v=2"></script>
+<script src="js/enh/sports.js?v=2"></script>
+<script src="js/enh/interiors.js?v=30"></script>
 <script src="js/enh/gymspk.js?v=4"></script>
-<script src="js/enh/walk.js?v=71"></script>
+<script src="js/enh/walk.js?v=77"></script>
 <script src="js/enh/look.js?v=7"></script>
-<script src="js/enh/wheel.js?v=12"></script>
+<script src="js/enh/wheel.js?v=13"></script>
 <script src="js/enh/ffb.js?v=3"></script>
 <script src="js/enh/homes.js?v=4"></script>
-<script src="js/enh/buildings.js?v=86"></script>
+<script src="js/enh/buildings.js?v=91"></script>
 <script src="js/enh/drivesurf.js?v=2"></script>
-<script src="js/enh/bldcap.js?v=1"></script>
+<script src="js/enh/bldcap.js?v=2"></script>
 <script src="js/enh/traughber.js?v=21"></script>
-<script src="js/enh/snowmen.js?v=1"></script>
+<script src="js/enh/snowmen.js?v=2"></script>
 <script src="js/enh/garage.js?v=5"></script>
-<script src="js/enh/carwash.js?v=5"></script>
-<script src="js/enh/savepos.js?v=4"></script>
-<script src="js/enh/quality.js?v=2"></script>
-<script src="js/enh/feel.js?v=7"></script>
-<script src="js/enh/cockpit.js?v=114"></script>
-<script src="js/enh/roadside.js?v=15"></script>
-<script src="js/enh/music.js?v=14"></script>
+<script src="js/enh/carwash.js?v=9"></script>
+<script src="js/enh/washfx.js?v=3"></script>
+<script src="js/enh/savepos.js?v=5"></script>
+<script src="js/enh/quality.js?v=3"></script>
+<script src="js/enh/feel.js?v=9"></script>
+<script src="js/enh/cockpit.js?v=180"></script>
+<script src="js/enh/roadside.js?v=17"></script>
+<script src="js/enh/music.js?v=15"></script>
 <script src="js/enh/gymaudio.js?v=1"></script>
 <script src="js/enh/tube.js?v=8"></script>
-<script src="js/enh/phone.js?v=11"></script>
-<script src="js/enh/voice.js?v=25"></script>
-<script src="js/enh/signals.js?v=12"></script>
-<script src="js/enh/ignition.js?v=19"></script>
-<script src="js/enh/drive.js?v=1"></script>
-<script src="js/enh/revsound.js?v=3"></script>
+<script src="js/enh/phone.js?v=14"></script>
+<script src="js/enh/carmenu.js?v=4"></script>
+<script src="js/enh/voice.js?v=33"></script>
+<script src="js/enh/signals.js?v=20"></script>
+<script src="js/enh/teslaparts.js?v=1"></script>
+<script src="js/enh/ignition.js?v=29"></script>
+<script src="js/enh/drive.js?v=3"></script>
+<script src="js/enh/revsound.js?v=4"></script>
+<script src="js/enh/revlights.js?v=10"></script>
+<script src="js/enh/delorean.js?v=2"></script>
 <script src="js/enh/plow.js?v=8"></script>
 <script src="js/enh/sled.js?v=2"></script>
-<script src="js/enh/park.js?v=3"></script>
+<script src="js/enh/park.js?v=6"></script>
 <script src="js/enh/roadlabels.js?v=1"></script>
-<script src="js/enh/controls-view.js?v=1"></script>
+<script src="js/enh/controls-view.js?v=2"></script>
 <script src="js/enh/smooth.js?v=1"></script>
-<script src="js/enh/glidelod.js?v=1"></script>
+<script src="js/enh/glidelod.js?v=2"></script>
 <script src="js/enh/ice.js?v=3"></script>
-<script src="js/enh/rink.js?v=5"></script>
-<script src="js/enh/airports.js?v=2"></script>
+<script src="js/enh/rink.js?v=6"></script>
+<script src="js/enh/airports.js?v=3"></script>
 <script src="js/enh/sky.js?v=1"></script>
-<script src="js/enh/names.js?v=4"></script>
-<script src="js/enh/cull.js?v=4"></script>
+<script src="js/enh/names.js?v=5"></script>
+<script src="js/enh/cull.js?v=5"></script>
 <script src="js/enh/indoorcam.js?v=1"></script>
-<script src="js/enh/waterparks.js?v=3"></script>
-<script src="js/enh/gasstation.js?v=6"></script>
+<script src="js/enh/waterparks.js?v=4"></script>
+<script src="js/enh/gasstation.js?v=7"></script>
 <script src="js/enh/portals.js?v=4"></script>
+<script src="js/enh/schools.js?v=1"></script>
+<script src="js/enh/fields.js?v=1"></script>
+<script src="js/enh/golf.js?v=4"></script>
+<script src="js/enh/golfplay.js?v=3"></script>
+<script src="js/enh/golfround.js?v=5"></script>
+<script src="js/enh/golfshop.js?v=1"></script>
+<script src="js/enh/golfrange.js?v=3"></script>
+<script src="js/enh/parktrees.js?v=2"></script>
+<script src="js/enh/holiday.js?v=4"></script>
+<script src="js/enh/dslights.js?v=2"></script>
+<script src="js/enh/drivethru.js?v=2"></script>
 <script src="js/enh/boot.js?v=7"></script>
 </body>
 </html>

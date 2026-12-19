@@ -72,7 +72,7 @@ function say(t){ msg.textContent=t; fx.classList.add('msg'); }
 
 let busy=false;
 async function teleport(p){
-  if(busy) return; if(mode==='glider'){ toast('Land first (tap 🪂), then teleport',2600); return; }
+  if(busy) return; if(flying()){ toast(mode==='jet'?'Get out of the jet first (✈️), then teleport':'Land first (tap 🪂), then teleport',2600); return; }
   busy=true; fx.classList.add('on','dim'); msg.textContent=''; fx.classList.remove('msg');
   let to={lat:p.lat,lng:p.lng,name:p.name,back:6};                   // an address: right in front of it
   if(p.area&&p.bbox) to=await spotIn(p);

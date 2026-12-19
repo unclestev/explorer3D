@@ -66,7 +66,7 @@ function navTick(){
     if(!NAV.arrT){ NAV.arrT=Date.now(); toast('⚑ You have arrived',3000); setBanner('⚑','Arrived',''); navEtaEl.textContent=''; NAV.etaTxt=''; }
     else if(Date.now()-NAV.arrT>4000) clearRoute();
     return; }
-  if(bd>45&&mode!=='glider'){ NAV.off+=.2; if(NAV.off>2.5&&Date.now()-NAV.lastReq>6000){ NAV.off=0; requestRoute(true); } } else NAV.off=0;
+  if(bd>45&&!flying()){ NAV.off+=.2; if(NAV.off>2.5&&Date.now()-NAV.lastReq>6000){ NAV.off=0; requestRoute(true); } } else NAV.off=0;
   const nx=NAV.steps.find((s,k)=>k>0&&s.at>along+3)||NAV.steps[NAV.steps.length-1];
   if(nx) setBanner(arrowFor(nx),fmtDist(Math.max(0,nx.at-along)),instr(nx));
   // ETA: the route's remaining drive time at the speed limits, shortened by SPEEDUP like everything else in the game

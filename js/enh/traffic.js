@@ -294,9 +294,10 @@ function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   }
   // keep a gap to anyone ahead in the same lane (other cars and you)
   const [x,y,hx,hy,mv]=pos(a);
-  const gap=(ox,oy,ohx,ohy,ov)=>{ const dx=ox-x, dy=oy-y, fd=dx*hx+dy*hy, lat=Math.abs(dx*hy-dy*hx);
-    if(fd>0&&fd<70&&lat<3.2&&(ohx*hx+ohy*hy)>.5) allow=Math.min(allow,Math.sqrt(Math.max(0,ov*ov*.8+2*B*Math.max(0,fd-11)))); };
-  for(const o of T.agents) if(o!==a&&o.path) gap(o.px,o.py,Math.sin(o.hd),Math.cos(o.hd),o.v);
+  const long=b=>b&&b.mesh&&b.mesh.userData.len?(b.mesh.userData.len-4.8)/2:0, mine=long(a);   // trucks need the room their length takes
+  const gap=(ox,oy,ohx,ohy,ov,theirs)=>{ const dx=ox-x, dy=oy-y, fd=dx*hx+dy*hy, lat=Math.abs(dx*hy-dy*hx);
+    if(fd>0&&fd<70&&lat<3.2&&(ohx*hx+ohy*hy)>.5) allow=Math.min(allow,Math.sqrt(Math.max(0,ov*ov*.8+2*B*Math.max(0,fd-11-mine-(theirs||0))))); };
+  for(const o of T.agents) if(o!==a&&o.path) gap(o.px,o.py,Math.sin(o.hd),Math.cos(o.hd),o.v,long(o));
   gap(px,py,Math.sin(ph),Math.cos(ph),Math.max(0,pv));
   if(a.hold>0){ a.hold-=dt; allow=0; }                             // just been in a bump with you (js/enh/feel.js): stay put a moment
   a.v=a.v<allow?Math.min(allow,a.v+ACC*dt):Math.max(allow,a.v-B*1.6*dt); if(a.v<.05&&allow<.3) a.v=0;
@@ -367,9 +368,10 @@ function* occJob(){
   if(!OCC.mesh){ OCC.mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide})); OCC.mesh.renderOrder=-10; OCC.mesh.frustumCulled=false; scene.add(OCC.mesh); }
   else { OCC.mesh.geometry.dispose(); OCC.mesh.geometry=geo; }
   OCC.o=[ox,oy]; }
+const wantOcc=()=>!!(window.HOLIDAY&&HOLIDAY.wants());   /* the Christmas lights need the blockers even with traffic off */
 function placeOcc(px,py,m,b){
   if(OCC.job){ const t=performance.now(); try{ while(performance.now()-t<4){ if(OCC.job.next().done){ OCC.job=null; break; } } }catch(e){ console.warn('building blockers',e); OCC.job=null; } }
-  if(!(T.on&&mode!=='glider')){ if(OCC.mesh) OCC.mesh.visible=false; return; }
+  if(!((T.on||wantOcc())&&!flying())){ if(OCC.mesh) OCC.mesh.visible=false; return; }
   const moved=OCC.at?meters(OCC.at[1],OCC.at[0],S.lat,S.lng):1e9, age=performance.now()-OCC.t;
   if(!OCC.job&&(moved>180||OCC.ter!==terrainOn||(OCC.dirty&&age>(POWER?6000:3000))||(!OCC.mesh&&age>1500))) safe('building blockers',buildOcc);
   const M=OCC.mesh; if(!M||!OCC.o) return; M.visible=true;
@@ -380,7 +382,7 @@ function placeOcc(px,py,m,b){
 let occT=0;
 function frame(dt){
   if(!T.group) return false;
-  if(!T.on||mode==='glider'||!T.segs.length){ if(OCC.mesh) OCC.mesh.visible=false; if(T.group.visible){ T.group.visible=false; return true; } return false; }
+  if(!T.on||flying()||!T.segs.length){ if(!flying()&&wantOcc()) placeOcc(S.lng*MLNG,S.lat*MLAT,mpp(S.lat,S.zoom),rad(S.camB)); else if(OCC.mesh) OCC.mesh.visible=false; if(T.group.visible){ T.group.visible=false; return true; } return false; }
   T.group.visible=true;
   const px=S.lng*MLNG, py=S.lat*MLAT, ph=rad(S.hdg), pv=S.v*SPEEDUP, m=mpp(S.lat,S.zoom), b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
   placeOcc(px,py,m,b);
@@ -391,10 +393,11 @@ function frame(dt){
   const sc=EXAG/m, night=tailOff.color.r>.7;
   T.parts.tail.color.setHex(night?0xd01c24:0x8a1216); T.parts.head.color.setHex(night?0xfffbe0:0xe8ecf2);
   let any=false; const near=[];
-  while(T.agents.length<MAXCARS()){ const a={mesh:carMesh()}; T.agents.push(a); if(!spawn(a,60,420)) a.path=null; }
+  while(T.agents.length<MAXCARS()){ const a={mesh:carMesh()}; T.agents.push(a); if(spawn(a,60,420)) a.f=a.mesh.userData.slow; else a.path=null; }
   while(T.agents.length>MAXCARS()){ const a=T.agents.pop(); T.group.remove(a.mesh); }
   for(const a of T.agents){
-    if(!a.path){ if(!spawn(a,180,420)){ a.mesh.visible=false; continue; } }
+    if(!a.path){ if(!spawn(a,180,420)){ a.mesh.visible=false; continue; }
+      T.group.remove(a.mesh); a.mesh=carMesh(); a.fade=0; a.prevHd=null; a.f=a.mesh.userData.slow; }   // a different car each trip
     if(!drive(a,dt,px,py,pv,ph)||Math.hypot(a.px-px,a.py-py)>560){ a.path=null; a.mesh.visible=false; continue; }
     if(doOcc) a.occ=hiddenByBuilding(a,camX,camY,camH);
     const g=a.mesh; g.visible=!a.occ; if(a.occ) continue;
@@ -411,14 +414,14 @@ function frame(dt){
   realDetail(near);
   return any;
 }
-// the drivable cars' real models in traffic (js/enh/vehicles.js): full model only for the nearest few within ~80 m
-// (95 m to switch back, so it doesn't flicker at the edge); the rest show their low-poly stand-in
+// detail (js/enh/vehicles.js): the near copy only for the nearest few within ~80 m (95 m to switch back, so it doesn't
+// flicker at the edge); the rest show their far copy
 const NEAR_D=80, FAR_D=95;
 function realDetail(near){
-  const cap=Q3(2,3,4); near.sort((p,q)=>p.d-q.d); let n=0;
-  for(const a of near){ const R=a.mesh.userData.real, want=n<cap&&a.d<(R.on?FAR_D:NEAR_D);
+  const cap=Q3(2,4,6); near.sort((p,q)=>p.d-q.d); let n=0;
+  for(const a of near){ const R=a.mesh.userData.real, want=n<cap&&a.d<(R.show===1?FAR_D:NEAR_D);
     if(YD.VEH.detail(a.mesh,want)) n++; }
-  for(const a of T.agents) if(!a.mesh.visible&&a.mesh.userData.real&&a.mesh.userData.real.on) YD.VEH.detail(a.mesh,false);   // off-screen / respawning
+  for(const a of T.agents) if(!a.mesh.visible&&a.mesh.userData.real&&a.mesh.userData.real.show===1) YD.VEH.detail(a.mesh,false);   // off-screen / respawning
 }
 
 onReady(function trafficInit(){
@@ -427,7 +430,7 @@ onReady(function trafficInit(){
 });
 // rebuild the road graph as you drive into new map tiles
 onTick(1500,function trafficGraph(){
-  if(!T.on||!T.parts||mode==='glider') return;
+  if(!T.on||!T.parts||flying()) return;
   const moved=T.builtAt?meters(T.builtAt[1],T.builtAt[0],S.lat,S.lng):1e9, age=performance.now()-T.builtT;
   if(moved>350||(T.tilesDirty&&age>(POWER?8000:4000))) safe('traffic graph',build);
   else if(YD.OX&&YD.OX.at!==T.oxAt&&T.segs.length) safe('traffic signs',markControls);   // new stop/light data: attach it now

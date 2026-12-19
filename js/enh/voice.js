@@ -66,7 +66,13 @@ const SW=[[/\breal speed\b/,'rsBtn','Real speed in the cockpit'],[/\brealistic\b
   [/\bpop ?-?ups?\b/,'popBtn','Pop-ups'],[/\b(store )?greeter\b/,'greetBtn','Store greeter'],[/\bfurnish(ings?|ed)?\b|\bfurniture\b/,'furnBtn','Furnishings'],[/\basphalt\b/,'asphaltBtn','Asphalt roads'],[/\bsatellite\b/,'satBtn','Satellite view'],
   [/\b(trail|purple line)\b/,'trailBtn','The trail'],[/^(un)?mute\b|\b(game |engine )?(sound|sounds|audio)\b(?!.*start)/,'audioBtn','Sound']];
 const CARN=[[/^(the )?(70'?s |seventies )?muscle( car)?$/,'muscle70','the 70\'s muscle car'],[/^(amc )?javelin( amx)?( ?3 ?d)?( ?(v(ersion)? ?)?2)?$/,'javelin3d2','the Javelin'],
-  [/^(lincoln )?navigator$|^lincoln$/,'navigator','the Navigator'],[/^(tesla )?model ?y$|^tesla$/,'modely','the Model Y'],[/^(ford )?expedition$/,'expedition','the Expedition'],
+  [/^(the )?((2020 |twenty twenty )?(lincoln )?)?aviator$/,'aviator','the Aviator'],
+  [/^(the )?(2019|twenty nineteen) (lincoln )?navigator$/,'navi19','the 2019 Navigator'],
+  [/^(the )?(2023|twenty twenty ?three) (lincoln )?navigator$/,'navi23','the 2023 Navigator'],
+  [/^(lincoln )?navigator$|^lincoln$/,'navigator','the Navigator'],[/^(tesla )?model ?y$|^tesla$/,'modely','the Model Y'],[/^(tesla )?model ?(x|ex)$/,'modelx','the Model X'],[/^(ford )?expedition$/,'expedition','the Expedition'],[/^(the )?(time machine|delorean)$/,'timemachine','the Time Machine'],
+  [/^((2020|twenty twenty) )?(ford )?(explorer )?x ?l ?t$|^(2020|twenty twenty) (ford )?explorer$/,'explorerxlt','the Explorer XLT'],
+  [/^(2024 )?(ford )?((f ?-? ?150|f one fifty) )?raptor( r)?$|^(ford )?f ?-? ?150$/,'raptor','the Raptor'],
+  [/^((2021|twenty twenty one) )?(cadillac )?escalade$|^cadillac$/,'escalade','the Escalade'],
   [/^(ford )?explorer( st)?$|^st$/,'explorer','the Explorer'],[/^(snow ?plow|plow truck|plow|snow truck)$/,'snowplow','the snow plow'],[/^tractor$/,'tractor','the tractor'],[/^(speed ?)?boat$/,'boat','the boat']];
 function carName(q){ for(const [re,k,n] of CARN) if(re.test(q)) return [k,n]; return null; }
 async function radio(q){ showBar('Finding '+q+'…',true); const n=await MUSIC.playRadio(q); return say(n?'Playing '+n+'.':'I couldn\'t find '+q+' on the radio.'); }
@@ -144,6 +150,9 @@ async function handle(raw){
   m=t.match(/^(?:play|put on|listen to|tune to|tune in to|turn on|switch to|go to|change to|change the station to)\s+(?:station\s+)?(.+)$/);
   if(m&&MU&&MU.playRadio&&(/^\d{2,3}\.\d\b/.test(m[1])||/\b(fm|am)\b/.test(m[1]))) return radio(m[1]);
 
+  // ---- the Garage screen ("open the garage" alone stays the house's garage door)
+  if(/^(open|show)( me)?( the| my)? (car (menu|garage)|garage (screen|menu)|cars|vehicles)$|^(choose|change|switch)( the| my)? (car|cars|vehicle)$/.test(t)&&window.CARMENU){ CARMENU.open(); return say('Your garage.'); }
+
   // ---- pick a car
   if((m=t.match(/^(?:switch|change|swap)(?: cars?)?(?: (?:to|into|for))?\s+(?:the\s+|a\s+|my\s+)?(.+?)(?:\s+(?:car|truck|suv|instead))?$/))||(m=t.match(/^(?:use|drive|take|get in|get into|pick|choose|select|i want|give me|let me drive|spawn)\s+(?:the\s+|a\s+|my\s+)?(.+?)(?:\s+(?:car|truck|suv|instead))?$/))){
     const c=carName(m[1]); if(c){ const b=document.querySelector('#carPick [data-car="'+c[0]+'"]'); if(!b) return say('I can\'t change cars here.');
@@ -186,6 +195,9 @@ async function handle(raw){
     const LT=window.LIGHTS; if(!LT||!LT.cycle) return say('I can\'t work the headlights here.');
     const want=/\bauto/.test(t)?'auto':OFF.test(t)?'off':'on'; if(LT.mode===want) return say('The headlights are already '+(want==='auto'?'on auto':want)+'.');
     for(let k=0;k<3&&LT.mode!==want;k++) LT.cycle(); return say(want==='auto'?'Headlights on auto.':'Headlights '+want+'.'); }
+  { const d=t.match(/^(open|close|shut)( the| my| both| all the)?( driver'?s?| passenger'?s?| left| right)?( side)?( gull ?wing)? doors?$/);   // the time machine's gull-wings
+    if(d&&typeof CARKEY!=='undefined'&&CARKEY==='timemachine'&&window.TIMECAR&&TIMECAR.doors){ const open=d[1]==='open', side=/driver|left/.test(d[3]||'')?'l':d[3]?'r':undefined;
+      if(open&&Math.abs(S.v||0)*2.237>3) return say('Stop first, then I\'ll open them.'); TIMECAR.doors(side,open); return say(open?'Doors up.':'Closing up.'); } }
   if(/^(lock|unlock)( the| my)? (car|doors?|truck|suv)$|^(lock|unlock) it$/.test(t)){ const un=/^unlock/.test(t); if(window.PHONE) PHONE.locked=!un;
     if(SG&&!SG.haz){ let k=0; const n=un?2:1, tgl=()=>{ SG.hazard(); if(++k<n*2) setTimeout(tgl,420); }; tgl(); }
     if(!un&&window.PHONE){ PHONE.horn=true; setTimeout(()=>{ PHONE.horn=false; },140); } return say(un?'Doors unlocked.':'Doors locked.'); }

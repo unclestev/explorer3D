@@ -140,7 +140,7 @@ function makePool(C,ck){
 }
 /* a soft glow on each headlamp while the lights are on (chase view only: from the seat the lamps are out of sight), at
    the lamp's height on this car (LAMPY, m above the ground; anything else .8) */
-const LAMPY={explorer:.86,navigator:.95,javelin3d2:.62,muscle70:.62,modely:.90,expedition:1.0,snowplow:1.3,tractor:1.35,snowmobile:.72};
+const LAMPY={timemachine:.56,explorer:.99,explorerphoto:.86,explorerxlt:1.0,raptor:1.15,escalade:1.13,navigator:.95,navi19:.93,aviator:.93,navi23:.95,javelin3d2:.62,muscle70:.62,modely:.90,modelx:.85,expedition:1.0,snowplow:1.3,tractor:1.35,snowmobile:.72};
 let glowTex=null;
 function makeGlow(){
   const C=(typeof CARSPEC!=='undefined'&&CARSPEC)||{lamp:.68,front:2.4}, key=typeof CARKEY==='string'?CARKEY:'';
@@ -210,7 +210,7 @@ window.LIGHTS={get mode(){ return lightMode; }, on:lightsOn,
     if(typeof toast==='function') toast(lightMode==='auto'?'💡 Headlights: Auto':lightMode==='on'?'💡 Headlights: On':'Headlights: Off',1400);
     safe('carlight',()=>{ headM.color.setHex(lightsOn()?0xfffbe6:0xf4f8ff); tailOff.color.setHex(lightsOn()?0xc01820:0x8a1216); });
     if(!AT.beams) safe('beams',()=>{ AT.beams=makeBeams(); }); updateBeams(); dirty=true; } };
-function updateBeams(){ let b=AT.beams; if(!b) return; const on=lightsOn()&&(mode==='car'||mode==='tractor');
+function updateBeams(){ let b=AT.beams; if(!b) return; const on=lightsOn()&&(mode==='car'||mode==='tractor')&&!(typeof carDark==='function'&&carDark());   /* switched off: no headlights */
   const ck=!!(window.COCKPIT&&COCKPIT.on&&COCKPIT.lamps);
   if(!!b.userData.ck!==ck||ck&&b.userData.key!==COCKPIT.lamps().key){   // into / out of the cockpit, or another car: the other kind of beam
     car.remove(b); b.geometry.dispose(); b.material.map.dispose(); b.material.dispose(); b=AT.beams=makeBeams(); if(ck) b.userData.key=COCKPIT.lamps().key; }
@@ -242,7 +242,7 @@ function newPart(anyY){ const w=innerWidth, h=innerHeight, W=AT.wx,   /* the pag
   return p; }
 function wxFrame(now){
   if(!WX.run) return;
-  const idle=Math.abs(S.v)<.3&&mode!=='glider';
+  const idle=Math.abs(S.v)<.3&&!flying();
   if(POWER&&now-WX.last<(idle?120:32)){ requestAnimationFrame(wxFrame); return; }
   const dt=Math.min(.05,(now-WX.last)/1000); WX.last=now;
   const W=AT.wx, x=wxCv.getContext('2d');

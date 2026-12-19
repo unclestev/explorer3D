@@ -34,7 +34,7 @@ function level(lvl,why){
   Q.stage=0; Q.shown=0; applyQuality(lvl); grace(6000); paint();
   toast('Graphics: '+LABEL[lvl]+(why==='down'?' — keeping it smooth':''),2600);
 }
-function moving(){ return mode==='glider'||Math.abs(S.v)>2; }
+function moving(){ return flying()||Math.abs(S.v)>2; }
 
 function windowDone(now){
   const avg=Q.rN?Q.rT/Q.rN:0, lateF=Q.n?Q.late/Q.n:1, cap=CAP30();

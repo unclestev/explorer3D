@@ -129,7 +129,10 @@ function inBuilding(lat,lng){
   const p=map.project([lng,lat]); return hit(p.x,p.y,6,blockIds).some(f=>contains(f.geometry,lng,lat)); }
 function inWater(lat,lng){
   if(!inAny(landCache.water,lng,lat)) return false;
-  if(QGEO()){ const r=geoRoads(lng,lat,0); return !(r&&r.some(f=>f.properties.brunnel==='bridge')); }
+  /* a road or path over water is ground, like the car's check in game.js (owner 2026-12-13): the real road lines decide (1.5 m past
+     the drawn edge for the sidewalk / railing side), as well as the screen; a tunnel under the water doesn't count */
+  const r=geoRoads(lng,lat,1.5); if(r&&r.some(f=>f.properties.brunnel!=='tunnel')) return false;
+  if(QGEO()) return true;
   const p=map.project([lng,lat]); return !hit(p.x,p.y,5,bridgeIds).length; }
 const vehName=()=>PK.mode==='tractor'?'tractor':PK.mode==='boat'?'boat':(CARSPEC&&CARSPEC.name?CARSPEC.name.replace(/^\S+\s/,''):'car');
 const WX=1;                                                        // on foot everything is drawn real size
@@ -335,7 +338,8 @@ function roomKind(r,SH){ if(SH) return 'store'; if(window.RINK&&RINK.arena(r)) r
 // the look of one building's room, picked from its key alone: {kind, HC (ceiling height), wallM, floorM, ceilM, trof}
 /* a business (js/enh/interiors.js, owner 2026-12-03): restaurant, bank, gym… from the map's business points in the building; in a
    strip of shops, the one nearest where you stand (the door you came in by). null = not a business we know: the kinds below */
-function bizLook(r,SH){ if(SH||r.house||r.gym||!window.INTERIOR||!window.ROOFS||!ROOFS.bizOf||(window.RINK&&RINK.arena(r))) return null;
+function bizLook(r,SH){ if(!SH&&window.BOWLING&&window.INTERIOR&&BOWLING.isAlley(r)) return INTERIOR.look(Object.assign({},r,{biz:[{cls:'bowling_alley',sub:'bowling_alley',name:'',x:0,y:0}]}),prng(seedOf(r.key+'|biz')),null);   /* a bowling alley (js/enh/bowling.js) */
+  if(SH||r.house||r.gym||!window.INTERIOR||!window.ROOFS||!ROOFS.bizOf||(window.RINK&&RINK.arena(r))) return null;
   if(r.furnish) return INTERIOR.look(Object.assign({},r,{biz:[{cls:r.furnish,sub:r.furnish,name:'',x:0,y:0}]}),prng(seedOf(r.key+'|biz')),null);   /* a building that says what it is (Traughber's school: js/enh/traughber.js) */
   r.biz=ROOFS.bizOf(r); if(!r.biz.length) return null; const at=r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null;
   return INTERIOR.look(r,prng(seedOf(r.key+'|biz')),at); }
@@ -399,13 +403,16 @@ function gymDecor(g,p,HC,r,TH2){
   mk(dfr,0x8a2020,0x2a0808); mk(ban,0x15171b,0x050506); mk(gold,0xd7b24a,0x4a3c10);
   // the floor: court lines on the maple, along the room's long side
   const CL=Math.max(10,Math.min(28,LU-4)), CW=Math.max(6,Math.min(15,LV-3));
+  const R3=window.HOOPGAME?HOOPGAME.line(CL,CW):Math.min(6,CW/2-.45);   /* the three-point line's radius: js/enh/hoops.js scores by the same one */
+  ROOM.court={cx,cy,ang,CL,CW,R3}; ROOM.board=null;
   { const c=document.createElement('canvas'); c.width=1024; c.height=Math.round(1024*CW/CL); const x=c.getContext('2d'), sx=c.width/CL, sy=c.height/CW;
     x.strokeStyle='#1d1a16'; x.fillStyle='rgba(0,0,0,0)'; x.lineWidth=5; x.strokeRect(4,4,c.width-8,c.height-8);
     x.beginPath(); x.moveTo(c.width/2,0); x.lineTo(c.width/2,c.height); x.stroke();
     x.beginPath(); x.arc(c.width/2,c.height/2,1.8*sx,0,7); x.stroke();
     for(const e of [0,1]){ const X=e?c.width:0, d=e?-1:1; x.strokeRect(e?X-5.8*sx:X,c.height/2-2.45*sy,5.8*sx,4.9*sy);
       x.beginPath(); x.arc(X+d*5.8*sx,c.height/2,1.8*sx,e?Math.PI/2:-Math.PI/2,e?Math.PI*1.5:Math.PI/2); x.stroke();
-      x.beginPath(); x.arc(X+d*1.6*sx,c.height/2,6.0*sx,e?Math.PI*.64:-Math.PI*.36,e?Math.PI*1.36:Math.PI*.36); x.stroke(); }
+      const hx=X+d*1.65*sx, m=c.height/2;                       /* round the middle of the ring, straight back to the baseline */
+      x.beginPath(); x.moveTo(X,m-R3*sy); x.lineTo(hx,m-R3*sy); x.ellipse(hx,m,R3*sx,R3*sy,0,-Math.PI/2,Math.PI/2,!!e); x.lineTo(X,m+R3*sy); x.stroke(); }
     const t=new THREE.CanvasTexture(c); t.anisotropy=8;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(CL,CW),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.75,depthWrite:false}));
     m.rotation.x=-Math.PI/2; m.rotation.z=ang; m.position.set(cx,.016,-cy); m.renderOrder=2; g.add(m); }
@@ -420,7 +427,8 @@ function gymDecor(g,p,HC,r,TH2){
   if(cross){ const {i,a,L,ux,uy,nx,ny}=cross, y=Math.min(HC-2.2,6.2), W2=wins(i); let sm=null;
     for(let k=0;k<30&&sm==null;k++){ const s=L/2+(k%2?1:-1)*Math.ceil(k/2)*.8; if(s>1.6&&s<L-1.6&&W2.every(w=>s+1.5<w.s0||s-1.5>w.s1||y+.6<w.b||y-.6>w.h)) sm=s; }
     if(sm!=null){ const c=document.createElement('canvas'); c.width=256; c.height=96; const x=c.getContext('2d'); x.fillStyle='#0c0d10'; x.fillRect(0,0,256,96); x.fillStyle='#e8a43a'; x.font='bold 30px monospace'; x.fillText('GUEST   HOME',22,36); x.font='bold 36px monospace'; x.fillText(' 00  P1  00',22,80);
-      const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)})), q=[a[0]+ux*sm-nx*(TH2+.03),a[1]+uy*sm-ny*(TH2+.03)];
+      const tex=new THREE.CanvasTexture(c); ROOM.board={canvas:c,tex};   /* js/enh/hoops.js keeps the score on it */
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1),new THREE.MeshBasicMaterial({map:tex})), q=[a[0]+ux*sm-nx*(TH2+.03),a[1]+uy*sm-ny*(TH2+.03)];
       m.position.set(q[0],y,-q[1]); m.rotation.y=Math.atan2(-nx,ny); g.add(m); } }
   /* the PA (owner 2026-12-19: "put the speakers in the spots at Traughber junior high in the gym"): four black two-way cabinets hung
      on cables from the trusses, two at each end of the court beside the hoops and aimed at the middle, and a floor subwoofer in
@@ -435,7 +443,7 @@ function gymDecor(g,p,HC,r,TH2){
     if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
   { const list=[], up=Math.max(1.5,HC-1.6-3.6), o0=HOOPO[r.key]||0;
-    for(const e of [-1,1]){ const hx=cx+UX*e*(CL/2-1.2), hy=cy+UY*e*(CL/2-1.2), H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=-ang; g.add(H);
+    for(const e of [-1,1]){ const hx=cx+UX*e*(CL/2-1.2), hy=cy+UY*e*(CL/2-1.2), H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=ang; g.add(H);
       const bb=new THREE.Mesh(new THREE.BoxGeometry(.06,1.05,1.8),rmat('board',0xf0f0f0,0x303030)); bb.position.set(0,3.6,0); H.add(bb);
       const sq=new THREE.Mesh(new THREE.BoxGeometry(.065,.36,.6),rmat('boardsq',0xd9d9d9,0x202020)); sq.position.set(0,3.35,0); H.add(sq);
       const rim=new THREE.Mesh(new THREE.TorusGeometry(.23,.015,6,20),rmat('rim',0xe8571a,0x401808)); rim.rotation.x=Math.PI/2; rim.position.set(-.45*e,3.05,0); H.add(rim);
@@ -484,6 +492,30 @@ let LVL=0, LVLCD=false, LVLBUSY=false;
 const eyeH=()=>1.62+(LVL&&IN.rec?FH:0);
 const is315=r=>{ if(!(r&&r.house&&r.kx&&window.HOMES&&window.INTERIOR&&INTERIOR.homeLook)) return false; if(r._is315==null) r._is315=!!safe('home',()=>{ const h=HOMES.spec(r.cx,r.cy,r.area||0,r.kx,r.ky); return h&&h.n==='315'; }); return r._is315; };
 const upOf=r=>{ if(!(r&&((r.furnish==='schoolrooms'&&(r.area||0)>1500)||is315(r)))) return null; return r.up||(r.up=Object.assign({},r,{key:r.key+'|2',base:r.key,src:r,lvl:1,planDoors:r.planDoors||r.doors,doors:[],garages:[],up:null})); };
+/* a school's gym inside its own outline (js/enh/schools.js): block walls to the high roof, open double doors to the halls, a maple
+   floor and everything a gym has (gymDecor). Upstairs it is just walls: you go in from the ground floor */
+function gymZone(g,r,GZ,TH2){
+  const Z=GZ.ring, up=r.lvl===1, H=up?3.4:GZ.h, DH=2.12, ways=up?[]:GZ.ways;
+  const wm=rmat('gzwall',0xe7ddc6,0x4a4636), lf=rmat('gzleaf',0x8a2a22,0x2a0c08), gl=rmat('gzglass',0x9db4c6,0x2a333a), bar=rmat('gzbar',0xd0d4d8,0x40444a); wm.side=THREE.DoubleSide;
+  const wall=[];
+  for(let j=0;j<4;j++){ const a=Z[j], b=Z[(j+1)%4], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=(t,o)=>[a[0]+ux*t-nx*o,a[1]+uy*t-ny*o];
+    const gaps=ways.filter(w=>w.ei===j).sort((x,y)=>x.s0-y.s0);
+    for(const o of [0,TH2]){ let t=o; for(const q of gaps){ if(q.s0>t) quad(wall,at(t,o),at(q.s0,o),0,H); quad(wall,at(q.s0,o),at(q.s1,o),DH,H); t=Math.max(t,q.s1); } if(L-o>t) quad(wall,at(t,o),at(L-o,o),0,H); }
+    for(const q of gaps){ quad(wall,at(q.s0,0),at(q.s0,TH2),0,DH); quad(wall,at(q.s1,0),at(q.s1,TH2),0,DH);
+      if(q.ext) continue;                                                        // outside doors swing by themselves
+      for(const [s,sg] of [[q.s0,1],[q.s1,-1]]){ const w=(q.s1-q.s0)/2-.03, H2=new THREE.Group(), h=at(s,-.02);        // the two leaves, propped open into the hall
+        H2.position.set(h[0],0,-h[1]); H2.rotation.y=Math.atan2(uy,ux)+(sg>0?0:Math.PI)-sg*Math.PI*.56; g.add(H2);
+        const leaf=new THREE.Mesh(new THREE.BoxGeometry(w,DH-.04,.05),lf); leaf.position.set(w/2,(DH-.04)/2,0); H2.add(leaf);
+        const pane=new THREE.Mesh(new THREE.BoxGeometry(w*.5,.8,.06),gl); pane.position.set(w/2,1.5,0); H2.add(pane);
+        const push=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.05,.09),bar); push.position.set(w/2,1.02,0); H2.add(push); } } }
+  g.add(meshOf(wall,wm));
+  if(up) return;
+  const sh=new THREE.Shape(Z.map(q=>new THREE.Vector2(q[0],q[1])));
+  const fl=new THREE.Mesh(new THREE.ShapeGeometry(sh),imat('planks','#e0b070',0,0,.2)); fl.rotation.x=-Math.PI/2; fl.position.y=.01; g.add(fl);
+  const ce=new THREE.Mesh(new THREE.ShapeGeometry(sh),imat('deck','#e4e4e4')); ce.rotation.x=-Math.PI/2; ce.position.y=H; ce.material.side=THREE.DoubleSide; g.add(ce);
+  const gr=Object.assign({},r,{p:Z,doors:ways,win:[],gym:true});
+  safe('gym',()=>gymDecor(g,Z,H,gr,TH2));
+  if(window.HOOPGAME) safe('hoop game',()=>HOOPGAME.build(g,gr,{HC:H,court:ROOM.court,hoops:ROOM.hoops,board:ROOM.board})); }
 function buildRoom(r){
   if(LVL&&IN.rec&&r.key===IN.rec.key&&upOf(r)) r=upOf(r);
   if(ROOM.key===r.key&&ROOM.g) return; dropRoom();
@@ -493,10 +525,11 @@ function buildRoom(r){
   const wallM=LK.wallM, ceilM=LK.ceilM, trimM=rmat('trim',0xfbfaf7,0x3a3a3a), floorM=LK.floorM;
   // floor and ceiling from the outline
   const sh=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],q[1])));
-  const fl=new THREE.Mesh(new THREE.ShapeGeometry(sh),floorM); fl.rotation.x=-Math.PI/2; fl.position.y=.01; g.add(fl);   // shape (x, y=north) -> (x, z=-north)
-  const ce=new THREE.Mesh(new THREE.ShapeGeometry(sh),ceilM); ce.rotation.x=-Math.PI/2; ce.position.y=HC; g.add(ce); g.userData.ce=ce;
+  const GZ=r.gymZone, csh=sh.clone(); if(GZ&&r.lvl!==1) csh.holes.push(new THREE.Path(GZ.ring.map(q=>new THREE.Vector2(q[0],q[1]))));   /* the gym's part of a school has its own floor and high roof (js/enh/schools.js) */
+  const fl=new THREE.Mesh(new THREE.ShapeGeometry(csh),floorM); fl.rotation.x=-Math.PI/2; fl.position.y=.01; g.add(fl);   // shape (x, y=north) -> (x, z=-north)
+  const ce=new THREE.Mesh(new THREE.ShapeGeometry(csh),ceilM); ce.rotation.x=-Math.PI/2; ce.position.y=HC; g.add(ce); g.userData.ce=ce;
   // walls along the outline, with the doorways (and garage openings) cut out; jambs give them depth
-  const wall=[], wuv=[], trim=[], wq=(a,b,y0,y1,u0,u1)=>{ quad(wall,a,b,y0,y1); wuv.push(u0,y0,u1,y0,u1,y1,u0,y0,u1,y1,u0,y1); }, ways=r.doors.map(d=>({d,h:DH,gar:false})).concat((r.garages||[]).map(d=>({d,h:2.2,gar:true})));
+  const wall=[], wuv=[], trim=[], wq=(a,b,y0,y1,u0,u1)=>{ quad(wall,a,b,y0,y1); wuv.push(u0,y0,u1,y0,u1,y1,u0,y0,u1,y1,u0,y1); }, ways=r.doors.map(d=>({d,h:DH,gar:false})).concat((r.garages||[]).map(d=>({d,h:d.h||2.2,gar:true})));
   for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue;
     const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=(t,o)=>[a[0]+ux*t-nx*o,a[1]+uy*t-ny*o];
     const gaps=ways.filter(w=>w.d.ei===i).map(w=>({s0:w.d.s0,s1:w.d.s1,h:w.h})).sort((x,y)=>x.s0-y.s0);
@@ -520,13 +553,15 @@ function buildRoom(r){
     quad(trim,at(0,TH2+.005),at(L,TH2+.005),0,.09);                 // skirting board
   }
   g.add(meshOf(wall,wallM,wuv)); g.add(meshOf(trim,trimM));
-  if(r.gym) safe('gym',()=>gymDecor(g,p,HC,r,TH2));
+  if(r.gym){ safe('gym',()=>gymDecor(g,p,HC,r,TH2)); if(window.HOOPGAME) safe('hoop game',()=>HOOPGAME.build(g,r,{HC,court:ROOM.court,hoops:ROOM.hoops,board:ROOM.board})); }   /* the ball cart and shooting */
+  if(GZ) safe('gym zone',()=>gymZone(g,r,GZ,TH2));
   LKEY=r.key; { const sv=LSWS[r.key]; LSW[0]=sv?sv[0]:true; LSW[1]=sv?sv[1]:true; }     // each building keeps its own switch positions
-  ROOM.dimM=[wallM,floorM,ceilM]; ROOM.gm=r.gym&&GYMM.list?GYMM.list.concat([rmat('truss',0xeeeeea,0x2a2a28)]):null;
+  ROOM.dimM=[wallM,floorM,ceilM]; ROOM.gm=(r.gym||GZ)&&GYMM.list?GYMM.list.concat([rmat('truss',0xeeeeea,0x2a2a28)]):null;
   /* furniture for a business (js/enh/interiors.js phase 2): laid out from the door you're at / came in by; it dims with the switches */
-  if(LK.biz&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
+  if(LK.biz&&LK.biz.fam==='bowling'){ if(window.BOWLING) safe('lanes',()=>{ const res=BOWLING.build(g,r,{HC}); if(res) ROOM.gm=(ROOM.gm||[]).concat(res.mats); }); }   /* the lanes, always (js/enh/bowling.js) */
+  else if(LK.biz&&!r.thru&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
     if(res&&res.mats.length) ROOM.gm=(ROOM.gm||[]).concat(res.mats); });
-  if(LK.trof){ troffers(g,p,HC); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
+  if(LK.trof){ troffers(g,p,HC,GZ&&GZ.ring); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
   else { let cx=0,cy=0; for(const q of p){ cx+=q[0]; cy+=q[1]; } cx/=p.length; cy/=p.length;       // a ceiling light in the middle of the room
     if(inP(p,cx,cy)&&!r.gym){ const [x3,z3]=to3(cx,cy);
       const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.03,24),trimM); base.position.set(x3,HC-.015,z3); g.add(base);
@@ -566,7 +601,7 @@ function buildRoom(r){
   /* the garage itself (owner 2026-11-29): behind the garage doors a bay as deep as the garage (q.D, the depth the car may drive
      in, js/enh/garage.js) with a grey concrete floor, plain drywall walls closing it off from the house and a ceiling light, so
      an open door shows a garage, not the living room, and the car sits in a garage when you pull in */
-  { const byE={}; for(const q of r.garages||[]) (byE[q.ei]=byE[q.ei]||[]).push(q);
+  { const byE={}; for(const q of r.garages||[]) if(!q.thru&&!q.h) (byE[q.ei]=byE[q.ei]||[]).push(q);   /* a drive-through opening (js/enh/drivethru.js) or a car wash doorway (q.h) has no garage bay behind it: its back wall stood across the lane */
     const gw=[], gf=[];
     for(const k in byE){ const G=byE[k], q0=G[0], L0=Math.hypot(q0.x1-q0.x0,q0.y1-q0.y0)||1, ux=(q0.x1-q0.x0)/L0, uy=(q0.y1-q0.y0)/L0, nx=q0.nx, ny=q0.ny;
       const a=p[q0.ei], b=p[(q0.ei+1)%p.length], LE=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -689,14 +724,14 @@ function glowTex(k){ if(STX['g'+k]) return STX['g'+k]; const c=document.createEl
   else { g.addColorStop(0,'rgba(255,255,255,.85)'); g.addColorStop(.3,'rgba(255,255,255,.35)'); g.addColorStop(1,'rgba(255,255,255,0)'); }
   x.setTransform(1,0,0,2,0,0); x.fillStyle=g; x.fillRect(0,0,128,128); x.setTransform(1,0,0,1,0,0);   // stretched to the fixture's 1:2
   const t=new THREE.CanvasTexture(c); STX['g'+k]=t; return t; }
-function troffers(g,p,HC){
+function troffers(g,p,HC,skip){
   // rows along the building's long side: a 2 x 4 ft fixture every 2.44 m across and 3.66 m along (a common store layout).
   // Two switches (owner 2026-11-23): in a chequerboard pattern, every other light on the first switch and the ones between
   // on the second, so either one alone leaves the store evenly lit. A few (one in sixteen, spread out) are night lights on
   // no switch: they stay on when both switches are off (owner 2026-11-23), like a real store after hours
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
   const along=(x1-x0)>=(y1-y0), sx=along?3.66:2.44, sy=along?2.44:3.66, pts=[[],[],[]];
-  let xi=0; for(let x=x0+sx/2;x<x1;x+=sx,xi++){ let yi=0; for(let y=y0+sy/2;y<y1;y+=sy,yi++){ if(!inP(p,x,y)) continue; let ok=true;
+  let xi=0; for(let x=x0+sx/2;x<x1;x+=sx,xi++){ let yi=0; for(let y=y0+sy/2;y<y1;y+=sy,yi++){ if(!inP(p,x,y)||(skip&&inP(skip,x,y))) continue; let ok=true;
     for(const [dx,dy] of [[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8]]) if(!inP(p,x+dx,y+dy)){ ok=false; break; } if(ok) pts[xi%4===1&&yi%4===1?2:(xi+yi)%2].push([x,y]); } }
   ROOM.tro=[]; ROOM.glow=[];
   const geo=new THREE.PlaneGeometry(.61,1.22); geo.rotateX(Math.PI/2); if(along) geo.rotateY(Math.PI/2);   // facing down
@@ -772,9 +807,9 @@ function switchNear(){ const r=ROOM.r; let near=false;
   if(r&&ROOM.sw&&ROOM.sw.length&&mode==='walk'){ const q=loc(r,S.lat,S.lng); near=ROOM.sw.some(w=>Math.hypot(q[0]-w.pos[0],q[1]-w.pos[1])<2.2); }
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=Math.hypot(q[0]-ROOM.hs[0],q[1]-ROOM.hs[1])<2.4; } if(hn!==(hoopBtn.style.display==='block')){ hoopBtn.style.display=hn?'block':'none'; if(hn) hoopLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.spk=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.spk=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
-  G2.m.scale.y=h; G2.m.position.y=b0+h/2; } }
+  G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
 function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat();
   const rk=r.base||r.key, inThis=!!(IN.rec&&IN.rec.key===rk&&(mode!=='walk'||CAMX.inst||HID.key===rk)), U=ROOM.g.userData;       // on foot: once the camera is through the door (hideSync)
@@ -880,13 +915,17 @@ function peekPick(recs){
     if(nd&&(nd.dist<2.6||(PEEK.r&&nd.r.key===PEEK.r.key&&nd.dist<4.5))) return nd.r; }
   if(window.GARAGE&&window.ROOFS&&ROOFS.doorsNear){ const lim=45;
     for(const r of ROOFS.doorsNear()){ if(!(r.garages||[]).some(g=>GARAGE.openness(g.gk)>.02)) continue;
-      const q=loc(r,S.lat,S.lng), d=Math.hypot(q[0],q[1]); if(d<lim&&d<bd){ bd=d; best=r; } } }
+      const q=loc(r,S.lat,S.lng); let d=Math.hypot(q[0],q[1]);
+      if(r.wash) for(const g of r.garages) if(g.h) d=Math.min(d,Math.hypot(q[0]-(g.x0+g.x1)/2,q[1]-(g.y0+g.y1)/2)-15);   /* a long wash tunnel: measured to its doorways, so the equipment shows as you drive up */
+      if(d<lim&&d<bd){ bd=d; best=r; } } }
   return best; }
 function peekTick(recs){
   const t=performance.now(); if(t-PEEK.t<250) return; PEEK.t=t;
   const r=safe('peek',()=>peekPick(recs||recsNear(S.lat,S.lng)))||null;
-  if((r?r.key:null)===(PEEK.r?PEEK.r.key:null)) return;
+  const stale=!!(r&&r.wash&&PEEK.r&&r!==PEEK.r);   /* a car wash's record was rebuilt (its lane or doorways moved): draw its room again */
+  if((r?r.key:null)===(PEEK.r?PEEK.r.key:null)&&!stale) return;
   PEEK.r=r;
+  if(stale&&!IN.rec) dropRoom();
   if(r){ safe('peek room',()=>tm('peek room',()=>buildRoom(r))); setTimeout(()=>{ if(PEEK.r===r) restPrep(r); },60); } else if(!IN.rec) dropRoom();   /* the neighbour list for the moment you cross, made while you walk up */
   if(window.TRAFFIC&&TRAFFIC.occRebuild) tm('peek occ',()=>TRAFFIC.occRebuild());       /* the shell stands in for that building's blocker */
   dirty=true; }
@@ -913,6 +952,7 @@ function updInside(recs){
 /* ---------- getting out and back in ---------- */
 function getOut(){
   if(mode==='walk') return getIn();
+  if(mode==='jet'){ toast('Get out of the jet first (✈️)'); return; }
   if(mode==='glider'){ toast(PK.mode?'Land first (tap 🪂), then walk back to your '+vehName():'Land first (tap 🪂)',2400); return; }
   if(mode==='boat'){ toast("You can't get out on the water. Head for the shore first",2600); return; }
   if(YD.POLICE&&YD.POLICE.state&&YD.POLICE.state.chase){ toast('🚓 Police are behind you: stop for the ticket or lose them first',2800); return; }
@@ -981,6 +1021,7 @@ function setMedium(m){
   else if(was==='swim') toast('Out of the water',1200);
   pose(); }
 function walkStep(dt,st,gas,now){
+  if(window.PLAY&&PLAY.locked()){ st=0; gas=0; W.v=0; }             /* at the dart line: your feet stay put and the keys aim */
   if(every('wmed',.1)) setMedium(mediumNow());
   const swim=W.medium==='swim', skate=W.medium==='ice';
   // speed: any press walks, the upper part of the pedal jogs and runs; brake steps backwards
@@ -1019,7 +1060,9 @@ function walkStep(dt,st,gas,now){
     const boards=!thru&&!wall&&IN.rec&&window.RINK&&RINK.arena(IN.rec)&&safe('boards',()=>RINK.blocks(IN.rec,[S.lat,S.lng],probe));      // the boards of a rink: use the gate
     const furn=!thru&&!wall&&!boards&&IN.rec&&window.INTERIOR&&INTERIOR.blocks&&safe('furn',()=>INTERIOR.blocks(IN.rec,[S.lat,S.lng],probe));   // counters, tables, kitchen walls (js/enh/interiors.js)
     const fence=!thru&&!wall&&!boards&&!furn&&!IN.rec&&!!(window.WATERPARKS&&safe('fence',()=>WATERPARKS.cross(S.lat,S.lng,probe[0],probe[1])));   /* water-park fences (js/enh/waterparks.js): use a gate */
-    const block=!thru&&(wall||boards||furn||fence||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
+    const gymw=!thru&&!wall&&!!(IN.rec&&window.SCHOOLS_IN&&safe('gym wall',()=>SCHOOLS_IN.blocks(IN.rec,[S.lat,S.lng],probe)));
+    const cart=!thru&&!wall&&!!(IN.rec&&window.PLAY&&safe('cart',()=>PLAY.blocks(IN.rec,[S.lat,S.lng],probe)));
+    const block=!thru&&(wall||gymw||boards||furn||fence||cart||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
     if(block){
       // walking at a wall right by a door: slide along it into the doorway
       const nd=LVL||fence?null:(wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null);
@@ -1032,7 +1075,7 @@ function walkStep(dt,st,gas,now){
         const sl=-Math.sign(nd.al)*Math.min(Math.abs(nd.al),1.2*dt*SPEEDUP), ex=nd.ux*sl/nd.r.kx, ey=nd.uy*sl/nd.r.ky;
         S.lng+=ex; S.lat+=ey; W.v*=.9;
       } else {
-        W.v=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(fence?'A fence: walk round to a gate':boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
+        W.v=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(cart?'The ball cart: walk round it':gymw?'The gym wall: go through its double doors':fence?'A fence: walk round to a gate':boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
     }
     else { S.lat=n[0]; S.lng=n[1]; safe('inside',()=>updInside(recs)); }
   }
@@ -1084,8 +1127,8 @@ function walkStep(dt,st,gas,now){
   if(FPV.on) fpOff();
   // camera: closer than driving, follows where you face
   const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*4));
-  const tz=Math.min(22.4,(chaseIn?21.9:21.2)+zoomOff);   /* closer than before: the person is real size now */ S.zoom+=(tz-S.zoom)*Math.min(1,dt*2.5);
-  const Wd=innerWidth,H=innerHeight,padTop=H*.34, cm0=step.cam||{}, PIT=viewPitch(68);
+  const gv=window.GOLF&&GOLF.view, tz=gv?gv.z:Math.min(22.4,(chaseIn?21.9:21.2)+zoomOff);   /* closer than before: the person is real size now; over a golf ball (js/enh/golfplay.js) closer still */ S.zoom+=(tz-S.zoom)*Math.min(1,dt*2.5);
+  const Wd=innerWidth,H=innerHeight,padTop=H*(gv?gv.pad:.34), cm0=step.cam||{}, PIT=viewPitch(68);
   camMoved=dirty||Wd!==cm0.W||H!==cm0.H||PIT!==cm0.p||Math.abs(S.lng-cm0.lng)>1e-8||Math.abs(S.lat-cm0.lat)>1e-8||Math.abs(S.camB-cm0.b)>.005||Math.abs(S.zoom-cm0.z)>.0003;
   if(camMoved){ step.cam={lng:S.lng,lat:S.lat,b:S.camB,z:S.zoom,W:Wd,H,p:PIT};
     map.jumpTo({center:[S.lng,S.lat],bearing:S.camB,zoom:S.zoom,pitch:PIT,padding:{top:padTop,bottom:0,left:0,right:0}}); }
@@ -1096,8 +1139,13 @@ function walkStep(dt,st,gas,now){
 
   // car layer: you at the centre, the parked vehicle where you left it (same projection as the traffic)
   const m=mpp(S.lat,S.zoom), sc=WX/m, b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
-  person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.visible=CAMX.d>.5;   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
+  person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.visible=CAMX.d>.5&&!(window.GOLF&&GOLF.hidden);   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
   if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); }
+  /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
+  let playing=false;
+  if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&FPV.on?IN.rec:null;
+    let me=null; if(rec){ const q=loc(rec,S.lat,S.lng); me={x:q[0],y:q[1],eye:eyeH(),hdg:rad(S.camB),pitch:rad(Math.max(30,Math.min(160,86+LOOK.pitch*.6))-90)}; if(ROOM.g.updateWorldMatrix) ROOM.g.updateWorldMatrix(true,true); }
+    playing=!!safe('play',()=>PLAY.step(dt,rec,me)); }
   switchNear();
   const dx=(PK.lng-S.lng)*111320*cosLat(), dy=(PK.lat-S.lat)*111320, f=dx*sb+dy*cb, r=dx*cb-dy*sb;
   /* inside a building the parked car isn't (its front is a flat photo drawn over the scene, so it showed on the walls between you and it); on the glide in/out it stays */
@@ -1108,7 +1156,7 @@ function walkStep(dt,st,gas,now){
   setOrder(car.position.z>0&&Math.hypot(r,f)<12?9:12);       // the car photo covers you only when it's nearer the camera
   const traffic=(window.TRAFFIC?TRAFFIC.frame(dt):false)|runFrameHooks(dt);
   const live=updateFx(dt,0,0);
-  if(camMoved||anim||W.lastAnim||live>0||shake>0||traffic) renderer.render(scene,camera);
+  if(camMoved||anim||W.lastAnim||live>0||shake>0||traffic||playing) renderer.render(scene,camera);
   W.lastAnim=anim; dirty=false;
   const mph=Math.round(Math.abs(W.v)*2.237); if(mph!==step.mph){ step.mph=mph; mphEl.textContent=mph; }
 }
@@ -1116,7 +1164,7 @@ window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (porta
   inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now)=>{ try{ walkStep(dt,st,gas,now); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
   parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
   insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),
-  perf:PERF, camx:CAMX,
+  perf:PERF, camx:CAMX, fpv:FPV,
   gym:()=>{ const r=IN.rec; if(!(r&&r.gym&&ROOM.spk&&ROOM.r&&ROOM.r.key===r.key&&inRec(r,S.lat,S.lng))) return null; const q=loc(r,S.lat,S.lng); return {key:r.key,spk:ROOM.spk,x:q[0],y:q[1],hdg:(typeof S.camB==='number'?S.camB:S.hdg)}; },   /* the gym you stand in and where its speakers hang (js/enh/gymaudio.js) */
   refreshRoom:()=>safe('room refresh',()=>{ const r=ROOM.r; if(r){ dropRoom(); buildRoom(r); } }),
   setInside:r=>safe('inside',()=>{ if((r?r.key:null)!==IN.key) setInside(r); }), deepIn,redrawInside:()=>{ if(IN.rec) safe('inside draw',()=>{ if(ROOM.g) garUpdate(); else drawInterior(IN.rec); }); }, inRec};

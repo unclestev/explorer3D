@@ -28,7 +28,8 @@ function traffic(dt,x,y,along,limit,cap){
     if(dir<-.5){ if(at<.3&&f>-5&&f<200) oncomingNear=Math.min(oncomingNear,f);              // coming the other way in the left half
       if(Math.abs(r)<1.8&&f>0&&f<70) out.target=Math.min(out.target,cap(0,f-12)); }        // straight at us: stop short
     else if(dir>.5){
-      if(Math.abs(r)<2.1&&f>2&&f<ld){ lead=a; ld=f; }                // (the car being passed counts until we're beside it)
+      const room=f-((a.mesh&&a.mesh.userData.len||4.8)-4.8)/2;      // a long truck's tail is nearer than its middle says
+      if(Math.abs(r)<2.1&&f>2&&room<ld){ lead=a; ld=room; }                // (the car being passed counts until we're beside it)
       if(at<.3&&f>-15&&f<40&&a!==A.passCar) leftBusy=true;
       if(at>.3&&f>-10&&f<12&&a!==A.passCar) rightBusyNear=true; } }
   // follow the car ahead: never closer than ~12 m, at its speed

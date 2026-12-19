@@ -17,18 +17,20 @@ const IGN={state:'on',t:0};
 function HOLD(u){ return Math.min(1,u*5)*(u<1?1:Math.exp(-(u-1)*3.2)); }
 window.IGN=IGN;
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1600); };
-const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&CARKEY==='modely')?'ev':/^javelin|^muscle70$/.test(CARKEY||'')?'v8':CARKEY==='navigator'?'lux':'gas';
-const CRANK={gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
+const kind=()=>mode==='tractor'?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&(isTesla(CARKEY)||CARKEY==='golfcart'))?'ev':/^javelin|^muscle70$|^raptor$/.test(CARKEY||'')?'v8':/^(navi(gator|19|23)|aviator)$/.test(CARKEY||'')?'lux':CARKEY==='timemachine'?'dmc':'gas';
+const CRANK={dmc:1.7,gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
                                                                   // as the engine comes quietly to life (owner 2026-11-21)                       // seconds of cranking before it catches
 IGN.drive=()=>IGN.state==='on';
+IGN.set=function(s){ IGN.state=s; IGN.t=0; show(); };       /* no sound, no cranking (js/enh/golfround.js hands a vehicle back running) */
 IGN.button=function(){
   if(mode!=='car'&&mode!=='tractor') return;
+  if(typeof CARKEY==='string'&&CARKEY==='golfcart'){ say('The golf cart has no key: just drive'); return; }
   if(IGN.state==='on'||IGN.state==='crank'){
     if(Math.abs(S.v||0)>2.3){ say('Slow down to switch the engine off'); return; }
     IGN.state='stop'; IGN.t=0; if(window.AUTO&&AUTO.on) AUTO.takeover();
-    say(kind()==='ev'?'⏻ Model Y off':'🔑 Engine off'); }
+    say(kind()==='ev'?'⏻ '+CARSPEC.name.replace('Tesla ','')+' off':'🔑 Engine off'); }
   else { const k=kind();
-    if(k==='ev'){ IGN.state='on'; if(!custom()) teslaChime(); say('⏻ Model Y on — ready to drive'); }
+    if(k==='ev'){ IGN.state='on'; if(!custom()) teslaChime(); say('⏻ '+CARSPEC.name.replace('Tesla ','')+' on — ready to drive'); }
     else { IGN.state='crank'; IGN.t=0; const own=custom();             // your own start-up sound (⚙️), if you chose one, replaces the chimes
       if(k==='gas'){ startLayer(); if(!own) explorerChime(); } else if(k!=='lux') starter(CRANK[k],k); if(!own&&k==='lux') welcome(); say('🔑 Starting…',1000); } }
   show();
@@ -59,11 +61,12 @@ FRAME_HOOKS.push(function ignition(dt){
 });
 /* getting in (owner 2026-11-22: "when I get in the car, can the car be off?"): climbing back in after a walk, or picking
    another car or the tractor, you find it switched off — press start. The game still opens with the engine running, and
-   the boat and the hang glider are always "on". */
+   the boat and the hang glider are always "on". Getting out changes nothing: a car you switched off stays off, so its
+   music stays quiet (owner 2026-12-18: it started playing again once they were outside). */
 let ready=false; setTimeout(()=>{ ready=true; },4000);             // the car chosen while the game loads doesn't count
-const parked=()=>{ if(!(mode==='car'||mode==='tractor')) return false; IGN.state='off'; IGN.t=0; show(); return true; };
+const parked=()=>{ if(!(mode==='car'||mode==='tractor')) return false; if(typeof CARKEY==='string'&&CARKEY==='golfcart') return false;   /* the golf cart has no key: get in and go */ IGN.state='off'; IGN.t=0; show(); return true; };
 { const prev=window.onCarChange; window.onCarChange=k=>{ if(prev) prev(k); if(!(ready&&parked())){ IGN.state='on'; show(); } }; }
-{ const prev=window.onModeChange; window.onModeChange=(m,was)=>{ if(prev) prev(m,was); if(!(ready&&was==='walk'&&parked())){ IGN.state='on'; show(); } }; }
+{ const prev=window.onModeChange; window.onModeChange=(m,was)=>{ if(prev) prev(m,was); if(m!=='walk'&&!(ready&&was==='walk'&&parked())){ IGN.state='on'; show(); } }; }
 
 /* Explorer start-up layer (owner 2026-11-21: "make it sound like the one I sent you" — a 2022 Explorer starting). The game's
    engine sound is the smooth note of the exhaust; the video also has the starter's low groan and the engine's mechanical
@@ -144,9 +147,10 @@ function starter(len,k){
       s=(s*1664525+1013904223)>>>0; const nz=s/4294967296-.5; lp+=(nz-lp)*.25; lp2+=(nz-lp2)*.04;
       /* a snowmobile's starter: a high, whirring electric motor on a small gear — the pinion's clack as it meshes, then a strained
          whine that slows with each compression stroke (3 cylinders, ~4.5 a second cranking), with a coarse rattle of the engine over */
+      const stut=k==='dmc'?(t<len*.62&&Math.sin(2*Math.PI*t*2.6)<-.25?.12:1):1;   /* the time machine's starter catches, drops out and catches again */
       const pulse=sl?(.55+.45*Math.pow(.5+.5*Math.sin(2*Math.PI*t*4.5),1.6)):.75+.25*Math.sin(2*Math.PI*t*(k==='diesel'?4:5));   // the compression strokes load it
       const env=Math.min(1,t/(sl?.012:.03))*Math.min(1,(len+.05-t)/.05), clack=sl&&t<.05?Math.exp(-t*140)*nz*3:0;
-      d[i]=sl?((Math.sin(ph)*.42+Math.sin(ph*2)*.2+Math.sin(ph2)*.09+lp*.3+lp2*.55*pulse)*pulse*env*.55+clack*.5):(Math.sin(ph)*.5+Math.sin(ph*2)*.25+Math.sin(ph2)*.12+lp*.6)*pulse*env*.5; }
+      d[i]=sl?((Math.sin(ph)*.42+Math.sin(ph*2)*.2+Math.sin(ph2)*.09+lp*.3+lp2*.55*pulse)*pulse*env*.55+clack*.5):(Math.sin(ph)*.5+Math.sin(ph*2)*.25+Math.sin(ph2)*.12+lp*.6)*pulse*env*.5*stut; }
     const src=A.ctx.createBufferSource(); src.buffer=b; const g=A.ctx.createGain(); g.gain.value=(window.COCKPIT&&COCKPIT.on?.8:.45)*(k==='gas'?.5:1);   // the Explorer's starter is barely heard
     src.connect(g); g.connect(A.bus); src.start(); }catch(e){ console.warn('starter',e); } }
 
@@ -189,7 +193,8 @@ function welcome(){ const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!A.bus||!S
    video"). Saved only in this browser (localStorage ydStartSnd_<car>), never uploaded or put in the game's files; plays
    when you start that car, along with the starter (in place of the Navigator's built-in chime). Audio or video files up to ~2.5 MB (only the sound is used). */
 const SKEY=()=>'ydStartSnd_'+(mode==='tractor'?'tractor':CARKEY), DEC={};
-function stored(){ try{ return localStorage.getItem(SKEY()); }catch(e){ return null; } }
+/* the 2019 and 2023 Navigators sound like the original: without a file of their own they play the one set for it */
+function stored(){ try{ return localStorage.getItem(SKEY())||(mode!=='tractor'&&/^navi(19|23)$/.test(CARKEY)?localStorage.getItem('ydStartSnd_navigator'):null); }catch(e){ return null; } }
 function custom(){ const d=stored(); if(!d) return false;
   const A=window.SOUND&&SOUND.state; if(!A||!A.ctx||!SOUND.on||A.ctx.state!=='running') return true;
   const play=buf=>{ try{ const src=A.ctx.createBufferSource(); src.buffer=buf; const g=A.ctx.createGain(); g.gain.value=window.COCKPIT&&COCKPIT.on?1:.6;
@@ -198,7 +203,7 @@ function custom(){ const d=stored(); if(!d) return false;
   else { const bin=atob(d.split(',')[1]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
     A.ctx.decodeAudioData(u.buffer).then(b=>{ DEC[d.length+d.slice(-32)]=b; play(b); }).catch(e=>{ console.warn('start sound',e); say('That sound file can\'t be played here'); }); }
   return true; }
-function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&(CARKEY==='navigator'||CARKEY==='modely'))?'Built-in chime':'None — just the engine'; }
+function sndStat(){ const el=document.getElementById('startSndStat'); if(el) el.textContent=stored()?'Your file, for this car':(mode!=='tractor'&&(/^navi(gator|19|23)$/.test(CARKEY)||isTesla(CARKEY)))?'Built-in chime':'None — just the engine'; }
 { const fb=document.getElementById('startSndBtn'), fi=document.getElementById('startSndFile'), rb=document.getElementById('startSndReset');
   if(fb&&fi){ fb.addEventListener('click',e=>{ e.stopPropagation(); fi.click(); });
     fi.addEventListener('change',()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(!f) return;

@@ -209,7 +209,7 @@ function step(rec,dt,pl){
   if(P.t>0){ P.t-=dt; if(P.t<=0){ P.t=0; u.puck.visible=true; P.x=P.y=P.vx=P.vy=0; P.in=0; } else { if(fire) R.charge=0; return; } }
   if(P.cd>0) P.cd-=dt;
   if(fire){ const q=R.charge; R.charge=0;
-    if(dist<2.1&&onI){ const sp2=13+q*17; P.vx=fx*sp2+pvx*.35; P.vy=fy*sp2+pvy*.35; P.cd=.4; R.shots++; score(); if(q>.7) toast('Slap shot!',900); }
+    if(dist<2.1&&onI){ const sp2=13+q*17; P.vx=fx*sp2+pvx*.35; P.vy=fy*sp2+pvy*.35; P.cd=.4; R.shots++; if(window.SPORTS) SPORTS.hockey('shot'); score(); if(q>.7) toast('Slap shot!',900); }
     if(window.WALK) WALK.state.swing=.32; }
   if(!P.in&&P.cd<=0&&onI){
     const bx=px+fx*1.1, by=py+fy*1.1, bd=Math.hypot(P.x-bx,P.y-by);
@@ -225,7 +225,7 @@ function step(rec,dt,pl){
       for(const z of[-GW/2,GW/2]){ const ddx=P.x-gl, ddy=P.y-z, d=Math.hypot(ddx,ddy); if(d<PUCKR+.04&&d>1e-6){ const nx=ddx/d, ny=ddy/d, vn=P.vx*nx+P.vy*ny; if(vn<0){ P.vx-=1.7*vn*nx; P.vy-=1.7*vn*ny; } P.x=gl+nx*(PUCKR+.04); P.y=z+ny*(PUCKR+.04); } }   // the posts
       const dep=e*(P.x-gl);                                                                                                               // metres past the goal line, into the net
       if(!P.in&&dep>0&&dep<GD&&Math.abs(P.y)<GW/2-.02){
-        if(e*(ox-gl)<=0&&e*P.vx>0){ P.in=e; R.goals++; score(); toast('🚨 GOAL!',1800); horn(); P.t=0; P.vx*=.3; P.vy*=.3; u.goalT=2.4; }                  // crossed the line between the posts
+        if(e*(ox-gl)<=0&&e*P.vx>0){ P.in=e; R.goals++; if(window.SPORTS) SPORTS.hockey('goal'); score(); toast('🚨 GOAL!',1800); horn(); P.t=0; P.vx*=.3; P.vy*=.3; u.goalT=2.4; }                  // crossed the line between the posts
         else if(Math.abs(oy)>=GW/2-.02){ P.y=Math.sign(oy)*(GW/2-.02+.001); P.vy=-P.vy*.3; }                                                    // through the side netting: no
         else if(e*(ox-gl)>=GD*.5){ P.x=gl+e*(GD+.001); P.vx=-P.vx*.3; }                                                                        // through the back: no
         else { P.x=gl-e*.001; P.vx=-P.vx*.4; } }

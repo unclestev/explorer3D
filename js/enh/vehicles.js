@@ -104,11 +104,10 @@ function geo(kind){
 }
 function pickKind(){ let r=Math.random(); for(const k of Object.keys(KINDS)){ r-=KINDS[k].share; if(r<=0) return k; } return 'luxury'; }
 
-// build one car; returns a Group with userData {wheels, fronts, r} for spinning and steering
+// build one traffic car; returns a Group with userData {wheels, fronts, r} for spinning and steering, {len, wid} in metres
 function build(shadowMat){
-  const rk=pickReal(); if(rk) return buildReal(rk,shadowMat);
-  const kind=pickKind(), K=KINDS[kind];
-  return buildKind(kind,K.colors[Math.floor(Math.random()*K.colors.length)],shadowMat);
+  const k=pickReal(), C=REAL[k].colors;
+  return buildReal(k,C[Math.floor(Math.random()*C.length)],shadowMat);
 }
 function buildKind(kind,col,shadowMat){
   const m=mats(), K=KINDS[kind], G=geo(kind);
@@ -144,24 +143,33 @@ function buildPolice(shadowMat){
   g.userData={wheels,fronts,r:w.r,wb:Math.abs(w.f-w.b),kind:'police',spin:0,steer:0,lights:{red,blue,on:POL.red,onB:POL.blue,dim:POL.dim}};
   return g;
 }
-/* ---------- the drivable cars' own 3D models in traffic (owner 2026-11-23: "have the drivable cars also be other cars
-   we see on the road") ----------
-   About 1 traffic car in 4 is an Expedition (random paint), a Model Y (Pearl White) or the Javelin AMX (mostly black, gold stripe). Each .glb is
-   loaded once (only when such a car first turns up) and turned into a template: every part merged by kind of surface
-   (paint, glass, lamps, shiny, matte; colours kept as vertex colours), so a car is ~6 draw calls plus 2-3 per wheel
-   instead of 30-50. No interiors (the cabin is built by cockpit.js for your own car only; the Javelin's "Interior" part is
-   dropped, as are the Model Y's Interior* parts) and the glass is opaque dark tint. Traffic Model Ys are Pearl White
-   like the owner's (`photos`: they keep the model's own paint colour; older builds of it had photo panels). A car shows its real model only near you (traffic.js: within ~80 m, and only the nearest few:
-   Low 2, Medium 3, High 4); farther away, or before the model has loaded, it is the similar low-poly design underneath
-   (Expedition → big SUV, Model Y → luxury SUV, Javelin and 70's Muscle Car → classic coupe) in the same paint. */
-const REAL_SHARE=.25;
+/* ---------- every car on the road is one of the drivable cars' 3D models (owner 2026-12-19: "all of the cars in the game are
+   coming from our 3d modeled cars that we can drive… different colors like they are now, but all would be proper cars") ----------
+   They are light copies made by tools/make-traffic.py (models/traffic/): <key>.glb ~16k triangles for the nearest few and
+   <key>-far.glb ~5k for the rest, outside only, windows solid. Each is loaded once and turned into a template: every part
+   merged by kind of surface (paint, glass, lamps, shiny, matte; colours kept as vertex colours), so a car is ~6 draw calls
+   plus 2-3 per wheel. The low-poly design underneath (`lo`) shows only until the copy has loaded, or if it can't.
+   len / wid: metres, for spacing, bumps (js/enh/feel.js) and the shadow. The time machine is left out; the snow plow only
+   turns up while it snows or snow lies, and drives slowly. */
+const VER='?v=2';                                   // bump when tools/make-traffic.py's files change
+const PAINTS=[0xf1f3f5,0x141518,0xaab2bb,0x6b7280,0xb91c1c,0x1d4ed8,0x1c2b40,0x14532d,0x7a1b1b,0x3a2a22,0xb4c3d2,0x0f766e];
 const REAL={
-  expedition:{share:.3,lo:'big',colors:[0xb4c3d2,0x0f1114,0xeeeeec,0x6e7680,0x1c2b40,0x7a1b1b,0x3a2a22]},
-  modely:{share:.3,lo:'luxury',colors:[0xeceeee],photos:true},       // Pearl White only, in the model's own paint colour
-  javelin3d2:{share:.4,lo:'classic',colors:[0x141518,0x141518,0x141518,0xc2410c,0x15803d,0x1e3a8a,0x8b1a1a,0xf1f1ee]},   // mostly black like the owner's; the gold stripe stays
-  muscle70:{share:.3,lo:'classic',colors:[0x1e3a8a,0xb91c1c,0xf1f1ee,0x15803d,0x141518,0x5b2a6e]},   // the 70's Muscle Car (owner 2026-11-23): brighter colours than the black Javelin; the gold stripe stays
+  explorer:{lo:'big',colors:PAINTS,len:5.05,wid:2.0},
+  explorerxlt:{lo:'big',colors:PAINTS,len:5.05,wid:2.0},
+  raptor:{lo:'offroad',colors:[...PAINTS,0xc2410c],len:5.9,wid:2.2},
+  escalade:{lo:'big',colors:PAINTS,len:5.4,wid:2.1},
+  navi19:{lo:'big',colors:PAINTS,len:5.35,wid:2.05},
+  navi23:{lo:'big',colors:PAINTS,len:5.7,wid:2.05},
+  aviator:{lo:'luxury',colors:PAINTS,len:5.1,wid:2.02},
+  expedition:{lo:'big',colors:PAINTS,len:5.4,wid:2.03},
+  modely:{lo:'luxury',colors:PAINTS,len:4.8,wid:1.92},
+  modelx:{lo:'luxury',colors:PAINTS,len:5.05,wid:2.0,ext:'.bin'},
+  javelin3d2:{lo:'classic',colors:[0x141518,0x141518,0x141518,0xc2410c,0x15803d,0x1e3a8a,0x8b1a1a,0xf1f1ee],len:5.0,wid:1.96},   // mostly black like the owner's; the gold stripe stays
+  muscle70:{lo:'classic',colors:[0x1e3a8a,0xb91c1c,0xf1f1ee,0x15803d,0x141518,0x5b2a6e],len:5.0,wid:1.96},
+  snowplow:{lo:'big',colors:[0xe2730e],len:9.7,wid:2.6,slow:.55,snow:true},
 };
-const RM={};                                        // key -> {parts, wheels, r, wb, paint:{metal,rough}} once loaded; 'loading' / 'fail'
+const RM={};                                        // file (key or key-far) -> {parts, wheels, r, wb, paint:{metal,rough}} once loaded; 'loading' / 'fail'
+const WAIT={};                                      // file -> callbacks for when it has loaded
 const RMAT={};
 function rmats(){
   if(RMAT.ok) return RMAT; RMAT.ok=true;
@@ -173,32 +181,38 @@ function rmats(){
   RMAT.paint={};
   return RMAT;
 }
-function realPaint(key,hex){ const R=rmats(), id=key+':'+hex; if(R.paint[id]) return R.paint[id]; const p=RM[key].paint;
-  return R.paint[id]=new THREE.MeshStandardMaterial({color:REAL[key].photos&&p.col!=null?p.col:hex,metalness:p.metal,roughness:p.rough,envMap:R.env,side:THREE.DoubleSide}); }
+function realPaint(T,id,hex){ const R=rmats(), k=id+':'+hex;
+  return R.paint[k]||(R.paint[k]=new THREE.MeshStandardMaterial({color:hex,metalness:T.paint.metal,roughness:T.paint.rough,envMap:R.env,side:THREE.DoubleSide})); }
+// which car next: a shuffled bag, so every model turns up before any repeats
+let BAG=[];
+function snowy(){ const W=window.YD&&YD.AT&&YD.AT.wx; return !!(W&&W.type==='snow')||(window.SNOWCOVER?SNOWCOVER.level:0)>=.2; }
 function pickReal(){
-  if(Math.random()>=REAL_SHARE) return null;
-  const ks=Object.keys(REAL).filter(k=>RM[k]!=='fail'&&typeof CARS!=='undefined'&&CARS[k]&&CARS[k].model); if(!ks.length) return null;
-  let t=ks.reduce((s,k)=>s+REAL[k].share,0), r=Math.random()*t; for(const k of ks){ r-=REAL[k].share; if(r<=0) return k; } return ks[0];
+  for(;;){
+    if(!BAG.length){ BAG=Object.keys(REAL); for(let i=BAG.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [BAG[i],BAG[j]]=[BAG[j],BAG[i]]; } }
+    const k=BAG.pop(); if(!REAL[k].snow||snowy()) return k;
+  }
 }
-function buildReal(key,shadowMat){
-  const R=REAL[key], col=R.colors[Math.floor(Math.random()*R.colors.length)];
-  const g=buildKind(R.lo,col,shadowMat), u=g.userData;
-  u.real={key,col,on:false,hi:null,lo:g.children.filter(c=>c.geometry!==geo(R.lo).shadow),lw:u.wheels,lf:u.fronts,lr:u.r,lwb:u.wb};
-  loadReal(key);
+function buildReal(key,col,shadowMat){
+  const R=REAL[key];
+  const g=buildKind(R.lo,col,shadowMat), u=g.userData, sh=geo(R.lo).shadow;
+  for(const c of g.children) if(c.geometry===sh) c.scale.set(R.wid/KINDS[R.lo].W,1,R.len/5.2);
+  u.len=R.len; u.wid=R.wid; u.slow=R.slow||1;
+  u.real={key,col,show:-1,hi:[],lo:g.children.filter(c=>c.geometry!==sh),lw:u.wheels,lf:u.fronts,lr:u.r,lwb:u.wb};
+  loadReal(key+'-far');
   return g;
 }
-function loadReal(key){
-  if(RM[key]) return; RM[key]='loading';
-  const url=CARS[key].model;
-  const go=()=>new THREE.GLTFLoader().load(url,gl=>{ try{ RM[key]=template(gl,key); }catch(e){ RM[key]='fail'; console.warn('traffic model '+key,e); } },
-    undefined,e=>{ RM[key]='fail'; console.warn('traffic model '+key+' could not load',e); });
-  if(THREE.GLTFLoader) go();
-  else{ const s=document.createElement('script'); s.src='js/lib/GLTFLoader.js?v=1'; s.onload=go; s.onerror=()=>{ RM[key]='fail'; }; document.head.appendChild(s); }
+function loadReal(file,then){
+  const T=RM[file];
+  if(T){ if(then){ if(T.parts) then(); else if(T==='loading') WAIT[file].push(then); } return; }
+  RM[file]='loading'; WAIT[file]=then?[then]:[];
+  const key=file.replace(/-far$/,''), url='models/traffic/'+file+(REAL[key].ext||'.glb')+VER;
+  const fail=e=>{ RM[file]='fail'; console.warn('traffic model '+file,e); };
+  const go=()=>loadGLB(url,gl=>{ try{ RM[file]=template(gl); }catch(e){ return fail(e); }
+    for(const f of WAIT[file].splice(0)){ try{ f(); }catch(e){ console.warn(e); } } dirty=true; },fail);
+  (window.gltfReady?gltfReady():Promise.reject()).then(()=>{ try{ go(); }catch(e){ fail(e); } },fail);
 }
 // what kind of surface a glTF material is (null: leave the part out)
-function rclass(m,key){ const n=m.name||'';
-  if(/photo/i.test(n)) return REAL[key].photos?'photo:'+m.uuid:null;
-  if(/interior/i.test(n)) return null;
+function rclass(m){ const n=m.name||'';
   if(/paint/i.test(n)) return 'paint';
   if(/glass/i.test(n)) return 'glass';
   if(/tail|redlens/i.test(n)) return 'tail';
@@ -227,22 +241,21 @@ function joinBaked(list,c){
   if(list.every(b=>b.uv)){ const uv=new Float32Array(n*2); let k=0; for(const b of list){ uv.set(b.uv,k*2); k+=b.n; } g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); }
   if(c) g.translate(-c.x,-c.y,-c.z); g.computeBoundingSphere(); return g;
 }
-function template(gl,key){
+function template(gl){
   const root=gl.scene; root.updateMatrixWorld(true);
   const flip=new THREE.Matrix4().makeRotationY(Math.PI);                              // glTF faces +z, traffic cars face -z
   const isW=n=>/^wheel/i.test(n||'')&&!/well|arch|house/i.test(n);
   const wn=[]; root.traverse(o=>{ if(isW(o.name)&&!isW(o.parent&&o.parent.name)) wn.push(o); });
   const wheelOf=o=>{ for(let p=o;p;p=p.parent) if(wn.includes(p)) return p; return null; };
-  const body={}, wb=new Map(), paint={metal:.3,rough:.4}, own={};
+  const body={}, wb=new Map(), paint={metal:.3,rough:.4};
   root.traverse(o=>{ if(!o.isMesh) return;
     const ms=Array.isArray(o.material)?o.material:[o.material], M=new THREE.Matrix4().multiplyMatrices(flip,o.matrixWorld);
-    if(ms.some(m=>/tail|head/i.test(m.name||''))&&!ms.some(m=>/photo/i.test(m.name||''))){        // lamps are built 3.5 cm in: push them out as js/game.js does
+    if(ms.some(m=>/tail|head/i.test(m.name||''))){        // lamps are built 3.5 cm in: push them out as js/game.js does
       const bb=new THREE.Box3().setFromObject(o); M.multiplyMatrices(flip,new THREE.Matrix4().makeTranslation(0,0,Math.sign((bb.min.z+bb.max.z)/2)*.035).multiply(o.matrixWorld)); }
     const groups=Array.isArray(o.material)&&o.geometry.groups.length?o.geometry.groups:[{start:0,count:null,materialIndex:0}];
-    for(const gr of groups){ const m=ms[gr.materialIndex||0]; if(!m) continue; const cls=rclass(m,key); if(!cls) continue;
-      if(cls.startsWith('photo')&&!own[cls]){ own[cls]=m; if(m.isMeshStandardMaterial){ m.envMap=rmats().env; m.envMapIntensity=1; } if(m.map){ m.map.encoding=THREE.LinearEncoding; m.map.needsUpdate=true; } m.depthWrite=false; m.polygonOffset=true; m.polygonOffsetFactor=-2; m.polygonOffsetUnits=-4; m.needsUpdate=true; }   // as js/game.js treats them
-      const col=cls.startsWith('photo')?new THREE.Color(1,1,1):m.color?m.color.clone():new THREE.Color(1,1,1); if(Math.max(col.r,col.g,col.b)>=.05) col.convertLinearToSRGB();   // as js/game.js does
-      if(cls==='paint'){ paint.metal=Math.min(.6,m.metalness??.3); paint.rough=Math.max(.25,m.roughness??.4); paint.col=col.getHex(); if(REAL[key].photos&&!own.paint){ own.paint=m; if(m.map) m.map=null; if(Math.max(m.color.r,m.color.g,m.color.b)>=.05) m.color.convertLinearToSRGB(); m.envMap=rmats().env; m.envMapIntensity=1; m.needsUpdate=true; } }
+    for(const gr of groups){ const m=ms[gr.materialIndex||0]; if(!m) continue; const cls=rclass(m);
+      const col=m.color?m.color.clone():new THREE.Color(1,1,1); if(Math.max(col.r,col.g,col.b)>=.05) col.convertLinearToSRGB();   // as js/game.js does
+      if(cls==='paint'){ paint.metal=Math.min(.6,m.metalness??.3); paint.rough=Math.max(.25,m.roughness??.4); }
       const w=wheelOf(o), bucket=w?(wb.get(w)||(wb.set(w,{}),wb.get(w))):body;
       (bucket[cls]||(bucket[cls]=[])).push(bake(o,M,gr.start,gr.count,col)); } });
   const wheels=[]; let r=.35;
@@ -250,24 +263,34 @@ function template(gl,key){
     const ps=Object.keys(bk).map(cls=>({cls,geo:joinBaked(bk[cls],c)}));
     const bb=new THREE.Box3(); for(const p of ps){ p.geo.computeBoundingBox(); bb.union(p.geo.boundingBox); } r=Math.max(.15,(bb.max.y-bb.min.y)/2);
     wheels.push({c,parts:ps,front:c.z<0}); }
-  const parts=Object.keys(body).map(cls=>({cls,geo:joinBaked(body[cls]),mat:own[cls]})).sort((p,q)=>p.cls.startsWith('photo')-q.cls.startsWith('photo'));   // photos drawn last (they lie on the paint)
+  const parts=Object.keys(body).map(cls=>({cls,geo:joinBaked(body[cls])}));
   const zs=wheels.map(w=>w.c.z);
   return {parts,wheels,r,wb:zs.length?Math.max(...zs)-Math.min(...zs):2.8,paint};
 }
-// show the real model (on) or the low-poly stand-in; returns whether the real model is showing
-function detail(g,on){
+// one level of detail of one car as a Group (body, then the four or six wheels on their steering pivots)
+function copy(T,key,col){ const Mt=rmats(), h=new THREE.Group(), hw=[], hf=[], mat=p=>p.cls==='paint'?realPaint(T,key,col):Mt[p.cls];
+  for(const p of T.parts) h.add(new THREE.Mesh(p.geo,mat(p)));
+  for(const w of T.wheels){ const pv=new THREE.Group(); pv.position.copy(w.c); h.add(pv); const wh=new THREE.Group(); pv.add(wh);
+    for(const p of w.parts) wh.add(new THREE.Mesh(p.geo,mat(p)));
+    wh.rotation.order='YXZ'; hw.push(wh); if(w.front) hf.push(pv); }
+  return {h,hw,hf,T}; }
+// show the near copy (near) or the far one; whichever has loaded if the wanted one hasn't. Returns whether the near one shows
+function detail(g,near){
   const u=g.userData, R=u.real; if(!R) return false;
-  const T=RM[R.key]; if(on&&!(T&&T.parts)){ if(!T) loadReal(R.key); on=false; }
-  if(on&&!R.hi){ const Mt=rmats(), h=new THREE.Group(), hw=[], hf=[];
-    for(const p of T.parts){ const me=new THREE.Mesh(p.geo,p.mat||(p.cls==='paint'?realPaint(R.key,R.col):Mt[p.cls])); if(p.cls.startsWith('photo')) me.renderOrder=1; h.add(me); }
-    for(const w of T.wheels){ const pv=new THREE.Group(); pv.position.copy(w.c); h.add(pv); const wh=new THREE.Group(); pv.add(wh);
-      for(const p of w.parts) wh.add(new THREE.Mesh(p.geo,p.cls==='paint'?realPaint(R.key,R.col):Mt[p.cls]));
-      wh.rotation.order='YXZ'; hw.push(wh); if(w.front) hf.push(pv); }
-    h.visible=false; g.add(h); R.hi=h; R.hw=hw; R.hf=hf; }
-  if(on===R.on) return on; R.on=on;
-  for(const c of R.lo) c.visible=!on; if(R.hi) R.hi.visible=on;
-  u.wheels=on?R.hw:R.lw; u.fronts=on?R.hf:R.lf; u.r=on?T.r:R.lr; u.wb=on?T.wb:R.lwb; u.kind=on?R.key:R.lo&&REAL[R.key].lo;
-  return on;
+  const files=[R.key+'-far',R.key]; let lv=near?1:0; const T=RM[files[lv]];
+  if(!(T&&T.parts)){ if(!T) loadReal(files[lv]); lv=1-lv; if(!(RM[files[lv]]&&RM[files[lv]].parts)) lv=-1; }
+  if(lv===R.show) return lv===1; R.show=lv;
+  if(lv>=0&&!R.hi[lv]){ R.hi[lv]=copy(RM[files[lv]],R.key,R.col); g.add(R.hi[lv].h); }
+  for(const c of R.lo) c.visible=lv<0; R.hi.forEach((c,i)=>{ if(c) c.h.visible=i===lv; });
+  const c=lv<0?null:R.hi[lv];
+  if(c){ for(let i=0;i<c.hw.length;i++) c.hw[i].rotation.x=u.spin; }
+  u.wheels=c?c.hw:R.lw; u.fronts=c?c.hf:R.lf; u.r=c?c.T.r:R.lr; u.wb=c?c.T.wb:R.lwb;
+  return lv===1;
 }
-YD.VEH={build,buildKind,buildPolice,mats,KINDS,detail,REAL};   /* buildKind: js/enh/interiors.js puts seeded cars on a dealer's showroom floor */
+// a parked car for a showroom floor (js/enh/interiors.js); `fix` is applied to the group again when the model arrives
+function show(key,col,fix){ const g=buildReal(key,col,null);
+  const put=()=>{ detail(g,true); if(fix) g.traverse(fix); };
+  loadReal(key+'-far',put); loadReal(key,put); return g; }
+const SHOW=Object.keys(REAL).filter(k=>!REAL[k].snow);
+YD.VEH={build,buildKind,buildPolice,mats,KINDS,detail,REAL,show,SHOW};   /* show: js/enh/interiors.js puts seeded cars on a dealer's showroom floor */
 })();

@@ -16,7 +16,7 @@
 (()=>{
 'use strict';
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1800); };
-const OK=()=>typeof CARKEY!=='undefined'&&(CARKEY==='explorer'||CARKEY==='expedition')&&typeof mode!=='undefined'&&mode==='car';
+const OK=()=>typeof CARKEY!=='undefined'&&(CARKEY==='explorer'||CARKEY==='explorerphoto'||CARKEY==='explorerxlt'||CARKEY==='raptor'||CARKEY==='escalade'||CARKEY==='expedition')&&typeof mode!=='undefined'&&mode==='car';
 const angd=(a,b)=>((a-b+540)%360)-180;                             // a - b, -180..180
 const R={state:'off',side:1,t0:0,start:null,dist:0,last:null,phase:'',h0:0,ht:0,pd:0,stuck:0,held:false,dir:0,msgT:0};
 

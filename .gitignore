@@ -5,3 +5,8 @@ __pycache__/
 CLAUDE.local.md
 node_modules/
 tools/_ref/
+# licensed model: only the packed .bin is published
+models/model-x*.glb
+*.fbx
+*.FBX
+models/traffic/modelx*.glb

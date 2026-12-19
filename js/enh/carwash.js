@@ -21,9 +21,9 @@ const W={sites:[],raw:[],at:null,busy:false,retry:0,ride:null,fx:null};
 
 /* ---------- finding car washes ---------- */
 function parse(j){ const out=[]; for(const e of (j&&j.elements)||[]){ const t=e.tags||{}, c=e.center||e; if(c.lat==null) continue;
-    out.push({lat:c.lat,lng:c.lon,name:t.name||'',self:t.self_service==='yes',auto:t.automated==='yes',tags:{b:t.building?1:0}}); } return out; }
+    out.push({lat:c.lat,lng:c.lon,name:t.name||'',self:t.self_service==='yes',brand:t.brand||'',auto:t.automated==='yes',tags:{b:t.building?1:0}}); } return out; }
 function load(){ if(W.busy||typeof ovFetch!=='function'||typeof S==='undefined'||Date.now()<W.retry) return;
-  const lat=S.lat, lng=S.lng; W.busy=true; const ck='ydCw1:'+(Math.round(lat*10)/10).toFixed(1)+','+(Math.round(lng*10)/10).toFixed(1);
+  const lat=S.lat, lng=S.lng; W.busy=true; const ck='ydCw2:'+(Math.round(lat*10)/10).toFixed(1)+','+(Math.round(lng*10)/10).toFixed(1);
   const ar=`(around:6000,${lat.toFixed(5)},${lng.toFixed(5)})`, q=`[out:json][timeout:25];(node["amenity"="car_wash"]${ar};way["amenity"="car_wash"]${ar};);out center tags;`;
   const done=l=>{ W.busy=false; W.at=[lat,lng]; W.raw=l; };
   try{ const c=JSON.parse(localStorage.getItem(ck)||'null'); if(c) W.raw=c; }catch(e){}
@@ -63,7 +63,16 @@ let GK=9100000;
 function doorway(r,hit,width){ if(!hit||hit.len<2.8) return null;
   const a=r.p[hit.ei], b=r.p[(hit.ei+1)%r.p.length], ux=(b[0]-a[0])/hit.len, uy=(b[1]-a[1])/hit.len, hw=Math.min(width/2,(hit.len-.8)/2);
   const s0=Math.max(.4,hit.s-hw), s1=Math.min(hit.len-.4,hit.s+hw);
-  return {ei:hit.ei,s0,s1,x0:a[0]+ux*s0,y0:a[1]+uy*s0,x1:a[0]+ux*s1,y1:a[1]+uy*s1,nx:uy,ny:-ux,gk:GK++,col:'#8e959c',D:12,fixed:true}; }
+  return {ei:hit.ei,s0,s1,x0:a[0]+ux*s0,y0:a[1]+uy*s0,x1:a[0]+ux*s1,y1:a[1]+uy*s1,nx:uy,ny:-ux,gk:GK++,col:'#8e959c',D:12,fixed:true,h:3.6}; }   /* h: a wash doorway is tall, so you see in (js/enh/walk.js) */
+
+/* the openings of each bay, on both long walls */
+function bayDoors(r,o){ const n=Math.max(1,Math.round(o.L/5)), slot=o.L/n, px=-o.uy, py=o.ux, doors=[];
+  for(let i=0;i<n;i++){ const t=(i+.5)*slot-o.L/2, x=o.cx+o.ux*t, y=o.cy+o.uy*t; if(!inP(r.p,x,y)) continue;
+    for(const d of [1,-1]){ const g=doorway(r,exitEdge(r.p,x,y,px*d,py*d),Math.min(3.8,slot-.8)); if(g) doors.push(g); } }
+  return {n,doors}; }
+/* which bay a spot is in or lined up with: {i, t (along the building from the bay's middle), v (across)} */
+function bayAt(s,lat,lng){ const o=s.o, q=loc(s.rec,lat,lng), dx=q[0]-o.cx, dy=q[1]-o.cy, u=dx*o.ux+dy*o.uy, v=-dx*o.uy+dy*o.ux, slot=o.L/s.bayN;
+  const i=Math.max(0,Math.min(s.bayN-1,Math.floor((u+o.L/2)/slot))); return {i,t:u-((i+.5)*slot-o.L/2),v}; }
 
 /* bind each found car wash to its building and decide what kind it is */
 function bind(){ if(!window.ROOFS||!ROOFS.doorsNear) return; const recs=ROOFS.doorsNear().filter(r=>r.p&&r.kx&&!r.house&&!r.parent); const have=new Set(W.sites.map(s=>s.id));
@@ -71,21 +80,51 @@ function bind(){ if(!window.ROOFS||!ROOFS.doorsNear) return; const recs=ROOFS.do
   const keys=new Map(recs.map(r=>[r.key,r]));
   for(const s of W.sites){ if(recs.includes(s.rec)) continue; const nr=keys.get(s.rec.key); if(!nr) continue; nr.garages=(nr.garages||[]).filter(g=>!g.fixed).concat(s.doors||[]); nr.furnish='carwash'; nr.wash=s; s.rec=nr; }
   for(const w of W.raw){ const id=w.lat.toFixed(5)+','+w.lng.toFixed(5); if(have.has(id)||Math.hypot((w.lat-S.lat)*MLAT,(w.lng-S.lng)*MLAT*Math.cos(S.lat*RAD))>400) continue;
-    let best=null, bd=1e9; for(const r of recs){ const q=loc(r,w.lat,w.lng), d=distP(r.p,q[0],q[1]); if(d<bd){ bd=d; best=r; } }
+    let s0=null, best=null, bd=1e9; for(const r of recs){ const q=loc(r,w.lat,w.lng), d=distP(r.p,q[0],q[1]); if(d<bd){ bd=d; best=r; } }
     if(!best||bd>14) continue;                                    /* no building of its own: an open-air wash, left alone */
     const o=obb(best.p); if(!o) continue; let tunnel=(o.L>=22&&o.L/o.Wd>=1.8)||(w.auto&&o.L>=16&&o.L/o.Wd>=1.6), lane=null, g1=null, g2=null;
     if(tunnel){ lane=bestLane(best.p,o); if(!lane||lane.len<12) tunnel=false; else {
       const px=-o.uy, py=o.ux, at=t=>[o.cx+o.ux*t+px*lane.off,o.cy+o.uy*t+py*lane.off], A=at(lane.t0), B=at(lane.t1);
       const hA=exitEdge(best.p,A[0],A[1],-o.ux,-o.uy), hB=exitEdge(best.p,B[0],B[1],o.ux,o.uy); g1=doorway(best,hA,4.8); g2=doorway(best,hB,4.8);
       if(!g1||!g2) tunnel=false; else { const ta=lane.t0-hA.t, tb=lane.t1+hB.t, m=at((ta+tb)/2); o.cx=m[0]; o.cy=m[1]; o.L=tb-ta; o.Wd=Math.min(o.Wd,6); } } }
-    const s={id,rec:best,name:w.name||'Car wash',kind:tunnel?'tunnel':'bay',o,lane:null,bayN:Math.max(1,Math.round(o.L/4.6))};
+    let kind=tunnel?'tunnel':'bay';
+    if(!tunnel){ /* self-serve bays: side by side along the long axis, you drive across the building. A big building with a
+         car wash point is a shop that also has one: no holes are cut in it */
+      if(o.Wd>14||o.L>50||o.L*o.Wd>550) continue;
+      /* a gas station shop tagged with its wash keeps its walls: self-serve, a wash-like name, or nothing to go on */
+      if(!w.self&&(w.auto||w.brand||(w.name&&!/wash|self|coin|spa|spray/i.test(w.name)))) continue; s0=bayDoors(best,o); if(!s0.doors.length) continue; }
+    const s={id,rec:best,name:w.name||w.brand||'Car wash',kind,o,lane:null,bayN:s0?s0.n:1};
+    if(s0){ best.garages=(best.garages||[]).filter(g=>!g.fixed).concat(s0.doors); s.doors=s0.doors;
+      if(window.GARAGE&&GARAGE.state) for(const g of s.doors) GARAGE.state.o[g.gk]=1; }
     if(tunnel){ best.garages=(best.garages||[]).filter(g=>!g.fixed).concat([g1,g2]); s.doors=[g1,g2];
       if(window.GARAGE&&GARAGE.state) for(const g of s.doors) GARAGE.state.o[g.gk]=1; }
     if(tunnel){ /* the entrance is the end nearer a street (cars come in from the road) */
       const rc=e=>{ const x=o.cx+e*o.ux*(o.L/2+9), y=o.cy+e*o.uy*(o.L/2+9); try{ return roadClear(best.cx+x/best.kx,best.cy+y/best.ky); }catch(_){ return 99; } };
       s.e0=rc(-1)<=rc(1)?1:-1; }                              /* e0 = +1: you drive toward +u, so the entrance is the -u end */
     best.furnish=best.furnish||'carwash'; best.wash=s; W.sites.push(s);
+    if(tunnel) rewall();
     if(window.WALK&&WALK.redrawInside&&WALK.inside&&WALK.inside.rec===best) WALK.redrawInside(); } }
+
+/* ---------- a clear way through the outside walls (owner 2026-12-18: "carwash entrances globally have clear clean passage into
+   the carwash and you can see the carwash components through the entry") ----------
+   js/enh/buildings.js asks: below the header, a tunnel's walls are its outline with the lane's strip cut right out, end to
+   end, and no door, window or trim goes over either mouth. */
+const HW=2.6;
+/* the part of a ring on one side of a line: keeps points where side(q) >= 0 */
+function half(p,side){ const out=[]; for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], sa=side(a), sb=side(b);
+    if(sa>=0) out.push(a); if((sa>=0)!==(sb>=0)){ const k=sa/(sa-sb); out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]); } }
+  return out; }
+function cut(ring){ for(const s of W.sites){ if(s.kind!=='tunnel') continue; const r=s.rec, o=s.o, p=ring.slice(0,-1).map(q=>loc(r,q[1],q[0]));
+    if(!inP(p,o.cx,o.cy)) continue;
+    const w=q=>-(q[0]-o.cx)*o.uy+(q[1]-o.cy)*o.ux, parts=[half(p,q=>w(q)-HW),half(p,q=>-w(q)-HW)].filter(h=>h.length>2);
+    return parts.map(h=>{ const l=h.map(q=>[r.cx+q[0]/r.kx,r.cy+q[1]/r.ky]); l.push(l[0]); return [l]; }); }
+  return null; }
+/* is a wall piece (middle at lng/lat, half as long as `hl`) over a mouth of a lane? */
+function mouth(lng,lat,hl){ for(const s of W.sites){ if(s.kind!=='tunnel'||!s.doors) continue; const r=s.rec, o=s.o, q=loc(r,lat,lng);
+    for(const g of s.doors){ const dx=q[0]-(g.x0+g.x1)/2, dy=q[1]-(g.y0+g.y1)/2; if(Math.abs(-dx*o.uy+dy*o.ux)<HW+hl&&Math.abs(dx*o.ux+dy*o.uy)<2.5) return true; } }
+  return false; }
+/* the walls and their details are redrawn when a tunnel is found */
+function rewall(){ if(!window.ROOFS||!ROOFS.walls) return; ROOFS.walls.cache.clear(); ROOFS.walls.sig=''; ROOFS.redo(null); dirty=true; }
 
 /* ---------- where the car is in a tunnel's lane ---------- */
 /* t: metres in from the entrance end (e = +1: the +u end is the exit), w: metres to the left of the lane's direction of travel */
@@ -98,6 +137,8 @@ function gate(lat,lng,nLat,nLng,ahead){
   for(const s of nearSites(lat,lng,30)){ const r=s.rec, o=s.o;
     if(s.kind==='tunnel'){ const f=frame(s,1,ahead[1],ahead[0]); const a=Math.abs(f.t-o.L/2);
       if(Math.abs(f.w)<2.1&&a<o.L/2+16) return 'pass';
+      const q=loc(r,ahead[1],ahead[0]); if(inP(r.p,q[0],q[1])) return 'wall'; }
+    else { const b=bayAt(s,ahead[1],ahead[0]); if(Math.abs(b.t)<1.7&&Math.abs(b.v)<o.Wd/2+8) return 'pass';
       const q=loc(r,ahead[1],ahead[0]); if(inP(r.p,q[0],q[1])) return 'wall'; } }
   return null; }
 
@@ -106,7 +147,7 @@ const STAGES=[[0,.1,'Pre-soak','#6aa8ff'],[.1,.27,'Soap and foam','#ff7ac8'],[.2
 const stageAt=f=>{ for(const s of STAGES) if(f>=s[0]&&f<s[1]) return s; return STAGES[STAGES.length-1]; };
 function eligible(){ if(off||mode!=='car'||(window.IGN&&!IGN.drive())) return null; if(W.ride) return null;
   for(const s of nearSites(S.lat,S.lng,24)){ if(s.kind!=='tunnel') continue;
-    for(const e of [s.e0||1]){ const f=frame(s,e,S.lat,S.lng), h=S.hdg*RAD, d=Math.sin(h)*f.ux+Math.cos(h)*f.uy;
+    for(const e of [(window.DRIVETHRU&&DRIVETHRU.washDir(s))||s.e0||1]){ const f=frame(s,e,S.lat,S.lng), h=S.hdg*RAD, d=Math.sin(h)*f.ux+Math.cos(h)*f.uy;
       if(f.t>-20&&f.t<s.o.L*.3&&Math.abs(f.w)<4.5&&d>.8&&(S.v||0)>-.1) return {s,e,f}; } }
   return null; }
 function begin(s,e){ const o=s.o; W.ride={s,e,phase:'guide',t0:0,T:Math.max(38,Math.min(75,o.L*1.5)),prog:0,said:'',time:0,exitT:0};
@@ -137,22 +178,23 @@ function control(dt){ const R=W.ride; if(!R) return null; const s=R.s, e=R.e, o=
   if(R.phase==='out'){ R.exitT+=dt; if(R.exitT>.6||f.t>o.L+5){ W.ride=null; return null; } S.v=Math.max(S.v,1.2/SPEEDUP); return {st:0,gas:0,brake:0}; }
   return null; }
 /* auto start (rolling up slowly, lined up) or the button / K key */
-function press(from){ const el=eligible(); if(!el){ return false; }
+function press(from){ if(window.WASHFX&&WASHFX.cycle()) return true; const el=eligible(); if(!el){ return false; }
   if((S.v||0)*SPEEDUP>7){ toast('🧼 Slow down to roll into the car wash',1800); return true; } begin(el.s,el.e); return true; }
 /* in the lane inside a tunnel: show its room (js/enh/walk.js), like a car in a garage */
 FRAME_HOOKS.push(function carwashRoom(dt){ if(off||mode!=='car'||!window.WALK||!WALK.setInside||!W.sites.length) return false;
   const cur=WALK.inside&&WALK.inside.rec; if(cur&&!cur.wash) return false;
-  for(const s of nearSites(S.lat,S.lng,6)){ if(s.kind!=='tunnel') continue; const f=frame(s,1,S.lat,S.lng), inside=WALK.inRec(s.rec,S.lat,S.lng)&&Math.abs(f.w)<2.6;
+  for(const s of nearSites(S.lat,S.lng,6)){ const inside=WALK.inRec(s.rec,S.lat,S.lng)&&(s.kind!=='tunnel'||Math.abs(frame(s,1,S.lat,S.lng).w)<2.6);
     if(inside&&cur!==s.rec){ WALK.setInside(s.rec); return true; } }
   return false; });
 onTick(200,function carwashWatch(){ if(off||typeof S==='undefined') return; const el=eligible(), b=document.getElementById('washBtn');
   if(b){ b.style.display=el?'':'none'; }
   if(el){ const near=el.f.t>-3&&Math.abs(el.f.w)<2.4&&(S.v||0)*SPEEDUP<6; if(near) begin(el.s,el.e); } });
-onTick(1500,function carwashBind(){ if(off||typeof S==='undefined'||mode==='glider') return;
+onTick(1500,function carwashBind(){ if(off||typeof S==='undefined'||flying()) return;
   if(!W.at||Math.hypot((S.lat-W.at[0])*MLAT,(S.lng-W.at[1])*MLAT*Math.cos(S.lat*RAD))>3500) load(); bind(); });
 const wb=document.getElementById('washBtn'); if(wb) wb.addEventListener('click',e=>{ e.stopPropagation(); safe('carwash',()=>press('button')); });
 
-window.WASH={gate:(...a)=>{ try{ return off?null:gate(...a); }catch(e){ console.warn('wash gate',e); return null; } },
+window.WASH={cut:r=>{ try{ return off?null:cut(r); }catch(e){ console.warn('wash cut',e); return null; } }, mouth:(a,b,c)=>!off&&mouth(a,b,c), rewall,
+  gate:(...a)=>{ try{ return off?null:gate(...a); }catch(e){ console.warn('wash gate',e); return null; } },
   control:dt=>{ try{ return off?null:control(dt); }catch(e){ console.warn('wash',e); W.ride=null; return null; } },
-  get ride(){ return W.ride; }, press:f=>safe('carwash',()=>press(f))||false, state:W, STAGES, stageAt};
+  get ride(){ return W.ride; }, bayAt, nearSites, press:f=>safe('carwash',()=>press(f))||false, state:W, STAGES, stageAt};
 })();

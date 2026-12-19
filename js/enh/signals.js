@@ -41,7 +41,7 @@ function tickNow(){ SIG.t=PERIOD; }                                 // start a f
 /* ---------- sound ---------- */
 const SR=48000, BUF={};
 const STYLE=()=>{ if(mode==='tractor') return 'tractor'; const k=typeof CARKEY==='string'?CARKEY:'';
-  return k==='navigator'?'lincoln':/^javelin|^muscle70$/.test(k)?'thermal':k==='modely'?'tesla':'ford'; };
+  return /^(navi(gator|19|23)|aviator)$/.test(k)?'lincoln':/^javelin|^muscle70$|^timemachine$/.test(k)?'thermal':isTesla(k)?'tesla':'ford'; };
 // one click: a noise/impulse excitation ringing a few damped resonances, plus a low body knock
 function synth(parts,len,seed){
   const n=Math.round(SR*len), out=new Float32Array(n); let s=seed||1;
@@ -101,7 +101,7 @@ function click(which){
 /* ---------- timing, self-cancel ---------- */
 FRAME_HOOKS.push(function signals(dt){
   const on=SIG.dir||SIG.haz, driving=mode==='car'||mode==='tractor';
-  if(!on||!driving){ const was=SIG.lit||SIG.left||SIG.right; if(was){ SIG.lit=SIG.left=SIG.right=false; lamps(); } return was; }
+  if(!on||!driving||!SIG.haz&&window.IGN&&(IGN.state==='off'||IGN.state==='stop')){ const was=SIG.lit||SIG.left||SIG.right; if(was){ SIG.lit=SIG.left=SIG.right=false; lamps(); } return was; }
   // self-cancel: the wheel turned the signal's way past ~20 %, then back near the centre
   if(SIG.dir&&!SIG.haz){ const st=(S.stIn||0)*SIG.dir;
     if(st>.22) SIG.armed=true; else if(SIG.armed&&st<.06){ SIG.dir=0; SIG.armed=false; sync(); } }
@@ -117,7 +117,7 @@ FRAME_HOOKS.push(function signals(dt){
 /* ---------- lamps on the car in the chase view ---------- */
 // photo cars: an amber glow over each outer rear lamp on the photo (positions as fractions of the photo, y from the bottom);
 // 3D model cars: a glow at each rear (and front) corner lamp of the model
-const POS={explorer:[[.09,.37],[.91,.37]],javelin:[[.12,.2],[.88,.2]],navigator:[[.05,.30],[.95,.30]]};
+const POS={explorerphoto:[[.09,.37],[.91,.37]],javelin:[[.12,.2],[.88,.2]],navigator:[[.05,.30],[.95,.30]]};
 const glowTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,1,32,32,32);
   g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.3,'rgba(255,255,255,.7)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })();
 const L={host:null,key:null,items:[]};
@@ -126,7 +126,7 @@ function clearLamps(){ for(const it of L.items){ if(it.o.parent) it.o.parent.rem
 function build(){
   const key=CARKEY, c=typeof CARS==='object'&&CARS[key]; if(!c) return;
   if(c.model||c.proc){ const md=typeof MODELS==='object'&&MODELS[key]; if(!md) return; if(L.host===md.g) return; clearLamps(); L.host=md.g; L.key=key;
-    const red=key==='modely';                                        // Model Y (US): red rear signals in the tail lamps
+    const red=isTesla(key)||!!c.redSig;                                        // Model Y (US): red rear signals in the tail lamps
     if(c.sig){                                                       // the car's own measured lamps (CARS[key].sig, model metres)
       for(const [part,col] of [['rear',red?0xff2010:0xff9a10],['front',0xffa21a],['side',0xffa21a]]){ const p=c.sig[part]; if(!p) continue;
         for(const sd of [1,-1]){ const s=new THREE.Mesh(new THREE.PlaneGeometry(p[3],p[4]),mat(col)); s.position.set(sd*p[0],p[1],p[2]); s.rotation.y=sd*p[5];

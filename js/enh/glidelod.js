@@ -45,11 +45,12 @@ function end(){ if(!active) return; active=false;
   for(const id of hid) safe('glide lod restore',()=>{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility','visible'); });
   hid.clear(); if(window.SAT) SAT.glide(false); if(typeof dirty!=='undefined') dirty=true; }
 
-{ const prev=window.onModeChange; window.onModeChange=(m,was)=>{ if(prev) prev(m,was); if(m==='glider') begin(); else if(was==='glider') end(); }; }
+{ const prev=window.onModeChange; window.onModeChange=(m,was)=>{ if(prev) prev(m,was); if(m==='glider') begin(); else if(was==='glider'||was==='jet') end(); }; }
 
 // per flying frame: keep a smoothed frame time, and re-check the steps four times a second
 FRAME_HOOKS.push(function glideLod(dt){
-  if(mode!=='glider'||!active) return;
+  if(mode==='jet'){ if(G.alt>60) begin(); else if(active&&G.alt<20) end(); }
+  if((mode!=='glider'&&mode!=='jet')||!active) return;
   if(dt>0&&dt<.25) ema+=(dt-ema)*.05;                            // long gaps (hidden tab, hitches) are ignored
   t+=dt; if(t<.25) return; t=0;
   const now=performance.now()/1000;

@@ -37,7 +37,7 @@ onTick(1000,function timeTick(){
 onTick(250,function distTick(){
   const x=S.lng*MLNG, y=S.lat*MLAT;
   if(lastPos){ const d=Math.hypot(x-lastPos[0],y-lastPos[1]);
-    if(d<600){ const m=d/(mode==='glider'?GSPEED:SPEEDUP), mi=m/GAME_MILE;       // miles as the speedometer counts them
+    if(d<600){ const m=mode==='jet'?0:d/(mode==='glider'?GSPEED:SPEEDUP), mi=m/GAME_MILE;       // miles as the speedometer counts them
       P.dist[mode]=(P.dist[mode]||0)+mi;
       if(driving()&&mi>0){ P.safe.streak+=mi; if(P.safe.streak>P.safe.best) P.safe.best=P.safe.streak;
         clean+=mi; while(clean>=.25){ clean-=.25; P.safe.score=Math.min(100,P.safe.score+1); } } } }
@@ -84,7 +84,7 @@ onTick(1000,function exploreTick(){
   if(driving()&&onRoad&&roadName){ const k=roadName.trim();
     if(k&&!P.streets[k]){ P.streets[k]={t:Date.now(),town:townNow()}; const n=Object.keys(P.streets).length;
       if(n===1||n%10===0) pop('🛣️ '+n+(n===1?' street':' streets')+' driven'); emit('street',{name:k}); save(); } }
-  if(mode==='glider') return;
+  if(flying()) return;
   const x=S.lng*MLNG, y=S.lat*MLAT;
   const visit=(q,cls)=>{ const d=Math.hypot(q.lng*MLNG-x,q.lat*MLAT-y); if(d>45) return;
     const key=q.name+'@'+q.lat.toFixed(4)+','+q.lng.toFixed(4); if(P.spots[key]) return;
@@ -125,6 +125,7 @@ function render(){
       +row('Landmarks visited',spots.length,'Water towers: '+tw+(towers.length?' of '+towers.length+' in this area':''));
     const recent=spots.sort((a,b)=>b.t-a.t).slice(0,5);
     if(recent.length) h+='<div class="pgList">'+recent.map(q=>'<div>📍 '+esc(q.n)+(q.c?' <i>'+esc(q.c)+'</i>':'')+'</div>').join('')+'</div>';
+    if(window.SPORTS) h+=SPORTS.html(row,esc);
     h+='<div class="pgFoot"><button id="pgReset">Reset progress</button></div>';
   } else if(tab==='play'){
     h+='<div class="pgNote">The open world is always the default. Challenges only start when you tap one here.</div>';
@@ -137,7 +138,7 @@ function render(){
     h+='<div class="pgSec">Glider</div>'+row('Thermal climb to 2,000 ft',P.glide.climb!=null?fmtLap(P.glide.climb):'—')+row('Precision landing',P.glide.land!=null?Math.round(P.glide.land*3.281)+' ft from the target':'—');
   }
   body.innerHTML=h;
-  const r=document.getElementById('pgReset'); if(r) r.onclick=e=>{ e.stopPropagation(); if(confirm('Reset all progress, records and stats on this device?')){ const b=blank(); b.pop=P.pop; b.police=P.police; Object.keys(P).forEach(k=>delete P[k]); Object.assign(P,b); session=0; save(true); render(); } };
+  const r=document.getElementById('pgReset'); if(r) r.onclick=e=>{ e.stopPropagation(); if(confirm('Reset all progress, records and stats on this device?')){ const b=blank(); b.pop=P.pop; b.police=P.police; Object.keys(P).forEach(k=>delete P[k]); Object.assign(P,b); if(window.SPORTS) SPORTS.reset(); session=0; save(true); render(); } };
   for(const b of body.querySelectorAll('[data-ch]')) b.onclick=e=>{ e.stopPropagation(); const c=CH.find(q=>q.id===b.dataset.ch); if(!c) return;
     if(c.kind==='toggle'){ c.set(!c.get()); render(); return; }
     if(c.active&&c.active()){ c.stop(); render(); return; }

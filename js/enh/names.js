@@ -54,7 +54,7 @@ onReady(function names(){
   const b=document.getElementById('namesBtn'); if(b){ b.classList.toggle('on',NM.on); b.addEventListener('click',e=>{ e.stopPropagation(); setOn(!NM.on); }); }
   // every frame: stand each sign over its roof, in the car layer's frame (scene units: pixels, the car at the origin)
   FRAME_HOOKS.push(function nameSigns(){
-    if(!NM.on||!NM.list.length||mode==='glider'){ if(NM.group.visible&&(!NM.on||mode==='glider')){ NM.group.visible=false; return true; } return false; }
+    if(!NM.on||!NM.list.length||flying()){ if(NM.group.visible&&(!NM.on||flying())){ NM.group.visible=false; return true; } return false; }
     NM.group.visible=true;
     const m=mpp(S.lat,S.zoom), b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b), kx=111320*Math.cos(S.lat*Math.PI/180), e0=terrainOn?(map.transform.elevation||0):0;
     for(const o of NM.list){
@@ -65,7 +65,7 @@ onReady(function names(){
       o.s.material.opacity=Math.max(0,Math.min(1,(RANGE+20-d)/40)); }
     return false; });
 });
-onTick(1500,function nameTick(){ if(!NM.on||!styleReady||mode==='glider') return;
+onTick(1500,function nameTick(){ if(!NM.on||!styleReady||flying()) return;
   const moved=NM.at?meters(NM.at[1],NM.at[0],S.lat,S.lng):1e9; if(moved>25||performance.now()-NM.t>8000) safe('names',pick); });
 window.NAMES={state:NM,set:setOn};
 })();
