@@ -95,6 +95,16 @@ Keep this file current: when a decision, setting or convention changes, edit it 
 7. **Badges:** left out of models and pictures (rule in section 2). Owner's exceptions, on his word: the oval on the code-built Explorer wheel, and "ST" (own lettering, not Ford's logotype) on the Explorer ST cabin.
 8. **Looks:** two-tone or an accent colour, visible leather grain, light or dark lining to suit the real trim; old vehicles go to the Garage's Graveyard rather than being deleted.
 
+### Cabin finish standard (owner 2026-12-18: apply to every car, new and existing)
+Developed on the Explorer XLT / ST cabins. The owner wants the same on the other cars **when he asks**; don't change them unprompted. Go through every item and report which ones a car's model can't meet.
+1. **Start from the download's cabin** if it has one, then enhance it (rules above). Compare against a photo of the real dash for where screens, vents and knobs sit: the center screen clear of the knob panel, mounted, never floating or sunk.
+2. **Straight ahead over the wheel:** `yaw0:0`; the wheel centred on the driver's eye and turning about its column.
+3. **Stitching follows the model's own seams**, never straight lines at a fixed offset: render the seats and doors head-on, trace each seam (insert outline with the curve joining left and right, shoulder and bolster seams), and drop the points onto the surface (`STS` / `stTrim` in cockpit.js; keep the spatial index, plain raycasts froze the page). Every seat in every row, the wheel rim, and two lines on each door panel.
+4. **Accents** (stitching, wheel mark) share one colour, dark and lit like the leather; nothing brighter than the stitching. Sporty trim marks only on that trim: check the sibling trim shows none.
+5. **Clean colour edges:** never split a quilted or curved surface into two colours; cut flat parts with a plane. No ragged shadows (check seat seams and where greys meet); turn sun shadows off a thinned cabin if it shadows itself in patches.
+6. **No blank black slabs:** console and dash controls get lit buttons, dials and screens that do something when tapped, and go dark with the engine off.
+7. **Check** from the driver's seat, then looking at the console, both doors and every row, in each car that shares the cabin; confirm the Garage marks the car you are in.
+
 ## 4. Running and testing
 
 ### Run it locally (new with Claude Code)
