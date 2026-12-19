@@ -716,30 +716,29 @@ function placePhoto(braking){
 
 
 
-/* ---------- BASS BOAT (swaps in when the car enters water) ---------- */
+/* ---------- BASS BOAT (picked in the Garage while in water) ----------
+   models/bass-boat.glb, built by tools/make-bass-boat.py from "Bass Boat" by BoatUS Foundation (CC BY 4.0, js/enh/credits.js):
+   real size, bow to +z, y = 0 at the water. Fetched the first time you take the boat. */
 const boatG=new THREE.Group(); boatG.visible=false; car.add(boatG);
-const hullM=new THREE.MeshPhongMaterial({color:0x0f7a4a,specular:0xd8ffe8,shininess:110});
-const trimM=new THREE.MeshPhongMaterial({color:0xf2c14e,shininess:80});
-const deckM=new THREE.MeshPhongMaterial({color:0x5b6470,shininess:8});
-const seatM=new THREE.MeshPhongMaterial({color:0x1b1f27,shininess:40});
 const metalM=new THREE.MeshPhongMaterial({color:0xaeb6c0,specular:0xffffff,shininess:100});
-function plan(sx,sy,depth,mat,y0,bev){
-  const sh=new THREE.Shape(), L=2.6, B=3.0, W=1.05;
-  sh.moveTo(-W*sx,-L*sy); sh.lineTo(W*sx,-L*sy); sh.lineTo(W*sx,.2*sy);
-  sh.quadraticCurveTo(.9*sx,1.8*sy,0,B*sy); sh.quadraticCurveTo(-.9*sx,1.8*sy,-W*sx,.2*sy); sh.closePath();
-  const g=new THREE.ExtrudeGeometry(sh,{depth:depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2});
-  g.rotateX(-Math.PI/2); const m=new THREE.Mesh(g,mat); m.position.y=y0; boatG.add(m); return m;   // bow points to -z
+const BOAT={busy:false,done:false,mats:[],lit:-1};
+function loadBoat(){
+  if(BOAT.busy||BOAT.done) return;
+  BOAT.busy=true;
+  const fail=e=>{ BOAT.busy=false; console.warn('boat model could not load',e); };
+  gltfReady().then(()=>loadGLB('models/bass-boat.glb?v=1',gl=>{
+    const env=envTex();
+    gl.scene.traverse(o=>{ if(!o.isMesh) return; const m=o.material;
+      if(m.map){ m.map.encoding=THREE.LinearEncoding; m.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy()); }
+      m.envMap=env; m.needsUpdate=true; BOAT.mats.push(m); });
+    gl.scene.rotation.y=Math.PI; boatG.add(gl.scene); BOAT.busy=false; BOAT.done=true; dirty=true;   /* the game's vehicles face -z */
+  },fail),fail);
 }
-function bx(w,h,d,mat,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); boatG.add(m); return m; }
-plan(1,1,.46,hullM,0,.05); plan(1,1,.05,trimM,.5,0); plan(.9,.93,.05,deckM,.55,0);
-bx(1.5,.16,1.2,deckM,0,.72,-1.75); bx(1.75,.16,1.1,deckM,0,.72,1.55);          // casting decks
-bx(1.0,.45,.5,hullM,0,.88,-.25);                                                 // console
-bx(1.15,.42,.04,glass,0,1.22,-.52).rotation.x=.45;                               // windshield
-function seat(x,z){ const c=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.3,8),metalM); c.position.set(x,.85,z); boatG.add(c);
-  bx(.5,.14,.5,seatM,x,1.02,z); bx(.5,.42,.1,seatM,x,1.27,z+.24); }
-seat(0,-1.85); seat(-.4,.6); seat(.4,.6);
-bx(.1,.6,.1,metalM,0,.72,-2.6); bx(.35,.16,.3,seatM,0,1.05,-2.55);               // bow trolling motor
-bx(.55,.6,.6,hullM,0,1.1,2.85); bx(.2,.7,.35,metalM,0,.3,2.95);                  // outboard
+/* reflections dim with the daylight, as on the cars */
+function lightBoat(){
+  const hemi=scene.children.find(o=>o&&o.isHemisphereLight), b=Math.max(.32,Math.min(1,(hemi?hemi.intensity:.85)/.85+.08));
+  if(Math.abs(b-BOAT.lit)>.01&&BOAT.mats.length){ BOAT.lit=b; for(const m of BOAT.mats) m.envMapIntensity=b; }
+}
 
 /* ---------- FARM TRACTOR (⚙️ Car → Tractor; no longer swaps in on farmland by itself) ---------- */
 const tractorG=new THREE.Group(); tractorG.visible=false; car.add(tractorG);
@@ -1425,7 +1424,7 @@ function setMode(m){
   const was=mode; mode=m; boat=(m==='boat');
   const vis=m==='walk'?((window.WALK&&WALK.parked())||'car'):m;   // on foot (js/enh/walk.js): show the parked vehicle
   glideBtn.classList.toggle('on',m==='glider');
-  body.visible=(vis==='car'); boatG.visible=(vis==='boat'); tractorG.visible=(vis==='tractor'); shadow.visible=(vis!=='boat'&&m!=='glider'&&m!=='jet');
+  body.visible=(vis==='car'); boatG.visible=(vis==='boat'); if(vis==='boat') loadBoat(); tractorG.visible=(vis==='tractor'); shadow.visible=(vis!=='boat'&&m!=='glider'&&m!=='jet');
   car.visible=(m!=='glider'&&m!=='jet'); gliderG.visible=(m==='glider'); surfEl.style.color=''; step.surf=null;
   if(m!=='boat') boatG.position.y=boatG.rotation.x=boatG.rotation.z=0;
   if(m==='glider'||m==='walk'||was==='walk'){ /* no ground puff in the air or when getting in/out */ }
@@ -1833,6 +1832,7 @@ function step(now){
   const bz=S.bz||0, bx=S.bx||0;                                  // rough ground and jolts (js/enh/feel.js)
   body.rotation.z=S.roll+S.sr+bz; body.rotation.x=S.pitch+S.sp+bx; body.position.y=S.by||0;
   tractorG.rotation.z=S.roll*.6+S.sr+bz; tractorG.rotation.x=S.pitch*.6+S.sp+bx;
+  if(boatG.visible) lightBoat();
   if(boat){ boatG.rotation.z=-S.roll*1.6+Math.sin(now/420)*.03;   /* a planing boat banks INTO the turn (a car rolls out of it) */ boatG.rotation.x=S.pitch+Math.sin(now/510)*.025; boatG.position.y=-.1+Math.sin(now/360)*.05;
     if(Math.abs(S.v)>3 && every('wake',.035)) spawn(0,Math.min(3,1+Math.floor(Math.abs(S.v)/15)),1,0xf4fbff); }
   S.dist+=S.v*dt;
