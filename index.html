@@ -46,7 +46,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setHead"><b>Settings</b><button id="setX" aria-label="Close settings">✕</button></div>
   <div class="setTabs" id="setTabs" role="tablist"></div>
   <div class="setGrp" data-tab="Vehicle">
-    <div class="setRow carRow"><span>Car</span><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="navi19">2019 Navigator</button><button data-car="navi23">2023 Navigator</button><button data-car="modelx">Model X</button><button data-car="modely">Model Y</button><button data-car="aviator">Aviator</button><button data-car="expedition">Expedition</button><button data-car="timemachine">Time Machine</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="snowmobile" style="display:none">🛷 Snowmobile</button><button data-car="boat">🚤 Boat</button></div></div>
+    <div class="setRow carRow"><span>Car</span><button id="garOpen">🚘 Open Garage</button><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="navi19">2019 Navigator</button><button data-car="navi23">2023 Navigator</button><button data-car="modelx">Model X</button><button data-car="modely">Model Y</button><button data-car="aviator">Aviator</button><button data-car="expedition">Expedition</button><button data-car="timemachine">Time Machine</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="snowmobile" style="display:none">🛷 Snowmobile</button><button data-car="boat">🚤 Boat</button></div></div>
     <div class="setRow" id="startSndRow"><span>Start-up sound<small id="startSndStat">None — just the engine</small></span><div class="stepper"><button id="startSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="startSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="startSndFile" accept="audio/*,video/*" hidden></div>
     <div class="setRow" id="revSndRow"><span>Reversing sound<small id="revSndStat">Built-in reversing sound</small></span><div class="stepper"><button id="revSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="revSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="revSndFile" accept="audio/*,video/*" hidden></div>
     <div class="setRow carRow" id="seatRow" style="display:none"><span>Model Y seats<small>Interior colour in the cockpit view</small></span><div class="seg" id="seatPick"><button data-s="white">White</button><button data-s="black">Black</button></div></div>
@@ -122,7 +122,7 @@ if(n<2){try{sessionStorage.setItem(K,String(n+1));}catch(e){}
 else if(l){l.textContent="The game didn't finish downloading. Check your connection, then reload.";l.style.cssText+=';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06091c;color:#fff;font:600 16px system-ui,sans-serif;z-index:9999;text-align:center;padding:20px';}
 })();</script>
 <script src="js/enh/core.js?v=4"></script>
-<script src="js/enh/controls.js?v=22"></script>
+<script src="js/enh/controls.js?v=23"></script>
 <script src="js/enh/roads.js?v=11"></script>
 <script src="js/enh/signs.js?v=21"></script>
 <script src="js/enh/nav.js?v=13"></script>
@@ -175,6 +175,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/music.js?v=13"></script>
 <script src="js/enh/tube.js?v=8"></script>
 <script src="js/enh/phone.js?v=13"></script>
+<script src="js/enh/carmenu.js?v=1"></script>
 <script src="js/enh/voice.js?v=31"></script>
 <script src="js/enh/signals.js?v=18"></script>
 <script src="js/enh/teslaparts.js?v=1"></script>

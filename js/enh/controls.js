@@ -32,6 +32,7 @@ const A=[
   {id:'gearR',   g:'Gears',   label:'Reverse',              t:'hold', dev:true},
   {id:'gearN',   g:'Gears',   label:'Neutral',              t:'hold', dev:true, note:'Any other shifter slot, or the middle'},
   {id:'gearToggle',g:'Gears', label:'Switch Drive / Reverse',t:'press', dev:true, run:()=>window.WHEEL&&WHEEL.toggleGear&&WHEEL.toggleGear(), note:'Wheel: both paddles together, even with the shifter (moving the shifter takes over again)'},
+  {id:'carmenu', g:'Car',     label:'Garage: choose a vehicle', t:'press', always:true, run:()=>window.CARMENU&&CARMENU.toggle(), note:'Or the 🚘 button. Once open: D-pad / stick to move, ✕ or A picks, ○ or B closes'},
   {id:'engine',  g:'Car',     label:'Engine start / stop',  t:'press', run:()=>mode==='jet'?window.JET&&JET.engine():window.IGN&&IGN.button()},
   {id:'timecircuits', g:'Car', label:'Time circuits on / off (time machine)', t:'press', run:()=>window.TIMECAR&&TIMECAR.toggle()},
   {id:'doors',   g:'Car',     label:'Doors open / close (time machine)', t:'press', run:()=>window.TIMECAR&&TIMECAR.doors()},
@@ -91,7 +92,7 @@ const ACT={}; for(const a of A) ACT[a.id]=a;
 const DEFAULTS={
   keyboard:{
     steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],grab:['Enter'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
-    engine:['KeyI'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
+    engine:['KeyI'], carmenu:['Digit2'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
     jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
     music:['KeyM'], next:['Period'], prev:['Comma'], volUp:['Equal'], volDn:['Minus'], voice:['KeyV'],

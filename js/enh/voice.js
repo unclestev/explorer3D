@@ -147,6 +147,9 @@ async function handle(raw){
   m=t.match(/^(?:play|put on|listen to|tune to|tune in to|turn on|switch to|go to|change to|change the station to)\s+(?:station\s+)?(.+)$/);
   if(m&&MU&&MU.playRadio&&(/^\d{2,3}\.\d\b/.test(m[1])||/\b(fm|am)\b/.test(m[1]))) return radio(m[1]);
 
+  // ---- the Garage screen ("open the garage" alone stays the house's garage door)
+  if(/^(open|show)( me)?( the| my)? (car (menu|garage)|garage (screen|menu)|cars|vehicles)$|^(choose|change|switch)( the| my)? (car|cars|vehicle)$/.test(t)&&window.CARMENU){ CARMENU.open(); return say('Your garage.'); }
+
   // ---- pick a car
   if((m=t.match(/^(?:switch|change|swap)(?: cars?)?(?: (?:to|into|for))?\s+(?:the\s+|a\s+|my\s+)?(.+?)(?:\s+(?:car|truck|suv|instead))?$/))||(m=t.match(/^(?:use|drive|take|get in|get into|pick|choose|select|i want|give me|let me drive|spawn)\s+(?:the\s+|a\s+|my\s+)?(.+?)(?:\s+(?:car|truck|suv|instead))?$/))){
     const c=carName(m[1]); if(c){ const b=document.querySelector('#carPick [data-car="'+c[0]+'"]'); if(!b) return say('I can\'t change cars here.');
