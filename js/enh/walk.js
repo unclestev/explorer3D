@@ -548,7 +548,7 @@ function buildRoom(r){
   ROOM.dimM=[wallM,floorM,ceilM]; ROOM.gm=(r.gym||GZ)&&GYMM.list?GYMM.list.concat([rmat('truss',0xeeeeea,0x2a2a28)]):null;
   /* furniture for a business (js/enh/interiors.js phase 2): laid out from the door you're at / came in by; it dims with the switches */
   if(LK.biz&&LK.biz.fam==='bowling'){ if(window.BOWLING) safe('lanes',()=>{ const res=BOWLING.build(g,r,{HC}); if(res) ROOM.gm=(ROOM.gm||[]).concat(res.mats); }); }   /* the lanes, always (js/enh/bowling.js) */
-  else if(LK.biz&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
+  else if(LK.biz&&!r.thru&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
     if(res&&res.mats.length) ROOM.gm=(ROOM.gm||[]).concat(res.mats); });
   if(LK.trof){ troffers(g,p,HC,GZ&&GZ.ring); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
   else { let cx=0,cy=0; for(const q of p){ cx+=q[0]; cy+=q[1]; } cx/=p.length; cy/=p.length;       // a ceiling light in the middle of the room
@@ -590,7 +590,7 @@ function buildRoom(r){
   /* the garage itself (owner 2026-11-29): behind the garage doors a bay as deep as the garage (q.D, the depth the car may drive
      in, js/enh/garage.js) with a grey concrete floor, plain drywall walls closing it off from the house and a ceiling light, so
      an open door shows a garage, not the living room, and the car sits in a garage when you pull in */
-  { const byE={}; for(const q of r.garages||[]) (byE[q.ei]=byE[q.ei]||[]).push(q);
+  { const byE={}; for(const q of r.garages||[]) if(!q.thru) (byE[q.ei]=byE[q.ei]||[]).push(q);   /* a drive-through opening (js/enh/drivethru.js) has no garage bay behind it */
     const gw=[], gf=[];
     for(const k in byE){ const G=byE[k], q0=G[0], L0=Math.hypot(q0.x1-q0.x0,q0.y1-q0.y0)||1, ux=(q0.x1-q0.x0)/L0, uy=(q0.y1-q0.y0)/L0, nx=q0.nx, ny=q0.ny;
       const a=p[q0.ei], b=p[(q0.ei+1)%p.length], LE=Math.hypot(b[0]-a[0],b[1]-a[1]);

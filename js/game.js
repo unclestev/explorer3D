@@ -1698,6 +1698,7 @@ function step(now){
     const ahead=[nLng+Math.sin(h)*NOSE/(111320*Math.cos(rad(S.lat)))*Math.sign(S.v), nLat+Math.cos(h)*NOSE/111320*Math.sign(S.v)];
     // garages (js/enh/garage.js): through an open door and around inside one, its walls rule instead of the house's
     let gg=mode==='car'&&window.WASH?WASH.gate(S.lat,S.lng,nLat,nLng,ahead):null;           // car washes (js/enh/carwash.js): the lane through a tunnel
+    if(!gg&&mode==='car'&&window.DRIVETHRU) gg=DRIVETHRU.gate(S.lat,S.lng,nLat,nLng,ahead);          // drive-through openings (js/enh/drivethru.js)
     if(!gg&&mode==='car'&&window.GARAGE) gg=GARAGE.gate(S.lat,S.lng,nLat,nLng,ahead);
     const p=gg?null:map.project(ahead);
     // tall extrusions overlap the car on screen, so candidates are filtered by real footprint under the car's nose.

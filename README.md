@@ -61,6 +61,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `waterparks.js` — outdoor water parks anywhere, from OpenStreetMap: the park's mapped fences, walls and gates with only one open entrance gate — the one beside the ticket building by the parking lot; the rest are shut (or a chain-link fence along its outline with a gate facing the main parking lot, or a gate cut into mapped fences that have none), solid on foot and to a car with Realistic driving; every water slide as a raised flume at a height from its map layer, with posts, towers and canopies; indoor water parks are left out
   - `gasstation.js` — gas pump canopies (the mapped ones where OSM has them) and EV chargers, Tesla told apart from others.
 - `js/enh/dslights.js` — Delta Sonic's blue-lit trees and bushes round the whole lot and along the road in front.
+- `js/enh/drivethru.js` — Delta Sonic drive-through openings, drive-under pump canopy and car wash signs.
 - `js/enh/washfx.js` — road dirt on the car, the self-serve bay's pressure wand, foam and water on screen in a tunnel, spinning brushes.
 - `js/enh/carwash.js` — drive-through car wash tunnels from OSM `amenity=car_wash`: guides the car into the lane and pulls it through (K / 🧼).
   - `indoorcam.js` — first person while walls would block the chase camera: the seat view in a vehicle inside a building or garage, your own eyes on foot with a building right behind you; back to chase ~1.2 s after it's clear

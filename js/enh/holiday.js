@@ -20,7 +20,7 @@ function inSeason(d){ d=d||new Date(); if(FORCE==='1') return true; if(FORCE==='
   const m=d.getMonth(), day=d.getDate(); if(m===11) return true; if(m===0) return day<=15; if(m!==10) return false;
   const first=new Date(d.getFullYear(),10,1).getDay(), thanks=1+((4-first+7)%7)+21; return day>=thanks; }
 
-const WHITE='#ffdf9e', RED='#ff2b22', GREEN='#1fe05c', BLUE='#3d7dff', AMBER='#ff9a1e', PINK='#ff4fb0', DEEP='#0a1fe0';
+const WHITE='#ffdf9e', RED='#ff2b22', GREEN='#1fe05c', BLUE='#3d7dff', AMBER='#ff9a1e', PINK='#ff4fb0', DEEP='#0800a8';
 const MULTI=[RED,GREEN,BLUE,AMBER,PINK];
 const RGB={}; for(const c of [WHITE,RED,GREEN,BLUE,AMBER,PINK,DEEP]) RGB[c]=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255);
 const nk=s=>{ let h=2166136261; for(const ch of String(s)) h=Math.imul(h^ch.charCodeAt(0),16777619); return h>>>0; };

@@ -369,6 +369,8 @@ function buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: f
       const pr2={c:HM?HM.wall:trj?TRJ.wall:c,cc:HM?HM.roof:house?L.roof:trj?TRJ.roof:FLAT[seed%2],b:b0,h:hS}; if(!POWER) pr2.pat=HM?'hw-hm'+HM.n:house?L.pat:trj?'hw-trj':otherLook(seed,h,zoneAt(cx,cy,A,kx,ky));
       const ft={type:'Feature',id:f.id,properties:pr2,geometry:{type:'Polygon',coordinates:rings}};
       if(HM&&HM.upper&&hS>5){ pr2.h=b0+3.2; const p3={c:HM.upper,cc:HM.roof,b:b0+3.2,h:hS}; if(!POWER) p3.pat='hw-hm'+HM.n+'u'; ft.up={type:'Feature',id:f.id,properties:p3,geometry:{type:'Polygon',coordinates:rings}}; }   /* brick below, siding above (js/enh/homes.js) */
+      const cut=!ft.up&&b0===0&&hS>4&&window.DRIVETHRU?DRIVETHRU.notch(outer):null;      /* drive-through openings: recessed walls below a header (js/enh/drivethru.js) */
+      if(cut){ ft.up={type:'Feature',id:f.id,properties:Object.assign({},pr2,{b:DRIVETHRU.TALL}),geometry:{type:'Polygon',coordinates:rings}}; pr2.h=DRIVETHRU.TALL; ft.geometry={type:'Polygon',coordinates:[cut].concat(rings.slice(1))}; }
       W.cache.set(sk,ft); feats.push(ft); if(ft.up) feats.push(ft.up); } }
   if(W.cache.size>20000) W.cache.clear();
   const sig=[...hid].sort().join(',')+'|'+[...tiles].sort().join(',')+'|'+TRJV();
@@ -736,7 +738,8 @@ function facades(P,kx,ky,res,rich){
   const zone=house?null:zoneAt(P.cx,P.cy,A,kx,ky), school=zone==='school', industrial=zone==='industrial';
   const toLL=q=>[+(P.cx+q[0]/kx).toFixed(7),+(P.cy+q[1]/ky).toFixed(7)], frames=!POWER, fine=frames&&rich;                  // fine: the nearest houses get the small trim too
   // one shape standing out from a wall: along the wall from s0 to s1 (m), o0..o1 m out from it, z from b to h
-  const put=(E,s0,s1,o0,o1,b,h,c,lit,arr)=>{ const a=[E.a[0]+E.ux*s0,E.a[1]+E.uy*s0], z=[E.a[0]+E.ux*s1,E.a[1]+E.uy*s1];
+  const open=(E,s0,s1,b)=>{ if(!window.DRIVETHRU) return false; const m=(s0+s1)/2; return DRIVETHRU.blocks(P.cx+(E.a[0]+E.ux*m)/kx,P.cy+(E.a[1]+E.uy*m)/ky,Math.abs(s1-s0)/2,b); };   /* nothing over a drive-through opening (js/enh/drivethru.js) */
+  const put=(E,s0,s1,o0,o1,b,h,c,lit,arr)=>{ if(open(E,s0,s1,b)) return; const a=[E.a[0]+E.ux*s0,E.a[1]+E.uy*s0], z=[E.a[0]+E.ux*s1,E.a[1]+E.uy*s1];
     const ring=[[a[0]+E.nx*o0,a[1]+E.ny*o0],[z[0]+E.nx*o0,z[1]+E.ny*o0],[z[0]+E.nx*o1,z[1]+E.ny*o1],[a[0]+E.nx*o1,a[1]+E.ny*o1]].map(toLL); ring.push(ring[0]);
     const pr={c,b:+b.toFixed(2),h:+h.toFixed(2)}; if(lit!=null) pr.lit=lit; (arr||out).push({type:'Feature',properties:pr,geometry:{type:'Polygon',coordinates:[ring]}}); };
   const wins=[];                                                   // openings for the room inside (js/enh/walk.js cuts them in its walls)
@@ -811,12 +814,12 @@ function facades(P,kx,ky,res,rich){
   // the doors you can walk through (js/enh/walk.js): local metres around (cx,cy), on the outline p (counter-clockwise)
   const doors=[], garages=[]; let dn=0;
   const door=(E,s0,s1)=>{ const d={ei:E.ei,s0:s0+E.off,s1:s1+E.off,x0:E.a[0]+E.ux*s0,y0:E.a[1]+E.uy*s0,x1:E.a[0]+E.ux*s1,y1:E.a[1]+E.uy*s1,nx:E.nx,ny:E.ny,dk:seed*8+(dn++)};
-    doors.push(d); return d.dk; };
+    if(!open(E,s0,s1,0)) doors.push(d); return d.dk; };
   // glass entrance doors (stores, lobbies): dark frame, two glass leaves, push bars
   const entrance=(E,s)=>{ const dk=door(E,s-.95,s+.95);
     putD(E,s-.95,s+.95,-.04,.05,0,2.45,'#3b4048',dk);
     for(const z of [-1,1]){ putD(E,z<0?s-.87:s+.05,z<0?s-.05:s+.87,-.02,.03,.06,2.37,GLASS,dk); putD(E,z<0?s-.4:s+.1,z<0?s-.1:s+.4,.03,.07,1,1.06,'#c7ccd1'); } };
-  const putD=(E,s0,s1,o0,o1,b,h,c,dk)=>{ put(E,s0,s1,o0,o1,b,h,c); if(dk!=null) out[out.length-1].properties.dk=dk; };
+  const putD=(E,s0,s1,o0,o1,b,h,c,dk)=>{ if(open(E,s0,s1,b)) return; put(E,s0,s1,o0,o1,b,h,c); if(dk!=null) out[out.length-1].properties.dk=dk; };
   if(P.f.id!=null) res.bld={key:P.cx.toFixed(6)+','+P.cy.toFixed(6),id:P.f.id,cx:P.cx,cy:P.cy,kx,ky,p,h:P.h,house,doors,garages,bb:P.bb,zone,area:A,win:wins,gym:school&&isGym(P.cx,P.cy)};
   const sd=(window.STORES&&STORES.list.length&&STORES.frontDir(P.cx,P.cy))||streetDir(P);   // a Meijer faces its parking lot (js/enh/stores.js)
   let front=edges[0]; for(const E of edges){ const sc=(sd?E.nx*sd[0]+E.ny*sd[1]:0)+.02*Math.min(E.L,12), fs=(sd?front.nx*sd[0]+front.ny*sd[1]:0)+.02*Math.min(front.L,12); if(sc>fs) front=E; }
