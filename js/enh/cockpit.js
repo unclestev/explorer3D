@@ -2891,7 +2891,7 @@ function xlMat(n,trim){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1
     XlWood:{color:0x1a1b1e,roughness:.3,metalness:.4,env:.8,...cloth(1)},XlMetal:{color:0x9ca1a8,roughness:.34,metalness:.85,env:1}};
   const look=trim==='st'&&ST[n]||L;
   return look?M(look):null; }
-/* the ST's red stitching and "ST" marks. Each line is a seam traced from a head-on render of the cabin file (seats and doors
+/* the XLT / ST stitching: tan thread on the XLT, red plus the "ST" marks on the ST. Each line is a seam traced from a head-on render of the cabin file (seats and doors
    are the same shapes in every row), then dropped onto the surface point by point so it rides the contours */
 const STS={back:[[.163,.650],[.162,.710],[.157,.790],[.152,.867],[.144,.928],[.134,.980],[.123,1.020],[.109,1.052],[.085,1.077],[.045,1.085],[-.010,1.087],[-.065,1.085],[-.100,1.075],[-.120,1.054],[-.135,1.022],[-.147,.960],[-.153,.870],[-.155,.780],[-.155,.700],[-.155,.660]],
   shoulderL:[[.243,1.116],[.190,1.080],[.123,1.028]], shoulderR:[[-.259,1.117],[-.200,1.075],[-.131,1.026]],
@@ -2901,7 +2901,7 @@ const STS={back:[[.163,.650],[.162,.710],[.157,.790],[.152,.867],[.144,.928],[.1
          [[.118,.719],[.154,.709],[.226,.709],[.261,.709],[.296,.713],[.328,.725],[.359,.743],[.389,.762],[.450,.800],[.511,.839],[.526,.849]]],
   doorR:[[[-1.138,1.073],[-1.066,1.078],[-.994,1.081],[-.922,1.083],[-.850,1.083],[-.778,1.080],[-.742,1.087],[-.708,1.099],[-.675,1.110],[-.641,1.115],[-.569,1.118],[-.497,1.120],[-.425,1.121]],
          [[-.705,.786],[-.675,.807],[-.647,.829],[-.620,.853],[-.591,.876],[-.558,.893],[-.521,.901],[-.484,.900],[-.449,.893],[-.413,.886],[-.378,.877],[-.349,.856],[-.323,.831],[-.295,.805],[-.269,.776],[-.263,.740]]]};   /* doors: [-z, y], snapped onto the door's own creases */
-function stTrim(G,W){ CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(true);
+function stTrim(G,W,st){ const thread=st?'#7a1a1f':'#a87a50'; CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(true);
   const parts=re=>{ const a=[]; G.traverse(o=>{ if(o.isMesh&&re.test(o.userData.fin||'')) a.push(o); });   /* G, not g: the wheel has moved onto its column */ return a; };
   /* thousands of points on a 500,000-triangle cabin: the triangles are filed by where they are, so a ray only tries the ones beside it */
   const CELL=.04, key=(x,y,z)=>(Math.floor(x/CELL)+64)*16384+(Math.floor(y/CELL)+64)*128+Math.floor(z/CELL)+64, toG=new THREE.Matrix4().copy(G.matrixWorld).invert();
@@ -2915,7 +2915,7 @@ function stTrim(G,W){ CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(
     for(let d=0;d<far;d+=CELL/4){ tmp.copy(ray.direction).multiplyScalar(d).add(from); const k=key(tmp.x,tmp.y,tmp.z); if(seen.has(k)) continue; seen.add(k);
       for(const t of cells.get(k)||[]){ const p=ray.intersectTriangle(t[0],t[1],t[2],false,new V3()); if(!p||ok&&!ok(p)) continue; const at=p.distanceTo(from); if(!best||at<best.at){ best={p,at}; far=Math.min(far,at+CELL*2); } } }
     return best?best.p.addScaledVector(ray.direction,-(lift||.0022)):null; };
-  const C=cnv(64,8), x=C.getContext('2d'); x.fillStyle='#7a1a1f'; x.fillRect(0,0,44,8); const dash=new THREE.CanvasTexture(C); dash.wrapS=THREE.RepeatWrapping;
+  const C=cnv(64,8), x=C.getContext('2d'); x.fillStyle=thread; x.fillRect(0,0,44,8); const dash=new THREE.CanvasTexture(C); dash.wrapS=THREE.RepeatWrapping;
   const stitch=(pts,into,fine)=>{ let run=[]; const lay=()=>{ if(run.length>2){ const c=new THREE.CatmullRomCurve3(run,false,'centripetal'), t=dash.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(c.getLength()/(fine?.007:.01))),1);
           const m=mesh(new THREE.TubeGeometry(c,run.length*3,fine?.00048:.001,5),M({map:t,transparent:true,alphaTest:.5,roughness:.85}),G,false,false)   /* thread, not a lamp: thin, dark and lit like the leather */; if(into) into.attach(m); } run=[]; };
     for(const p of pts){ if(!p||run.length&&p.distanceTo(run[run.length-1])>.045){ lay(); if(!p) continue; } run.push(p); } lay(); };
@@ -2929,7 +2929,7 @@ function stTrim(G,W){ CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(
   for(const [z,xs,dz,h] of [[-.66,[-.484,.482],0,.95],[.62,[-.484,.482],.806,.76],[1.52,[-.29,.29],1.762,.76]]) for(const cx of xs){
     for(const l of [STS.back,STS.shoulderL,STS.shoulderR]) back(l,cx,z);
     for(const l of [STS.cush,STS.bolsterL,STS.bolsterR]) flat(l,cx+(cx<0?.019:-.019),dz,h); }
-  for(const cx of [-.484,.482]){ const top=hit(seats,new V3(cx,1.22,-.66),new V3(0,0,1)); if(top){ top.z-=.016; mark(.11,top,new V3(0,0,-1)); } }
+  for(const cx of [-.484,.482]){ const top=hit(seats,new V3(cx,1.22,-.66),new V3(0,0,1)); if(st&&top){ top.z-=.016; mark(.11,top,new V3(0,0,-1)); } }
   for(const side of [-1,1]) for(const l of [...STS.doorF,...STS.doorR]) stitch(every(l).map(([u,y])=>hit(doors,new V3(side*.45,y,-u),new V3(side,0,0),p=>Math.abs(p.x)>.70,.001)),null,true);
   stitch(N(60).map(t=>hit(dashl,new V3(lerp(-.08,.74,t),.955,-.42),new V3(0,0,-1))));                                                           /* passenger's side of the dash */
   const spin=G.getObjectByName('Spin'); if(spin&&wheels.length){ const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), up=new V3(0,Math.cos(tl),-Math.sin(tl)), c=new V3(...W.c);
@@ -2937,7 +2937,7 @@ function stTrim(G,W){ CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(
     /* round the inner shoulder of the rim, the face you look at: rays come in at 45 degrees from inside the ring */
     const on=a=>{ const r=rad(a), at=c.clone().add(new V3(Math.cos(a)*.212,0,0)).addScaledVector(up,Math.sin(a)*.195); return hit(wheel,at.addScaledVector(r,-.07).addScaledVector(ax,.07),r.sub(ax).normalize()); };
     for(const [a0,a1] of [[22,158],[196,344]]) stitch(N(70).map(t=>on(lerp(a0,a1,t)*DEG)),spin);
-    const at=c.clone().addScaledVector(up,-.028).addScaledVector(ax,.2), h=hit(wheel,at,ax.clone().negate()); if(h) mark(.062,h,ax,spin); }
+    const at=c.clone().addScaledVector(up,-.028).addScaledVector(ax,.2), h=hit(wheel,at,ax.clone().negate()); if(st&&h) mark(.062,h,ax,spin); }
   dirty=true; }
 /* push-button start, hazard and the garage opener on a file's cabin (the XLT and ST), laid on its own dash and mirror */
 function xltKeys(G,g,P){ CK.cab.scene.updateMatrixWorld(true); const ray=new THREE.Raycaster();
@@ -3039,7 +3039,7 @@ function cabinX(G,P,parts){
     if(lever){ const piv=new THREE.Group(); if(n23) piv.position.set(-.57,1.232,-.575); else piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
     if(xlt){ xltKeys(G,g,P); xltConsole(G,parts);
       mesh(rbox(.15,.17,.03,.008,.012),M({color:0x0a0a0c,roughness:.45,metalness:.2}),G,false,false).position.set(P.screen.c[0],P.screen.c[1]-P.screen.h/2-.02,P.screen.c[2]-.028); }   /* the raised screen's mount: it stands on the dash, not in the air */
-    if(P.trim==='st') stTrim(G,W);
+    if(xlt) stTrim(G,W,P.trim==='st');
     // the inside mirror's glass (the file has only its body)
     const rv=mesh(MIR.uv(new THREE.PlaneGeometry(n23?.214:.19,n23?.068:.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
     if(g.getObjectByName('MirrorC')) rv.visible=false; else MIR.mats.push(rv.material);   /* a file with its own inside-mirror glass shows the picture on that */
