@@ -10,9 +10,9 @@
      lamp; Navigator the lower part of each corner lamp.
    The tractor and the snowmobile have no reversing lamps. window.REVLIGHTS = { on } */
 (()=>{ try{
-const MODEL={ timemachine:[.305,.715,-2.015,.05,.12], modely:[.45,1.045,-2.30,.12,.06], modelx:[.45,1.06,-2.45,.12,.05], javelin3d2:[.405,.645,-2.46,.14,.08], muscle70:[.44,.72,-2.43,.10,.08],
+const MODEL={ explorer:[.70,.97,-2.43,.08,.05], explorerxlt:[.74,1.0,-2.42,.09,.06], raptor:[.90,1.04,-2.91,.09,.07], timemachine:[.305,.715,-2.015,.05,.12], modely:[.45,1.045,-2.30,.12,.06], modelx:[.45,1.06,-2.45,.12,.05], javelin3d2:[.405,.645,-2.46,.14,.08], muscle70:[.44,.72,-2.43,.10,.08],
               expedition:[.78,1.17,-2.66,.12,.10], snowplow:[.84,.82,-3.51,.14,.12], aviator:[.58,.61,-2.52,.14,.03], navi19:[.59,1.135,-2.56,.24,.035], navi23:[.62,1.085,-2.745,.13,.04] };
-const PHOTO_AT={ explorer:[[.107,.353],[.893,.353]], navigator:[[.059,.267],[.941,.267]] };
+const PHOTO_AT={ navigator:[[.059,.267],[.941,.267]] };
 const R=window.REVLIGHTS={ on:false };
 const tex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,1,32,32,32);
   g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.35,'rgba(255,255,255,.75)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })();

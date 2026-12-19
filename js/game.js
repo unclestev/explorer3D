@@ -423,8 +423,17 @@ const crest=(()=>{ const c=document.createElement('canvas'); c.width=128; c.heig
 //   sound engine in js/enh/sound.js; vmax top speed in m/s (speedometer units) — cars without one keep the old behaviour
 //   model a .glb 3D model (metres, front +z, ground at y 0, wheels as nodes named Wheel_*) drawn instead of a photo
 const CARS={
-  explorer:{name:'Ford Explorer ST',paint:0x3e4855,img:'img/explorer-rear.webp?v=2',W:2.35,piv:.38,glow:[[.088,.37],[.912,.37]],gw:.26,gh:.3,lamp:.68,front:2.4,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
-    fimg:'img/explorer-front.webp?v=1',fW:4.4,fpiv:[.525,.141]},     // front: the owner's Explorer ST photo, front-left three-quarter
+  // The two Explorers and the Raptor are 3D models built by tools/make-fords.py (badges, lettering and plates left out).
+  // Explorer ST: "Ford Explorer ST" by David_Holiday (Sketchfab, CC BY 4.0); it replaced the owner's flat photo 2026-12-18.
+  // XLT: "2020 Ford Explorer XLT" by blarg (CC BY 4.0). Both use the Explorer cabin (cockpit.js SPECS.explorer) and sounds.
+  explorer:{name:'Ford Explorer ST',paint:0x3e4855,model:'models/explorer-st.glb?v=1',W:2.0,lamp:.74,front:2.45,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
+    sig:{rear:[.73,1.05,-2.40,.11,.16,Math.PI], front:[.75,.99,2.34,.24,.05,.5], side:[1.09,1.24,.72,.11,.03,Math.PI/2]}},
+  explorerxlt:{name:'2020 Ford Explorer XLT',paint:0x57595c,model:'models/explorer-xlt.glb?v=2',W:2.0,lamp:.70,front:2.48,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},
+    sig:{rear:[.77,1.09,-2.39,.14,.18,Math.PI], front:[.70,.99,2.42,.28,.06,.5], side:[1.11,1.24,.72,.11,.03,Math.PI/2]}},
+  // 2024 F-150 Raptor R: "2024 Ford F-150 Raptor R" by VTX (CC BY-NC-SA 4.0: non-commercial). 5.2 L supercharged V8,
+  // 720 hp, 10-speed. Its own cabin is the view from the seat (cockpit.js SPECS.raptor). The model has no sunroof.
+  raptor:{name:'2024 F-150 Raptor R',paint:0x464c56,model:'models/raptor.glb?v=1',W:2.2,lamp:.93,front:2.92,sound:'sc52',perf:{t60:3.9,top:112,a0:9.4},
+    redSig:true, sig:{rear:[.91,1.12,-2.91,.11,.24,Math.PI], front:[.90,1.15,2.87,.15,.15,.35], side:[1.20,1.38,1.11,.12,.04,Math.PI/2]}},
   // 2026 Lincoln Navigator (the owner's photo, white, lit bar): the red full-width light bar and wrap-around corner lamps
   // glow from a mask cut from the photo's own red pixels (img/navigator-lights.webp), so the light covers all of that red
   navigator:{name:'Lincoln Navigator',paint:0xe6e8ea,img:'img/navigator-rear.webp?v=2',lights:'img/navigator-lights.webp?v=1',W:2.4,piv:.40,glow:[],

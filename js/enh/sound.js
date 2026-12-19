@@ -31,6 +31,9 @@ const ENG={
   amc401:{                                                       // Javelin: 3-speed TorqueCommand, 3.15 axle, 26.5" tyres
     gears:[2.45,1.45,1.0], axle:3.15, tyre:.673*Math.PI,
     idle:700, redline:5200, up:[1700,3000], down:[1050,1300], kick:4200, flare:[1500,2400], gain:.32, skip:false},
+  sc52:{proc:'amc401',                                          // F-150 Raptor R: 5.2 L supercharged V8, 10R80 10-speed, 4.10 axle, 37" tyres
+    gears:[4.70,2.99,2.15,1.77,1.52,1.28,1.00,.85,.69,.64], axle:4.10, tyre:.93*Math.PI,
+    idle:700, redline:6650, up:[1600,5200], down:[1100,1700], kick:5200, flare:[1500,2600], gain:.32, skip:true},
   prv:{proc:'ecoboost30', na:true,                                // the time machine: 2.85 L rear V6, no turbo, 5-speed
     gears:[3.36,2.06,1.38,1.06,.82], axle:3.44, tyre:.66*Math.PI,
     idle:820, redline:5900, up:[2100,3300], down:[1150,1500], kick:4300, flare:[1300,2300], gain:.30, skip:false},
@@ -170,7 +173,7 @@ function cabin(inside,tractor){ if(!A.bus) return; const t=A.ctx.currentTime;
    recordings: a car horn is two disc horns a musical third or so apart, each a buzzy tone (rich in harmonics) that the
    horn's trumpet narrows round 2-3 kHz. Ford / Lincoln: the usual low-high pair (~410 + 510 Hz); Javelin: an older, lower
    pair; Model Y: one brighter tone; tractor: a single low one. It works with the engine off, like a real car. */
-const HORN={timemachine:[370,465],snowmobile:[520],explorer:[410,510],expedition:[410,510],navigator:[400,500],navi19:[400,500],navi23:[400,500],aviator:[400,500],tesla:[500],javelin:[350,440],tractor:[300]};
+const HORN={timemachine:[370,465],snowmobile:[520],explorer:[410,510],expedition:[410,510],navigator:[400,500],navi19:[400,500],navi23:[400,500],aviator:[400,500],explorerxlt:[410,510],raptor:[410,510],tesla:[500],javelin:[350,440],tractor:[300]};
 const H={on:false,nodes:null};
 function hornTones(){ const k=mode==='tractor'?'tractor':(typeof CARKEY!=='undefined'&&/javelin|^muscle70$/.test(CARKEY))?'javelin':(typeof CARSPEC!=='undefined'&&CARSPEC&&CARSPEC.sound==='tesla')?'tesla':(typeof CARKEY!=='undefined'&&HORN[CARKEY])?CARKEY:'explorer'; return HORN[k]; }
 function horn(v){ v=!!v&&on&&(mode==='car'||mode==='tractor'); if(v===H.on) return; H.on=v;
