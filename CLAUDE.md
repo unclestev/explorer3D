@@ -110,6 +110,11 @@ Developed on the Explorer XLT / ST cabins. **Every new car gets all of it from t
    - **Stitching:** follows the grip bumps, no spikes where the wheel rim meets a spoke (leave a gap in the `rim` arcs), no thread across chrome.
    - **Added parts** (cup holders, dials, gear letters, lit rings): find where they sit on the real car from a photo, then measure the model's own panel and shifter (cast rays) and centre them on those; on a sloped panel tilt them to the slope, round the knob's foot. Nothing floating, buried or off to one side. Check from above and from the driver's seat.
 
+### Backup camera: the default for every car with a screen (owner 2026-12-19)
+In reverse the camera **fills the whole centre screen, in that screen's own shape, and the map goes away**; the map comes back when you drive forward. This is expected of every new build without being asked, electric cars included.
+- Add the car's key to `bcCar()` (cockpit.js). A flat `screenMesh` screen is handled. A screen **draped on the file's curved glass** must set `parts.screen.draped={meshes,mat,aspect}` (see `escFit`), or the camera floats over it as a flat rectangle with the map showing round it.
+- Test in real reverse on every car that shares the cabin. Without a wheel, `S.sel` is reset each frame: fake it with `Object.defineProperty(S,'sel',{configurable:true,get:()=>'R',set(){}})`, then check that forward brings the map back.
+
 ## 4. Running and testing
 
 ### Run it locally (new with Claude Code)
@@ -424,3 +429,4 @@ Plus (2026-11-29/30): black houses after a network drop fixed (images re-added, 
 - 2026-12-19 — Owner: finishes looked sloppy. Root cause of the flat cabins: `boxUV` used the quantized corner numbers, so grain tiled thousands of times a metre (now takes the mesh for its node scale; the other cabins' normal maps are scaled to .35). `make-escalade.py` keeps the file's own normals where it does not thin. Escalade console follows the real one (two cups front to back in the passenger-side wood, silver dial on the driver's strip), open-pore walnut, pinstripe and twin dash stitching, no thread across the wheel's chrome.
 - 2026-12-19 — Owner: the Escalade console parts sat right of centre, and a hard shade line ran round the wheel. Cups now down the middle of the wood panel (x .094), PRND and dial behind the shifter (x -.10). `softShade` smooths the wheel's normals in code (it is modelled twice, inward and outward skins; only normals within ~70° are averaged, or they cancel to black). cockpit.js v183.
 - 2026-12-19 — Checked every Lincoln and Ford wheel and console: 2019 Navigator rings lie on the sloped panel at each knob's foot (and its rim gets `softShade`); 2023 Navigator's bottom stitching stops short of the spoke so it no longer spikes. cockpit.js v184.
+- 2026-12-19 — Owner: the Escalade's backup camera did not fit its screen and the map showed round it. It now shows on the curved glass itself; flat screens hide the map plane under the camera; the Model Y and X now have the camera too (they had none); a playing video gives way to it. cockpit.js v185.

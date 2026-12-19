@@ -739,27 +739,34 @@ if(typeof FRAME_HOOKS!=="undefined") FRAME_HOOKS.push(function parkSensors(dt){
   if(d!=null&&d<1.8){ BC.beepT-=dt; if(d<.3){ if(BC.beepT<=0){ beep(.26); BC.beepT=.24; } }        // under 30 cm: one long solid tone
     else if(BC.beepT<=0){ beep(.07); BC.beepT=lerp(.09,.6,(d-.3)/1.5); } }
   return false; });
+/* the camera takes over the whole screen and the map goes (owner 2026-12-19). A flat screen is covered by a plane its own size;
+   a screen draped on the file's curved glass (p.draped, escFit) shows the camera on that glass, so it fits its shape */
+function camSetup(p){ const d=p.draped, flat=p.grp.children[0], fg=flat.geometry.parameters, aspect=d?d.aspect:fg.width/fg.height;
+  const rt=new THREE.WebGLRenderTarget(640,Math.round(640/aspect),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+  const OT=canvasTex(512,Math.round(512/aspect),true), cm=new THREE.MeshBasicMaterial({map:rt.texture,toneMapped:false,side:THREE.DoubleSide}),
+    om=new THREE.MeshBasicMaterial({map:OT.t,transparent:true,toneMapped:false,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const mirror=uv=>{ const m=uv.clone(); for(let i=0;i<m.count;i++) m.setX(i,1-m.getX(i)); return m; };   // mirrored, like a real backup camera
+  let show;
+  if(d){ const faces=d.meshes.map(o=>{ const uv=o.geometry.attributes.uv, over=new THREE.Mesh(o.geometry.clone(),om); over.visible=false; o.add(over); return {o,uv,back:mirror(uv),over}; });
+    show=on=>{ for(const f of faces){ f.o.material=on?cm:d.mat; f.o.geometry.setAttribute('uv',on?f.back:f.uv); f.over.visible=on; } }; }
+  else{ const g=new THREE.PlaneGeometry(fg.width,fg.height); g.setAttribute('uv',mirror(g.attributes.uv));
+    const cam=mesh(g,cm,p.grp,false,false); cam.position.z=.0004; const ov=mesh(new THREE.PlaneGeometry(fg.width,fg.height),om,p.grp,false,false); ov.position.z=.0008;
+    cam.visible=ov.visible=false; show=on=>{ cam.visible=ov.visible=on; flat.visible=!on; }; }
+  return {show,rt,OT,aspect,on:false,key:''}; }
 function backupCam(dt){ const p=CK.cab&&CK.cab.parts&&CK.cab.parts.screen; if(!p||!p.grp) return;
-  const on=!!((reversing()||BC.hold)&&bcCar()&&powered()&&CK.cab.P&&CK.cab.P.style!=='ev'&&!(window.PARK&&PARK.active));   // Park Assist keeps its own screen while it backs in (owner 2026-11-23)   // a real true / false: three.js only skips objects whose visible is exactly false (0 still drew the camera)                              // (the Model Y's screen layout draws its own; the sensors still beep)
-  if(!p.bc){ if(!on) return;
-    BC.rt=BC.rt||new THREE.WebGLRenderTarget(640,Math.round(640*p.h/p.w),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
-    BC.cam=BC.cam||new THREE.PerspectiveCamera(100,p.w/p.h,1,1e6);
-    const pw=p.grp.children[0].geometry.parameters.width, ph=p.grp.children[0].geometry.parameters.height;
-    const g=new THREE.PlaneGeometry(pw,ph), uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,1-uv.getX(i));   // mirrored, like a real backup camera
-    const cam=mesh(g,new THREE.MeshBasicMaterial({map:BC.rt.texture,toneMapped:false}),p.grp,false,false); cam.position.z=.0004;
-    const OT=canvasTex(512,Math.round(512*ph/pw),true), ov=mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshBasicMaterial({map:OT.t,transparent:true,toneMapped:false,depthWrite:false}),p.grp,false,false); ov.position.z=.0008;
-    p.bc={cam,ov,OT,key:''}; }
-  p.bc.cam.visible=p.bc.ov.visible=on; if(!on) return;
+  const on=!!((reversing()||BC.hold)&&bcCar()&&powered()&&!(window.PARK&&PARK.active));   // Park Assist keeps its own screen while it backs in (owner 2026-11-23)
+  if(!p.bc){ if(!on) return; BC.cam=BC.cam||new THREE.PerspectiveCamera(100,1,1,1e6); p.bc=camSetup(p); }
+  if(p.bc.on!==on){ p.bc.on=on; p.bc.show(on); p.bc.key=''; BC.t=0; } if(!on) return;
   BC.t-=dt; if(BC.t>0) return; BC.t=QL>=2?.05:QL>=1?.066:.1;
   // the camera: on the tailgate, ~1 m up, looking back and down
   const e=CK.eyeLocal; if(!e) return; const mm=e.mm, d=(S.hdg-S.camB)*DEG, bx=-Math.sin(d), bz=Math.cos(d), Lr=rearLen()-.15;
-  const c=BC.cam; c.aspect=p.w/p.h; c.position.set(bx*Lr/mm,1.0/mm,bz*Lr/mm); c.near=.2/mm; c.far=300/mm; c.up.set(0,1,0);
+  const c=BC.cam; c.aspect=p.bc.aspect; c.position.set(bx*Lr/mm,1.0/mm,bz*Lr/mm); c.near=.2/mm; c.far=300/mm; c.up.set(0,1,0);
   c.lookAt(c.position.x+bx*100,c.position.y-48,c.position.z+bz*100); c.updateProjectionMatrix();
   if(!BC.bmat) BC.bmat=new THREE.MeshLambertMaterial({color:0x8e939a});
   const occ=window.TRAFFIC&&TRAFFIC.occMesh&&TRAFFIC.occMesh(), om=occ&&occ.material, ov=occ&&occ.visible;
   if(!MIR.bgT){ MIR.tex(); mirrorBackdrop(); }
   const bg=scene.background, vis=car.visible; scene.background=MIR.bgT; car.visible=false; if(occ){ occ.material=BC.bmat; occ.visible=true; }
-  renderer.setRenderTarget(BC.rt); renderer.clear(); renderer.render(scene,c); renderer.setRenderTarget(null);
+  renderer.setRenderTarget(p.bc.rt); renderer.clear(); renderer.render(scene,c); renderer.setRenderTarget(null);
   scene.background=bg; car.visible=vis; if(occ){ occ.material=om; occ.visible=ov; }
   // guide lines and the warning
   const gap=BC.d, key=gap==null?'-':gap.toFixed(1); if(key===p.bc.key) return; p.bc.key=key;
@@ -2940,7 +2947,9 @@ function escFit(G,g,P,parts){ const lit=parts.lit=[], glow=o=>{ const m=new THRE
     list.forEach((o,k)=>{ const uv=new Float32Array(pts[k].length*2); pts[k].forEach((p,i)=>{ uv[i*2]=(p.x-b.min.x)/(b.max.x-b.min.x); uv[i*2+1]=(p.y-b.min.y)/(b.max.y-b.min.y); });
       o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2)); o.material=mat; o.castShadow=false; });
     return b; };
-  for(const [s,name] of [[parts.screen,'ScreenC'],[parts.cluster,'ScreenI']]) if(s&&drape(name,s.m)){ s.m.side=THREE.DoubleSide; for(const c of s.grp.children) c.visible=false; }
+  for(const [s,name] of [[parts.screen,'ScreenC'],[parts.cluster,'ScreenI']]) { const b=s&&drape(name,s.m); if(!b) continue; s.m.side=THREE.DoubleSide; for(const c of s.grp.children) c.visible=false;
+    const meshes=[]; g.getObjectByName(name).traverse(o=>{ if(o.isMesh) meshes.push(o); });
+    s.draped={meshes,mat:s.m,aspect:(b.max.x-b.min.x)/Math.hypot(b.max.y-b.min.y,b.max.z-b.min.z)}; }   /* for the backup camera */
   /* the climate strip under the vents: temperatures, fan, A/C and the rest, on the file's own strip */
   { const T=canvasTex(1024,96), m=glow({map:T.t,side:THREE.DoubleSide}); if(drape('ScreenH',m)){ parts.strip={T};
       const node=g.getObjectByName('ScreenH'); node.traverse(o=>{ if(o.isMesh){ o.userData.strip=1; CK.climKeys.push(o); } }); drawStrip(parts.strip); } }
@@ -3681,7 +3690,8 @@ function setHud(v){ CK.hud=v; LSs('ydHud',v?'1':'0'); showPick(); dirty=true; }
   // view, for the YouTube player laid over it (tube.js); null outside cockpit view
   CK.screenQuad=function(){ if(!CK.on||!CK.cab) return null; const c=CK.cab, sc=c.parts.screen; if(!sc) return null;
     const pl=sc.grp.children[0], g=pl.geometry.parameters, v=new V3(); c.scene.updateMatrixWorld(); c.cam.updateMatrixWorld();
-    const out=[]; let vis=true;
+    const out=[]; let vis=!(sc.bc&&sc.bc.on);   /* a video gives way to the backup camera */
+   
     for(const [u,w] of [[-1,1],[1,1],[-1,-1],[1,-1]]){ v.set(u*g.width/2,w*g.height/2,0); pl.localToWorld(v); v.project(c.cam); if(v.z>1||v.z<-1) vis=false;
       out.push([(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]); }
     return {pts:out,vis,aspect:g.width/g.height}; };
