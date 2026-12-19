@@ -138,7 +138,7 @@ SPECS.raptor={style:'sport', glb:'models/raptor-cabin.glb?v=1', own:'rap', eye:[
     eng:'sc52', vmaxG:160, red:6.65, tachMax:8};
 // 2021 Escalade (tools/make-escalade.py): the model's own cabin in brandy leather under a black dash (escMat), the game's
 // pictures on the file's own curved screens, overhead console and sunroof (escFit, escTrim).
-SPECS.escalade={style:'lux', ex:true, wiperK:[1.3,1.15], glb:'models/escalade-cabin.glb?v=1', own:'esc', eye:[-.44,1.66,-.08], pitch:79, yaw0:0, hfov:86,
+SPECS.escalade={style:'lux', ex:true, wiperK:[1.3,1.15], glb:'models/escalade-cabin.glb?v=2', own:'esc', eye:[-.44,1.66,-.08], pitch:79, yaw0:0, hfov:86,
     ws:{zB:-1.45,yB:1.38,hwB:.82,zT:-.58,yT:1.85,hwT:.70,bow:.06}, roof:{y:1.845,hw:.68,zR:2.4}, consoleTilt:.2, belt:1.36, door:.93,
     sunroof:{hw:.47,z0:-.30,z1:.62,y:1.875},
     wheel:{c:[-.441,1.337,-.639],r:.19,tilt:22.5,rim:.018}, cluster:{c:[-.44,1.368,-.86],w:.42,h:.145,tilt:6},
@@ -2874,7 +2874,11 @@ function nav23Controls(G,P,parts){
   { const dm=new THREE.PointLight(0xffe6c4,0,2.7,2); dm.position.set(0,-.06,.02); g.add(dm); L.dome=dm; }
   CK.cabLamps=L; }
 // plain box-mapped texture coordinates (the generated cabin has none) so leather grain and wood can be laid on it
-function boxUV(geo,k){ const p=geo.attributes.position, n=geo.attributes.normal, uv=new Float32Array(p.count*2);
+/* on the console's flat wood the grain runs front to back, not across */
+function grainAft(geo){ const p=geo.attributes.position, n=geo.attributes.normal, uv=geo.attributes.uv; geo.computeBoundingBox();
+  for(let i=0;i<p.count;i++) if(Math.abs(n.getY(i))>Math.abs(n.getZ(i))&&Math.abs(n.getY(i))>Math.abs(n.getX(i))){ const u=uv.getX(i), v=uv.getY(i); uv.setXY(i,v,u); } uv.needsUpdate=true; }
+function boxUV(geo,k,mesh){ if(mesh){ mesh.updateWorldMatrix(true,false); k*=mesh.matrixWorld.getMaxScaleOnAxis(); }   /* the files' corners are whole numbers scaled by their node: without this every grain was thousands of tiles to the metre, a flat colour */
+  const p=geo.attributes.position, n=geo.attributes.normal, uv=new Float32Array(p.count*2);
   for(let i=0;i<p.count;i++){ const ax=Math.abs(n.getX(i)), ay=Math.abs(n.getY(i)), az=Math.abs(n.getZ(i));
     uv[i*2]=(ax>ay&&ax>az?p.getZ(i):p.getX(i))*k; uv[i*2+1]=(ay>ax&&ay>az?p.getZ(i):p.getY(i))*k; }
   geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); }
@@ -2904,13 +2908,20 @@ function xlMat(n,trim){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1
 /* the 2021 Escalade's finishes: brandy leather on the seats, armrests and lower dash, black leather above, open-pore wood */
 let HIDE=null;   /* a hide's pores and faint mottling, nearly white so it takes the leather's colour */
 function hide(){ if(HIDE) return HIDE; const c=cnv(256,256), x=c.getContext('2d'), r=rnd(41); x.fillStyle='#f0f0f0'; x.fillRect(0,0,256,256);
-  for(let i=0;i<2600;i++){ const v=r()<.6?190+r()*30:250, X=r()*256, Y=r()*256; x.fillStyle=`rgba(${v|0},${v|0},${v|0},.75)`; x.beginPath(); x.arc(X,Y,.6+r()*1.2,0,7); x.fill(); }
+  for(let i=0;i<1400;i++){ const v=r()<.6?190+r()*30:250, X=r()*256, Y=r()*256; x.fillStyle=`rgba(${v|0},${v|0},${v|0},.75)`; x.beginPath(); x.arc(X,Y,.6+r()*1.2,0,7); x.fill(); }
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return HIDE=t; }
+let WALNUT=null;   /* open-pore walnut: flowing figure, dark veins and short pores, all running along u */
+function walnut(){ if(WALNUT) return WALNUT; const c=cnv(1024,512), x=c.getContext('2d'), r=rnd(57); x.fillStyle='#45240f'; x.fillRect(0,0,1024,512);
+  const vein=(n,w0,w1,cols,a0,a1,amp)=>{ for(let i=0;i<n;i++){ const y=r()*512, ph=r()*7, f=1+(r()*2|0), A=amp*(.4+r()); x.strokeStyle='rgba('+cols[r()*cols.length|0]+','+(a0+r()*(a1-a0))+')'; x.lineWidth=w0+r()*(w1-w0);
+      for(const d of [-512,0,512]){ x.beginPath(); for(let X=0;X<=1024;X+=16){ const Y=y+d+Math.sin(X/1024*Math.PI*2*f+ph)*A+Math.sin(X/1024*Math.PI*6+i)*A*.3; X?x.lineTo(X,Y):x.moveTo(X,Y); } x.stroke(); } } };
+  vein(26,12,44,['22,9,3','128,80,42','90,50,24'],.18,.42,22); vein(110,1,3,['14,6,2','18,8,3','162,108,62'],.16,.5,12);
+  for(let i=0;i<5200;i++){ x.fillStyle='rgba(12,5,2,'+(.25+r()*.45)+')'; x.fillRect(r()*1024,r()*512,2+r()*9,1); }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return WALNUT=t; }
 function escMat(n){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1,1),normalScale:new THREE.Vector2(k,k)}), cloth=(k)=>({normalMap:rep(T.fabric,1,1),normalScale:new THREE.Vector2(k,k)});
-  const L={EsLeather:{color:0x5b2d1d,roughness:.58,map:rep(hide(),2,2),...lea(.75)},EsDash:{color:0x1d1b1a,roughness:.55,...lea(.45)},EsDoor:{color:0x222020,roughness:.68,...lea(.2)},
-    EsHead:{color:0x3a3733,roughness:.95,...cloth(.5)},EsCarpet:{color:0x171413,roughness:1,...cloth(.8)},EsWheel:{color:0x1c1a19,roughness:.5,...lea(.35)},
+  const L={EsLeather:{color:0x5b2d1d,roughness:.5,env:.55,map:rep(hide(),2,2),...lea(.24)},EsDash:{color:0x1d1b1a,roughness:.55,...lea(.16)},EsDoor:{color:0x222020,roughness:.68,...lea(.1)},
+    EsHead:{color:0x3a3733,roughness:.95,...cloth(.25)},EsCarpet:{color:0x171413,roughness:1,...cloth(.4)},EsWheel:{color:0x1c1a19,roughness:.5,...lea(.12)},
     EsPiano:{color:0x08080a,roughness:.16,metalness:.25,env:1},EsMetal:{color:0xb4b7bc,roughness:.3,metalness:.85,env:1},
-    EsWood:{color:0xb9a690,map:rep(n23Wood(),1,1),roughness:.42,env:.5},EsScreen:{color:0x050507,roughness:.1,metalness:.25,env:.8}}[n];
+    EsWood:{color:0xc9b6a4,map:rep(walnut(),1,1),roughness:.34,env:.6,clearcoat:.6,clearcoatRoughness:.1},EsScreen:{color:0x050507,roughness:.1,metalness:.25,env:.8}}[n];
   return L?M(L):null; }
 /* what the game adds to the Escalade's own cabin: its pictures on the file's curved screens (the flat ones stay, unseen, for
    taps), start / hazard / garage keys, the climate strip and lit console */
@@ -2942,14 +2953,20 @@ function escFit(G,g,P,parts){ const lit=parts.lit=[], glow=o=>{ const m=new THRE
   { const b=face(.02,1.275); hazKey(b,0,0,0,.034,.024); const T=canvasTex(64,64), x=T.x; x.strokeStyle='#e0303a'; x.lineWidth=6; x.beginPath(); x.moveTo(32,10); x.lineTo(56,52); x.lineTo(8,52); x.closePath(); x.stroke();
     mesh(new THREE.PlaneGeometry(.026,.022),glow({map:T.t,transparent:true}),b,false,false).position.z=.008; }
   { const h=new THREE.Group(); h.position.set(P.rv[0],P.rv[1],P.rv[2]+.022); G.add(h); G.updateMatrixWorld(true); h.lookAt(G.localToWorld(new V3(...P.eye))); mirrorHL(h,.24,.075); }
-  /* the console: gear letters by the shifter, a lit drive dial and two ringed cup holders, laid on the file's top */
+  /* the console as in the real one (owner 2026-12-19: the cup holders "appear to be off"): gear letters and the round dial
+     on the driver's strip behind the shifter, two cup holders front to back in the wide panel on the passenger's side.
+     Each sits flat on the slope of whatever is under it */
   const top=(x,z)=>{ const o=G.localToWorld(new V3(x,1.45,z)), d=G.localToWorld(new V3(x,.45,z)).sub(o).normalize(); ray.set(o,d); const h=ray.intersectObject(g,true)[0]; return h?G.worldToLocal(h.point.clone()).y:1.1; };
   const lay=(x,z,r)=>{ const y=Math.max(top(x,z),top(x-r,z),top(x+r,z),top(x,z-r),top(x,z+r)), o=new THREE.Group(); o.position.set(x,y+.0025,z); o.rotation.x=-Math.PI/2; G.add(o); return o; };
-  { const T=canvasTex(512,64), o=lay(-.105,-.50,.012), pl=mesh(new THREE.PlaneGeometry(.13,.019),new THREE.MeshBasicMaterial({map:T.t,toneMapped:false}),o,false,false); parts.prnd={T,lux:true,cur:null,m:pl.material}; }
-  { const o=lay(-.075,-.375,.034); mesh(new THREE.CylinderGeometry(.028,.03,.018,36),M({color:0x141518,roughness:.3,metalness:.5}),o,false,false).rotation.x=Math.PI/2;
-    mesh(new THREE.TorusGeometry(.029,.0028,10,40),M({color:0xc9ced4,metalness:.9,roughness:.2,env:1.4}),o,false,false).position.z=.008; mesh(new THREE.TorusGeometry(.036,.0016,8,48),glow({color:0x5fb0ff}),o,false,false); }
-  for(const z of [-.535,-.44]){ const o=lay(.035,z,.044); mesh(new THREE.CircleGeometry(.038,40),M({color:0x050506,roughness:.9}),o,false,false);
-    mesh(new THREE.TorusGeometry(.039,.004,10,48),M({color:0x8b8f96,metalness:.85,roughness:.3,env:1}),o,false,false); mesh(new THREE.TorusGeometry(.0338,.0015,8,48),glow({color:0x3f8fe0}),o,false,false).position.z=.0015; }
+  const sit=(x,z,r,rz)=>{ const o=lay(x,z,r), f=top(x,z-rz), b=top(x,z+rz); if(Math.abs(f-b)<.04){ o.position.y=Math.max((f+b)/2,top(x,z))+.003; o.rotation.x=-Math.PI/2+Math.atan2(b-f,2*rz)*-1; } return o; };
+  { const T=canvasTex(512,64), o=sit(-.047,-.555,.012,.012), pl=mesh(new THREE.PlaneGeometry(.096,.017),new THREE.MeshBasicMaterial({map:T.t,toneMapped:false}),o,false,false); pl.position.z=.0095; mesh(rbox(.108,.025,.009,.004,.008),M({color:0x08080a,roughness:.16,metalness:.25,env:1}),o,false,false).position.z=.0045; parts.prnd={T,lux:true,cur:null,m:pl.material}; }
+  { const o=sit(-.047,-.465,.03,.03), sil=M({color:0xc9ced4,metalness:.92,roughness:.24,env:1.6}), cyl=(r0,r1,h,m,at)=>{ const c=mesh(new THREE.CylinderGeometry(r0,r1,h,64),m,o,false,false); c.rotation.x=Math.PI/2; c.position.z=at; };
+    cyl(.031,.033,.004,M({color:0x0b0b0d,roughness:.18,metalness:.3,env:.8}),.002); cyl(.023,.0245,.016,sil,.012); cyl(.017,.017,.002,M({color:0x6d7177,metalness:.9,roughness:.4,env:1}),.0205);
+    for(let i=0;i<48;i++){ const a=i/48*Math.PI*2, k=mesh(new THREE.BoxGeometry(.0012,.002,.013),sil,o,false,false); k.position.set(Math.cos(a)*.0238,Math.sin(a)*.0238,.012); k.rotation.z=a; } }
+  /* a cup well: no hole can be cut in the file's panel, so its depth is painted, the far wall catching a little light */
+  const W2=canvasTex(256,256); { const x=W2.x, g=x.createRadialGradient(128,168,10,128,128,128); g.addColorStop(0,'#000000'); g.addColorStop(.62,'#050404'); g.addColorStop(.86,'#1d1917'); g.addColorStop(1,'#0c0a09'); x.fillStyle=g; x.fillRect(0,0,256,256); x.strokeStyle='rgba(255,255,255,.07)'; x.lineWidth=3; x.beginPath(); x.arc(128,150,70,0,7); x.stroke(); W2.t.needsUpdate=true; }
+  for(const z of [-.50,-.405]){ const o=sit(.135,z,.044,.044); mesh(new THREE.CircleGeometry(.0405,48),M({map:W2.t,roughness:.85}),o,false,false);
+    mesh(new THREE.TorusGeometry(.0425,.0036,12,64),M({color:0xc4c8ce,metalness:.92,roughness:.22,env:1.5}),o,false,false).position.z=.001; }
   dirty=true; }
 /* the Escalade's climate strip, left to right as printed here; a tap uses the same climate as every car */
 const SKEYS=['heatL','tempL-','tempL','tempL+','fan-','fan+','ac','auto','recirc','front','rear','tempR-','tempR','tempR+','heatR'];
@@ -3032,7 +3049,7 @@ function stTrim(G,W,st){ const {parts,index,hit,stitch,every,rim}=stitchKit(G,st
 /* the Escalade's stitching: tan thread on the brandy leather, traced from head-on renders of each row's own seams
    (insert outline, the two cross seams, shoulders), the doors' creases, the wheel rim, the armrest lid and the dash */
 function escTrim(G,W){ const K=stitchKit(G,'#8a5c3c',{r:.0006,rf:.0004,lift:.0012}), {hit,seam}=K, mine=re=>K.index(K.parts(re));
-  const seats=mine(/^EsLeather$/), doors=mine(/^Es(Leather|Door|Metal|Piano|Wood)$/), trim=mine(/^Es(Leather|Dash)$/), wheel=mine(/^Es(Wheel|Metal|Piano)$/);
+  const seats=mine(/^EsLeather$/), doors=mine(/^Es(Leather|Door|Metal|Piano|Wood)$/), trim=mine(/^Es(Leather|Dash)$/), wheel=mine(/^EsWheel$/);   /* leather only: no thread across the chrome */
   /* [seat centres, half width of the insert, ray start z, back bottom, back top, cross seams, cushion front z, back z, cushion cross seams] */
   for(const [xs,h,z0,y0,y1,ys,za,zb,zs] of [[[-.445,.475],.146,-.28,.99,1.49,[1.127,1.317],-.43,-.11,[-.42,-.284]],
       [[-.458,.488],.149,.74,.99,1.49,[1.178,1.379],.41,.78,[.48,.62]], [[-.396,.394],.133,1.55,1.01,1.50,[1.132,1.346],1.27,1.57,[1.337,1.449]], [[0],.161,1.55,1.01,1.50,[1.132,1.346],1.27,1.57,[1.337,1.449]]]){
@@ -3043,8 +3060,12 @@ function escTrim(G,W){ const K=stitchKit(G,'#8a5c3c',{r:.0006,rf:.0004,lift:.001
   for(const side of [-1,1]) for(const l of [[[.095,1.250],[.397,1.237],[.690,1.208]],[[.100,1.084],[.333,1.043],[.680,.980]],[[-.945,1.233],[-.660,1.226],[-.380,1.211]],[[-.910,1.110],[-.703,1.081],[-.390,1.024]]])
     seam(doors,l,(u,y)=>[new V3(side*.45,y,-u),new V3(side,0,0)],{ok:p=>Math.abs(p.x)>.72,lift:.0008,fine:true,reach:.016});
   for(const x of [-.115,.115]) seam(trim,[[x,-.29],[x,-.02]],(u,z)=>[new V3(u,1.40,z),new V3(0,-1,0)],{fine:true});
-  seam(trim,[[.26,1.232],[.50,1.236],[.78,1.232]],(x,y)=>[new V3(x,y,-.45),new V3(0,0,-1)],{fine:true});
-  K.rim(W,wheel,.171,.171,[[22,158],[205,335]]);
+  /* twin rows along the dash's leather band, and a satin pinstripe where the leather meets the wood */
+  for(const y of [1.288,1.218]) for(const [a,b] of [[-.80,-.66],[.20,.66]]) seam(trim,[[a,y],[(a+b)/2,y],[b,y]],(x,y)=>[new V3(x,y,-.45),new V3(0,0,-1)],{fine:true,reach:.004});
+  const satin=M({color:0xcfd3d8,metalness:.95,roughness:.22,env:1.6}), deck=mine(/^Es(Leather|Door|Wood)$/);
+  setTimeout(()=>{ for(const [a,b] of [[-.82,-.62],[.12,.80]]){ let run=[]; const lay=()=>{ if(run.length>3) mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run,false,'centripetal'),run.length*3,.0022,8),satin,G,false,false); run=[]; };
+      for(let x=a;x<=b+.001;x+=.012){ const q=hit(deck,new V3(x,1.305,-.45),new V3(0,0,-1),p=>p.z>-.95&&p.z<-.6,.0016); if(!q||run.length&&q.distanceTo(run[run.length-1])>.035) lay(); if(q) run.push(q); } lay(); } dirty=true; },90);
+  K.rim(W,wheel,.171,.171,[[22,158],[205,244],[296,335]]);
   /* perforated inserts between the cross seams of every seat: a sheet of small holes draped on the leather itself */
   const holes=cnv(64,64), hx=holes.getContext('2d'); hx.fillStyle='rgba(14,6,3,.82)'; for(const [a,b] of [[16,16],[48,48]]){ hx.beginPath(); hx.arc(a,b,8.5,0,7); hx.fill(); }
   const holeT=new THREE.CanvasTexture(holes); holeT.wrapS=holeT.wrapT=THREE.RepeatWrapping;
@@ -3279,8 +3300,10 @@ function cabinX(G,P,parts){
         for(let i=0;i<q.count;i++){ uv[i*2]=(b.max.x-q.getX(i))/(b.max.x-b.min.x); uv[i*2+1]=(q.getY(i)-b.min.y)/(b.max.y-b.min.y); }
         o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false,side:THREE.DoubleSide}); MIR.uv(o.geometry,mid?.34:left?.64:0,mid?.66:left?1:.36); MIR.mats.push(o.material); }
-      else { if(P.own==='navi'&&/^Interior(Main|Dash|Steering|Wood)$/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='InteriorWood'?1.6:5); if(P.own==='avi'&&/^(leather|interior|wood)/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='wood'?1.6:5); if(xlt&&/^Xl/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:/Head|Carpet/.test(o.material.name)?6:5); if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5); if(esc&&/^Es/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:/Head|Carpet/.test(o.material.name)?6:5); o.userData.fin=o.material.name; o.material=mat(o.material); }
+      else { if(P.own==='navi'&&/^Interior(Main|Dash|Steering|Wood)$/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='InteriorWood'?1.6:5,o); if(P.own==='avi'&&/^(leather|interior|wood)/.test(o.material.name||'')) boxUV(o.geometry,o.material.name==='wood'?1.6:5,o); if(xlt&&/^Xl/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:/Head|Carpet/.test(o.material.name)?6:5,o); if(n23&&/^Nv(Leather|Cognac|Soft|Wood)|^InteriorSteering/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?1.6:5,o); if(esc&&/^Es/.test(o.material.name||'')) boxUV(o.geometry,/Wood/.test(o.material.name)?(esc?1.8:1.6):/Head|Carpet/.test(o.material.name)?6:5,o); if(esc&&o.material.name==='EsWood') grainAft(o.geometry); o.userData.fin=o.material.name; o.material=mat(o.material); }
       o.castShadow=true; o.receiveShadow=!xlt&&!esc; });   /* this thinned, layered cabin shadows itself in ragged patches */
+    /* these cabins' grain was set while it could not be seen (boxUV); at full strength it pebbles like orange peel */
+    if(xlt||n23||P.own==='navi'||P.own==='avi'){ const calm=new Set(); g.traverse(o=>{ const m=o.isMesh&&o.userData.fin&&o.material; if(m&&m.normalScale&&m.normalMap&&!calm.has(m)){ calm.add(m); m.normalScale.multiplyScalar(.35); } }); }
     // your own headrest wraps round your eye (you sit in it): your head moving back filled the screen with it, so it is left out
     if(!dmc){ const e=P.eye, v=new V3(); g.updateMatrixWorld(true);
       g.traverse(o=>{ if(!o.isMesh||/^(Mirror|Spin)/.test(o.name)||!o.geometry.index) return; const q=o.geometry.attributes.position, ix=o.geometry.index.array, near=new Uint8Array(q.count), keep=[];

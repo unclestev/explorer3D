@@ -228,6 +228,11 @@ def finish(mat, a, b, c, s):
     return 'EsLeather'                                                                       # the seats, every row
 
 def decimate(P, N, I, keep, agg):
+    if keep >= 1:           # nothing to thin: the file's own corners and normals, exactly (re-guessing them blotched the shine)
+        _, first, inv = np.unique(np.round(np.hstack([P / .0001, N * 100])).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+        I = inv.ravel()[I]; I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
+        used, back = np.unique(I, return_inverse=True)
+        return P[first][used], N[first][used], back.reshape(-1, 3)
     key = np.round(np.hstack([P / .0004, N * 12])).astype(np.int64)
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
     weld, wfirst, winv = np.unique(np.round(P[first] / .0004).astype(np.int64), axis=0, return_index=True, return_inverse=True)
