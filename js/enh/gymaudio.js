@@ -65,9 +65,28 @@ function ensure(g){ if(A.g) return true;
 function usable(t){ if(!t||t.radio) return Promise.resolve(null); if(/^blob:|^data:/.test(t.url)) return Promise.resolve(t.url);
   if(A.cache.has(t.url)) return Promise.resolve(A.cache.get(t.url)); if(A.bad.has(t.url)) return Promise.resolve(null);
   return fetch(t.url,{mode:'cors'}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>{ const u=URL.createObjectURL(b); A.cache.set(t.url,u); return u; }).catch(()=>{ A.bad.add(t.url); return null; }); }
+/* the microphone (owner 2026-12-19: "when I'm in the gym ... when I talk it goes through the speakers"): your voice goes through the same room as the music, from the same hung cabinets, with their delay, honk and echo.
+   The browser asks for the microphone once; the sound never leaves this page (nothing is recorded or sent anywhere), and the mic is let go the moment you switch it off or leave the gym. */
+const M={on:false,pend:false,stream:null,src:null,o:null,inp:null,key:null};
+const say=(t,ms)=>{ try{ if(typeof toast==='function') toast(t,ms||2600); }catch(_){} };
+function micGraph(g){ if(!A.ctx) A.ctx=new AC(); const ctx=A.ctx; if(M.o&&M.key!==g.key){ try{ M.o.master.disconnect(); M.inp.disconnect(); }catch(e){} M.o=null; }
+  if(!M.o){ M.inp=ctx.createGain(); M.inp.gain.value=1.7; M.o=build(ctx,M.inp,g.spk); M.key=g.key; } }
+async function micOn(){ if(M.on||M.pend||!cur) return M.on;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ say('This browser can\'t give the game a microphone'); return false; }
+  M.pend=true;
+  try{ const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(!cur){ st.getTracks().forEach(t=>t.stop()); M.pend=false; return false; }
+    micGraph(cur); if(A.ctx.state!=='running') A.ctx.resume().catch(()=>{});
+    M.src=A.ctx.createMediaStreamSource(st); M.src.connect(M.inp); M.stream=st; M.on=true; M.o.master.gain.setTargetAtTime(1,A.ctx.currentTime,.05);
+    say('🎤 Mic on: you\'re on the gym speakers. Headphones stop it squealing',3600);
+  }catch(e){ say('Allow the microphone for this page, then tap 🎤 again',3600); }
+  M.pend=false; return M.on; }
+function micOff(){ if(!M.on&&!M.stream) return; M.on=false; try{ M.src&&M.src.disconnect(); }catch(e){} if(M.stream) M.stream.getTracks().forEach(t=>t.stop()); M.stream=M.src=null; if(M.o&&A.ctx) M.o.master.gain.setTargetAtTime(0,A.ctx.currentTime,.05); }
+function micTick(g){ if(!g){ micOff(); return; } if(!M.on||!M.o) return; if(A.ctx.state!=='running') A.ctx.resume().catch(()=>{}); listen(A.ctx,g.x,g.y,g.hdg); air(A.ctx,M.o,g.x,g.y); }
+const micToggle=()=>{ if(!cur) return false; if(M.on){ micOff(); say('🎤 Mic off',1600); return false; } micOn(); return true; };
 function off(){ if(A.on){ A.on=false; if(A.g) A.g.master.gain.setTargetAtTime(0,A.ctx.currentTime,.08); try{ A.el.pause(); }catch(e){} }
   if(A.muted){ A.muted=false; au.muted=false; } }
-function tick(){ const g=cur=(window.WALK&&WALK.gym&&WALK.gym())||null;
+function tick(){ const g=cur=(window.WALK&&WALK.gym&&WALK.gym())||null; micTick(g);
   const t=MUSIC.now, playing=!!t&&!au.paused&&!au.ended;
   if(!g||!playing||A.failed){ A.why=A.failed?'failed':''; off(); return; }
   if(A.track!==t){ A.track=t; A.blob=null; A.on&&off(); A.fetching=usable(t).then(u=>{ if(A.track===t){ A.blob=u; if(!u&&!A.told&&!t.radio){ A.told=true; if(typeof toast==='function') toast('That one can\'t come out of the gym speakers; 📁 My music can',3200); } } }); }
@@ -89,7 +108,8 @@ for(const ev of ['pointerdown','touchend','keydown']) document.addEventListener(
 const mb=document.createElement('button'); mb.type='button'; mb.style.cssText='position:fixed;left:12px;bottom:calc(var(--gap,10px) + 176px);z-index:32;display:none;font:600 15px system-ui;padding:10px 14px;border-radius:12px;border:0;background:rgba(20,24,32,.85);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.4)';
 mb.onclick=()=>{ const f=document.getElementById('musicFiles'); if(f) f.click(); else if(window.MUSIC) MUSIC.open(); };
 document.body.appendChild(mb);
-setInterval(()=>{ try{ const on=!!cur; if(on!==(mb.style.display==='block')) mb.style.display=on?'block':'none';
+const kb=document.createElement('button'); kb.type='button'; kb.style.cssText=mb.style.cssText.replace('+ 176px','+ 232px'); kb.onclick=micToggle; document.body.appendChild(kb);
+setInterval(()=>{ try{ const on=!!cur; if(on!==(mb.style.display==='block')){ mb.style.display=on?'block':'none'; kb.style.display=on?'block':'none'; } if(on){ const t=M.on?'🎤 Mic ON · tap to stop':M.pend?'🎤 Asking for the mic…':'🎤 Mic: talk through the speakers'; if(kb.textContent!==t){ kb.textContent=t; kb.style.background=M.on?'rgba(190,30,40,.92)':'rgba(20,24,32,.85)'; } }
   if(on){ const pl=window.MUSIC&&MUSIC.playing&&MUSIC.playing(), t=pl?(A.on?'🔊 Gym speakers · change music':(A.why==='radio'?'📻 Radio plays plain · pick My music':A.why==='blocked'?'⚠️ Not routed · use My music':A.why==='failed'?'⚠️ Speakers failed':'🎵 Starting speakers…')):'🎵 Play my music'; if(mb.textContent!==t) mb.textContent=t; } }catch(_){} },300);
-window.GYMAUDIO={in:()=>!!cur, active:()=>A.on, build, impulse, listen, air, SUBF, state:A};
+window.GYMAUDIO={mic:micToggle, micOn:()=>M.on, in:()=>!!cur, active:()=>A.on, build, impulse, listen, air, SUBF, state:A};
 }catch(e){ console.warn('gym audio',e); } })();
