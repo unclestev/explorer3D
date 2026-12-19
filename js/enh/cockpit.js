@@ -2480,7 +2480,8 @@ function* aoJob(c){
   for(let mi=0;mi<list.length;mi++){ const o=list[mi], g=o.geometry, p=g.attributes.position;
     if(!g.attributes.normal) g.computeVertexNormals(); const nr=g.attributes.normal; nm.getNormalMatrix(mats[mi]);
     const col=new Float32Array(p.count*3);
-    for(let v=0;v<p.count;v++){ a.fromBufferAttribute(p,v).applyMatrix4(mats[mi]); n0.fromBufferAttribute(nr,v).applyMatrix3(nm).normalize();
+    for(let v=0;v<p.count;v++){ if((v&511)===511&&performance.now()-t0>6){ yield; t0=performance.now(); }   /* big parts: a slice at a time too */
+      a.fromBufferAttribute(p,v).applyMatrix4(mats[mi]); n0.fromBufferAttribute(nr,v).applyMatrix3(nm).normalize();
       if(n0.dot(q.copy(eye).sub(a))<0) n0.negate();                                    // the side you see from the seat
       tA.crossVectors(Math.abs(n0.y)<.9?up:side,n0).normalize(); tB.crossVectors(n0,tA);
       let hit=0, wsum=0; a.addScaledVector(n0,V*1.8);                                // start just off the surface, clear of its own cells
@@ -2529,7 +2530,7 @@ function build(key){
   G.position.set(-P.eye[0],-P.eye[1],-P.eye[2]);                   // built in car coordinates; the eye sits at the origin
   CK.cab={scene:sc,root,G,cam,hemi,sunL,amb,glow,P,parts,key,lastDraw:0,rpm:700,gear:0,trip:S.dist||0};
   CK.built=key+'|'+(CARSPEC.paint||0);
-  if(P.xp){ detailPass(CK.cab); CK.cab.ao=aoJob(CK.cab); }                                // corner shadows, a few ms a frame (Expedition first; owner reviews, then the other cars)
+  if(P.xp){ detailPass(CK.cab); CK.cab.ao=aoJob(CK.cab); }                                // corner shadows, a few ms a frame (the Expedition here; the XLT once its file is in, in cabinX)
   applyShadows();
 }
 function dispose(){ const c=CK.cab; if(!c) return;
@@ -2986,6 +2987,7 @@ function cabinX(G,P,parts){
     if(n23){ const h=new THREE.Group(); h.position.set(...P.rv); h.rotation.y=-20*DEG; G.add(h);     /* housing and glass turn to the driver as one */
       mesh(rbox(.234,.088,.034,.006,.012),M({color:0x08080a,roughness:.25,metalness:.25}),h); h.add(rv); rv.position.z=.0185; }
     else { rv.position.set(...P.rv); rv.lookAt(new V3(0,0,0)); }
+    if(P.own==='xlt'&&!P.trim){ detailPass(CK.cab); CK.cab.ao=aoJob(CK.cab); }   /* trial: corner shading and wear on the XLT */
     dirty=true; };
   if(xlt){ sunroof(G,P,{y:P.sunroof.y},null,null,parts); parts.sunroof.roll=P.sunroof.z1; overheadEx(G,P,ws);
     mesh(grid(16,2,(u,v)=>[(u*2-1)*P.roof.hw,lerp(1.665,1.74,v),lerp(-.60,-.46,v)]),M({color:0x0a0a0b,roughness:.9}),G,false); }   /* header strip: no sliver of sky between the windshield frame and the lining */
