@@ -2901,7 +2901,8 @@ const STS={back:[[.163,.650],[.162,.710],[.157,.790],[.152,.867],[.144,.928],[.1
          [[.118,.719],[.154,.709],[.226,.709],[.261,.709],[.296,.713],[.328,.725],[.359,.743],[.389,.762],[.450,.800],[.511,.839],[.526,.849]]],
   doorR:[[[-1.138,1.073],[-1.066,1.078],[-.994,1.081],[-.922,1.083],[-.850,1.083],[-.778,1.080],[-.742,1.087],[-.708,1.099],[-.675,1.110],[-.641,1.115],[-.569,1.118],[-.497,1.120],[-.425,1.121]],
          [[-.705,.786],[-.675,.807],[-.647,.829],[-.620,.853],[-.591,.876],[-.558,.893],[-.521,.901],[-.484,.900],[-.449,.893],[-.413,.886],[-.378,.877],[-.349,.856],[-.323,.831],[-.295,.805],[-.269,.776],[-.263,.740]]]};   /* doors: [-z, y], snapped onto the door's own creases */
-function stTrim(G,W,st){ const thread=st?'#7a1a1f':'#a87a50'; CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(true);
+/* what every cabin's stitching and dash keys are laid with: find a point on the file's own surface, run a thread through points */
+function stitchKit(G,thread){ CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(true);
   const parts=re=>{ const a=[]; G.traverse(o=>{ if(o.isMesh&&re.test(o.userData.fin||'')) a.push(o); });   /* G, not g: the wheel has moved onto its column */ return a; };
   /* thousands of points on a 500,000-triangle cabin: the triangles are filed by where they are, so a ray only tries the ones beside it */
   const CELL=.04, key=(x,y,z)=>(Math.floor(x/CELL)+64)*16384+(Math.floor(y/CELL)+64)*128+Math.floor(z/CELL)+64, toG=new THREE.Matrix4().copy(G.matrixWorld).invert();
@@ -2920,6 +2921,12 @@ function stTrim(G,W,st){ const thread=st?'#7a1a1f':'#a87a50'; CK.cab.scene.updat
           const m=mesh(new THREE.TubeGeometry(c,run.length*3,fine?.00048:.001,5),M({map:t,transparent:true,alphaTest:.5,roughness:.85}),G,false,false)   /* thread, not a lamp: thin, dark and lit like the leather */; if(into) into.attach(m); } run=[]; };
     for(const p of pts){ if(!p||run.length&&p.distanceTo(run[run.length-1])>.045){ lay(); if(!p) continue; } run.push(p); } lay(); };
   const every=line=>{ const out=[]; for(let i=1;i<line.length;i++){ const [a,b]=line[i-1], [c,d]=line[i], n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.009)); for(let k=i>1?1:0;k<=n;k++) out.push([lerp(a,c,k/n),lerp(b,d,k/n)]); } return out; };
+  /* the wheel's thread, round the face of the rim you look at: rays come in at 45 degrees from inside the ring (ra, rb: the rim's middle line) */
+  const rim=(W,cells,ra,rb,arcs)=>{ const spin=G.getObjectByName('Spin'); if(!spin) return; const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), up=new V3(0,Math.cos(tl),-Math.sin(tl)), c=new V3(...W.c);
+    const on=a=>{ const r=new V3(Math.cos(a),0,0).addScaledVector(up,Math.sin(a)), at=c.clone().add(new V3(Math.cos(a)*ra,0,0)).addScaledVector(up,Math.sin(a)*rb); return hit(cells,at.addScaledVector(r,-.07).addScaledVector(ax,.07),r.sub(ax).normalize()); };
+    for(const [a0,a1] of arcs) stitch(Array.from({length:70},(_,i)=>on(lerp(a0,a1,i/69)*DEG)),spin); };
+  return {parts,index,hit,stitch,every,rim}; }
+function stTrim(G,W,st){ const {parts,index,hit,stitch,every,rim}=stitchKit(G,st?'#7a1a1f':'#a87a50');
   const mark=(w,at,normal,into)=>{ const c=cnv(256,160), y=c.getContext('2d'); y.font='italic 900 130px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.fillStyle='#7a1a1f'; y.fillText('ST',128,86);
     const m=mesh(new THREE.PlaneGeometry(w,w*.625),M({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,roughness:.85}),G,false,false);   /* the stitching's own red and finish */
     m.position.copy(at).addScaledVector(normal,.006); m.lookAt(G.localToWorld(at.clone().add(normal))); m.renderOrder=6; if(into) into.attach(m); };
@@ -2932,12 +2939,43 @@ function stTrim(G,W,st){ const thread=st?'#7a1a1f':'#a87a50'; CK.cab.scene.updat
   for(const cx of [-.484,.482]){ const top=hit(seats,new V3(cx,1.22,-.66),new V3(0,0,1)); if(st&&top){ top.z-=.016; mark(.11,top,new V3(0,0,-1)); } }
   for(const side of [-1,1]) for(const l of [...STS.doorF,...STS.doorR]) stitch(every(l).map(([u,y])=>hit(doors,new V3(side*.45,y,-u),new V3(side,0,0),p=>Math.abs(p.x)>.70,.001)),null,true);
   stitch(N(60).map(t=>hit(dashl,new V3(lerp(-.08,.74,t),.955,-.42),new V3(0,0,-1))));                                                           /* passenger's side of the dash */
-  const spin=G.getObjectByName('Spin'); if(spin&&wheels.length){ const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), up=new V3(0,Math.cos(tl),-Math.sin(tl)), c=new V3(...W.c);
-    const rad=a=>new V3(Math.cos(a),0,0).addScaledVector(up,Math.sin(a));
-    /* round the inner shoulder of the rim, the face you look at: rays come in at 45 degrees from inside the ring */
-    const on=a=>{ const r=rad(a), at=c.clone().add(new V3(Math.cos(a)*.212,0,0)).addScaledVector(up,Math.sin(a)*.195); return hit(wheel,at.addScaledVector(r,-.07).addScaledVector(ax,.07),r.sub(ax).normalize()); };
-    for(const [a0,a1] of [[22,158],[196,344]]) stitch(N(70).map(t=>on(lerp(a0,a1,t)*DEG)),spin);
-    const at=c.clone().addScaledVector(up,-.028).addScaledVector(ax,.2), h=hit(wheel,at,ax.clone().negate()); if(st&&h) mark(.062,h,ax,spin); }
+  const spin=G.getObjectByName('Spin'); if(spin&&wheels.length){ rim(W,wheel,.212,.195,[[22,158],[196,344]]);
+    const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), at=new V3(...W.c).addScaledVector(new V3(0,Math.cos(tl),-Math.sin(tl)),-.028).addScaledVector(ax,.2), h=hit(wheel,at,ax.clone().negate()); if(st&&h) mark(.062,h,ax,spin); }
+  dirty=true; }
+/* the Aviator: tan thread on its seams (traced from head-on renders of the file), and lit keys on its bare black console */
+const AVS={back:[[.151,.750],[.152,1.000],[.152,1.160],[.142,1.188],[.120,1.203],[.093,1.207],[-.092,1.207],[-.119,1.203],[-.140,1.188],[-.152,1.160],[-.152,1.000],[-.152,.750]],
+  cross:[[[.140,1.010],[-.140,1.010]],[[.140,.846],[-.140,.846]]], shoulders:[[[.211,1.300],[.138,1.192]],[[-.212,1.302],[-.139,1.192]]],
+  cush:[[[-.201,-.610],[-.182,-.422],[-.164,-.269],[-.153,-.170]],[[.202,-.610],[.184,-.422],[.167,-.269],[.155,-.170]],[[-.180,-.422],[.182,-.422]],[[-.162,-.269],[.165,-.269]]],
+  back2:[[.130,.720],[.130,1.000],[.130,1.160],[.118,1.190],[.095,1.206],[-.095,1.206],[-.118,1.190],[-.130,1.160],[-.130,1.000],[-.130,.720]],
+  cross2:[[[.115,1.064],[-.115,1.064]]], shoulders2:[[[.185,1.222],[.113,1.178]],[[-.182,1.222],[-.113,1.178]]],
+  cush2:[[[-.145,.470],[-.145,.815]],[[.145,.470],[.145,.815]],[[-.138,.572],[.138,.572]],[[-.138,.757],[.138,.757]]],
+  door:[[[.015,1.165],[.150,1.165],[.260,1.160],[.310,1.150],[.370,1.120],[.430,1.088],[.490,1.062],[.550,1.050],[.640,1.048]],
+        [[.210,.982],[.260,.962],[.305,.922],[.345,.882],[.395,.837],[.445,.792],[.495,.752],[.545,.730],[.595,.722],[.645,.722]],
+        [[-1.150,1.170],[-.900,1.170],[-.800,1.160],[-.750,1.145],[-.700,1.112],[-.650,1.080],[-.600,1.062],[-.550,1.050],[-.360,1.048]],
+        [[-1.050,.982],[-.875,.980],[-.835,.965],[-.790,.920],[-.740,.873],[-.690,.827],[-.640,.783],[-.590,.750],[-.530,.728],[-.430,.722]]]};   /* doors: [-z, y] */
+function aviTrim(G,W,parts){ const K=stitchKit(G,'#c4986a'), mine=re=>K.index(K.parts(re)), {hit,stitch,every}=K;
+  const seats=mine(/^leather/), doors=mine(/^(leather|interior|plastic|wood|chrome|metal)/), wheel=mine(/^(leather|interior|plastic)/);
+  const back=(l,cx,z)=>stitch(every(l).map(([dx,y])=>hit(seats,new V3(cx+dx,y,z),new V3(0,0,1)))), flat=(l,cx,y)=>stitch(every(l).map(([dx,z])=>hit(seats,new V3(cx+dx,y,z),new V3(0,-1,0))));
+  for(const cx of [-.423,.423]){ back(AVS.back,cx,-.55); for(const l of [...AVS.cross,...AVS.shoulders]) back(l,cx,-.55); for(const l of AVS.cush) flat(l,cx,.95); }
+  for(const cx of [-.442,.442]){ back(AVS.back2,cx,.62); for(const l of [...AVS.cross2,...AVS.shoulders2]) back(l,cx,.62); for(const l of AVS.cush2) flat(l,cx,.8); }
+  for(const side of [-1,1]) for(const l of AVS.door) stitch(every(l).map(([u,y])=>hit(doors,new V3(side*.45,y,-u),new V3(side,0,0),p=>Math.abs(p.x)>.72,.001)),null,true);
+  K.rim(W,wheel,.152,.146,[[22,158],[210,330]]);
+  /* the console */
+  const lit=parts.lit=[], glow=o=>{ const m=new THREE.MeshBasicMaterial(Object.assign({toneMapped:false},o)); lit.push({m,c:m.color.clone()}); return m; };
+  const all=K.index(K.parts(/./)), front=(x,y)=>{ const h=hit(all,new V3(x,y,-.48),new V3(0,0,-1),null,.0001); return h?h.z:-.72; };
+  const face=(x,y,z,t)=>{ const o=new THREE.Group(); o.position.set(x,y,z); o.rotation.x=-(t==null?40:t)*DEG; G.add(o); return o; };   /* the stack leans back */
+  { const T=canvasTex(512,64), o=face(0,1.033,front(0,1.033)+.01), pl=mesh(new THREE.PlaneGeometry(.15,.019),new THREE.MeshBasicMaterial({map:T.t,transparent:true,toneMapped:false}),o,false,false); parts.prnd={T,lux:true,cur:null,m:pl.material}; }
+  const label=(x,y,w,h,z,text,px)=>{ const T=canvasTex(128,Math.round(128*h/w)), c=T.x; c.textAlign='center'; c.textBaseline='middle'; c.font='600 '+px+'px system-ui,Arial'; c.fillStyle='#dfe8f6'; c.fillText(text,64,T.c.height/2);
+    mesh(new THREE.PlaneGeometry(w,h),glow({map:T.t,transparent:true}),face(x,y,z),false,false); };
+  const kz=front(0,.995)+.012; mesh(new THREE.TorusGeometry(.026,.0018,8,48),glow({color:0x5fb0ff}),face(0,.995,kz),false,false); label(0,.968,.04,.012,kz,'VOL',38);
+  for(const [x,t] of [[-.062,'\u25c2\u25c2'],[.062,'\u25b8\u25b8']]) label(x,.995,.032,.018,front(x,.995)+.005,t,52);
+  for(const k of [mesh(new THREE.BoxGeometry(.05,.05,.03),new THREE.MeshBasicMaterial({visible:false}),face(0,.995,kz),false,false)]) CK.powerKeys.push(k);
+  { const hz=front(0,1.135)+.005; hazKey(G,0,1.135,hz,.03,.024);
+    const T=canvasTex(64,64), x=T.x; x.strokeStyle='#e0303a'; x.lineWidth=6; x.beginPath(); x.moveTo(32,10); x.lineTo(56,52); x.lineTo(8,52); x.closePath(); x.stroke();
+    mesh(new THREE.PlaneGeometry(.026,.022),glow({map:T.t,transparent:true}),face(0,1.135,hz+.001),false,false); }
+  const top=(x,z)=>{ const h=hit(all,new V3(x,.97,z),new V3(0,-1,0),null,.0001); return h?h.y:.7; };
+  { const W2=.19, H2=W2*528/1024, z=-.475, y=Math.max(top(0,z),top(0,z-H2/2),top(0,z+H2/2),top(-W2/2,z),top(W2/2,z))+.006;   /* the climate face lies on the open tray ahead of the armrest */
+    parts.clim=screenMesh(G,[0,y,z],W2,H2,80,1024,null); drawClimate(parts.clim); CK.climKeys.push(parts.clim.grp.children[0]); parts.dimClim=true; }
   dirty=true; }
 /* push-button start, hazard and the garage opener on a file's cabin (the XLT and ST), laid on its own dash and mirror */
 function xltKeys(G,g,P){ CK.cab.scene.updateMatrixWorld(true); const ray=new THREE.Raycaster();
@@ -3040,13 +3078,14 @@ function cabinX(G,P,parts){
     if(xlt){ xltKeys(G,g,P); xltConsole(G,parts);
       mesh(rbox(.15,.17,.03,.008,.012),M({color:0x0a0a0c,roughness:.45,metalness:.2}),G,false,false).position.set(P.screen.c[0],P.screen.c[1]-P.screen.h/2-.02,P.screen.c[2]-.028); }   /* the raised screen's mount: it stands on the dash, not in the air */
     if(xlt) stTrim(G,W,P.trim==='st');
+    if(P.own==='avi') aviTrim(G,W,parts);
     // the inside mirror's glass (the file has only its body)
     const rv=mesh(MIR.uv(new THREE.PlaneGeometry(n23?.214:.19,n23?.068:.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
     if(g.getObjectByName('MirrorC')) rv.visible=false; else MIR.mats.push(rv.material);   /* a file with its own inside-mirror glass shows the picture on that */
     if(n23){ const h=new THREE.Group(); h.position.set(...P.rv); h.rotation.y=-20*DEG; G.add(h);     /* housing and glass turn to the driver as one */
       mesh(rbox(.234,.088,.034,.006,.012),M({color:0x08080a,roughness:.25,metalness:.25}),h); h.add(rv); rv.position.z=.0185; }
     else { rv.position.set(...P.rv); rv.lookAt(new V3(0,0,0)); }
-    if(P.own==='xlt'&&!P.trim){ detailPass(CK.cab); CK.cab.aoSoft=true; CK.cab.ao=aoJob(CK.cab); }   /* trial: corner shading and wear on the XLT */
+    if(P.own==='avi'||P.own==='xlt'&&!P.trim){ detailPass(CK.cab); CK.cab.aoSoft=true; CK.cab.ao=aoJob(CK.cab); }   /* corner shading and wear */
     dirty=true; };
   if(xlt){ sunroof(G,P,{y:P.sunroof.y},null,null,parts); parts.sunroof.roll=P.sunroof.z1; overheadEx(G,P,ws);
     mesh(grid(16,2,(u,v)=>[(u*2-1)*P.roof.hw,lerp(1.665,1.74,v),lerp(-.60,-.46,v)]),M({color:0x0a0a0b,roughness:.9}),G,false); }   /* header strip: no sliver of sky between the windshield frame and the lining */
