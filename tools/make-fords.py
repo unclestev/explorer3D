@@ -312,15 +312,41 @@ def cabin():
         return [(('MirrorL', 'mirror'), c[:, 0] > .85), (('MirrorR', 'mirror'), c[:, 0] < -.85),
                 (('MirrorC', 'mirror'), c[:, 1] > 1.4), ('XlScreen', c[:, 1] <= 1.4)]
     split('Mirror', mirrors)
+    # The seats are thinned as ONE piece and only then coloured. Thinned as two, the saddle inserts and the black leather
+    # pulled apart and left ragged dark wedges along every seam.
+    def cut(P, N, I, x0, ax=0):
+        """split the triangles that cross the plane where axis ax = x0, so a colour change there is a straight line"""
+        P, N = list(P), list(N); out = []; made = {}
+        def mid(i, j):
+            k = (min(i, j), max(i, j))
+            if k not in made:
+                t = (x0 - P[i][ax]) / (P[j][ax] - P[i][ax]); made[k] = len(P)
+                P.append(P[i] + (P[j] - P[i]) * t); n = N[i] + (N[j] - N[i]) * t; N.append(n / max(np.linalg.norm(n), 1e-9))
+            return made[k]
+        for tri in I:
+            side = [P[v][ax] > x0 for v in tri]
+            if all(side) or not any(side): out.append(list(tri)); continue
+            k = [s != side[(q + 1) % 3] and s != side[(q + 2) % 3] for q, s in enumerate(side)].index(True)
+            a, b, c = tri[k], tri[(k + 1) % 3], tri[(k + 2) % 3]; ab, ac = mid(a, b), mid(a, c)
+            out += [[a, ab, ac], [ab, b, c], [ab, c, ac]]
+        return np.array(P), np.array(N), np.array(out, I.dtype)
+    P, N, I = join(GROUPS.pop(('body', 'Trim')))
+    seat = piece(P, I, lambda a, b, s, m: s[1] > .9 and s[0] > .45 and a[1] < .5)
+    rest = take(P, N, I, ~seat)
+    P, N, I = decimate(*take(P, N, I, seat), .3, 4)
+    seats = [(sx, half) for sx in (-.47, -.30, .30, .47) for half in (-.135, .135)]
+    for sx, half in seats: P, N, I = cut(P, N, I, sx + half)
+    for y0 in (.55, 1.22): P, N, I = cut(P, N, I, y0, 1)
+    c = P[I].mean(1)
+    cx = np.where(np.abs(c[:, 0]) > .3, np.sign(c[:, 0]) * .47, np.sign(c[:, 0]) * .30)
+    # chosen by place alone: the quilting is layered, and any test of which way a face points left teeth along the edges
+    saddle = (np.abs(c[:, 0] - cx) < .135) & (c[:, 1] > .55) & (c[:, 1] < 1.22)
+    add('body', 'XlSaddle', take(P, N, I, saddle)); add('body', 'XlLeather', take(P, N, I, ~saddle))
     def trim(P, N, I):
-        c = C(P, I); n = N[I].mean(1); seat = piece(P, I, lambda a, b, s, m: s[1] > .9 and s[0] > .45 and a[1] < .5)
-        cx = np.where(np.abs(c[:, 0]) > .3, np.sign(c[:, 0]) * .47, np.sign(c[:, 0]) * .30)
-        back = (n[:, 2] > .35) & (c[:, 1] > .66) & (c[:, 1] < 1.24)
-        base = (n[:, 1] > .6) & (c[:, 1] < .76) & (c[:, 1] > .55)
-        rail = piece(P, I, lambda a, b, s, m: b[1] < .52)
-        return [('XlSaddle', seat & (np.abs(c[:, 0] - cx) < .14) & (back | base)), ('XlLeather', seat), ('XlMetal', rail),
+        c = C(P, I); rail = piece(P, I, lambda a, b, s, m: b[1] < .52)
+        return [('XlMetal', rail),
                 ('XlSoft', (c[:, 2] > .9) & (c[:, 1] < 1.27)), ('XlHead', (c[:, 1] > 1.16) & (np.abs(c[:, 0]) > .55)), ('XlSoft', np.ones(len(I), bool))]
-    split('Trim', trim)
+    add('body', 'Trim', rest); split('Trim', trim)
     def lower(P, N, I):
         c = C(P, I); column = piece(P, I, lambda a, b, s, m: .3 < m[0] < .7 and b[2] > 1.2)
         return [('XlSoft', column), ('XlPiano', piece(P, I, lambda a, b, s, m: (abs(m[0]) < .1 and s[0] < .45 and b[1] < .98))),
@@ -341,7 +367,6 @@ def cabin():
     for m in names(r'^(BlackPlastic|Trim_|Steel_|Paint$)'):
         if m != 'Paint': move(m, 'XlDoor')
 
-if CAB: cabin()
 
 def decimate(P, N, I, keep, agg):
     key = np.round(np.hstack([P / .0004, N * 12])).astype(np.int64)
@@ -441,6 +466,7 @@ def node(name, mats, translation):
     out['nodes'].append({'name': name, 'translation': [float(v) for v in translation], 'children': [len(out['nodes']) - 1]})
     out['scenes'][0]['nodes'].append(len(out['nodes']) - 1)
 
+if CAB: cabin()
 tree, before, after = {}, 0, 0
 for (grp, mat), lst in GROUPS.items():
     P, N, I = join(lst)
@@ -448,7 +474,7 @@ for (grp, mat), lst in GROUPS.items():
     before += len(I)
     n0 = len(I)
     if CAB and grp == 'Spin': P = P - np.array([.50, 1.04, .80])
-    P, N, I = decimate(P, N, I, 1 if grp.startswith('Mirror') else KEEP.get(mat, 1), 1 if mat == 'Paint' else 4)
+    P, N, I = decimate(P, N, I, 1 if grp.startswith('Mirror') or CAB and mat in ('XlSaddle', 'XlLeather') else KEEP.get(mat, 1), 1 if mat == 'Paint' else 4)
     after += len(I)
     print('  %-10s %-24s %7d -> %6d' % (grp, mat, n0, len(I)))
     tree.setdefault(grp, {})[mat] = (P, N, I)

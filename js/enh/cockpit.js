@@ -119,7 +119,7 @@ SPECS.aviator={style:'lux', glb:'models/aviator-cabin.glb?v=1', own:'avi', eye:[
     eng:'ecoboost30', vmaxG:160, red:6.0, tachMax:8};
 // 2020 Explorer XLT (tools/make-fords.py xltcab): the downloaded model's own cabin, its parts sorted into finishes (xlMat),
 // with the game's screens, mirrors, overhead console (map and dome lights) and a sunroof in its glass-roof opening.
-SPECS.explorerxlt={style:'sport', ex:true, wiperK:[1.25,1.1], glb:'models/explorer-xlt-cabin.glb?v=1', own:'xlt', eye:[-.50,1.46,-.16], pitch:79, yaw0:6, hfov:86,
+SPECS.explorerxlt={style:'sport', ex:true, wiperK:[1.25,1.1], glb:'models/explorer-xlt-cabin.glb?v=4', own:'xlt', eye:[-.50,1.46,-.16], pitch:79, yaw0:6, hfov:86,
     ws:{zB:-1.30,yB:1.19,hwB:.80,zT:-.56,yT:1.66,hwT:.68,bow:.05}, roof:{y:1.712,hw:.66,zR:1.9}, consoleTilt:.26, belt:1.17, door:.84,
     sunroof:{hw:.47,z0:-.22,z1:.91,y:1.745},
     wheel:{c:[-.50,1.04,-.80],r:.2,tilt:24,rim:.02}, cluster:{c:[-.50,1.06,-.97],w:.24,h:.098,tilt:10},
@@ -2493,6 +2493,20 @@ function* aoJob(c){
     if(had&&had.count===p.count) for(let v=0;v<p.count;v++){ col[v*3]*=had.getX(v); col[v*3+1]*=had.getY(v); col[v*3+2]*=had.getZ(v); }
     g.setAttribute('color',new THREE.BufferAttribute(col,3));
     if(performance.now()-t0>6){ yield; t0=performance.now(); } }
+  // 2b. (cabins with P.aoSoft) a thinned, stitched seat takes the shading as rough dark flecks: even each point out with
+  //     its neighbours a few times, and shade the upholstery more lightly
+  if(c.aoSoft) for(const o of list){ const g=o.geometry, p=g.attributes.position, col=g.attributes.color, idx=g.index, n=idx?idx.count:p.count;
+    const ids=new Int32Array(p.count), seen=new Map(); for(let v=0;v<p.count;v++){ const k=Math.round(p.getX(v)*400)+','+Math.round(p.getY(v)*400)+','+Math.round(p.getZ(v)*400); let id=seen.get(k); if(id===undefined){ id=seen.size; seen.set(k,id); } ids[v]=id; }
+    const N=seen.size; let val=new Float32Array(N); const cnt=new Float32Array(N);
+    for(let v=0;v<p.count;v++){ val[ids[v]]+=col.getX(v); cnt[ids[v]]++; } for(let i=0;i<N;i++) val[i]/=cnt[i];
+    if(performance.now()-t0>6){ yield; t0=performance.now(); }
+    for(let it=0;it<5;it++){ const sum=Float32Array.from(val), m=new Float32Array(N).fill(1);
+      for(let t=0;t<n;t+=3){ const i=ids[idx?idx.getX(t):t], j=ids[idx?idx.getX(t+1):t+1], k=ids[idx?idx.getX(t+2):t+2];
+        sum[i]+=val[j]+val[k]; m[i]+=2; sum[j]+=val[i]+val[k]; m[j]+=2; sum[k]+=val[i]+val[j]; m[k]+=2; }
+      for(let i=0;i<N;i++) val[i]=sum[i]/m[i];
+      if(performance.now()-t0>6){ yield; t0=performance.now(); } }
+    const soft=/Saddle|Leather/.test(o.userData.fin||'')?.5:1;
+    for(let v=0;v<p.count;v++){ const a=1-(1-val[ids[v]])*soft; col.setXYZ(v,a,a,a); } }
   // 3. switch the colours on only now, every part at once (a material shared by several parts needs them all to have them)
   for(const o of list){ if(!o.material.vertexColors){ o.material.vertexColors=true; o.material.needsUpdate=true; } }
 }
@@ -2905,10 +2919,27 @@ function xltKeys(G,g,P){ CK.cab.scene.updateMatrixWorld(true); const ray=new THR
   { const b=face(-.215,1.07), T=canvasTex(128,128), x=T.x; x.fillStyle='#101114'; x.fillRect(0,0,128,128); x.fillStyle='#dfe2e6'; x.textAlign='center'; x.textBaseline='middle'; x.font='700 22px system-ui,Arial'; x.fillText('ENGINE',64,42); x.fillText('START',64,68); x.font='600 17px system-ui,Arial'; x.fillText('STOP',64,92);
     mesh(new THREE.TorusGeometry(.0175,.003,10,40),M({color:0xc9ced4,metalness:.9,roughness:.2,env:1.6}),b); mesh(new THREE.CircleGeometry(.0165,40),M({map:T.t,roughness:.35}),b,false,false).position.z=.001;
     const k=mesh(new THREE.BoxGeometry(.05,.05,.02),new THREE.MeshBasicMaterial({visible:false}),b,false,false); CK.startKeys.push(k); }
-  { const b=face(P.screen.c[0],P.screen.c[1]-P.screen.h/2-.028); mesh(rbox(.05,.032,.01,.004,.006),M({color:0x0c0d0f,roughness:.3}),b).position.z=-.004; hazKey(b,0,0,.002,.024,.022);
-    const T=canvasTex(64,64), x=T.x; x.strokeStyle='#e0303a'; x.lineWidth=6; x.beginPath(); x.moveTo(32,10); x.lineTo(56,52); x.lineTo(8,52); x.closePath(); x.stroke();
-    mesh(new THREE.PlaneGeometry(.022,.02),new THREE.MeshBasicMaterial({map:T.t,transparent:true}),b,false,false).position.z=.0016; }
   { const v=new THREE.Group(); v.position.set(P.rv[0],P.rv[1],P.rv[2]+.018); G.add(v); G.updateMatrixWorld(true); v.lookAt(G.localToWorld(new V3(...P.eye))); mirrorHL(v,.24,.08); }
+  dirty=true; }
+/* the lit console on the XLT / ST cabin: the file's console is one bare black slab, so the climate face (taps work; VOL =
+   screen power, TUNE = music), hazard, gear dial with lit P R N D S, a row of keys and two ringed cup holders lie on it */
+function xltConsole(G,parts){ const lit=parts.lit=[], glow=(o)=>{ const m=new THREE.MeshBasicMaterial(Object.assign({toneMapped:false},o)); lit.push({m,c:m.color.clone()}); return m; };
+  const knob=(par,r,h)=>{ const k=new THREE.Group(); par.add(k); const b=mesh(new THREE.CylinderGeometry(r,r*1.06,h,36),M({color:0x141518,roughness:.35,metalness:.4}),k,false,false); b.rotation.x=Math.PI/2; b.position.z=h/2;
+    mesh(new THREE.TorusGeometry(r*1.02,r*.09,10,40),M({color:0xc9ced4,metalness:.9,roughness:.2,env:1.4}),k,false,false).position.z=h*.8;
+    mesh(new THREE.BoxGeometry(r*.12,r*.55,.001),glow({color:0xe8f2ff}),k,false,false).position.set(0,r*.5,h+.001); return k; };
+  const W=.27,H=.139; parts.clim=screenMesh(G,[0,.919,-.814],W,H,37,1024,null); drawClimate(parts.clim); CK.climKeys.push(parts.clim.grp.children[0]); parts.dimClim=true;
+  for(const u of [74,950]) knob(parts.clim.grp,.0135,.016).position.set((u/1024-.5)*W,(.5-126/528)*H,0);
+  { const g=parts.clim.grp, y=(.5-245/528)*H; hazKey(g,0,y,.003,.03,.024);
+    const T=canvasTex(64,64), x=T.x; x.strokeStyle='#e0303a'; x.lineWidth=6; x.beginPath(); x.moveTo(32,10); x.lineTo(56,52); x.lineTo(8,52); x.closePath(); x.stroke();
+    mesh(new THREE.PlaneGeometry(.028,.024),glow({map:T.t,transparent:true}),g,false,false).position.set(0,y,.0025); }
+  const lay=(x,z)=>{ const o=new THREE.Group(); o.position.set(x,.726-(z+.75)*.149+.002,z); o.rotation.x=-Math.PI/2+.148; G.add(o); return o; };   /* flat on the lower console: local z is up out of it */
+  { const T=canvasTex(512,64), o=lay(0,-.69), pl=mesh(new THREE.PlaneGeometry(.17,.024),new THREE.MeshBasicMaterial({map:T.t,toneMapped:false}),o,false,false); parts.prnd={T,lux:true,cur:null,m:pl.material}; }
+  { const o=lay(0,-.625); knob(o,.031,.022); mesh(new THREE.TorusGeometry(.04,.0022,8,48),glow({color:0x5fb0ff}),o,false,false).position.z=.002; }
+  { const o=lay(0,-.555), T=canvasTex(512,96), x=T.x; x.textAlign='center'; x.textBaseline='middle';
+    ['(P)','AUTO HOLD','P\u25cbA','MODE'].forEach((t,i)=>{ x.fillStyle='#17181b'; rr(x,i*128+6,6,116,84,14); x.fill(); x.strokeStyle='#62656c'; x.lineWidth=3; rr(x,i*128+6,6,116,84,14); x.stroke(); x.fillStyle='#dfe4ec'; x.font=(t.length>5?'600 20px':'600 30px')+' system-ui,Arial'; x.fillText(t,i*128+64,50); });
+    mesh(new THREE.PlaneGeometry(.2,.0375),glow({map:T.t,transparent:true}),o,false,false); }
+  for(const z of [-.465,-.365]){ const o=lay(0,z); mesh(new THREE.CircleGeometry(.04,40),M({color:0x050506,roughness:.9}),o,false,false);
+    mesh(new THREE.TorusGeometry(.041,.0042,10,48),M({color:0x3a3d42,metalness:.8,roughness:.3,env:1}),o,false,false); mesh(new THREE.TorusGeometry(.0355,.0016,8,48),glow({color:0x3f8fe0}),o,false,false).position.z=.0015; }
   dirty=true; }
 function n23Mat(n){ const lea=()=>({normalMap:rep(textures().leather,1,1),normalScale:new THREE.Vector2(.35,.35)});
   const L={NvLeather:{color:0x1b1918,roughness:.5,...lea()},NvCognac:{color:0x55290f,roughness:.55,...lea()},NvSoft:{color:0x141415,roughness:.75,...lea()},
@@ -2979,7 +3010,7 @@ function cabinX(G,P,parts){
       h.updateMatrixWorld(true); rotor.attach(spin); parts.wheel=rotor; }
     const lever=own&&g.getObjectByName('StalkL');                  // the left stalk swings about its root on the column
     if(lever){ const piv=new THREE.Group(); if(n23) piv.position.set(-.57,1.232,-.575); else piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
-    if(xlt) xltKeys(G,g,P);
+    if(xlt){ xltKeys(G,g,P); xltConsole(G,parts); }
     if(P.trim==='st') stTrim(G,W);
     // the inside mirror's glass (the file has only its body)
     const rv=mesh(MIR.uv(new THREE.PlaneGeometry(n23?.214:.19,n23?.068:.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
@@ -2987,7 +3018,7 @@ function cabinX(G,P,parts){
     if(n23){ const h=new THREE.Group(); h.position.set(...P.rv); h.rotation.y=-20*DEG; G.add(h);     /* housing and glass turn to the driver as one */
       mesh(rbox(.234,.088,.034,.006,.012),M({color:0x08080a,roughness:.25,metalness:.25}),h); h.add(rv); rv.position.z=.0185; }
     else { rv.position.set(...P.rv); rv.lookAt(new V3(0,0,0)); }
-    if(P.own==='xlt'&&!P.trim){ detailPass(CK.cab); CK.cab.ao=aoJob(CK.cab); }   /* trial: corner shading and wear on the XLT */
+    if(P.own==='xlt'&&!P.trim){ detailPass(CK.cab); CK.cab.aoSoft=true; CK.cab.ao=aoJob(CK.cab); }   /* trial: corner shading and wear on the XLT */
     dirty=true; };
   if(xlt){ sunroof(G,P,{y:P.sunroof.y},null,null,parts); parts.sunroof.roll=P.sunroof.z1; overheadEx(G,P,ws);
     mesh(grid(16,2,(u,v)=>[(u*2-1)*P.roof.hw,lerp(1.665,1.74,v),lerp(-.60,-.46,v)]),M({color:0x0a0a0b,roughness:.9}),G,false); }   /* header strip: no sliver of sky between the windshield frame and the lining */
@@ -3074,6 +3105,7 @@ function update(dt){
   const dim=1-.25*k; for(const s of [p.cluster,p.pano,p.sledG,p.clim]) if(s) s.m.color.setScalar((.92*dim+.08)*pw);
   const spT=CK.screenOn()?1:0; CK.spw=CK.spw==null?spT:CK.spw+(spT-CK.spw)*Math.min(1,dt*(spT?5:9));   // the centre screen has its own ⏻
   if(p.screen) p.screen.m.color.setScalar((.92*dim+.08)*CK.spw);
+  if(p.dimClim) p.clim.m.color.setScalar(pw); if(p.lit) for(const l of p.lit) l.m.color.copy(l.c).multiplyScalar(.04+.96*pw);
   if(p.prnd&&p.prnd.m) p.prnd.m.color.setScalar(pw); if(p.sig&&pw<.5) for(const a of p.sig) a.m.color.setHex(0x0c1a0e);
   if(p.btns) p.btns.color.setScalar(.75+.25*(1-k));
   for(const m of CK.hazLamps) m.opacity=window.SIG&&SIG.haz&&SIG.left?.95:0;   // the triangle flashes with the hazards
