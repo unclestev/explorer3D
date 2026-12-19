@@ -641,12 +641,12 @@ function dealer(K,S,P,R,HC,g){ const V=window.YD&&YD.VEH; let n=0;
   cashWrap(K,S,P,2.4);
   alongWalls(P,1.6,.8,'sides',(cu,cv,a,al,nr)=>{ const d=al(0,.4); K.box(S.top,d[0],d[1],.74,1.6,.04,.8,a); K.box(S.front,d[0],d[1],.36,1.5,.72,.05,a); const m=al(0,.2); K.box(S.screen,m[0],m[1],1.02,.5,.32,.03,a);
     const c=al(0,1.25); chair(K,{seat:S.seat,leg:S.leg},c[0],c[1],nr.nu>0?3:2); P.mark(c[0]-.4,c[1]-.4,c[0]+.4,c[1]+.4,2); },6,4.5);
-  if(!V||!V.buildKind) return n;
-  const kinds=['luxury','big','offroad','classic'], cars=CUR_CARS;
+  if(!V||!V.show) return n;
+  const cars=CUR_CARS, inRoom=o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=1; } };
   n+=spread(P,2.6,P.D-.8,4.6,7.2,5,(cu,cv)=>{ if(!P.free(cu-1.8,cv-3.2,cu+1.8,cv+3.2,.6)) return false;
-    const kind=pc(R,kinds), col=pc(R,V.KINDS[kind].colors), turn=(R()-.5)*.9;
-    const car=safe0(()=>V.buildKind(kind,col)); if(!car) return false;
-    const xy=P.xy(cu,cv); car.position.set(xy[0],0,-xy[1]); car.rotation.y=Math.atan2(P.Rt[1],P.Rt[0])+turn; car.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=1; } });
+    const key=pc(R,V.SHOW), col=pc(R,V.REAL[key].colors), turn=(R()-.5)*.9;
+    const car=safe0(()=>V.show(key,col,inRoom)); if(!car) return false;
+    const xy=P.xy(cu,cv); car.position.set(xy[0],0,-xy[1]); car.rotation.y=Math.atan2(P.Rt[1],P.Rt[0])+turn; car.traverse(inRoom);
     g.add(car); cars.push(car); P.mark(cu-1.7,cv-3.1,cu+1.7,cv+3.1,2); P.blockR(cu,cv,5.2,2.2,Math.PI/2+turn); return true; });
   return n; }
 const safe0=f=>{ try{ return f(); }catch(e){ console.warn('[interiors]',e&&e.message||e); return null; } };
@@ -1025,7 +1025,7 @@ function rowsAndOpen(K,P,R,L,HC,g){ const ty=L.type, S=openSet(K,R,ty), D=P.D, s
     const V=window.YD&&YD.VEH;
     n+=spread(P,3,D-1,4.6,7.2,4,(u,v,i)=>{ if(!P.free(u-2,v-3.3,u+2,v+3.3,.6)) return false;
       for(const s2 of [-1.45,1.45]){ K.box(S.red,u+s2,v,1.5,.3,3,.3); K.box(S.dark,u+s2,v,.03,.6,.06,.6); K.box(S.metal,u+s2*.75,v-1,1.2,.9,.08,.12); K.box(S.metal,u+s2*.75,v+1,1.2,.9,.08,.12); }
-      if(V&&V.buildKind&&i%2===0){ const kind=pc(R,['luxury','big','classic']), car=safe0(()=>V.buildKind(kind,pc(R,V.KINDS[kind].colors))); if(car){ const xy=P.xy(u,v); car.position.set(xy[0],1.25,-xy[1]); car.rotation.y=Math.atan2(P.Rt[1],P.Rt[0]); car.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=1; } }); g.add(car); CUR_CARS.push(car); } }
+      if(V&&V.show&&i%2===0){ const key=pc(R,V.SHOW), inRoom=o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=1; } }, car=safe0(()=>V.show(key,pc(R,V.REAL[key].colors),inRoom)); if(car){ const xy=P.xy(u,v); car.position.set(xy[0],1.25,-xy[1]); car.rotation.y=Math.atan2(P.Rt[1],P.Rt[0]); car.traverse(inRoom); g.add(car); CUR_CARS.push(car); } }
       P.mark(u-1.9,v-3.2,u+1.9,v+3.2,2); P.block(u-1.65,v-.2,u-1.25,v+.2); P.block(u+1.25,v-.2,u+1.65,v+.2); return true; });
     spread(P,2,D-1,2,2,6,(u,v)=>{ if(!P.free(u-.5,v-.5,u+.5,v+.5,.4)) return false; for(let k=0;k<4;k++) K.cyl(S.dark,u,v,.12+k*.23,.33,.22); P.mark(u-.4,v-.4,u+.4,v+.4,2); P.block(u-.35,v-.35,u+.35,v+.35); return true; });
     return n; }

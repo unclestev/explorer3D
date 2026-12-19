@@ -9,3 +9,4 @@ tools/_ref/
 models/model-x*.glb
 *.fbx
 *.FBX
+models/traffic/modelx*.glb
