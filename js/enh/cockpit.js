@@ -2880,12 +2880,12 @@ function stTrim(G,W){ const root=CK.cab.scene, ray=new THREE.Raycaster(); root.u
   const parts=re=>{ const a=[]; G.traverse(o=>{ if(o.isMesh&&re.test(o.userData.fin||'')) a.push(o); });   /* G, not g: the wheel has moved onto its column */ return a; };
   const hit=(list,from,dir)=>{ const o=G.localToWorld(from.clone()), d=G.localToWorld(from.clone().add(dir)).sub(o).normalize(); ray.set(o,d); const h=ray.intersectObjects(list,false)[0];
     return h?G.worldToLocal(h.point.clone()).addScaledVector(dir,-.0025):null; };
-  const C=cnv(64,8), x=C.getContext('2d'); x.fillStyle='#e0202c'; x.fillRect(0,0,44,8); const dash=new THREE.CanvasTexture(C); dash.wrapS=THREE.RepeatWrapping;
-  const stitch=(pts,into)=>{ let run=[]; const lay=()=>{ if(run.length>2){ const c=new THREE.CatmullRomCurve3(run), t=dash.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(c.getLength()/.016)),1);
-          const m=mesh(new THREE.TubeGeometry(c,run.length*3,.0022,5),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.5,toneMapped:false}),G,false,false); if(into) into.attach(m); } run=[]; };
+  const C=cnv(64,8), x=C.getContext('2d'); x.fillStyle='#7a1a1f'; x.fillRect(0,0,44,8); const dash=new THREE.CanvasTexture(C); dash.wrapS=THREE.RepeatWrapping;
+  const stitch=(pts,into)=>{ let run=[]; const lay=()=>{ if(run.length>2){ const c=new THREE.CatmullRomCurve3(run), t=dash.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(c.getLength()/.01)),1);
+          const m=mesh(new THREE.TubeGeometry(c,run.length*3,.001,5),M({map:t,transparent:true,alphaTest:.5,roughness:.85}),G,false,false)   /* thread, not a lamp: thin, dark and lit like the leather */; if(into) into.attach(m); } run=[]; };
     for(const p of pts){ if(!p||run.length&&p.distanceTo(run[run.length-1])>.07){ lay(); if(!p) continue; } run.push(p); } lay(); };
-  const mark=(w,at,normal,into)=>{ const c=cnv(256,160), y=c.getContext('2d'); y.font='italic 900 130px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.lineWidth=10; y.strokeStyle='#d9dce0'; y.strokeText('ST',128,86); y.fillStyle='#e0202c'; y.fillText('ST',128,86);
-    const m=mesh(new THREE.PlaneGeometry(w,w*.625),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false}),G,false,false);
+  const mark=(w,at,normal,into)=>{ const c=cnv(256,160), y=c.getContext('2d'); y.font='italic 900 130px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.lineWidth=10; y.strokeStyle='#d9dce0'; y.strokeText('ST',128,86); y.fillStyle='#a3161e'; y.fillText('ST',128,86);
+    const m=mesh(new THREE.PlaneGeometry(w,w*.625),M({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,roughness:.5}),G,false,false);
     m.position.copy(at).addScaledVector(normal,.006); m.lookAt(G.localToWorld(at.clone().add(normal))); m.renderOrder=6; if(into) into.attach(m); };
   const seats=parts(/^Xl(Saddle|Leather)$/), dashl=parts(/^XlSaddle$/), wheel=parts(/^XlWheel$/), N=n=>Array.from({length:n},(_,i)=>i/(n-1));
   for(const cx of [-.47,.47]){ for(const s of [-.15,.15]){ stitch(N(16).map(t=>hit(seats,new V3(cx+s,lerp(.72,1.19,t),-.66),new V3(0,0,1))));      /* backrest */
