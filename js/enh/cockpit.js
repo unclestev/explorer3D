@@ -122,7 +122,7 @@ SPECS.aviator={style:'lux', glb:'models/aviator.glb?v=1', own:'avi', eye:[-.42,1
 SPECS.explorerxlt={style:'sport', ex:true, wiperK:[1.25,1.1], glb:'models/explorer-xlt-cabin.glb?v=1', own:'xlt', eye:[-.50,1.46,-.16], pitch:79, yaw0:6, hfov:86,
     ws:{zB:-1.30,yB:1.19,hwB:.80,zT:-.56,yT:1.66,hwT:.68,bow:.05}, roof:{y:1.712,hw:.66,zR:1.9}, consoleTilt:.26, belt:1.17, door:.84,
     sunroof:{hw:.47,z0:-.22,z1:.91,y:1.745},
-    wheel:{c:[-.50,1.04,-.80],r:.2,tilt:23,rim:.02}, cluster:{c:[-.50,1.06,-.97],w:.24,h:.098,tilt:10},
+    wheel:{c:[-.50,1.04,-.80],r:.2,tilt:24,rim:.02}, cluster:{c:[-.50,1.06,-.97],w:.24,h:.098,tilt:10},
     screen:{c:[.01,1.05,-.95],w:.19,h:.28,tilt:0}, rv:[0,1.55,-.58],
     col:SPECS.explorer.col, eng:'ecoboost30', vmaxG:160, red:6.25, tachMax:8};
 // 2024 Raptor R (tools/make-fords.py): the model's own cabin, like the Aviator's. It has no sunroof.
@@ -2922,7 +2922,10 @@ function cabinX(G,P,parts){
         for(let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld); G.worldToLocal(v); near[i]=Math.abs(v.x-e[0])<.24&&v.y>e[1]-.22&&v.y<e[1]+.22&&v.z>e[2]-.12&&v.z<e[2]+.45?1:0; }
         for(let i=0;i<ix.length;i+=3) if(!(near[ix[i]]||near[ix[i+1]]||near[ix[i+2]])) keep.push(ix[i],ix[i+1],ix[i+2]);
         if(keep.length<ix.length) o.geometry.setIndex(keep); }); }
-    const spin=g.getObjectByName('Spin'); if(spin){ parts.wheel=spin; }
+    const spin=g.getObjectByName('Spin'); if(spin&&spin.parent.name==='SteeringWheel') parts.wheel=spin;   /* the Navigator files already tilt their wheel */
+    else if(spin){                /* turns about its column, tilted like the file's wheel (not about the car's length, which also ran it backwards) */
+      const h=new THREE.Group(), rotor=new THREE.Group(); G.add(h); h.add(rotor); G.updateMatrixWorld(true); h.position.copy(G.worldToLocal(spin.getWorldPosition(new V3()))); h.rotation.x=-W.tilt*DEG;
+      h.updateMatrixWorld(true); rotor.attach(spin); parts.wheel=rotor; }
     const lever=own&&g.getObjectByName('StalkL');                  // the left stalk swings about its root on the column
     if(lever){ const piv=new THREE.Group(); if(n23) piv.position.set(-.57,1.232,-.575); else piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
     // the inside mirror's glass (the file has only its body)
