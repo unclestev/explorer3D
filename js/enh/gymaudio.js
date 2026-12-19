@@ -23,8 +23,8 @@ function impulse(ctx,secs,rt){ const n=Math.floor(ctx.sampleRate*secs), buf=ctx.
   for(let c=0;c<2;c++){ const d=buf.getChannelData(c); for(const [ms,a] of [[11,.5],[19,.4],[27,.34],[38,.3],[52,.24],[71,.18]]){ const i=Math.floor(ctx.sampleRate*(ms+c*3.7)/1000); if(i<n) d[i]+=(c?-1:1)*a; } }  /* the first bounces off the near walls and floor, which is what makes a hall sound like a hall */
   return buf; }
 /* a cabinet: it can't play the deepest lows or the top octave, has a honk in the upper mids and a bite at the top, and breaks up a little when pushed */
-function cabinet(ctx,inp,mk){ const hp=mk('highpass',95,.8), lo=mk('lowshelf',200,null,-2), mid=mk('peaking',1700,.9,3.5), pres=mk('peaking',4200,1.1,2.5), air=mk('lowpass',13500,.6);
-  const ws=ctx.createWaveShaper(), n=1024, c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(1.5*x)/Math.tanh(1.5); } ws.curve=c;
+function cabinet(ctx,inp,mk){ const hp=mk('highpass',150,.9), lo=mk('lowshelf',250,null,-4), mid=mk('peaking',1600,.8,6), pres=mk('peaking',4000,1,4), air=mk('lowpass',9500,.7);
+  const ws=ctx.createWaveShaper(), n=1024, c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(2.6*x)/Math.tanh(2.6); } ws.curve=c;
   inp.connect(hp); hp.connect(lo); lo.connect(mid); mid.connect(pres); pres.connect(ws); ws.connect(air); return air; }
 /* the speaker graph. `inp` is any node that carries the song; returns what the tick moves. Kept apart so it can be tested offline. */
 function build(ctx,inp,spk){ const o={pan:[]}, mk=(t,f,q,g)=>{ const b=ctx.createBiquadFilter(); b.type=t; b.frequency.value=f; if(q!=null) b.Q.value=q; if(g!=null) b.gain.value=g; return b; };
@@ -32,8 +32,8 @@ function build(ctx,inp,spk){ const o={pan:[]}, mk=(t,f,q,g)=>{ const b=ctx.creat
   o.master.connect(comp); comp.connect(ctx.destination);
   const hp1=mk('highpass',SUBF,.707), hp2=mk('highpass',SUBF,.707), lp1=mk('lowpass',SUBF,.707), lp2=mk('lowpass',SUBF,.707), boom=mk('peaking',62,.9,5);
   inp.connect(hp1); hp1.connect(hp2); inp.connect(lp1); lp1.connect(lp2); lp2.connect(boom);
-  const rev=ctx.createConvolver(); rev.buffer=impulse(ctx,2.2,1.8); const send=ctx.createGain(), wet=ctx.createGain(); send.gain.value=.55; wet.gain.value=.5; const cab=cabinet(ctx,hp2,mk); cab.connect(send); send.connect(rev); rev.connect(wet); wet.connect(o.master);
-  const hung=spk.filter(s=>!s.sub), subs=spk.filter(s=>s.sub), gh=hung.length?1/Math.sqrt(hung.length)*1.9:0;
+  const rev=ctx.createConvolver(); rev.buffer=impulse(ctx,2.2,1.8); const send=ctx.createGain(), wet=ctx.createGain(); send.gain.value=.9; wet.gain.value=.85; const cab=cabinet(ctx,hp2,mk); cab.connect(send); send.connect(rev); rev.connect(wet); wet.connect(o.master);
+  const hung=spk.filter(s=>!s.sub), subs=spk.filter(s=>s.sub), gh=hung.length?1/Math.sqrt(hung.length)*1.5:0;
   for(const s of spk){ const p=ctx.createPanner(), g=ctx.createGain();
     if(s.sub){ p.panningModel='equalpower'; p.distanceModel='inverse'; p.refDistance=5; p.rolloffFactor=.5; g.gain.value=1.1/Math.max(1,subs.length)*1.4; const rum=mk('highpass',34,.7); boom.connect(rum); rum.connect(g); }
     else { p.panningModel='HRTF'; p.distanceModel='inverse'; p.refDistance=3; p.rolloffFactor=.85; p.coneInnerAngle=90; p.coneOuterAngle=250; p.coneOuterGain=.3; g.gain.value=gh; const dl=ctx.createDelay(.5), lp=mk('lowpass',16000,.5); cab.connect(dl); dl.connect(lp); lp.connect(g); o.air=o.air||[]; o.air.push({s,dl,lp}); }
@@ -69,9 +69,9 @@ function off(){ if(A.on){ A.on=false; if(A.g) A.g.master.gain.setTargetAtTime(0,
   if(A.muted){ A.muted=false; au.muted=false; } }
 function tick(){ const g=cur=(window.WALK&&WALK.gym&&WALK.gym())||null;
   const t=MUSIC.now, playing=!!t&&!au.paused&&!au.ended;
-  if(!g||!playing||A.failed){ off(); return; }
+  if(!g||!playing||A.failed){ A.why=A.failed?'failed':''; off(); return; }
   if(A.track!==t){ A.track=t; A.blob=null; A.on&&off(); A.fetching=usable(t).then(u=>{ if(A.track===t){ A.blob=u; if(!u&&!A.told&&!t.radio){ A.told=true; if(typeof toast==='function') toast('That one can\'t come out of the gym speakers; 📁 My music can',3200); } } }); }
-  if(!A.blob) return;                                    /* radio, or not fetched yet: plays through the normal player */
+  if(!A.blob){ A.why=t.radio?'radio':(A.bad.has(t.url)?'blocked':'wait'); return; }                                    /* radio, or not fetched yet: plays through the normal player */
   if(!ensure(g)) return;
   if(A.ctx.state!=='running') A.ctx.resume().catch(()=>{});
   listen(A.ctx,g.x,g.y,g.hdg); air(A.ctx,A.g,g.x,g.y);
@@ -90,6 +90,6 @@ const mb=document.createElement('button'); mb.type='button'; mb.style.cssText='p
 mb.onclick=()=>{ const f=document.getElementById('musicFiles'); if(f) f.click(); else if(window.MUSIC) MUSIC.open(); };
 document.body.appendChild(mb);
 setInterval(()=>{ try{ const on=!!cur; if(on!==(mb.style.display==='block')) mb.style.display=on?'block':'none';
-  if(on){ const t=(window.MUSIC&&MUSIC.playing&&MUSIC.playing())?'🎵 Change my music':'🎵 Play my music'; if(mb.textContent!==t) mb.textContent=t; } }catch(_){} },300);
+  if(on){ const pl=window.MUSIC&&MUSIC.playing&&MUSIC.playing(), t=pl?(A.on?'🔊 Gym speakers · change music':(A.why==='radio'?'📻 Radio plays plain · pick My music':A.why==='blocked'?'⚠️ Not routed · use My music':A.why==='failed'?'⚠️ Speakers failed':'🎵 Starting speakers…')):'🎵 Play my music'; if(mb.textContent!==t) mb.textContent=t; } }catch(_){} },300);
 window.GYMAUDIO={in:()=>!!cur, active:()=>A.on, build, impulse, listen, air, SUBF, state:A};
 }catch(e){ console.warn('gym audio',e); } })();
