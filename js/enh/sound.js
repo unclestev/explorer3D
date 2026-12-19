@@ -173,7 +173,7 @@ function cabin(inside,tractor){ if(!A.bus) return; const t=A.ctx.currentTime;
    recordings: a car horn is two disc horns a musical third or so apart, each a buzzy tone (rich in harmonics) that the
    horn's trumpet narrows round 2-3 kHz. Ford / Lincoln: the usual low-high pair (~410 + 510 Hz); Javelin: an older, lower
    pair; Model Y: one brighter tone; tractor: a single low one. It works with the engine off, like a real car. */
-const HORN={timemachine:[370,465],snowmobile:[520],explorer:[410,510],expedition:[410,510],navigator:[400,500],navi19:[400,500],navi23:[400,500],aviator:[400,500],explorerxlt:[410,510],raptor:[410,510],tesla:[500],javelin:[350,440],tractor:[300]};
+const HORN={timemachine:[370,465],snowmobile:[520],explorer:[410,510],explorerphoto:[410,510],expedition:[410,510],navigator:[400,500],navi19:[400,500],navi23:[400,500],aviator:[400,500],explorerxlt:[410,510],raptor:[410,510],tesla:[500],javelin:[350,440],tractor:[300]};
 const H={on:false,nodes:null};
 function hornTones(){ const k=mode==='tractor'?'tractor':(typeof CARKEY!=='undefined'&&/javelin|^muscle70$/.test(CARKEY))?'javelin':(typeof CARSPEC!=='undefined'&&CARSPEC&&CARSPEC.sound==='tesla')?'tesla':(typeof CARKEY!=='undefined'&&HORN[CARKEY])?CARKEY:'explorer'; return HORN[k]; }
 function horn(v){ v=!!v&&on&&(mode==='car'||mode==='tractor'); if(v===H.on) return; H.on=v;

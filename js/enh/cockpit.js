@@ -681,7 +681,7 @@ function hazKey(g,x,y,z,w,h){ const t=mesh(new THREE.BoxGeometry(w+.006,h+.006,.
   const l=mesh(new THREE.PlaneGeometry(w,h),m,g,false,false); l.position.set(x,y,z+.0015); CK.hazLamps.push(m); }
 CK.powerKey=()=>{ const on=CK.screenOn(); CK.scrUser=!on; toast(!on?(powered()?'Screen on':'Screen on — car off'):'Screen off',1300); };
 CK.powerKeys=[]; CK.climKeys=[];
-const bcCar=()=>mode==='car'&&['explorer','navigator','navi19','navi23','aviator','explorerxlt','raptor','modely','modelx','expedition'].includes(typeof CARKEY==='string'?CARKEY:'');
+const bcCar=()=>mode==='car'&&['explorer','navigator','navi19','navi23','aviator','explorerphoto','explorerxlt','raptor','modely','modelx','expedition'].includes(typeof CARKEY==='string'?CARKEY:'');
 // in reverse: the wheel's selector says R, or (keys / touch) the car is actually rolling backwards. Holding the brake at a stop
 // used to count too, so every stop brought the camera back up (owner 2026-11-21: "the backup camera is not switch to map ever")
 const reversing=()=>(mode==='car'||mode==='tractor')&&(S.sel==='R'||(!S.sel&&S.v<-.2));

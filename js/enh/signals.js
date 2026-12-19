@@ -117,7 +117,7 @@ FRAME_HOOKS.push(function signals(dt){
 /* ---------- lamps on the car in the chase view ---------- */
 // photo cars: an amber glow over each outer rear lamp on the photo (positions as fractions of the photo, y from the bottom);
 // 3D model cars: a glow at each rear (and front) corner lamp of the model
-const POS={javelin:[[.12,.2],[.88,.2]],navigator:[[.05,.30],[.95,.30]]};
+const POS={explorerphoto:[[.09,.37],[.91,.37]],javelin:[[.12,.2],[.88,.2]],navigator:[[.05,.30],[.95,.30]]};
 const glowTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,1,32,32,32);
   g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.3,'rgba(255,255,255,.7)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })();
 const L={host:null,key:null,items:[]};

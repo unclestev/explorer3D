@@ -374,7 +374,7 @@ const PICS={};
 function carKey(){ return typeof mode!=='undefined'&&mode==='tractor'?'tractor':(typeof CARKEY!=='undefined'?CARKEY:'explorer'); }
 function carPic(k){ if(PICS[k]) return PICS[k];
   const C=typeof CARS!=='undefined'?CARS[k]:null;
-  if(k==='explorer'&&C&&C.fimg) return PICS[k]=C.fimg;
+  if(k==='explorerphoto'&&C&&C.fimg) return PICS[k]=C.fimg;
   const M=typeof MODELS!=='undefined'?MODELS[k]:null;
   if(M&&M.g&&window.THREE){ try{
     const W=640,H=360, cv=document.createElement('canvas'); cv.width=W; cv.height=H;

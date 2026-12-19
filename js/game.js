@@ -434,6 +434,9 @@ const CARS={
   // 720 hp, 10-speed. Its own cabin is the view from the seat (cockpit.js SPECS.raptor). The model has no sunroof.
   raptor:{name:'2024 F-150 Raptor R',paint:0x464c56,model:'models/raptor.glb?v=1',W:2.2,lamp:.93,front:2.92,sound:'sc52',perf:{t60:3.9,top:112,a0:9.4},
     redSig:true, sig:{rear:[.91,1.12,-2.91,.11,.24,Math.PI], front:[.90,1.15,2.87,.15,.15,.35], side:[1.20,1.38,1.11,.12,.04,Math.PI/2]}},
+  // the earlier Explorer, the owner's own photos (Garage → Graveyard, owner 2026-12-18; may be removed later)
+  explorerphoto:{name:'Ford Explorer ST (photo)',paint:0x3e4855,img:'img/explorer-rear.webp?v=2',W:2.35,piv:.38,glow:[[.088,.37],[.912,.37]],gw:.26,gh:.3,lamp:.68,front:2.4,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
+    fimg:'img/explorer-front.webp?v=1',fW:4.4,fpiv:[.525,.141]},     // front: front-left three-quarter
   // 2026 Lincoln Navigator (the owner's photo, white, lit bar): the red full-width light bar and wrap-around corner lamps
   // glow from a mask cut from the photo's own red pixels (img/navigator-lights.webp), so the light covers all of that red
   navigator:{name:'Lincoln Navigator',paint:0xe6e8ea,img:'img/navigator-rear.webp?v=2',lights:'img/navigator-lights.webp?v=1',W:2.4,piv:.40,glow:[],
