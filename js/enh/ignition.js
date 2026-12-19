@@ -61,11 +61,12 @@ FRAME_HOOKS.push(function ignition(dt){
 });
 /* getting in (owner 2026-11-22: "when I get in the car, can the car be off?"): climbing back in after a walk, or picking
    another car or the tractor, you find it switched off — press start. The game still opens with the engine running, and
-   the boat and the hang glider are always "on". */
+   the boat and the hang glider are always "on". Getting out changes nothing: a car you switched off stays off, so its
+   music stays quiet (owner 2026-12-18: it started playing again once they were outside). */
 let ready=false; setTimeout(()=>{ ready=true; },4000);             // the car chosen while the game loads doesn't count
 const parked=()=>{ if(!(mode==='car'||mode==='tractor')) return false; if(typeof CARKEY==='string'&&CARKEY==='golfcart') return false;   /* the golf cart has no key: get in and go */ IGN.state='off'; IGN.t=0; show(); return true; };
 { const prev=window.onCarChange; window.onCarChange=k=>{ if(prev) prev(k); if(!(ready&&parked())){ IGN.state='on'; show(); } }; }
-{ const prev=window.onModeChange; window.onModeChange=(m,was)=>{ if(prev) prev(m,was); if(!(ready&&was==='walk'&&parked())){ IGN.state='on'; show(); } }; }
+{ const prev=window.onModeChange; window.onModeChange=(m,was)=>{ if(prev) prev(m,was); if(m!=='walk'&&!(ready&&was==='walk'&&parked())){ IGN.state='on'; show(); } }; }
 
 /* Explorer start-up layer (owner 2026-11-21: "make it sound like the one I sent you" — a 2022 Explorer starting). The game's
    engine sound is the smooth note of the exhaust; the video also has the starter's low groan and the engine's mechanical
