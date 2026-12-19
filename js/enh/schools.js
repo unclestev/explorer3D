@@ -7,7 +7,7 @@
      rectangle against an outside wall, as far from the main entrance as it can be, with its own outside doors and wide double
      doors into the halls. walk.js draws it (walls, maple floor, gymDecor, hoops); interiors.js keeps classrooms out of it
    - school buildings that share a wall (a separate gym block, Traughber's gym) get double doors through that wall, in both
-   - "MAIN ENTRANCE" and "GYM ENTRANCE" signs on the outside walls: extrusion letters, so walls and trees hide them properly
+   - "MAIN ENTRANCE" and "GYMNASIUM" signs on the outside walls: extrusion letters, so walls and trees hide them properly
    The layout depends only on the outline, so a school is the same every visit.
    window.SCHOOLS_IN = {apply(list), blocks(rec,a,b)} */
 (()=>{
@@ -21,7 +21,7 @@ const mid=d=>[(d.x0+d.x1)/2,(d.y0+d.y1)/2];
 let DK=9.7e8;
 function mainDoor(r){
   if(r.main) return r.main;
-  let best=null, bs=-1e9; for(const d of r.doors||[]){ if(d.shared) continue; const sc=hyp(d.x1-d.x0,d.y1-d.y0)+.02*edge(r.p,d.ei).L; if(sc>bs){ bs=sc; best=d; } }
+  let best=null, bs=-1e9; for(const d of r.doors||[]){ if(d.shared) continue; const sc=hyp(d.x1-d.x0,d.y1-d.y0)+.02*edge(r.p,d.ei).L+(d.can?d.can[3]*.3:0); if(sc>bs){ bs=sc; best=d; } }
   return best; }
 
 /* ---------- where the gym goes ---------- */
@@ -103,20 +103,27 @@ function blocks(rec,a,b){ const G=rec&&rec.gymZone; if(!G) return false;
   return false; }
 
 /* ---------- the signs ---------- */
-const FONT={A:['01110','10001','10001','11111','10001','10001','10001'],C:['01110','10001','10000','10000','10000','10001','01110'],
+const FONT={S:['01111','10000','10000','01110','00001','00001','11110'],U:['10001','10001','10001','10001','10001','10001','01110'],A:['01110','10001','10001','11111','10001','10001','10001'],C:['01110','10001','10000','10000','10000','10001','01110'],
   E:['11111','10000','10000','11110','10000','10000','11111'],G:['01110','10001','10000','10111','10001','10001','01110'],
   I:['11111','00100','00100','00100','00100','00100','11111'],M:['10001','11011','10101','10101','10001','10001','10001'],
   N:['10001','11001','10101','10011','10001','10001','10001'],R:['11110','10001','10001','11110','10100','10010','10001'],
   T:['11111','00100','00100','00100','00100','00100','00100'],Y:['10001','10001','01010','00100','00100','00100','00100']};
+/* A sign hangs where nothing else is (owner 2026-12-19: signs were sunk into the door trim): over the door casing and the
+   lamps beside it (2.84 m) and under the upstairs sills, or on the front of a door's canopy where it has one
+   (d.can = [how far the canopy stands out, its underside, its top, half its width]). Its size follows the building, and it
+   never runs past the end of its wall or the canopy. */
 function sign(out,r,d,text,col){
-  const nx=d.nx, ny=d.ny, rx=-ny, ry=nx, m=mid(d), px=.075, tw=(text.length*6-1)*px, W=tw+.5;      /* r: to your right as you face the wall */
-  const ll=(s,o)=>[+(r.cx+(m[0]+rx*s+nx*o)/r.kx).toFixed(7),+(r.cy+(m[1]+ry*s+ny*o)/r.ky).toFixed(7)];
+  const nx=d.nx, ny=d.ny, rx=-ny, ry=nx, m=mid(d), cols=text.length*6-1, c=d.can, E=edge(r.p,d.ei);
+  const room=c?2*c[3]-.1:Math.min(E.L-.5,9), want=(r.area||0)>4000?.085:(r.area||0)>1500?.075:.065;
+  const px=Math.min(want,(room-.4)/cols,c?.08:(Math.min(3.95,(r.h||5)-.15)-2.92-.2)/7); if(px<.035) return;
+  const tw=cols*px, W=tw+.4, o=c?c[0]:0, base=c?c[1]+.05:2.92, top=base+7*px+.2;
+  const at=(m[0]-E.a[0])*rx+(m[1]-E.a[1])*ry, sh=c||E.L<W+.4?0:Math.max(W/2+.2,Math.min(E.L-W/2-.2,at))-at;      /* slid along so it stays on its wall */
+  const ll=(s,q)=>[+(r.cx+(m[0]+rx*(s+sh)+nx*(q+o))/r.kx).toFixed(7),+(r.cy+(m[1]+ry*(s+sh)+ny*(q+o))/r.ky).toFixed(7)];
   const put=(s0,s1,o0,o1,b,h,c)=>{ const ring=[ll(s0,o0),ll(s1,o0),ll(s1,o1),ll(s0,o1)]; ring.push(ring[0]); out.push({type:'Feature',properties:{c,b,h},geometry:{type:'Polygon',coordinates:[ring]}}); };
-  const base=2.82, top=base+7*px+.3;
-  put(-W/2-.07,W/2+.07,.03,.14,base-.07,top+.07,'#e9e4d6'); put(-W/2,W/2,.05,.17,base,top,col);
+  put(-W/2-.06,W/2+.06,.04,.18,base-.06,top+.06,'#e9e4d6'); put(-W/2,W/2,.08,.22,base,top,col);
   for(let k=0;k<text.length;k++){ const g=FONT[text[k]]; if(!g) continue; const x0=-tw/2+k*6*px;
     for(let row=0;row<7;row++){ let c=0; while(c<5){ if(g[row][c]!=='1'){ c++; continue; } let e=c; while(e<5&&g[row][e]==='1') e++;
-        const b=base+.15+(6-row)*px; put(x0+c*px,x0+e*px,.15,.21,b,b+px,'#ffffff'); c=e; } } } }
+        const b=base+.1+(6-row)*px; put(x0+c*px,x0+e*px,.2,.27,b,b+px,'#ffffff'); c=e; } } } }
 /* a new pair of gym doors in an outside wall: dark frame, two glazed leaves */
 function doors(out,r,d){
   const L=hyp(d.x1-d.x0,d.y1-d.y0), ux=(d.x1-d.x0)/L, uy=(d.y1-d.y0)/L, m=mid(d);
@@ -131,8 +138,8 @@ function draw(){
   ROOFS.doorsNear(); const L=LIST;
   const jobs=[];
   for(const r of L){
-    if(r.gym){ const d=r.doors.find(q=>!q.shared); if(d) jobs.push({r,d,t:'GYM ENTRANCE',c:'#7a1f1f'}); continue; }
-    if(r.gymZone) jobs.push({r,d:r.gymZone.door,t:'GYM ENTRANCE',c:'#7a1f1f',make:r.gymZone.door.made});
+    if(r.gym){ const d=r.doors.find(q=>!q.shared); if(d) jobs.push({r,d,t:'GYMNASIUM',c:'#7a1f1f'}); continue; }
+    if(r.gymZone) jobs.push({r,d:r.gymZone.door,t:'GYMNASIUM',c:'#7a1f1f',make:r.gymZone.door.made});
     if(r.furnish==='schoolrooms'&&r.area>=450&&!L.some(o=>o!==r&&!o.gym&&o.area>r.area&&near(r,o,8))){ const d=mainDoor(r); if(d) jobs.push({r,d,t:'MAIN ENTRANCE',c:'#14315c'}); } }
   const sig=jobs.map(j=>j.r.key+j.t+mid(j.d)[0].toFixed(1)).sort().join(';'); if(sig===SIG&&map.getSource('sch-sign')) return;
   const out=[]; for(const j of jobs){ if(j.make) doors(out,j.r,j.d); sign(out,j.r,j.d,j.t,j.c); }

@@ -202,6 +202,7 @@ function details(F,M,P,kx,ky,DS,WS){
     if(!best) continue; const {a,u,n}=best.E, s=best.s; DS.push({x:a[0]+u[0]*s,y:a[1]+u[1]*s,hw:1.4});
     const hw=kind==='main'?3.2:2.6, hh=kind==='main'?4.6:4, D2=2.4;
     // a covered entrance like the photo's: two brick piers and a roof slab over open space, the red doors sit in the brick wall itself
+    DS[DS.length-1].can=[D2+.1,hh-.9,hh,hw];
     put(a,u,n,s-hw,s-hw+.8,.05,D2,0,hh,BRICKC); put(a,u,n,s+hw-.8,s+hw,.05,D2,0,hh,BRICKC);            // the piers
     put(a,u,n,s-hw,s+hw,.05,D2,hh-.9,hh,BRICKC); put(a,u,n,s-hw,s+hw,.05,D2+.02,hh,hh+.25,'#2c2e34');    // the canopy and its dark roof
     put(a,u,n,s-hw,s+hw,D2-.05,D2+.03,hh-.5,hh-.15,BAND);                                                 // red band on its edge
@@ -220,6 +221,7 @@ function details(F,M,P,kx,ky,DS,WS){
   safe('trj gym doors',()=>{ const G=T.rec; if(!G) return; const gx=(G.cx-P[0])*kx, gy=(G.cy-P[1])*ky, q=G.p;
     const edge=i=>{ const A=q[i], B=q[(i+1)%q.length], L=Math.hypot(B[0]-A[0],B[1]-A[1]), u=[(B[0]-A[0])/L,(B[1]-A[1])/L]; return {a:[gx+A[0],gy+A[1]],u,n:[u[1],-u[0]]}; };
     for(const d of G.doors){ const {a,u,n}=edge(d.ei), c=(d.s0+d.s1)/2, w=(d.s1-d.s0)/2, hw=w+1.1, hh=w>1.2?3.8:3.4, D=1.5;
+      d.can=[D+.05,hh-.5,hh,hw];
       put(a,u,n,c-hw,c+hw,-.3,.06,0,2.8,DARK);
       put(a,u,n,c-hw,c-hw+.5,.02,D,0,hh,BRICKC); put(a,u,n,c+hw-.5,c+hw,.02,D,0,hh,BRICKC);
       put(a,u,n,c-hw,c+hw,.02,D,hh-.5,hh,BRICKC); put(a,u,n,c-hw,c+hw,D-.04,D+.02,hh-.5,hh-.2,BAND);
@@ -305,7 +307,7 @@ function pathEnds(q,P,kx,ky){ const W=(window.ROOFS&&ROOFS.walks)?ROOFS.walks():
       for(let i=0;i<n;i++){ const A=q[i], B=q[(i+1)%n], L=Math.hypot(B[0]-A[0],B[1]-A[1]); if(L<3) continue; const ux=(B[0]-A[0])/L, uy=(B[1]-A[1])/L, nx=uy, ny=-ux;
         const dx=e[0]-A[0], dy=e[1]-A[1], s=dx*ux+dy*uy, o=dx*nx+dy*ny; if(s<1.5||s>L-1.5||o<-1.5||o>7) continue;
         if((vx*nx+vy*ny)/vl>-.35) continue;                          // heading at this wall
-        out.push({x:A[0]+ux*s,y:A[1]+uy*s,hw:1}); break; } } }
+        out.push({x:A[0]+ux*s,y:A[1]+uy*s,hw:1,nx,ny}); break; } } }
   return out; }
 function schoolRec(M,P,kx,ky,DS,WS,R,k){
   if(!R||R.length<4) return null; DS=DS.slice().sort((a,b)=>b.hw-a.hw);   /* the covered entrances first: a plain door next to one gives way */
@@ -316,7 +318,7 @@ function schoolRec(M,P,kx,ky,DS,WS,R,k){
       if(o>1.2||s<hw+.4||s>e.L-hw-.4) continue; if(!best||o<best.o) best={e,s,o}; } return best; };
   const doors=[]; let dk=0;
   for(const d of DS){ const b=onE(d.x,d.y,d.hw); if(!b) continue; const {e,s}=b, s0=s-d.hw, s1=s+d.hw; if(doors.some(q=>q.ei===e.i&&s0<q.s1+2&&s1>q.s0-2)) continue;
-    doors.push({ei:e.i,s0,s1,x0:e.A[0]+e.ux*s0,y0:e.A[1]+e.uy*s0,x1:e.A[0]+e.ux*s1,y1:e.A[1]+e.uy*s1,nx:e.nx,ny:e.ny,dk:9.6e8+dk++,path:!!d.path}); }
+    doors.push({ei:e.i,s0,s1,x0:e.A[0]+e.ux*s0,y0:e.A[1]+e.uy*s0,x1:e.A[0]+e.ux*s1,y1:e.A[1]+e.uy*s1,nx:e.nx,ny:e.ny,dk:9.6e8+dk++,path:!!d.path,can:d.can}); }
   const win=[]; for(const w of WS){ const m=[(w.A[0]+w.B[0])/2,(w.A[1]+w.B[1])/2], b=onE(m[0],m[1],.5); if(!b) continue; if(doors.some(q=>q.ei===b.e.i&&b.s-.5<q.s1+.6&&b.s+.5>q.s0-.6)) continue;
     win.push({ei:b.e.i,s0:b.s-.5,s1:b.s+.5,b:w.b,h:w.h}); }
   if(!doors.length) return null;
@@ -351,6 +353,12 @@ function apply(F,P,kx,ky){
   safe('trj details',()=>{ const DS=[], WS=[], feats2=details(F,M,P,kx,ky,DS,WS);
     // doors where footpaths meet the school (drawn like the plain ones), then the school room itself
     const RS=outlinesM(M);
+    /* a walk that reaches the wall beside an entrance meets a concrete apron there that runs across to the doors
+       (owner 2026-12-19: walks lead to doors) */
+    const apron=(d,e)=>{ const t=(d.x-e.x)*-e.ny+(d.y-e.y)*e.nx, a=Math.min(0,t)-1.2, z=Math.max(0,t)+1.2;       /* t: along the wall from the walk to the door */
+      const r=[[a,0],[z,0],[z,3.2],[a,3.2]].map(([u,o])=>[+(P[0]+(e.x-e.ny*u+e.nx*o)/kx).toFixed(7),+(P[1]+(e.y+e.nx*u+e.ny*o)/ky).toFixed(7)]); r.push(r[0]);
+      feats2.push({type:'Feature',properties:{c:'#b9b6ae',b:0,h:.04,g:0},geometry:{type:'Polygon',coordinates:[r]}}); };
+    for(const R0 of RS) for(const e of pathEnds(R0,P,kx,ky)){ let d=null, bd=8; for(const q of DS){ const r=Math.hypot(q.x-e.x,q.y-e.y); if(r<bd){ bd=r; d=q; } } if(d&&bd<5) apron(d,e); }
     for(const R0 of RS){ for(const e of pathEnds(R0,P,kx,ky)) if(!DS.some(d=>Math.hypot(d.x-e.x,d.y-e.y)<5)){ DS.push(Object.assign(e,{path:true}));
         let bi=-1, bo=1e9; for(let i=0;i<R0.length;i++){ const A=R0[i], B=R0[(i+1)%R0.length], L=Math.hypot(B[0]-A[0],B[1]-A[1]); if(L<1) continue; const o=Math.abs((e.x-A[0])*(B[1]-A[1])/L-(e.y-A[1])*(B[0]-A[0])/L); if(o<bo){ bo=o; bi=i; } }
         if(bi>=0){ const A=R0[bi], B=R0[(bi+1)%R0.length], L=Math.hypot(B[0]-A[0],B[1]-A[1]), u=[(B[0]-A[0])/L,(B[1]-A[1])/L], nn=area2(R0)>0?[u[1],-u[0]]:[-u[1],u[0]], c=(e.x-A[0])*u[0]+(e.y-A[1])*u[1];

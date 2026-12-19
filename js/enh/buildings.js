@@ -434,7 +434,8 @@ function build(){
     const key=P.cx.toFixed(6)+','+P.cy.toFixed(6)+','+P.h+','+sl;
     let C=CACHE.get(key);
     if(!C){ if(performance.now()-t0>tb){ R.pending=true; continue; } C=roofFor(P,kx,ky,sl); tagId(C.feats,P); CACHE.set(key,C); }   // spread new work over ticks
-    if(!C.fac&&nf<maxFac){ if(performance.now()-t0>tb){ R.pending=true; } else { safe('facades',()=>facades(P,kx,ky,C,sl===fine)); if(!C.fac) C.fac=[]; tagId(C.fac,P); } }
+    if(C.fac&&C.wk!=null&&walksBy(P)>C.wk) C.fac=null;          /* its footpaths came in after its doors were placed: again */
+    if(!C.fac&&nf<maxFac){ if(performance.now()-t0>tb){ R.pending=true; } else { safe('facades',()=>facades(P,kx,ky,C,sl===fine)); if(!C.fac) C.fac=[]; C.wk=walksBy(P); tagId(C.fac,P); R.last=''; } }
     if(C.house){ if(nh>=maxHouses) continue; nh++; } else if(C.feats.length||C.fac&&C.fac.length){ if(nb>=maxBig) continue; nb++; }
     LIFT.push([C,P]);
     for(const f of C.feats) out.push(f);
@@ -480,6 +481,7 @@ function liftToWalls(C,P,kx,ky,TER,Q){
 function tagId(fs,P){ const bk=P.cx.toFixed(6)+','+P.cy.toFixed(6); for(const f of fs) f.properties.bk=bk; }
 // one building's roof features (cached by position, so each is only worked out once)
 const CACHE=new Map();
+function walksBy(P){ const m=14/111320, B=P.bb; let n=0; for(const D of WALKS){ const b=D.bb; if(!(b[2]<B[0]-m*1.4||b[0]>B[2]+m*1.4||b[3]<B[1]-m||b[1]>B[3]+m)) n++; } return n; }
 /* a house with wings (an L, a T, a garage jutting out): the outline is cut into the biggest rectangles that fit inside it
    (all outline edges must run along the long axis or across it), and every rectangle gets its own gable or hip roof, its ridge
    along its long side, the same pitch everywhere. The roofs are stacked slices, so where two wings meet the higher one wins
@@ -694,7 +696,7 @@ function endSpots(P,edges,toLoc,lines){
       for(const E of edges){ if(E.L<2.2) continue; const dx=q[0]-E.a[0], dy=q[1]-E.a[1], s=dx*E.ux+dy*E.uy, out=dx*E.nx+dy*E.ny;
         if(s<.4||s>E.L-.4||out<-1.5||out>7) continue;
         if((vx*E.nx+vy*E.ny)/vl>-.35) continue;                      // not heading at this wall
-        res.push({E,s,d:Math.abs(out)}); } } }
+        res.push({E,s,d:Math.abs(out),o:out}); } } }
   return res.sort((a,b)=>a.d-b.d);
 }
 // the wall that faces a parking lot (js/enh/parking.js), if there is one: the lot is probed 4 and 9 m out from three spots on each wall
@@ -745,12 +747,13 @@ function facades(P,kx,ky,res,rich){
     const ring=[[a[0]+E.nx*o0,a[1]+E.ny*o0],[z[0]+E.nx*o0,z[1]+E.ny*o0],[z[0]+E.nx*o1,z[1]+E.ny*o1],[a[0]+E.nx*o1,a[1]+E.ny*o1]].map(toLL); ring.push(ring[0]);
     const pr={c,b:+b.toFixed(2),h:+h.toFixed(2)}; if(lit!=null) pr.lit=lit; (arr||out).push({type:'Feature',properties:pr,geometry:{type:'Polygon',coordinates:[ring]}}); };
   const wins=[];                                                   // openings for the room inside (js/enh/walk.js cuts them in its walls)
-  const window1=(E,s,w,b,h,k,tc)=>{ wins.push({ei:E.ei,s0:+(s-w/2+E.off).toFixed(2),s1:+(s+w/2+E.off).toFixed(2),b:+b.toFixed(2),h:+h.toFixed(2)}); if(frames) put(E,s-w/2-.08,s+w/2+.08,-.04,.06,b-.08,h+.08,tc||FRAME);
+  const atWalk=(E,a,z,b)=>b<2.4&&wkSpots.some(q=>q.E===E&&q.s+1.1>a&&q.s-1.1<z);   /* no ground-floor window where a walk comes in */
+  const window1=(E,s,w,b,h,k,tc)=>{ if(atWalk(E,s-w/2,s+w/2,b)) return; wins.push({ei:E.ei,s0:+(s-w/2+E.off).toFixed(2),s1:+(s+w/2+E.off).toFixed(2),b:+b.toFixed(2),h:+h.toFixed(2)}); if(frames) put(E,s-w/2-.08,s+w/2+.08,-.04,.06,b-.08,h+.08,tc||FRAME);
     put(E,s-w/2,s+w/2,-.04,.03,b,h,GLASS,hash(seed,k)<(house?.45:.7)?1:0); };
   // a school window (owner 2026-11-23: "make the windows look more like appropriate windows"): dark aluminium frame, a mullion
   // down the middle, a transom across the top third, tinted glass (the upper lights a shade darker) and a stone sill and head
   const SFR='#43484e', SSILL='#d9d5c9', SGL=['#2d4558','#223645'];
-  const swin=(E,s,w,b,h,k)=>{ wins.push({ei:E.ei,s0:+(s-w/2+E.off).toFixed(2),s1:+(s+w/2+E.off).toFixed(2),b:+b.toFixed(2),h:+h.toFixed(2)}); if(!frames) return;
+  const swin=(E,s,w,b,h,k)=>{ if(atWalk(E,s-w/2,s+w/2,b)) return; wins.push({ei:E.ei,s0:+(s-w/2+E.off).toFixed(2),s1:+(s+w/2+E.off).toFixed(2),b:+b.toFixed(2),h:+h.toFixed(2)}); if(!frames) return;
     const lit=hash(seed,k)<.6?1:0, tr=b+(h-b)*.7, f=.07;
     put(E,s-w/2-.1,s+w/2+.1,-.05,.06,b-.1,h+.1,SFR);                                  // frame
     put(E,s-w/2-.16,s+w/2+.16,-.05,.15,b-.17,b-.1,SSILL); put(E,s-w/2-.14,s+w/2+.14,-.05,.1,h+.1,h+.16,SSILL);   // sill, head
@@ -827,7 +830,7 @@ function facades(P,kx,ky,res,rich){
   let front=edges[0]; for(const E of edges){ const sc=(sd?E.nx*sd[0]+E.ny*sd[1]:0)+.02*Math.min(E.L,12), fs=(sd?front.nx*sd[0]+front.ny*sd[1]:0)+.02*Math.min(front.L,12); if(sc>fs) front=E; }
   const toLoc=q=>[(q[0]-P.cx)*kx,(q[1]-P.cy)*ky], wkSpots=entSpots(P,edges,toLoc).concat(endSpots(P,edges,toLoc,WALKS));       /* mapped entrances, then footpaths that end at a wall */
   if(!house){ const lf=lotFront(P,edges,toLL); if(lf) front=lf; else if(wkSpots.length&&wkSpots[0].E.L>=6) front=wkSpots[0].E; }   // a store or school faces its parking lot (a mapped side door no longer outranks it), else the wall a path leads to   // a store or school faces its parking lot, or the wall a path leads to
-  let k=0;
+  let k=0, addDoor=null, doorRoom=()=>true;
   if(house){
     const floors=P.h<5.2?1:P.h<8.6?2:3, fh=Math.min(3.1,(P.h-.4)/floors), busy=new Map(), occupy=(E,a,b)=>{ let l=busy.get(E); if(!l) busy.set(E,l=[]); l.push([a,b]); };
     const free=(E,a,b)=>!(busy.get(E)||[]).some(z=>b>z[0]&&a<z[1]);
@@ -980,6 +983,9 @@ function facades(P,kx,ky,res,rich){
     if(frames){ const fnd=HL.brick?shadeG(HL.wall,-.3):['#aaa7a0','#9b9892','#bdb9b0','#a3a09a'][seed&3];
       for(const E of edges) put(E,0,E.L,-.03,.035,0,.45,fnd);
       if(fine&&!HL.brick) for(const E of edges){ if(E.off||E.L<3) continue; for(const s0 of [0,E.L-.13]) put(E,s0,s0+.13,-.02,.07,.45,P.h-.05,trim); } }
+    doorRoom=(E,a,b)=>free(E,a,b);
+    addDoor=(E,s)=>{ const dk=door(E,s-.55,s+.55), dc=HM&&HM.door?HM.door:DORS(seed);      /* a side or back door where another walk comes in */
+      if(frames){ put(E,s-.57,s+.57,-.04,.06,0,2.28,trim); } putD(E,s-.45,s+.45,-.04,.07,0,2.1,dc,dk); occupy(E,s-.6,s+.6); };
     // front door on the street side, in the free part of the wall
     { let E=front, s=null;
       for(const w of wkSpots){ if(w.E.L<2.6) continue; const cs=Math.max(1.2,Math.min(w.E.L-1.2,w.s)); if(free(w.E,cs-1,cs+1.15)){ E=w.E; s=cs; break; } }   // where the front walk reaches the house
@@ -1043,7 +1049,8 @@ function facades(P,kx,ky,res,rich){
       L.sort((u,v)=>u-v); const out=[]; for(const s0 of L) if(!out.length||s0-out[out.length-1]>7) out.push(s0); return out; };
     const byLen=edges.slice().sort((u,v)=>(v===front)-(u===front)||v.L-u.L);   /* the front first: the main entrance is never lost to the door limit */
     for(const E of byLen){ const L=doorsAt(E); if(gym&&nd>=2) break; const keep=[]; for(const s0 of L){ if(nd>=22||(gym&&nd>=2)) break; keep.push(s0); nd++; } if(keep.length) dpos.set(E,keep); }
-    if(!gym) for(const w of wkSpots.slice(0,6)){ const L=dpos.get(w.E)||[]; if(L.some(d=>Math.abs(d-w.s)<5)||nd>=22) continue; L.push(w.s); L.sort((u,v)=>u-v); dpos.set(w.E,L); nd++; }   // a door where a path leads in
+    for(const w of wkSpots.slice(0,40)){ if(w.E.L<2.4) continue; const L=dpos.get(w.E)||[], cs=Math.max(1.1,Math.min(w.E.L-1.1,w.s)), i=L.findIndex(d=>Math.abs(d-cs)<5);   /* a door where a path leads in: a planned door nearby moves to it */
+      if(i>=0){ if(!(w.E===front&&L[i]===mid)) L[i]=cs; } else if(nd<48){ L.push(cs); nd++; } L.sort((u,v)=>u-v); dpos.set(w.E,L); }
     if(!dpos.size&&front.L>=6){ dpos.set(front,[mid]); }
     const nearDoor=(E,s0,m)=>(dpos.get(E)||[]).some(d=>Math.abs(d-s0)<m);
     for(const E of edges){ if(E.L<5) continue;
@@ -1102,6 +1109,22 @@ function facades(P,kx,ky,res,rich){
     if(front.L>=6){ const mid=front.L/2, gn=Math.min(12,Math.max(2,Math.floor(front.L/4.5))), st=(front.L-1.6)/gn;   // uplights along the base, a light each side of the lobby
       for(let i=0;i<=gn;i++){ const s=.8+i*st; if(Math.abs(s-mid)<1.4) continue; accent(front,s,.2,{up:4,sh:.55,bw:.1,ws:[.3,.7,1.2,1.8]}); }
       for(const z of [-1,1]) accent(front,mid+z*1.7,2.8,{dn:3,pool:3.5,po:1.6}); }
+  }
+  walkDoors(addDoor||entrance);
+  /* every walk that runs into a wall ends at a door (owner 2026-12-19): a door is put there if the wall has none, and where
+     the walk stops short, or the wall there is taken (a garage), concrete carries on to the nearest door */
+  function walkDoors(add){
+    const at=d=>[(d.x0+d.x1)/2,(d.y0+d.y1)/2];
+    for(const w of wkSpots.slice(0,40)){ const E=w.E; if(E.L<2.4) continue; const s=Math.max(.8,Math.min(E.L-.8,w.s));
+      const spot=[E.a[0]+E.ux*s+E.nx*.05,E.a[1]+E.uy*s+E.ny*.05];
+      let d=doors.find(q=>q.ei===E.ei&&Math.abs((q.s0+q.s1)/2-E.off-s)<1.5);
+      if(!d&&doorRoom(E,s-.65,s+.65)&&!open(E,s-.6,s+.6,0)){ const n=doors.length; add(E,s); d=doors[n]; }
+      if(!d){ let bd=7; for(const q of doors){ const m=at(q), r=Math.hypot(m[0]-spot[0],m[1]-spot[1]); if(r<bd){ bd=r; d=q; } } }
+      if(!d||w.o==null) continue;
+      const A=[E.a[0]+E.ux*w.s+E.nx*w.o,E.a[1]+E.uy*w.s+E.ny*w.o], m=at(d), Z=[m[0]+d.nx*.1,m[1]+d.ny*.1], L=Math.hypot(Z[0]-A[0],Z[1]-A[1]); if(L<.6||L>9) continue;
+      const vx=-(Z[1]-A[1])/L*.65, vy=(Z[0]-A[0])/L*.65;
+      const ring=[[A[0]+vx,A[1]+vy],[Z[0]+vx,Z[1]+vy],[Z[0]-vx,Z[1]-vy],[A[0]-vx,A[1]-vy]].map(toLL); ring.push(ring[0]);
+      out.push({type:'Feature',properties:{c:'#b9b6ae',pad:2},geometry:{type:'Polygon',coordinates:[ring]}}); }
   }
 }
 // after dark, the windows marked lit glow warm (a paint switch, nothing is rebuilt)
