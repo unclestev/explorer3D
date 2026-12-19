@@ -2998,6 +2998,15 @@ function n23Trim(G,W,parts){ G.traverse(o=>{ if(o.isMesh&&o.userData.fin==='NvSt
   for(const side of [-1,1]) mesh(new THREE.BoxGeometry(.03,.34,2.0),M({color:0x101010,roughness:.97}),G,false,false).position.set(side*.885,.40,.23);
   for(const side of [-1,1]) mesh(new THREE.BoxGeometry(.02,.66,.56),M({color:0x101010,roughness:.97}),G,false,false).position.set(side*.872,.60,-1.02);
   dirty=true; }
+/* the Raptor keeps the file's own red stitching and button symbols; its knobs and cup holders get light */
+function rapKeys(G,parts){ const K=stitchKit(G,'#7a1a1f'), D=dashKit(G,parts), all=K.index(K.parts(/./));
+  const front=(x,y)=>{ const h=K.hit(all,new V3(x,y,-.82),new V3(0,0,-1),null,.0001); return h?h.z:-.95; };
+  const top=(x,z)=>{ const h=K.hit(all,new V3(x,1.36,z),new V3(0,-1,0),null,.0001); return h?h.y:1.1; };
+  const knob=(x,y,r,col)=>D.ring(D.at(x,y,Math.max(front(x-r,y),front(x+r,y),front(x,y+r),front(x,y-r))+.004,12),r,col);
+  knob(-.052,1.278,.019); knob(.050,1.278,.019); knob(.097,1.232,.024); knob(-.095,1.236,.022); knob(-.184,1.212,.022,0xffa53a);
+  for(const [x,z] of [[.075,-.868],[.075,-.755],[-.078,-.208],[.072,-.208]]) D.ring(D.at(x,Math.max(top(x-.043,z),top(x+.043,z),top(x,z-.043),top(x,z+.043))+.003,z,90),.043,0x3f8fe0);
+  const k=mesh(new THREE.BoxGeometry(.045,.045,.03),new THREE.MeshBasicMaterial({visible:false}),G,false,false); k.position.set(-.052,1.278,front(-.052,1.278)+.01); CK.powerKeys.push(k);   /* that knob: screen on and off */
+  dirty=true; }
 /* the Aviator: tan thread on its seams (traced from head-on renders of the file), and lit keys on its bare black console */
 const AVS={back:[[.151,.750],[.152,1.000],[.152,1.160],[.142,1.188],[.120,1.203],[.093,1.207],[-.092,1.207],[-.119,1.203],[-.140,1.188],[-.152,1.160],[-.152,1.000],[-.152,.750]],
   cross:[[[.140,1.010],[-.140,1.010]],[[.140,.846],[-.140,.846]]], shoulders:[[[.211,1.300],[.138,1.192]],[[-.212,1.302],[-.139,1.192]]],
@@ -3140,6 +3149,7 @@ function cabinX(G,P,parts){
     if(P.own==='avi') aviTrim(G,W,parts);
     if(P.own==='navi') n9Trim(G,W,parts);
     if(n23) n23Trim(G,W,parts);
+    if(P.own==='rap') rapKeys(G,parts);
     // the inside mirror's glass (the file has only its body)
     const rv=mesh(MIR.uv(new THREE.PlaneGeometry(n23?.214:.19,n23?.068:.055),.34,.66),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),G,false,false);
     if(g.getObjectByName('MirrorC')) rv.visible=false; else MIR.mats.push(rv.material);   /* a file with its own inside-mirror glass shows the picture on that */
