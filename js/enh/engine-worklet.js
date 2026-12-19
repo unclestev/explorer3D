@@ -39,7 +39,7 @@ class AMC401 extends AudioWorkletProcessor{
     {name:'rpm',defaultValue:700,minValue:60,maxValue:6500,automationRate:'k-rate'},
     {name:'load',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
     {name:'gain',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}]; }
-  constructor(){ super(); this.ph=0; this.idx=0; this.order=[0,1,1,0,1,0,0,1];
+  constructor(o){ super(); this.sm=o&&o.processorOptions&&o.processorOptions.smooth?1:0; this.ph=0; this.idx=0; this.order=[0,1,1,0,1,0,0,1];
     this.cylAmp=[1,.93,1.04,.88,1.02,.95,1.06,.9]; this.b=[bank(),bank()]; this.wob=0; this.seed=12345; this.pop=0; this.pl=0; }
   rnd(){ this.seed=(this.seed*1664525+1013904223)>>>0; return this.seed/4294967296; }
   process(_in,outputs,P){
@@ -50,15 +50,19 @@ class AMC401 extends AudioWorkletProcessor{
     const c=coefs(sr,{atkMs:1.1, decMs:5.5+6*idle, periodMs:15000/rpm0, fc:Math.min(760,150+rpm0*.045+load*190), q:.72, lowMix:1.8, bandMix:.16+.3*idle,
       drive:.75+load*.8+1.1*idle, lpHz:Math.min(1900,430+load*650+rpm0*.15), bodyHz:170, bodyGain:1.3});
     const lvl=.62+.4*load+.12*Math.min(1,rpm0/3500);
+    /* smooth (the Escalade's 6.2): the same cross-plane burble through real mufflers: no cam lope or lazy cylinder, a quiet
+       even idle, a lower, deeper pipe and no overrun crackle */
+    const q=this.sm; if(q){ c.f*=.82; c.drive=.6+load*.7; c.lpA=1-Math.exp(-2*Math.PI*Math.min(1300,300+load*520+rpm0*.13)/sr); c.bodyGain=1.7; }
+    const lope=q?.12*idle:idle;
     for(let i=0;i<n;i++){
       this.wob+=(this.rnd()-.5)*.02; this.wob*=.9995;
-      const rpm=rpm0*(1+idle*.045*Math.sin(this.wob*6)+idle*.02*this.wob);
+      const rpm=rpm0*(1+lope*.045*Math.sin(this.wob*6)+lope*.02*this.wob);
       this.ph+=rpm/60*4/sr;                                    // four firings per crank revolution
       if(this.ph>=1){ this.ph-=1; this.idx=(this.idx+1)&7;
         const bk=this.b[this.order[this.idx]];
-        let a=this.cylAmp[this.idx]*(.55+.6*load)*(1+(this.rnd()-.5)*(.14+.5*idle));
-        if(idle>.4&&this.rnd()<.06*idle) a*=.45;               // a lazy cylinder now and then (big cam at idle)
-        if(load<.05&&rpm0>2200&&this.rnd()<.02) this.pop=1;    // overrun crackle
+        let a=(q?1+(this.cylAmp[this.idx]-1)*.5:this.cylAmp[this.idx])*(.55+.6*load)*(1+(this.rnd()-.5)*(q?.07:.14+.5*idle));
+        if(!q&&idle>.4&&this.rnd()<.06*idle) a*=.45;               // a lazy cylinder now and then (big cam at idle)
+        if(!q&&load<.05&&rpm0>2200&&this.rnd()<.02) this.pop=1;    // overrun crackle
         bk.env=1; bk.amp=a; }
       const nz=(this.rnd()-.5)*.12;
       const a0=runBank(this.b[0],c,nz), a1=runBank(this.b[1],c,-nz);

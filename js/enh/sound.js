@@ -34,6 +34,9 @@ const ENG={
   sc52:{proc:'amc401',                                          // F-150 Raptor R: 5.2 L supercharged V8, 10R80 10-speed, 4.10 axle, 37" tyres
     gears:[4.70,2.99,2.15,1.77,1.52,1.28,1.00,.85,.69,.64], axle:4.10, tyre:.93*Math.PI,
     idle:700, redline:6650, up:[1600,5200], down:[1100,1700], kick:5200, flare:[1500,2600], gain:.32, skip:true},
+  l87:{proc:'amc401', opt:{smooth:1},                          // Escalade: 6.2 L V8 (naturally aspirated, mufflered), 10-speed, 3.23 axle, 275/50R22
+    gears:[4.70,2.99,2.15,1.77,1.52,1.28,1.00,.85,.69,.64], axle:3.23, tyre:.834*Math.PI,
+    idle:550, redline:6000, up:[1350,4600], down:[950,1500], kick:4800, flare:[900,1800], gain:.28, skip:true},
   prv:{proc:'ecoboost30', na:true,                                // the time machine: 2.85 L rear V6, no turbo, 5-speed
     gears:[3.36,2.06,1.38,1.06,.82], axle:3.44, tyre:.66*Math.PI,
     idle:820, redline:5900, up:[2100,3300], down:[1150,1500], kick:4300, flare:[1300,2300], gain:.30, skip:false},
@@ -63,9 +66,9 @@ function start(){
   A.bus=A.ctx.createBiquadFilter(); A.bus.type='lowpass'; A.bus.frequency.value=20000; A.bus.Q.value=.5;
   A.boom=A.ctx.createBiquadFilter(); A.boom.type='peaking'; A.boom.frequency.value=110; A.boom.Q.value=.9; A.boom.gain.value=0;
   A.duck=A.ctx.createGain(); A.bus.connect(A.boom); A.boom.connect(A.duck); A.duck.connect(A.ctx.destination);   // A.duck: quieter while you talk to the car
-  A.ctx.audioWorklet.addModule('js/enh/engine-worklet.js?v=8').then(()=>{
+  A.ctx.audioWorklet.addModule('js/enh/engine-worklet.js?v=9').then(()=>{
     for(const k of Object.keys(ENG)){
-      const n=new AudioWorkletNode(A.ctx,ENG[k].proc||k,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
+      const n=new AudioWorkletNode(A.ctx,ENG[k].proc||k,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:ENG[k].opt});
       n.connect(A.bus); A.nodes[k]=n; A.gainNow[k]=0; }
     A.ready=true;
   }).catch(e=>{ A.failed=true; console.warn('engine sound',e); });

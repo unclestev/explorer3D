@@ -144,7 +144,7 @@ SPECS.escalade={style:'lux', ex:true, wiperK:[1.3,1.15], glb:'models/escalade-ca
     wheel:{c:[-.441,1.337,-.639],r:.19,tilt:22.5,rim:.018}, cluster:{c:[-.44,1.368,-.86],w:.42,h:.145,tilt:6},
     screen:{c:[-.02,1.385,-.85],w:.36,h:.14,tilt:6}, rv:[0,1.712,-.745],
     col:{dash:0x1c1a19,top:0x151413,trim:0x5e2f1a,lower:0x1c1a19,seat:0x5e2f1a,head:0x34312e,stitch:0,accent:'wood',carpet:0x141211},
-    eng:'sc52', vmaxG:160, red:6.0, tachMax:8};
+    eng:'l87', vmaxG:160, red:6.0, tachMax:8};
 // The time machine (tools/make-delorean.py): the model's own cabin, textures and all.
 SPECS.timemachine={style:'classic', glb:'models/delorean.glb?v=2', own:'dmc', eye:[-.40,.99,.20], pitch:79, yaw0:6, hfov:88, vmax:60,
     ws:{zB:-.73,yB:.77,hwB:.72,zT:-.07,yT:1.07,hwT:.60,bow:.05}, belt:.78, door:.80,
@@ -2902,8 +2902,12 @@ function xlMat(n,trim){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1
   const look=trim==='st'&&ST[n]||L;
   return look?M(look):null; }
 /* the 2021 Escalade's finishes: brandy leather on the seats, armrests and lower dash, black leather above, open-pore wood */
+let HIDE=null;   /* a hide's pores and faint mottling, nearly white so it takes the leather's colour */
+function hide(){ if(HIDE) return HIDE; const c=cnv(256,256), x=c.getContext('2d'), r=rnd(41); x.fillStyle='#f0f0f0'; x.fillRect(0,0,256,256);
+  for(let i=0;i<2600;i++){ const v=r()<.6?190+r()*30:250, X=r()*256, Y=r()*256; x.fillStyle=`rgba(${v|0},${v|0},${v|0},.75)`; x.beginPath(); x.arc(X,Y,.6+r()*1.2,0,7); x.fill(); }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return HIDE=t; }
 function escMat(n){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1,1),normalScale:new THREE.Vector2(k,k)}), cloth=(k)=>({normalMap:rep(T.fabric,1,1),normalScale:new THREE.Vector2(k,k)});
-  const L={EsLeather:{color:0x55291a,roughness:.62,...lea(.45)},EsDash:{color:0x1d1b1a,roughness:.55,...lea(.35)},EsDoor:{color:0x222020,roughness:.68,...lea(.2)},
+  const L={EsLeather:{color:0x5b2d1d,roughness:.58,map:rep(hide(),2,2),...lea(.75)},EsDash:{color:0x1d1b1a,roughness:.55,...lea(.45)},EsDoor:{color:0x222020,roughness:.68,...lea(.2)},
     EsHead:{color:0x3a3733,roughness:.95,...cloth(.5)},EsCarpet:{color:0x171413,roughness:1,...cloth(.8)},EsWheel:{color:0x1c1a19,roughness:.5,...lea(.35)},
     EsPiano:{color:0x08080a,roughness:.16,metalness:.25,env:1},EsMetal:{color:0xb4b7bc,roughness:.3,metalness:.85,env:1},
     EsWood:{color:0xb9a690,map:rep(n23Wood(),1,1),roughness:.42,env:.5},EsScreen:{color:0x050507,roughness:.1,metalness:.25,env:.8}}[n];
@@ -2996,10 +3000,18 @@ function stitchKit(G,thread,o){ o=o||{}; const R=o.r||.001, RF=o.rf||.00048; CK.
     const med=found.map((_,i)=>{ const w=found.slice(Math.max(0,i-4),i+5).filter(x=>x!=null).sort((a,b)=>a-b); return w.length<3?0:w[w.length>>1]; });
     const off=med.map((_,i)=>{ const w=med.slice(Math.max(0,i-2),i+3); return w.reduce((a,b)=>a+b,0)/w.length; });
     stitch(pts.map(([u,v],i)=>{ const h=at(u+across[i][0]*off[i],v+across[i][1]*off[i],opt.lift); return h&&h.p; }),opt.into,opt.fine); }); };
-  /* the wheel's thread, round the face of the rim you look at: rays come in at 45 degrees from inside the ring (ra, rb: the rim's middle line) */
+  /* the wheel's thread, round the face of the rim you look at, riding over the grips' bumps (owner 2026-12-19: "follows the grip
+     bump at 10 and 2 instead of going straight through it"): at each point the rim's own section is measured (its inner and outer
+     edge, ra, rb giving only roughly where to look) and the thread sits the same way round that section, so where the grip swells
+     into the ring the thread swells with it */
   const rim=(W,cells,ra,rb,arcs)=>{ const spin=G.getObjectByName('Spin'); if(!spin) return; const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), up=new V3(0,Math.cos(tl),-Math.sin(tl)), c=new V3(...W.c);
-    const on=a=>{ const r=new V3(Math.cos(a),0,0).addScaledVector(up,Math.sin(a)), at=c.clone().add(new V3(Math.cos(a)*ra,0,0)).addScaledVector(up,Math.sin(a)*rb); return hit(cells,at.addScaledVector(r,-.07).addScaledVector(ax,.07),r.sub(ax).normalize()); };
-    for(const [a0,a1] of arcs) stitch(Array.from({length:70},(_,i)=>on(lerp(a0,a1,i/69)*DEG)),spin); };
+    const on=a=>{ const r=new V3(Math.cos(a),0,0).addScaledVector(up,Math.sin(a)), mid=c.clone().add(new V3(Math.cos(a)*ra,0,0)).addScaledVector(up,Math.sin(a)*rb), R0=mid.distanceTo(c), rad=p=>p.clone().sub(c).dot(r);
+      const edge=(out,h)=>{ const from=mid.clone().addScaledVector(r,out*.075).addScaledVector(ax,h), p=hit(cells,from,r.clone().multiplyScalar(-out),p=>Math.abs(rad(p)-R0)<.05,0); return p?rad(p):null; };
+      let ri=null, ro=null; for(const h of [-.008,-.004,0,.004,.008]){ const i=edge(-1,h), o=edge(1,h); if(i!=null&&(ri==null||i<ri)) ri=i; if(o!=null&&(ro==null||o>ro)) ro=o; }
+      if(ri==null||ro==null||ro-ri<.012||ro-ri>.075) return null;
+      const at=c.clone().addScaledVector(r,ri+(ro-ri)*.5), dir=ax.clone().sub(r).normalize();   /* 45 degrees: between the inner edge and the face */
+      return hit(cells,at.clone().addScaledVector(dir,.07),dir.clone().negate(),p=>p.distanceTo(at)<.05); };
+    for(const [a0,a1] of arcs){ const n=Math.max(40,Math.round((a1-a0)/1.2)); stitch(Array.from({length:n},(_,i)=>on(lerp(a0,a1,i/(n-1))*DEG)),spin); } };
   return {parts,index,hit,stitch,every,rim,seam}; }
 function stTrim(G,W,st){ const {parts,index,hit,stitch,every,rim}=stitchKit(G,st?'#7a1a1f':'#a87a50');
   const mark=(w,at,normal,into)=>{ const c=cnv(256,160), y=c.getContext('2d'); y.font='italic 900 130px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.fillStyle='#7a1a1f'; y.fillText('ST',128,86);
@@ -3033,6 +3045,16 @@ function escTrim(G,W){ const K=stitchKit(G,'#8a5c3c',{r:.0006,rf:.0004,lift:.001
   for(const x of [-.115,.115]) seam(trim,[[x,-.29],[x,-.02]],(u,z)=>[new V3(u,1.40,z),new V3(0,-1,0)],{fine:true});
   seam(trim,[[.26,1.232],[.50,1.236],[.78,1.232]],(x,y)=>[new V3(x,y,-.45),new V3(0,0,-1)],{fine:true});
   K.rim(W,wheel,.171,.171,[[22,158],[205,335]]);
+  /* perforated inserts between the cross seams of every seat: a sheet of small holes draped on the leather itself */
+  const holes=cnv(64,64), hx=holes.getContext('2d'); hx.fillStyle='rgba(14,6,3,.82)'; for(const [a,b] of [[16,16],[48,48]]){ hx.beginPath(); hx.arc(a,b,8.5,0,7); hx.fill(); }
+  const holeT=new THREE.CanvasTexture(holes); holeT.wrapS=holeT.wrapT=THREE.RepeatWrapping;
+  const drape=(u0,u1,v0,v1,ray)=>setTimeout(()=>{ const nu=Math.ceil((u1-u0)/.011), nv=Math.ceil((v1-v0)/.011), pos=[], uv=[], ix=[], ok=[];
+    for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const u=lerp(u0,u1,i/nu), v=lerp(v0,v1,j/nv), [from,dir]=ray(u,v), p=hit(seats,from,dir,null,.0009); ok.push(p); if(p) pos.push(p.x,p.y,p.z); else pos.push(0,0,0); uv.push((u-u0)/.014,(v-v0)/.014); }
+    for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i, q=[a,a+1,a+nu+2,a+nu+1], P4=q.map(k=>ok[k]); if(P4.some(p=>!p)||P4[0].distanceTo(P4[2])>.035||P4[1].distanceTo(P4[3])>.035) continue; ix.push(q[0],q[1],q[2],q[0],q[2],q[3]); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(ix); g.computeVertexNormals();
+    mesh(g,M({map:holeT,transparent:true,depthWrite:false,roughness:.75,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}),G,false,false); dirty=true; },60);
+  for(const [xs,h,z0,ys,zs] of [[[-.445,.475],.146,-.28,[1.127,1.317],[-.42,-.284]],[[-.458,.488],.149,.74,[1.178,1.379],[.48,.62]],[[-.396,.394],.133,1.55,[1.132,1.346],[1.337,1.449]],[[0],.161,1.55,[1.132,1.346],[1.337,1.449]]])
+    for(const cx of xs){ drape(cx-h*.72,cx+h*.72,ys[0]+.014,ys[1]-.014,(x,y)=>[new V3(x,y,z0),new V3(0,0,1)]); drape(cx-h*.72,cx+h*.72,zs[0]+.012,zs[1]-.012,(x,z)=>[new V3(x,1.12,z),new V3(0,-1,0)]); }
   /* a plain leather pad over the hub, where the maker's crest was pressed in */
   const spin=G.getObjectByName('Spin'); if(spin){ const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), at=new V3(...W.c).addScaledVector(ax,.2), h=hit(wheel,at,ax.clone().negate());
     if(h){ const m=mesh(new THREE.SphereGeometry(.05,32,12),M({color:0x1c1a19,roughness:.55}),G,false,false); m.position.copy(h).addScaledVector(ax,-.002); m.rotation.x=-tl; m.scale.set(1.05,.62,.1); spin.attach(m); } }
@@ -3144,6 +3166,30 @@ function aviTrim(G,W,parts){ const K=stitchKit(G,'#80603f',{r:.0006,rf:.0004,lif
   { const W2=.19, H2=W2*528/1024, z=-.475, y=Math.max(top(0,z),top(0,z-H2/2),top(0,z+H2/2),top(-W2/2,z),top(W2/2,z))+.006;   /* the climate face lies on the open tray ahead of the armrest */
     parts.clim=screenMesh(G,[0,y,z],W2,H2,80,1024,null); drawClimate(parts.clim); CK.climKeys.push(parts.clim.grp.children[0]); parts.dimClim=true; }
   dirty=true; }
+/* the Aviator's own door mirrors came out of the thinning jagged, with the shell poking through the glass (owner 2026-12-19:
+   "very blocky and not realistic at all"): the shell is cut away round each and a smooth one is built where its glass was */
+function smoothMirrors(G,g,P){ G.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(G.matrixWorld).invert(), v=new V3(), at=[], gone=[];
+  g.traverse(o=>{ if(!o.isMesh||!/^Mirror[LR]/.test(o.name)) return; const b=new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
+    at.push({c:b.getCenter(new V3()),w:b.max.x-b.min.x,h:b.max.y-b.min.y}); gone.push(o); });
+  for(const o of gone){ const i=MIR.mats.indexOf(o.material); if(i>=0) MIR.mats.splice(i,1); o.parent.remove(o); }
+  g.traverse(o=>{ if(!o.isMesh||!o.geometry.index||!/^(Paint|plasticblack|plasticGlossy|chrome|leatherA|plastic_int)$/.test(o.userData.fin||'')) return; const q=o.geometry.attributes.position, ix=o.geometry.index.array, m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld), keep=[];
+    const p=[new V3(),new V3(),new V3()];
+    for(let i=0;i<ix.length;i+=3){ for(let k=0;k<3;k++) p[k].fromBufferAttribute(q,ix[i+k]).applyMatrix4(m); v.copy(p[0]).add(p[1]).add(p[2]).divideScalar(3);
+      if(!at.some(a=>Math.abs(v.x)>Math.abs(a.c.x)-a.w/2-.012&&Math.sign(v.x)===Math.sign(a.c.x)&&Math.abs(v.y-a.c.y)<a.h/2+.045&&Math.abs(v.z-a.c.z)<.16)) keep.push(ix[i],ix[i+1],ix[i+2]); }
+    if(keep.length<ix.length) o.geometry.setIndex(keep); });
+  const paint=M({color:CARSPEC.paint,metalness:.08,roughness:.35,clearcoat:1,clearcoatRoughness:.05,out:true,env:.55}), blk=M({color:0x0b0b0c,roughness:.45,out:true,env:.35});
+  for(const a of at){ const s=Math.sign(a.c.x), o=-s, W=a.w*1.12, H=a.h*.86, h=new THREE.Group(); h.position.copy(a.c); G.add(h); G.updateMatrixWorld(true);
+    const shp=(grow)=>mirShape(W+grow*2,H+grow*2,o), flat=grow=>new THREE.ShapeGeometry(shp(grow),48);
+    const glass=flat(0); uvFit(glass); const gl=mesh(MIR.uv(glass,s<0?.64:0,s<0?1:.36),new THREE.MeshBasicMaterial({map:MIR.tex(),toneMapped:false}),h,false,false); gl.position.z=.004; MIR.mats.push(gl.material);
+    mesh(flat(.007),blk,h,false,false).position.z=.002;
+    const shell=(grow,depth,bev,z,mat,taper)=>{ const e=new THREE.ExtrudeGeometry(shp(grow),{depth,bevelEnabled:true,bevelThickness:bev,bevelSize:bev*.45,bevelSegments:8,curveSegments:40}); e.translate(0,0,z);
+      const q=e.attributes.position, z0=z-bev, len=depth+bev*2; for(let k=0;k<q.count;k++){ const t=Math.max(0,Math.min(1,(z0+len-q.getZ(k))/len)); q.setX(k,q.getX(k)*(1-.3*t*t)+o*.012*t*t); q.setY(k,q.getY(k)*(1-.34*t*t)+.01*t*t); }
+      e.computeVertexNormals(); mesh(e,mat,h); };
+    shell(.01,.016,.012,-.028,blk,0); shell(.008,.022,.03,-.074,paint,1);
+    h.lookAt(G.localToWorld(new V3(...P.eye).add(new V3(s>0?-.25:.2,0,.9)))); h.updateMatrixWorld(true);
+    /* the stalk, from the foot of the shell down to the door at the window's front corner */
+    const foot=G.worldToLocal(h.localToWorld(new V3(-o*(W*.36),-H*.3,-.04))), mid=new V3(s*(Math.abs(a.c.x)-a.w/2-.02),a.c.y-H/2-.005,a.c.z-.005), door=new V3(s*(Math.abs(a.c.x)-a.w/2-.075),a.c.y-H/2-.025,a.c.z);
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([foot,mid,door]),24,.017,16),blk,G); } }
 /* push-button start, hazard and the garage opener on a file's cabin (the XLT and ST), laid on its own dash and mirror */
 function xltKeys(G,g,P){ CK.cab.scene.updateMatrixWorld(true); const ray=new THREE.Raycaster();
   const face=(x,y)=>{ const o=G.localToWorld(new V3(x,y,-.40)), d=G.localToWorld(new V3(x,y,-1.40)).sub(o).normalize(); ray.set(o,d); const h=ray.intersectObject(g,true)[0]; const b=new THREE.Group(); G.add(b);
@@ -3251,7 +3297,7 @@ function cabinX(G,P,parts){
       mesh(rbox(.15,.17,.03,.008,.012),M({color:0x0a0a0c,roughness:.45,metalness:.2}),G,false,false).position.set(P.screen.c[0],P.screen.c[1]-P.screen.h/2-.02,P.screen.c[2]-.028); }   /* the raised screen's mount: it stands on the dash, not in the air */
     if(xlt) stTrim(G,W,P.trim==='st');
     if(esc){ escFit(G,g,P,parts); escTrim(G,W); }
-    if(P.own==='avi') aviTrim(G,W,parts);
+    if(P.own==='avi'){ aviTrim(G,W,parts); smoothMirrors(G,g,P); }
     if(P.own==='navi') n9Trim(G,W,parts);
     if(n23) n23Trim(G,W,parts);
     if(P.own==='rap') rapKeys(G,parts);
