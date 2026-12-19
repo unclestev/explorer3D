@@ -2895,13 +2895,13 @@ function aviClean(g,G,spin){
   const pod=(cx,keys)=>{ keys.forEach((k,i)=>btn(W,k[0],.021,.017,cx+(k[1]||0),1.158-i*.0225,-.652+(.0225*i)*Math.sin(t)*-1*0+(-.0225*i)*Math.sin(t)*0,t)); };
   pod(-.505,[['up'],['ok'],['dn'],['vol']].map(k=>k)); pod(-.337,[['cru'],['ph'],['mic'],['gap']]);
   /* centre console: a row of five keys above a clean rotary dial */
-  const tc=-55*DEG; ['lt','up','ok','dn','rt'].forEach((k,i)=>btn(G,k,.024,.015,-.06+i*.03,1.035,-.664,tc));
+  const tc=-55*DEG; ['lt','up','ok','dn','rt'].forEach((k,i)=>btn(G,k,.021,.017,-.066+i*.033,1.035,-.664,tc));
   const dial=new THREE.Group(); dial.position.set(0,.996,-.604); dial.rotation.x=tc+.2; G.add(dial);
   mesh(new THREE.CylinderGeometry(.034,.036,.004,40),dark,dial,false,false).rotation.x=Math.PI/2;
   const kn=mesh(new THREE.CylinderGeometry(.027,.029,.018,48),knurl,dial,false,false); kn.rotation.x=Math.PI/2; kn.position.z=.011;
   const cap=mesh(new THREE.CylinderGeometry(.0225,.0225,.003,40),sat,dial,false,false); cap.rotation.x=Math.PI/2; cap.position.z=.0212;
   const dot=mesh(new THREE.CylinderGeometry(.0028,.0028,.002,16),face,dial,false,false); dot.rotation.x=Math.PI/2; dot.position.set(0,.015,.0232);
-  btn(G,'vol',.02,.014,-.062,.992,-.606,tc+.2); btn(G,'gap',.02,.014,.062,.992,-.606,tc+.2);
+  btn(G,'vol',.021,.017,-.066,.992,-.606,tc+.2); btn(G,'gap',.021,.017,.066,.992,-.606,tc+.2);
   /* dash vents: a dark slot with one satin blade */
   [[-.68,1.134,-.766,.19],[-.099,1.133,-.743,.11],[.0995,1.133,-.743,.11],[.69,1.133,-.782,.16]].forEach(([x,y,z,w])=>{ mesh(rbox(w,.017,.006,.0025,.005),face,G,false,false).position.set(x,y,z+.001);
     const b=mesh(rbox(w*.86,.0035,.004,.0015,.003),sat,G,false,false); b.position.set(x,y,z+.0045); });
