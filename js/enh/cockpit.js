@@ -2891,27 +2891,51 @@ function xlMat(n,trim){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1
     XlWood:{color:0x1a1b1e,roughness:.3,metalness:.4,env:.8,...cloth(1)},XlMetal:{color:0x9ca1a8,roughness:.34,metalness:.85,env:1}};
   const look=trim==='st'&&ST[n]||L;
   return look?M(look):null; }
-/* the ST's red stitching and "ST" marks, laid on the cabin's own surfaces: each point is found by looking straight at the part */
-function stTrim(G,W){ const root=CK.cab.scene, ray=new THREE.Raycaster(); root.updateMatrixWorld(true);
+/* the ST's red stitching and "ST" marks. Each line is a seam traced from a head-on render of the cabin file (seats and doors
+   are the same shapes in every row), then dropped onto the surface point by point so it rides the contours */
+const STS={back:[[.163,.650],[.162,.710],[.157,.790],[.152,.867],[.144,.928],[.134,.980],[.123,1.020],[.109,1.052],[.085,1.077],[.045,1.085],[-.010,1.087],[-.065,1.085],[-.100,1.075],[-.120,1.054],[-.135,1.022],[-.147,.960],[-.153,.870],[-.155,.780],[-.155,.700],[-.155,.660]],
+  shoulderL:[[.243,1.116],[.190,1.080],[.123,1.028]], shoulderR:[[-.259,1.117],[-.200,1.075],[-.131,1.026]],
+  cush:[[-.172,-.090],[-.171,-.150],[-.167,-.230],[-.157,-.310],[-.143,-.380],[-.127,-.418],[-.100,-.440],[-.035,-.444],[.045,-.439],[.110,-.428],[.145,-.406],[.159,-.360],[.163,-.270],[.158,-.170],[.147,-.090]],
+  bolsterL:[[-.168,-.580],[-.140,-.510],[-.122,-.440]], bolsterR:[[.240,-.555],[.196,-.480],[.152,-.420]],
+  doorF:[[[.782,1.132],[.870,1.164],[.970,1.180],[1.190,1.180],[1.390,1.176],[1.480,1.168]].map(p=>[p[0]-.750,p[1]]),[[.864,.714],[1.010,.714],[1.080,.730],[1.200,.810],[1.310,.872],[1.400,.880],[1.560,.876],[1.600,.850],[1.650,.784],[1.660,.720]].map(p=>[p[0]-.750,p[1]])],
+  doorR:[[[.660,1.196],[.900,1.184],[1.120,1.192],[1.340,1.204]].map(p=>[p[0]-1.750,p[1]]),[[1.070,.790],[1.150,.868],[1.220,.894],[1.400,.864],[1.460,.800],[1.476,.720]].map(p=>[p[0]-1.750,p[1]])]};
+function stTrim(G,W){ CK.cab.scene.updateMatrixWorld(true); G.updateMatrixWorld(true);
   const parts=re=>{ const a=[]; G.traverse(o=>{ if(o.isMesh&&re.test(o.userData.fin||'')) a.push(o); });   /* G, not g: the wheel has moved onto its column */ return a; };
-  const hit=(list,from,dir)=>{ const o=G.localToWorld(from.clone()), d=G.localToWorld(from.clone().add(dir)).sub(o).normalize(); ray.set(o,d); const h=ray.intersectObjects(list,false)[0];
-    return h?G.worldToLocal(h.point.clone()).addScaledVector(dir,-.0025):null; };
+  /* thousands of points on a 500,000-triangle cabin: the triangles are filed by where they are, so a ray only tries the ones beside it */
+  const CELL=.04, key=(x,y,z)=>(Math.floor(x/CELL)+64)*16384+(Math.floor(y/CELL)+64)*128+Math.floor(z/CELL)+64, toG=new THREE.Matrix4().copy(G.matrixWorld).invert();
+  const index=list=>{ const cells=new Map(); for(const o of list){ const q=o.geometry.attributes.position, ix=o.geometry.index?o.geometry.index.array:null, m=new THREE.Matrix4().multiplyMatrices(toG,o.matrixWorld);
+        const v=[]; for(let i=0;i<q.count;i++) v.push(new V3().fromBufferAttribute(q,i).applyMatrix4(m));
+        for(let i=0,n=ix?ix.length:q.count;i<n;i+=3){ const t=ix?[v[ix[i]],v[ix[i+1]],v[ix[i+2]]]:[v[i],v[i+1],v[i+2]], lo=k=>Math.floor(Math.min(t[0][k],t[1][k],t[2][k])/CELL), hi=k=>Math.floor(Math.max(t[0][k],t[1][k],t[2][k])/CELL);
+          for(let X=lo('x');X<=hi('x');X++) for(let Y=lo('y');Y<=hi('y');Y++) for(let Z=lo('z');Z<=hi('z');Z++){ const k=key((X+.5)*CELL,(Y+.5)*CELL,(Z+.5)*CELL); let c=cells.get(k); if(!c) cells.set(k,c=[]); c.push(t); } } }
+    return cells; };
+  const ray=new THREE.Ray(), tmp=new V3();
+  const hit=(cells,from,dir,ok)=>{ ray.origin.copy(from); ray.direction.copy(dir).normalize(); const seen=new Set(); let best=null, far=1.3;
+    for(let d=0;d<far;d+=CELL/4){ tmp.copy(ray.direction).multiplyScalar(d).add(from); const k=key(tmp.x,tmp.y,tmp.z); if(seen.has(k)) continue; seen.add(k);
+      for(const t of cells.get(k)||[]){ const p=ray.intersectTriangle(t[0],t[1],t[2],false,new V3()); if(!p||ok&&!ok(p)) continue; const at=p.distanceTo(from); if(!best||at<best.at){ best={p,at}; far=Math.min(far,at+CELL*2); } } }
+    return best?best.p.addScaledVector(ray.direction,-.0022):null; };
   const C=cnv(64,8), x=C.getContext('2d'); x.fillStyle='#7a1a1f'; x.fillRect(0,0,44,8); const dash=new THREE.CanvasTexture(C); dash.wrapS=THREE.RepeatWrapping;
-  const stitch=(pts,into)=>{ let run=[]; const lay=()=>{ if(run.length>2){ const c=new THREE.CatmullRomCurve3(run), t=dash.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(c.getLength()/.01)),1);
+  const stitch=(pts,into)=>{ let run=[]; const lay=()=>{ if(run.length>2){ const c=new THREE.CatmullRomCurve3(run,false,'centripetal'), t=dash.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(c.getLength()/.01)),1);
           const m=mesh(new THREE.TubeGeometry(c,run.length*3,.001,5),M({map:t,transparent:true,alphaTest:.5,roughness:.85}),G,false,false)   /* thread, not a lamp: thin, dark and lit like the leather */; if(into) into.attach(m); } run=[]; };
-    for(const p of pts){ if(!p||run.length&&p.distanceTo(run[run.length-1])>.07){ lay(); if(!p) continue; } run.push(p); } lay(); };
+    for(const p of pts){ if(!p||run.length&&p.distanceTo(run[run.length-1])>.045){ lay(); if(!p) continue; } run.push(p); } lay(); };
+  const every=line=>{ const out=[]; for(let i=1;i<line.length;i++){ const [a,b]=line[i-1], [c,d]=line[i], n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.009)); for(let k=i>1?1:0;k<=n;k++) out.push([lerp(a,c,k/n),lerp(b,d,k/n)]); } return out; };
   const mark=(w,at,normal,into)=>{ const c=cnv(256,160), y=c.getContext('2d'); y.font='italic 900 130px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.fillStyle='#7a1a1f'; y.fillText('ST',128,86);
     const m=mesh(new THREE.PlaneGeometry(w,w*.625),M({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,roughness:.85}),G,false,false);   /* the stitching's own red and finish */
     m.position.copy(at).addScaledVector(normal,.006); m.lookAt(G.localToWorld(at.clone().add(normal))); m.renderOrder=6; if(into) into.attach(m); };
-  const seats=parts(/^Xl(Saddle|Leather)$/), dashl=parts(/^XlSaddle$/), wheel=parts(/^XlWheel$/), N=n=>Array.from({length:n},(_,i)=>i/(n-1));
-  for(const cx of [-.47,.47]){ for(const s of [-.125,.125]){ stitch(N(16).map(t=>hit(seats,new V3(cx+s,lerp(.72,1.19,t),-.66),new V3(0,0,1))));      /* backrest */
-        stitch(N(12).map(t=>hit(seats,new V3(cx+s,.95,lerp(-.52,-.14,t)),new V3(0,-1,0)))); }                                                   /* cushion */
-    const top=hit(seats,new V3(cx,1.22,-.66),new V3(0,0,1)); if(top){ top.z-=.016; mark(.11,top,new V3(0,0,-1)); } }
-  stitch(N(30).map(t=>hit(dashl,new V3(lerp(-.08,.74,t),.955,-.42),new V3(0,0,-1))));                                                           /* passenger's side of the dash */
-  const spin=G.getObjectByName('Spin'); if(spin&&wheel.length){ const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), up=new V3(0,Math.cos(tl),-Math.sin(tl)), c=new V3(...W.c);
-    const on=(a,r)=>hit(wheel,c.clone().add(new V3(Math.cos(a)*r,0,0)).addScaledVector(up,Math.sin(a)*r).addScaledVector(ax,.2),ax.clone().negate());
-    for(const [a0,a1] of [[25,155],[196,344]]) stitch(N(40).map(t=>on(lerp(a0,a1,t)*DEG,.209)),spin);
-    const h=on(-Math.PI/2,.028)||on(Math.PI/2,.001); if(h) mark(.062,h,ax,spin); }
+  const seats=index(parts(/^Xl(Saddle|Leather)$/)), doors=index(parts(/^Xl(Saddle|Leather|Door|Piano|Soft|Metal|Wood)$/)), dashl=index(parts(/^XlSaddle$/)), wheels=parts(/^XlWheel$/), wheel=index(wheels), N=n=>Array.from({length:n},(_,i)=>i/(n-1));
+  const back=(line,cx,z)=>stitch(every(line).map(([dx,y])=>hit(seats,new V3(cx+dx,y,z),new V3(0,0,1)))), flat=(line,cx,dz,h)=>stitch(every(line).map(([dx,z])=>hit(seats,new V3(cx+dx,h,z+dz),new V3(0,-1,0))));
+  /* rows: backrest rays start just ahead of that row, [x of each seat], cushion shift back, height the cushion rays start from */
+  for(const [z,xs,dz,h] of [[-.66,[-.484,.482],0,.95],[.62,[-.484,.482],.806,.76],[1.52,[-.29,.29],1.762,.76]]) for(const cx of xs){
+    for(const l of [STS.back,STS.shoulderL,STS.shoulderR]) back(l,cx,z);
+    for(const l of [STS.cush,STS.bolsterL,STS.bolsterR]) flat(l,cx+(cx<0?.019:-.019),dz,h); }
+  for(const cx of [-.484,.482]){ const top=hit(seats,new V3(cx,1.22,-.66),new V3(0,0,1)); if(top){ top.z-=.016; mark(.11,top,new V3(0,0,-1)); } }
+  for(const side of [-1,1]) for(const l of [...STS.doorF,...STS.doorR]) stitch(every(l).map(([u,y])=>hit(doors,new V3(side*.45,y,-u),new V3(side,0,0),p=>Math.abs(p.x)>.70)));
+  stitch(N(60).map(t=>hit(dashl,new V3(lerp(-.08,.74,t),.955,-.42),new V3(0,0,-1))));                                                           /* passenger's side of the dash */
+  const spin=G.getObjectByName('Spin'); if(spin&&wheels.length){ const tl=W.tilt*DEG, ax=new V3(0,Math.sin(tl),Math.cos(tl)), up=new V3(0,Math.cos(tl),-Math.sin(tl)), c=new V3(...W.c);
+    const rad=a=>new V3(Math.cos(a),0,0).addScaledVector(up,Math.sin(a));
+    /* round the inner shoulder of the rim, the face you look at: rays come in at 45 degrees from inside the ring */
+    const on=a=>{ const r=rad(a), at=c.clone().add(new V3(Math.cos(a)*.212,0,0)).addScaledVector(up,Math.sin(a)*.195); return hit(wheel,at.addScaledVector(r,-.07).addScaledVector(ax,.07),r.sub(ax).normalize()); };
+    for(const [a0,a1] of [[22,158],[196,344]]) stitch(N(70).map(t=>on(lerp(a0,a1,t)*DEG)),spin);
+    const at=c.clone().addScaledVector(up,-.028).addScaledVector(ax,.2), h=hit(wheel,at,ax.clone().negate()); if(h) mark(.062,h,ax,spin); }
   dirty=true; }
 /* push-button start, hazard and the garage opener on a file's cabin (the XLT and ST), laid on its own dash and mirror */
 function xltKeys(G,g,P){ CK.cab.scene.updateMatrixWorld(true); const ray=new THREE.Raycaster();
