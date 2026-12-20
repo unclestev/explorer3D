@@ -26,7 +26,7 @@ let off=false; try{ off=localStorage.getItem('ydTrjOff')==='1'; }catch(e){}
 const rkey=r=>r.length+':'+r[0][0]+','+r[0][1];                     // a ring as the map tiles give it (js/enh/buildings.js skips these)
 // the gym: one tall box made of the plan's 11 m wings on its left (photo px x0,y0,x1,y1); drawn as that single box, so its walls
 // are exactly the walls of the room you walk into
-function gymBox(){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const b of PLAN0) if(b[4]>=10.9&&b[2]<=440){ x0=Math.min(x0,b[0]); y0=Math.min(y0,b[1]); x1=Math.max(x1,b[2]); y1=Math.max(y1,b[3]); } return [x0,y0,x1,y1,14]; }   /* 14 m: a taller gym (owner 2026-12-20) */
+function gymBox(){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const b of PLAN0) if(b[4]>=10.9&&b[2]<=440){ x0=Math.min(x0,b[0]); y0=Math.min(y0,b[1]); x1=Math.max(x1,b[2]); y1=Math.max(y1,b[3]); } return [x0,y0-25,x1,y1+25,14]; }   /* 14 m: a taller gym (owner 2026-12-20); 25 px more each side of the SHORT side = about 15 % wider, length unchanged (owner 2026-12-20) */
 const inPoly=(p,x,y)=>{ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const a=p[i],b=p[j]; if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])) c=!c; } return c; };
 function hull(pts){ pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); if(pts.length<3) return pts;
   const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]), lo=[], up=[];
