@@ -26,7 +26,7 @@ let off=false; try{ off=localStorage.getItem('ydTrjOff')==='1'; }catch(e){}
 const rkey=r=>r.length+':'+r[0][0]+','+r[0][1];                     // a ring as the map tiles give it (js/enh/buildings.js skips these)
 // the gym: one tall box made of the plan's 11 m wings on its left (photo px x0,y0,x1,y1); drawn as that single box, so its walls
 // are exactly the walls of the room you walk into
-function gymBox(){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const b of PLAN0) if(b[4]>=10.9&&b[2]<=440){ x0=Math.min(x0,b[0]); y0=Math.min(y0,b[1]); x1=Math.max(x1,b[2]); y1=Math.max(y1,b[3]); } return [x0,y0,x1,y1,11]; }
+function gymBox(){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const b of PLAN0) if(b[4]>=10.9&&b[2]<=440){ x0=Math.min(x0,b[0]); y0=Math.min(y0,b[1]); x1=Math.max(x1,b[2]); y1=Math.max(y1,b[3]); } return [x0,y0,x1,y1,14]; }   /* 14 m: a taller gym (owner 2026-12-20) */
 const inPoly=(p,x,y)=>{ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const a=p[i],b=p[j]; if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])) c=!c; } return c; };
 function hull(pts){ pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); if(pts.length<3) return pts;
   const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]), lo=[], up=[];
@@ -262,10 +262,11 @@ function gymRec(F,M,P,kx,ky){
   for(const e of E){ if(e.L<14) continue; const need=e.L>50?3:2; const have=()=>doors.filter(d=>d.ei===e.i).length;
     for(const f of [.5,.2,.8,.35,.65]){ if(have()>=need) break; for(let k=0;k<14;k++){ const c=e.L*f+(k%2?1:-1)*Math.ceil(k/2)*1.5; if(c>3&&c<e.L-3&&open(e,c-2.4,c+2.4,.1)&&door(e,c,1)) break; } } }
   // tall windows high on the walls, the same ones inside (cut through the room's walls) and out (drawn on the brick)
-  const win=[], wb=4.2, wt=Math.min(Gp.h-1.8,7.4);
-  for(const e of E) for(let s=4.5;s+1.2<e.L-1;s+=8.4){ const s0=s, s1=s+1.2;
+  /* owner 2026-12-20 (photo: tall narrow windows in pairs, high on both long walls): pairs of 1.3 m windows from 5 m up almost to the roof, none on the short end walls (scoreboards there) */
+  const win=[], wb=5, wt=Math.min(Gp.h-1.4,12.4);
+  for(const e of E){ if(e.L<24) continue; for(let s=3.5;s+3.4<e.L-1;s+=8.6) for(const k of [0,2.1]){ const s0=s+k, s1=s0+1.3;
     if(!open(e,s0,s1,wb-.2)) continue; if(doors.some(d=>d.ei===e.i&&s0<d.s1+1.2&&s1>d.s0-1.2)) continue;
-    win.push({ei:e.i,s0,s1,b:wb,h:wt}); }
+    win.push({ei:e.i,s0,s1,b:wb,h:wt}); } }
   const lng=P[0]+cx/kx, lat=P[1]+cy/ky, xs=p.map(q=>q[0]), ys=p.map(q=>q[1]);
   return {key:'trj-gym',keys:['trj-gym'],id:null,cx:lng,cy:lat,kx,ky,p,h:Gp.h,house:false,zone:'school',gym:true,win,doors,garages:[],
     bb:[lng+Math.min(...xs)/kx,lat+Math.min(...ys)/ky,lng+Math.max(...xs)/kx,lat+Math.max(...ys)/ky]}; }
