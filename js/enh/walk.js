@@ -381,6 +381,10 @@ function gymDecor(g,p,HC,r,TH2){
   const across=u=>{ const hits=[]; for(let i=0;i<n;i++){ const a=p[i], b=p[(i+1)%n], ua=a[0]*UX+a[1]*UY, ub=b[0]*UX+b[1]*UY; if((ua>u)===(ub>u)) continue;
       const t=(u-ua)/(ub-ua); hits.push((a[0]+(b[0]-a[0])*t)*VX+(a[1]+(b[1]-a[1])*t)*VY); }
     hits.sort((x,y)=>x-y); let seg=null; for(let k=0;k+1<hits.length;k+=2){ const s0=hits[k], s1=hits[k+1]; if(!seg||s1-s0>seg[1]-seg[0]) seg=[s0,s1]; } return seg; };
+  /* where a line along the room (at v) is inside the outline: the stretch from end to end (the other way round from `across`) */
+  const along=v=>{ const hits=[]; for(let i=0;i<n;i++){ const a=p[i], b=p[(i+1)%n], va=a[0]*VX+a[1]*VY, vb=b[0]*VX+b[1]*VY; if((va>v)===(vb>v)) continue;
+      const t=(v-va)/(vb-va); hits.push((a[0]+(b[0]-a[0])*t)*UX+(a[1]+(b[1]-a[1])*t)*UY); }
+    hits.sort((x,y)=>x-y); let seg=null; for(let k=0;k+1<hits.length;k+=2){ const s0=hits[k], s1=hits[k+1]; if(!seg||s1-s0>seg[1]-seg[0]) seg=[s0,s1]; } return seg; };
   const wallOf=i=>{ const a=p[i], b=p[(i+1)%n], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L; return {i,a,b,L,ux,uy,nx:uy,ny:-ux}; };
   // the long wall facing the longest one (for the bleachers) and the longest wall across (for the scoreboard)
   let opp=null, cross=null; for(let i=0;i<n;i++){ if(i===bi) continue; const w=wallOf(i), par=Math.abs(w.ux*UX+w.uy*UY), mid=((w.a[0]+w.b[0])/2)*VX+((w.a[1]+w.b[1])/2)*VY;
@@ -483,9 +487,9 @@ function gymDecor(g,p,HC,r,TH2){
     ROOM.hoops={list,up,top:HC-1.4,o:Math.max(0,...list.map(q=>q.o)),t:Math.max(0,...list.map(q=>q.t)),lt:0}; ROOM.hoops.lt=ROOM.hoops.t; hoopPose(); }
   /* a gym divider curtain across the middle (owner 2026-12-19, from his photo of Traughber's): a grey vinyl curtain rolled up in a lumpy tube hung just under the middle truss; a wall switch lowers it
      (12 s) to a hand's width off the floor and it splits the gym in two (walking can't cross it); the switch raises it again. */
-  { const seg=across(um), yb=HC-1.4;
-    if(seg&&seg[1]-seg[0]>=8){ const s0=seg[0]+TH2+.05, s1=seg[1]-TH2-.05, W=s1-s0, vc=(s0+s1)/2, c=[UX*um+VX*vc,UY*um+VY*vc], C=new THREE.Group();
-      C.position.set(c[0],0,-c[1]); C.rotation.y=ang+Math.PI/2; g.add(C);                      /* local x runs across the room, local z along it */
+  { const seg0=along(vm), yb=HC-1.4, seg=seg0&&[seg0[0]+5,seg0[1]-5];   /* owner 2026-12-20: it runs the long way down the middle; stops 5 m short of each end so the end hoops stay clear */
+    if(seg&&seg[1]-seg[0]>=8){ const s0=seg[0], s1=seg[1], W=s1-s0, uc2=(s0+s1)/2, c=[UX*uc2+VX*vm,UY*uc2+VY*vm], C=new THREE.Group();
+      C.position.set(c[0],0,-c[1]); C.rotation.y=ang; g.add(C);                      /* local x runs along the room, local z across it */
       const top=yb-.3, hD=top-.12, cm=rmat('curt',0x5b5e63,0x202225), cm2=rmat('curtd',0x44474b,0x141517);
       const tg=new THREE.CylinderGeometry(.24,.24,W,12,Math.max(8,Math.round(W/.45)),false); tg.rotateZ(Math.PI/2); { const ps=tg.attributes.position; for(let i=0;i<ps.count;i++){ const x=ps.getX(i), y=ps.getY(i), z=ps.getZ(i), k=1+.13*Math.sin(x*2.3)+.07*Math.sin(x*5.1+1); ps.setY(i,y*k+.04*Math.sin(x*.9)); ps.setZ(i,z*k); } tg.computeVertexNormals(); }
       const tube=new THREE.Mesh(tg,cm); tube.position.set(0,top,0); C.add(tube);
@@ -494,7 +498,7 @@ function gymDecor(g,p,HC,r,TH2){
       const rail=new THREE.Mesh(new THREE.BoxGeometry(W,.03,.03),rmat('hcab',0x1b1c1f,0x050506)); rail.position.set(0,yb-.03,0); C.add(rail);
       for(let x=-W/2+1.2;x<W/2-.6;x+=3){ const hk=new THREE.Mesh(new THREE.BoxGeometry(.07,.12,.07),rmat('hcab',0x1b1c1f,0x050506)); hk.position.set(x,yb-.1,0); C.add(hk); }
       const bar=new THREE.Mesh(new THREE.BoxGeometry(W,.06,.06),rmat('hcab',0x1b1c1f,0x050506)); C.add(bar);       /* the weighted hem */
-      ROOM.curt={C,tube,sheet,bar,top,hD,W,uc:um,UX,UY,o:CURTO[r.key]||0,t:CURTO[r.key]||0}; curtPose(); } }
+      ROOM.curt={C,tube,sheet,bar,top,hD,W,uc:vm,UX:VX,UY:VY,ang,s0,s1,o:CURTO[r.key]||0,t:CURTO[r.key]||0}; curtPose(); } }
   /* the roof: white steel trusses across the room every ~6 m, each running wall to wall (cut to the inside of the outline, so
      none pokes through a wall), with round high-bay lights hung under them, kept 1.8 m clear of the walls */
   { const nT=Math.max(2,Math.floor(LU/6)), yb=HC-1.4, yt=HC-.2, rows=[];
@@ -932,7 +936,7 @@ function curtPose(){ const c=ROOM.curt; if(!c) return; const e=c.o*c.o*(3-2*c.o)
 function curtTick(dt){ const c=ROOM.curt; if(!c||c.o===c.t) return; const st=dt/12; c.o=c.t>c.o?Math.min(c.t,c.o+st):Math.max(c.t,c.o-st); CURTO[ROOM.r&&ROOM.r.key]=c.o; curtPose(); dirty=true; if(curtBtn.style.display==='block') curtLabel(); }
 /* a lowered curtain (hem under 2 m) is a wall: stepping across the line it hangs on is blocked */
 function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const e=c.o*c.o*(3-2*c.o); if(c.top-e*(c.hD-.04)>2) return false;
-  const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; return (d0<0&&d1>=0)||(d0>0&&d1<=0); }
+  const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) return false; const uu=q1[0]*Math.cos(c.ang)+q1[1]*Math.sin(c.ang); return uu>=c.s0-.3&&uu<=c.s1+.3; }
 function hoopPose(){ const h=ROOM.hoops; if(!h) return;
   for(const q of h.list){ const e=q.o*q.o*(3-2*q.o); q.H.position.y=(1-e)*h.up; const tl=h.top-q.H.position.y, by=4.12, len=Math.max(.05,tl-by); if(q.beam) q.beam.position.y=tl;
       if(q.cabs[0]){ q.cabs[0].scale.y=len; q.cabs[0].position.y=by+len/2; }
