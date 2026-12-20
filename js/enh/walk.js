@@ -354,7 +354,7 @@ function roomLook(r,SH){
   else if(kind==='store'){ L.HC=Math.max(3.6,Math.min(5,H-1.4)); L.wallM=imat('drywall','#ddd5c0'); L.floorM=storeMat('floor'); L.ceilM=storeMat('ceil'); L.biz=window.INTERIOR&&INTERIOR.storeLook?INTERIOR.storeLook():null; }   /* a Meijer / Walmart is stocked as a grocery (owner 2026-12-12) */
   else if(kind==='school'){ const w=pickOf([['#efe7cf','#c8b58d'],['#e9eef0','#7f9db5'],['#efe9dd','#8aa58a']],R), chk=R()<.4; L.HC=Math.max(2.6,Math.min(3.6,H-.4));                  // the ground floor of a two-storey school
     L.wallM=imat('block','#ffffff',w[0],w[1]); L.floorM=imat('vct','#ffffff',chk?'chk':'spk',0,.18); L.ceilM=storeMat('ceil');
-    if(r.gym){ L.trof=false; L.HC=Math.max(6,Math.min(9.5,H-.9)); L.floorM=imat('planks','#e0b070',0,0,.2); L.ceilM=imat('deck','#e4e4e4'); } }   // the gymnasium: a varnished wood floor under a high roof deck
+    if(r.gym){ L.trof=false; L.HC=Math.max(6,Math.min(13,H-.9)); L.floorM=imat('planks','#e0b070',0,0,.2); L.ceilM=imat('deck','#e4e4e4'); } }   // the gymnasium: a varnished wood floor under a high roof deck
   else if(kind==='arena'){ L.trof=false; L.HC=Math.max(7,Math.min(11,H-.8)); L.wallM=imat('block','#ffffff','#dfe3e6','#8f9aa3'); L.floorM=imat('concrete','#cfcfcb',0,0,.2); L.ceilM=imat('deck','#d8dde2'); }   // an ice arena: full-height block walls (nothing outside is drawn from first person), concrete concourse, a roof deck that hides while you skate (chase camera)
   else if(kind==='office'){ L.HC=3; L.wallM=imat('drywall',pickOf(['#f4f3f0','#e6e8ea','#eee9df'],R)); L.floorM=imat('ctile',pickOf(['#9aa0a6','#7b8794','#a39d92','#6a6e73'],R),0,0,.18); L.ceilM=storeMat('ceil'); }
   else if(kind==='industrial'){ L.HC=Math.max(3.4,Math.min(5,H-.6)); L.wallM=imat('metal',pickOf(['#cfd3d6','#d8d0bf','#b9c3cc'],R)); L.floorM=imat('concrete','#d4d4d0',0,0,.18); L.ceilM=imat('deck','#dcdcdc'); }
@@ -368,7 +368,7 @@ function gymDecor(g,p,HC,r,TH2){
   /* works for any school gym (owner 2026-11-24), whatever its outline: everything is measured along the room's own long axis
      (its longest wall) and across it, trusses and lights are cut to the inside of the outline, and the doors and windows are
      the room's real ones (r.doors, r.win: the same openings the outside shows) — nothing painted on that isn't there */
-  const o=TH2+.014, tan=[], stripe=[], panel=[], pad=[], ban=[], gold=[], dfr=[];
+  const o=TH2+.014, tan=[], stripe=[], ora=[], panel=[], pad=[], ban=[], gold=[], dfr=[];
   const n=p.length, DH=2.12;
   const gaps=i=>(r.doors||[]).filter(d=>d.ei===i).map(d=>[d.s0-.15,d.s1+.15]).sort((a,b)=>a[0]-b[0]);
   const wins=i=>(r.win||[]).filter(w=>w.ei===i);
@@ -381,6 +381,10 @@ function gymDecor(g,p,HC,r,TH2){
   const across=u=>{ const hits=[]; for(let i=0;i<n;i++){ const a=p[i], b=p[(i+1)%n], ua=a[0]*UX+a[1]*UY, ub=b[0]*UX+b[1]*UY; if((ua>u)===(ub>u)) continue;
       const t=(u-ua)/(ub-ua); hits.push((a[0]+(b[0]-a[0])*t)*VX+(a[1]+(b[1]-a[1])*t)*VY); }
     hits.sort((x,y)=>x-y); let seg=null; for(let k=0;k+1<hits.length;k+=2){ const s0=hits[k], s1=hits[k+1]; if(!seg||s1-s0>seg[1]-seg[0]) seg=[s0,s1]; } return seg; };
+  /* where a line along the room (at v) is inside the outline: the stretch from end to end (the other way round from `across`) */
+  const along=v=>{ const hits=[]; for(let i=0;i<n;i++){ const a=p[i], b=p[(i+1)%n], va=a[0]*VX+a[1]*VY, vb=b[0]*VX+b[1]*VY; if((va>v)===(vb>v)) continue;
+      const t=(v-va)/(vb-va); hits.push((a[0]+(b[0]-a[0])*t)*UX+(a[1]+(b[1]-a[1])*t)*UY); }
+    hits.sort((x,y)=>x-y); let seg=null; for(let k=0;k+1<hits.length;k+=2){ const s0=hits[k], s1=hits[k+1]; if(!seg||s1-s0>seg[1]-seg[0]) seg=[s0,s1]; } return seg; };
   const wallOf=i=>{ const a=p[i], b=p[(i+1)%n], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L; return {i,a,b,L,ux,uy,nx:uy,ny:-ux}; };
   // the long wall facing the longest one (for the bleachers) and the longest wall across (for the scoreboard)
   let opp=null, cross=null; for(let i=0;i<n;i++){ if(i===bi) continue; const w=wallOf(i), par=Math.abs(w.ux*UX+w.uy*UY), mid=((w.a[0]+w.b[0])/2)*VX+((w.a[1]+w.b[1])/2)*VY;
@@ -390,17 +394,18 @@ function gymDecor(g,p,HC,r,TH2){
   for(let i=0;i<n;i++){ const a=p[i], b=p[(i+1)%n], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<3) continue;
     const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=(t,off)=>[a[0]+ux*t-nx*off,a[1]+uy*t-ny*off];
     const spans=[]; { let t=.2; for(const [g0,g1] of gaps(i)){ if(g0>t) spans.push([t,g0]); t=Math.max(t,g1); } if(L-.2>t) spans.push([t,L-.2]); }
-    for(const [t0,t1] of spans){ quad(tan,at(t0,o),at(t1,o),0,2.9); quad(stripe,at(t0,o),at(t1,o),2.9,3.25); }
-    const W2=wins(i), free=(s0,s1,y0,y1)=>(r.doors||[]).every(d=>d.ei!==i||s1<d.s0-.3||s0>d.s1+.3)&&W2.every(w=>s1<w.s0-.25||s0>w.s1+.25||y1<w.b-.1||y0>w.h+.1);
-    for(let s=2.4;s+1.3<L-1;s+=2.1) if(free(s,s+1.3,3.5,PH)){ quad(panel,at(s,o+.004),at(s+1.3,o+.004),3.5,PH); s+=2.1; }                       // the tall black acoustic panels, between the windows
-    for(const d of (r.doors||[]).filter(d=>d.ei===i)){ const h=DH+.12;                                                                           // a red frame round each real door (the photo's red-framed glass doors)
+    /* owner 2026-12-20 (photo of the real gym): tan block to 4.3 m with a dark band on top, orange walls above it, no panels or banners */
+    for(const [t0,t1] of spans) quad(tan,at(t0,o),at(t1,o),0,4.3);
+    quad(stripe,at(.2,o),at(L-.2,o),4.3,4.45);
+    const W2=wins(i).slice().sort((x,y)=>x.s0-y.s0); { let cur=.2; for(const w of W2){ if(w.s0>cur) quad(ora,at(cur,o),at(w.s0,o),4.45,HC); quad(ora,at(w.s0,o),at(w.s1,o),4.45,w.b); quad(ora,at(w.s0,o),at(w.s1,o),w.h,HC); cur=Math.max(cur,w.s1); } if(L-.2>cur) quad(ora,at(cur,o),at(L-.2,o),4.45,HC); }
+    for(const d of (r.doors||[]).filter(d=>d.ei===i)){ const h=DH+.12;                                                                           // a frame round each real door
       quad(dfr,at(d.s0-.14,o+.02),at(d.s0,o+.02),0,h); quad(dfr,at(d.s1,o+.02),at(d.s1+.14,o+.02),0,h); quad(dfr,at(d.s0-.14,o+.02),at(d.s1+.14,o+.02),DH,h); }
-    if(i===bi){ const m=L/2; if(free(m-6,m+6,.15,2.7)) quad(pad,at(m-6,o+.004),at(m+6,o+.004),.15,2.7); }                                          // the black wall pad
-    if(i===bi||(opp&&i===opp.i)) for(let s=3;s+.9<L-2;s+=1.7) if(free(s,s+.9,3.5,4.6)){ quad(ban,at(s,o+.006),at(s+.9,o+.006),3.5,4.6); quad(gold,at(s+.2,o+.008),at(s+.7,o+.008),3.85,4.3); }   // black and gold banners
   }
   const mk=(arr,col,emi)=>{ if(arr.length){ const m=rmat('gym'+col,col,emi||0x000000); (GYMM.list=GYMM.list||[]).includes(m)||GYMM.list.push(m); g.add(meshOf(arr,m)); } };
-  mk(tan,0xc9a468,0x4a3c20); mk(stripe,0x1d2026,0x08090b); mk(panel,0x14161a,0x040405); mk(pad,0x111317,0x030304);
-  mk(dfr,0x8a2020,0x2a0808); mk(ban,0x15171b,0x050506); mk(gold,0xd7b24a,0x4a3c10);
+  mk(tan,0xb9aa8e,0x2c271c); mk(stripe,0x8a7d66,0x1c1912); mk(ora,0xe0915c,0x4a2a14); mk(dfr,0x7a5a34,0x1e1608);
+  /* the blue sign over a door, as in the photo */
+  { const dd=(r.doors||[]).find(d=>cross&&d.ei===cross.i)||(r.doors||[])[0]; if(dd){ const w=wallOf(dd.ei), sm=(dd.s0+dd.s1)/2, c=document.createElement('canvas'); c.width=460; c.height=100; const x=c.getContext('2d'); x.fillStyle='#e0842c'; x.fillRect(0,0,460,100); x.fillStyle='#14306a'; x.fillRect(6,6,448,88); x.fillStyle='#fff'; x.font='bold 40px Arial, sans-serif'; x.textAlign='center'; x.fillText('TRAUGHBER',230,50); x.font='bold 30px Arial, sans-serif'; x.fillText('JUNIOR HIGH',230,86);
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)})); m.position.set(w.a[0]+w.ux*sm-w.nx*(TH2+.03),2.95,-(w.a[1]+w.uy*sm-w.ny*(TH2+.03))); m.rotation.y=Math.atan2(-w.nx,w.ny); g.add(m); } }
   // the floor: court lines on the maple, along the room's long side
   const CL=Math.max(10,Math.min(28,LU-4)), CW=Math.max(6,Math.min(15,LV-3));
   const R3=window.HOOPGAME?HOOPGAME.line(CL,CW):Math.min(6,CW/2-.45);   /* the three-point line's radius: js/enh/hoops.js scores by the same one */
@@ -416,13 +421,27 @@ function gymDecor(g,p,HC,r,TH2){
     const t=new THREE.CanvasTexture(c); t.anisotropy=8;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(CL,CW),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.75,depthWrite:false}));
     m.rotation.x=-Math.PI/2; m.rotation.z=ang; m.position.set(cx,.016,-cy); m.renderOrder=2; g.add(m); }
-  // folded bleachers along the opposite long wall, on its longest stretch without a door
+  /* bleachers (owner 2026-12-20, photo of black ones with yellow letters): 14 rows, 7 m tall, black with one big yellow TBJS across the middle;
+     a wall switch rolls them out or folds them against the wall (10 s); out, they are solid */
+  ROOM.ble=null;
   if(opp){ const ds=(r.doors||[]).filter(d=>d.ei===opp.i).map(d=>[d.s0-1,d.s1+1]).sort((x,y)=>x[0]-y[0]); let sp=null, t=.5;
     for(const [g0,g1] of ds.concat([[opp.L-.5,opp.L]])){ if(g0-t>(sp?sp[1]-sp[0]:0)) sp=[t,g0]; t=Math.max(t,g1); }
-    const bl=sp?Math.min(sp[1]-sp[0]-.5,opp.L*.7,40):0;
-    if(bl>=5){ const {a,ux,uy,nx,ny}=opp, sm=(sp[0]+sp[1])/2, mx=a[0]+ux*sm-nx*(TH2+.9), my=a[1]+uy*sm-ny*(TH2+.9);
-      const bl3=new THREE.Mesh(new THREE.BoxGeometry(bl,3.2,1.5),rmat('bleach',0x1c2433,0x0a0e16)); bl3.position.set(mx,1.6,-my); bl3.rotation.y=Math.atan2(uy,ux); g.add(bl3);
-      for(const y of [.8,1.6,2.4]){ const rl=new THREE.Mesh(new THREE.BoxGeometry(bl,.05,.04),rmat('rail',0x2d5fd0,0x102050)); rl.position.set(mx-nx*.77,y,-(my-ny*.77)); rl.rotation.y=bl3.rotation.y; g.add(rl); } } }
+    const bl=sp?Math.min(sp[1]-sp[0]-.5,opp.L*.7,30):0;
+    if(bl>=5){ const {a,ux,uy,nx,ny}=opp, sm=(sp[0]+sp[1])/2, NS=14, rise=.5, run=.56, mx=a[0]+ux*sm-nx*(TH2+.04), my=a[1]+uy*sm-ny*(TH2+.04), B=new THREE.Group();
+      B.position.set(mx,0,-my); B.rotation.y=Math.atan2(uy,ux); g.add(B);                 /* local x along the wall, local -z into the room */
+      const blk=rmat('bleachB',0x17181b,0x060607), deckM=rmat('bleachD',0x26282c,0x0a0a0c);
+      /* one big TBJS across the middle of the stack, drawn on one canvas and cut into a slice per row (owner 2026-12-20: "big letters in the middle, not the small ones all over") */
+      const key='bleachBig'+Math.round(bl*4), rm=(()=>{ if(!MATS[key]){ const w=2048, h=Math.max(64,Math.round(w*NS*rise/bl)), c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+          x.fillStyle='#16171a'; x.fillRect(0,0,w,h); x.fillStyle='#f4c430'; x.font='bold '+Math.round(h*.8)+'px Impact, Arial Black, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('TBJS',w/2,h*.54);
+          x.fillStyle='#2a2c31'; for(let k=0;k<NS;k++) x.fillRect(0,k*h/NS,w,Math.max(2,h/NS*.07));
+          const tx=new THREE.CanvasTexture(c); tx.anisotropy=4; MATS[key]=[]; for(let k=0;k<NS;k++){ const t=tx.clone(); t.needsUpdate=true; t.repeat.set(1,1/NS); t.offset.set(0,k/NS); const m=new THREE.MeshLambertMaterial({map:t,emissive:0x0d0d0d}); MATS[key].push(m); (GYMM.list=GYMM.list||[]).push(m); } }
+        return MATS[key]; })(), rows=[];
+      const back=new THREE.Mesh(new THREE.BoxGeometry(bl,NS*rise,.06),blk); back.position.set(0,NS*rise/2,-.03); B.add(back);
+      for(let i=0;i<NS;i++){ const f=new THREE.Mesh(new THREE.BoxGeometry(bl,rise,.06),[blk,blk,deckM,blk,blk,rm[i]]), d=new THREE.Mesh(new THREE.BoxGeometry(bl,.05,1),deckM); B.add(f); B.add(d); rows.push({f,d}); }
+      const poles=new THREE.Group(); B.add(poles);                                          /* a rail with loops at each end of the front row, like the photo's */
+      for(const sg of [-1,1]){ const px=sg*(bl/2-.35), pm=rmat('hcab',0x1b1c1f,0x050506), p1=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,3.4,8),pm); p1.position.set(px,1.7,0); poles.add(p1);
+        for(const y of [.9,1.6,2.3,3.0]){ const lp=new THREE.Mesh(new THREE.TorusGeometry(.2,.012,6,14),pm); lp.rotation.y=Math.PI/2; lp.position.set(px,y,-.05); poles.add(lp); } }
+      const ble={B,rows,poles,NS,rise,run,bl,mx,my,ux,uy,nx,ny,depth:1,o:BLEO[r.key]||0,t:BLEO[r.key]||0}; ROOM.ble=ble; blePose(); } }
   // the scoreboard high on the end wall, beside any window there
   /* a second board on the opposite end wall (owner 2026-12-19: "put another Scoreboard on the other side of the gym"): the same canvas and texture, so both always show the same score and clock */
   let cross2=null; if(cross){ for(let i=0;i<n;i++){ if(i===cross.i) continue; const w=wallOf(i); if(Math.abs(w.ux*UX+w.uy*UY)<.3&&w.L>=6&&w.nx*cross.nx+w.ny*cross.ny<-.5&&(!cross2||w.L>cross2.L)) cross2=w; } }
@@ -448,24 +467,29 @@ function gymDecor(g,p,HC,r,TH2){
     for(const e of [-1,1]){ const us=um+e*(LU/2-TH2-.6), sg=across(us); if(sg&&sg[1]-sg[0]>=6) put('sub',us,e<0?sg[1]-TH2-.7:sg[0]+TH2+.7,.35); }
     if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
-  { const list=[], up=Math.max(1.5,HC-1.6-3.6), o0=HOOPO[r.key]||[];
+  { const list=[], up=Math.max(1.5,HC-1.4-5.5-4.15), o0=HOOPO[r.key]||[];
     /* the two end baskets (e = which end) and, across the court from each other, two side baskets (owner 2026-12-19): board toward the wall, rim toward the middle; ax = the way the rim points away from the board's plane */
     const sv=(()=>{ let half=CW/2+.5; for(const q of [1,-1]){ const seg=across(um+q*CL/4); if(!seg) return 0; half=Math.min(half,(seg[1]-seg[0])/2-TH2-2.4); } return half>=3?half:0; })();   /* quarter point, so the divider curtain at the middle isn't in the way */
     const specs=[[-1,0],[1,0]].concat(sv?[[-1,1],[1,1],[-1,-1],[1,-1]]:[]);   /* a pair on each side of the divider curtain */
     for(const [e,side] of specs){ const hx=side?cx+UX*side*CL/4+VX*e*sv:cx+UX*e*(CL/2-1.2), hy=side?cy+UY*side*CL/4+VY*e*sv:cy+UY*e*(CL/2-1.2), th=side?ang+Math.PI/2:ang, H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=th; g.add(H);
-      const bb=new THREE.Mesh(new THREE.BoxGeometry(.06,1.05,1.8),rmat('board',0xf0f0f0,0x303030)); bb.position.set(0,3.6,0); H.add(bb);
-      const sq=new THREE.Mesh(new THREE.BoxGeometry(.065,.36,.6),rmat('boardsq',0xd9d9d9,0x202020)); sq.position.set(0,3.35,0); H.add(sq);
+      /* the hoop as in the owner's photo (2026-12-20): a clear glass board in a white frame hung from a beam under the roof by a centre pole and two slanted struts */
+      if(!MATS.glassB) MATS.glassB=new THREE.MeshLambertMaterial({color:0xcfe3ea,emissive:0x1a2428,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false});
+      const bb=new THREE.Mesh(new THREE.BoxGeometry(.03,1.05,1.8),MATS.glassB); bb.position.set(0,3.6,0); H.add(bb);
+      const wm=rmat('boardfr',0xf2f2f2,0x383838), fb=(sx,sy,sz,y,z)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),wm); m.position.set(0,y,z); H.add(m); };
+      fb(.07,.05,1.85,4.125,0); fb(.07,.05,1.85,3.075,0); fb(.07,1.05,.05,3.6,.9); fb(.07,1.05,.05,3.6,-.9);
+      fb(.075,.025,.6,3.53,0); fb(.075,.025,.6,3.17,0); fb(.075,.36,.025,3.35,.3); fb(.075,.36,.025,3.35,-.3);
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(.12,.14,3.2),rmat('hcab',0x1b1c1f,0x050506)); beam.position.set(.1*e,6,0); H.add(beam);
       const rim=new THREE.Mesh(new THREE.TorusGeometry(.23,.015,6,20),rmat('rim',0xe8571a,0x401808)); rim.rotation.x=Math.PI/2; rim.position.set(-.45*e,3.05,0); H.add(rim);
       const net=new THREE.Mesh(new THREE.CylinderGeometry(.23,.13,.4,12,1,true),new THREE.MeshBasicMaterial({color:0xf4f4f4,wireframe:true})); net.position.set(-.45*e,2.85,0); H.add(net);
       const arm=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,.05),rmat('harm',0x2a2c30,0x08080a)); arm.position.set(-.25*e,3.05,0); H.add(arm);
-      const cabs=[-.7,.7].map(z=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1,6),rmat('hcab',0x1b1c1f,0x050506)); c.position.set(0,0,z); H.add(c); return c; });
-      list.push({H,cabs,e,side:!!side,ax:[Math.cos(th),Math.sin(th)],o:o0[list.length]||0,t:o0[list.length]||0}); }
+      const cabs=[0,-1,1].map(z=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(z?.02:.035,z?.02:.035,1,8),rmat('hcab',0x1b1c1f,0x050506)); c.position.set(.1*e,0,0); H.add(c); return c; });
+      list.push({H,cabs,beam,e,side:!!side,ax:[Math.cos(th),Math.sin(th)],o:o0[list.length]||0,t:o0[list.length]||0}); }
     ROOM.hoops={list,up,top:HC-1.4,o:Math.max(0,...list.map(q=>q.o)),t:Math.max(0,...list.map(q=>q.t)),lt:0}; ROOM.hoops.lt=ROOM.hoops.t; hoopPose(); }
   /* a gym divider curtain across the middle (owner 2026-12-19, from his photo of Traughber's): a grey vinyl curtain rolled up in a lumpy tube hung just under the middle truss; a wall switch lowers it
      (12 s) to a hand's width off the floor and it splits the gym in two (walking can't cross it); the switch raises it again. */
-  { const seg=across(um), yb=HC-1.4;
-    if(seg&&seg[1]-seg[0]>=8){ const s0=seg[0]+TH2+.05, s1=seg[1]-TH2-.05, W=s1-s0, vc=(s0+s1)/2, c=[UX*um+VX*vc,UY*um+VY*vc], C=new THREE.Group();
-      C.position.set(c[0],0,-c[1]); C.rotation.y=ang+Math.PI/2; g.add(C);                      /* local x runs across the room, local z along it */
+  { const seg0=along(vm), yb=HC-1.4, seg=seg0&&[seg0[0]+5,seg0[1]-5];   /* owner 2026-12-20: it runs the long way down the middle; stops 5 m short of each end so the end hoops stay clear */
+    if(seg&&seg[1]-seg[0]>=8){ const s0=seg[0], s1=seg[1], W=s1-s0, uc2=(s0+s1)/2, c=[UX*uc2+VX*vm,UY*uc2+VY*vm], C=new THREE.Group();
+      C.position.set(c[0],0,-c[1]); C.rotation.y=ang; g.add(C);                      /* local x runs along the room, local z across it */
       const top=yb-.3, hD=top-.12, cm=rmat('curt',0x5b5e63,0x202225), cm2=rmat('curtd',0x44474b,0x141517);
       const tg=new THREE.CylinderGeometry(.24,.24,W,12,Math.max(8,Math.round(W/.45)),false); tg.rotateZ(Math.PI/2); { const ps=tg.attributes.position; for(let i=0;i<ps.count;i++){ const x=ps.getX(i), y=ps.getY(i), z=ps.getZ(i), k=1+.13*Math.sin(x*2.3)+.07*Math.sin(x*5.1+1); ps.setY(i,y*k+.04*Math.sin(x*.9)); ps.setZ(i,z*k); } tg.computeVertexNormals(); }
       const tube=new THREE.Mesh(tg,cm); tube.position.set(0,top,0); C.add(tube);
@@ -474,7 +498,7 @@ function gymDecor(g,p,HC,r,TH2){
       const rail=new THREE.Mesh(new THREE.BoxGeometry(W,.03,.03),rmat('hcab',0x1b1c1f,0x050506)); rail.position.set(0,yb-.03,0); C.add(rail);
       for(let x=-W/2+1.2;x<W/2-.6;x+=3){ const hk=new THREE.Mesh(new THREE.BoxGeometry(.07,.12,.07),rmat('hcab',0x1b1c1f,0x050506)); hk.position.set(x,yb-.1,0); C.add(hk); }
       const bar=new THREE.Mesh(new THREE.BoxGeometry(W,.06,.06),rmat('hcab',0x1b1c1f,0x050506)); C.add(bar);       /* the weighted hem */
-      ROOM.curt={C,tube,sheet,bar,top,hD,W,uc:um,UX,UY,o:CURTO[r.key]||0,t:CURTO[r.key]||0}; curtPose(); } }
+      ROOM.curt={C,tube,sheet,bar,top,hD,W,uc:vm,UX:VX,UY:VY,ang,s0,s1,o:CURTO[r.key]||0,t:CURTO[r.key]||0}; curtPose(); } }
   /* the roof: white steel trusses across the room every ~6 m, each running wall to wall (cut to the inside of the outline, so
      none pokes through a wall), with round high-bay lights hung under them, kept 1.8 m clear of the walls */
   { const nT=Math.max(2,Math.floor(LU/6)), yb=HC-1.4, yt=HC-.2, rows=[];
@@ -601,6 +625,7 @@ function buildRoom(r){
       H.list.forEach((q,i)=>{ q.lvs=[leverAt(ph,(i-(nH-1)/2)*.045,blue)]; });
       ROOM.hs=[[q0[0]+ax*dh,q0[1]-az*dh]];
       let dc=0; if(ROOM.curt){ dc=.17+wH+.025+.05; const pc=plateAt(dc,.1); leverAt(pc,0,rmat('swlever3',0x8a8d92,0x3a3b3d)); ROOM.cs=[[q0[0]+ax*dc,q0[1]-az*dc]]; }
+      if(ROOM.ble){ const db=ROOM.curt?dc+.125:.17+wH+.025+.05, pb=plateAt(db,.1); leverAt(pb,0,rmat('swlever4',0xe8c23a,0x5a4a10)); ROOM.bs=[[q0[0]+ax*db,q0[1]-az*db]]; }   /* the bleachers' lever */
       /* the same bank on the opposite wall: a half-turn about the middle of the gym, if that spot is a wall too (a plain rectangle is) */
       { const p=r.p; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
         const mx=(x0+x1)/2, my=(y0+y1)/2, pl0=ROOM.bank[0], rx=pl0.position.x, ry=-pl0.position.z, ox=2*mx-q0[0], oy=2*my-q0[1], gx=2*mx-rx, gy=2*my-ry;
@@ -609,7 +634,7 @@ function buildRoom(r){
           const mm=new Map(); for(const m of ROOM.bank) mm.set(m,mir(m));
           for(const w of ROOM.sw.slice()) ROOM.sw.push({lv:mm.get(w.lv),k:w.k,pos:[2*mx-w.pos[0],2*my-w.pos[1]]});
           for(const q of H.list) q.lvs.push(mm.get(q.lvs[0]));
-          ROOM.hs.push([2*mx-ROOM.hs[0][0],2*my-ROOM.hs[0][1]]); if(ROOM.cs) ROOM.cs.push([2*mx-ROOM.cs[0][0],2*my-ROOM.cs[0][1]]); } }
+          ROOM.hs.push([2*mx-ROOM.hs[0][0],2*my-ROOM.hs[0][1]]); if(ROOM.cs) ROOM.cs.push([2*mx-ROOM.cs[0][0],2*my-ROOM.cs[0][1]]); if(ROOM.bs) ROOM.bs.push([2*mx-ROOM.bs[0][0],2*my-ROOM.bs[0][1]]); } }
       hoopPose(); } }
   // door leaves, hinged at the jamb; double doors on the wide glass entrances
   ROOM.leaves=[];
@@ -864,6 +889,9 @@ const BSTYLE='font:600 15px system-ui;padding:10px 14px;border-radius:12px;borde
 const curtBtn=document.createElement('button'); curtBtn.style.cssText=BSTYLE+';position:absolute;left:50%;bottom:calc(var(--gap,10px) + 232px);transform:translateX(-50%);z-index:32;display:none';
 curtBtn.onclick=e=>{ e.stopPropagation(); const c=ROOM.curt; if(c){ c.t=c.t>.5?0:1; curtLabel(); } }; document.body.appendChild(curtBtn);
 function curtLabel(){ const c=ROOM.curt; if(!c) return; curtBtn.textContent=c.o!==c.t?(c.t>c.o?'🎭 Lowering the curtain…  (tap to stop and raise)':'🎭 Raising the curtain…  (tap to lower)'):(c.o>=1?'🎭 Curtain: down. Raise it':'🎭 Curtain: up. Lower it'); }
+const bleBtn=document.createElement('button'); bleBtn.style.cssText=BSTYLE+';position:absolute;left:50%;bottom:calc(var(--gap,10px) + 176px);transform:translateX(-50%);z-index:32;display:none';
+bleBtn.onclick=e=>{ e.stopPropagation(); const c=ROOM.ble; if(c){ c.t=c.t>.5?0:1; bleLabel(); } }; document.body.appendChild(bleBtn);
+function bleLabel(){ const c=ROOM.ble; if(!c) return; bleBtn.textContent=c.o!==c.t?(c.t>c.o?'🪑 Rolling the bleachers out…  (tap to fold)':'🪑 Folding the bleachers…  (tap to roll out)'):(c.o>=1?'🪑 Bleachers: out. Fold them':'🪑 Bleachers: folded. Roll them out'); }
 document.body.appendChild(hoopBtn);
 function hoopLabel(){ const h=ROOM.hoops; if(!h) return; const L=h.list;
   while(hoopBtn.children.length<L.length+1){ const i=hoopBtn.children.length-1, b=document.createElement('button'); b.style.cssText=BSTYLE+(i<0?';grid-column:1 / 3':'');
@@ -877,8 +905,9 @@ function switchNear(){ const r=ROOM.r; let near=false;
   if(r&&ROOM.sw&&ROOM.sw.length&&mode==='walk'){ const q=loc(r,S.lat,S.lng); near=ROOM.sw.some(w=>Math.hypot(q[0]-w.pos[0],q[1]-w.pos[1])<2.2); }
   { let cn=false; if(r&&ROOM.cs&&ROOM.curt&&mode==='walk'){ const q=loc(r,S.lat,S.lng); cn=ROOM.cs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(cn!==(curtBtn.style.display==='block')){ curtBtn.style.display=cn?'block':'none'; if(cn) curtLabel(); } }
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=ROOM.hs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(hn!==(hoopBtn.style.display==='grid')){ hoopBtn.style.display=hn?'grid':'none'; if(hn) hoopLabel(); } }
+  { let bn=false; if(r&&ROOM.bs&&ROOM.ble&&mode==='walk'){ const q=loc(r,S.lat,S.lng); bn=ROOM.bs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(bn!==(bleBtn.style.display==='block')){ bleBtn.style.display=bn?'block':'none'; if(bn) bleLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
@@ -894,15 +923,24 @@ function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat()
   const dx=(r.cx-S.lng)*kx, dy=(r.cy-S.lat)*111320, sb=Math.sin(b), cb=Math.cos(b), f=dx*sb+dy*cb, rr=dx*cb-dy*sb;
   ROOM.g.position.set(rr/m,r.lvl?FH/m:0,-f/m); ROOM.g.scale.setScalar(1/m); ROOM.g.rotation.y=b; }
 // doors swing open when you're within ~1.8 m of them, and shut again behind you
-const HOOPO={}, CURTO={};
+const HOOPO={}, CURTO={}, BLEO={};
+function blePose(){ const c=ROOM.ble; if(!c) return; const e=c.o*c.o*(3-2*c.o), dd=c.run*e+.12*(1-e);
+  c.rows.forEach((q,i)=>{ const z=-(.5+(c.NS-1-i)*dd); q.f.position.set(0,i*c.rise+c.rise/2,z); q.d.scale.z=dd+.06; q.d.position.set(0,(i+1)*c.rise-.025,z+(dd+.06)/2-.03); });
+  c.poles.position.z=-(.5+(c.NS-1)*dd)-.15; c.depth=.5+(c.NS-1)*dd+.2; }
+function bleTick(dt){ const c=ROOM.ble; if(!c||c.o===c.t) return; const st=dt/10; c.o=c.t>c.o?Math.min(c.t,c.o+st):Math.max(c.t,c.o-st); BLEO[ROOM.r&&ROOM.r.key]=c.o; blePose(); dirty=true; if(bleBtn.style.display==='block') bleLabel(); }
+/* the bleachers are solid: you can't step into the stack from outside it */
+function bleBlocks(rec,a,b){ const c=ROOM.ble, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]);
+  const inR=q=>{ const s=(q[0]-c.mx)*c.ux+(q[1]-c.my)*c.uy, d=-((q[0]-c.mx)*c.nx+(q[1]-c.my)*c.ny); return Math.abs(s)<c.bl/2+.15&&d>-.1&&d<c.depth; }; return inR(q1)&&!inR(q0); }
 function curtPose(){ const c=ROOM.curt; if(!c) return; const e=c.o*c.o*(3-2*c.o), h=Math.max(.04,.04+e*(c.hD-.04));
   c.sheet.scale.y=h; c.sheet.position.y=c.top-h/2; c.sheet.visible=e>.01; c.bar.position.y=c.top-h; c.bar.visible=e>.01; c.tube.scale.set(1,1-.5*e,1-.5*e); c.tube.position.y=c.top-.24*.5*e; }
 function curtTick(dt){ const c=ROOM.curt; if(!c||c.o===c.t) return; const st=dt/12; c.o=c.t>c.o?Math.min(c.t,c.o+st):Math.max(c.t,c.o-st); CURTO[ROOM.r&&ROOM.r.key]=c.o; curtPose(); dirty=true; if(curtBtn.style.display==='block') curtLabel(); }
 /* a lowered curtain (hem under 2 m) is a wall: stepping across the line it hangs on is blocked */
 function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const e=c.o*c.o*(3-2*c.o); if(c.top-e*(c.hD-.04)>2) return false;
-  const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; return (d0<0&&d1>=0)||(d0>0&&d1<=0); }
+  const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) return false; const uu=q1[0]*Math.cos(c.ang)+q1[1]*Math.sin(c.ang); return uu>=c.s0-.3&&uu<=c.s1+.3; }
 function hoopPose(){ const h=ROOM.hoops; if(!h) return;
-  for(const q of h.list){ const e=q.o*q.o*(3-2*q.o); q.H.position.y=(1-e)*h.up; const by=q.H.position.y+4.15, len=Math.max(.05,h.top-by); for(const c of q.cabs){ c.scale.y=len; c.position.y=by+len/2; }
+  for(const q of h.list){ const e=q.o*q.o*(3-2*q.o); q.H.position.y=(1-e)*h.up; const tl=h.top-q.H.position.y, by=4.12, len=Math.max(.05,tl-by); if(q.beam) q.beam.position.y=tl;
+      if(q.cabs[0]){ q.cabs[0].scale.y=len; q.cabs[0].position.y=by+len/2; }
+      for(let k=1;k<3;k++){ const c=q.cabs[k]; if(!c) continue; const sg=k===1?-1:1, dz=sg*.75, L=Math.hypot(dz,len); c.scale.y=L; c.position.y=by+len/2; c.position.z=sg*(.75+.75/2); c.rotation.x=Math.atan2(dz,len); }
     for(const l of q.lvs||[]){ l.position.y=1.2+(q.t>.5?.012:-.012); l.rotation.x=q.t>.5?-.35:.35; } }   /* each hoop's own lever: up = raise, down = lower */
   if(typeof hoopLabel==='function') hoopLabel(); }
 /* every hoop has its own winch and switch (owner 2026-12-19); h.t / h.o stay as "any hoop" for js/enh/hoops.js: h.t = the highest target, h.o = the most lowered; setting h.t sends every hoop there */
@@ -1145,7 +1183,8 @@ function walkStep(dt,st,gas,now){
     const gymw=!thru&&!wall&&!!(IN.rec&&window.SCHOOLS_IN&&safe('gym wall',()=>SCHOOLS_IN.blocks(IN.rec,[S.lat,S.lng],probe)));
     const cart=!thru&&!wall&&!!(IN.rec&&window.PLAY&&safe('cart',()=>PLAY.blocks(IN.rec,[S.lat,S.lng],probe)));
     const curt=!thru&&!wall&&!!(IN.rec&&ROOM.curt&&safe('curtain',()=>curtBlocks(IN.rec,[S.lat,S.lng],probe)));
-    const block=!thru&&(wall||gymw||boards||furn||fence||cart||curt||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
+    const ble=!thru&&!wall&&!!(IN.rec&&ROOM.ble&&safe('bleachers',()=>bleBlocks(IN.rec,[S.lat,S.lng],probe)));
+    const block=!thru&&(wall||gymw||boards||furn||fence||cart||curt||ble||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
     if(block){
       // walking at a wall right by a door: slide along it into the doorway
       const nd=LVL||fence?null:(wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null);
@@ -1223,7 +1262,7 @@ function walkStep(dt,st,gas,now){
   // car layer: you at the centre, the parked vehicle where you left it (same projection as the traffic)
   const m=mpp(S.lat,S.zoom), sc=WX/m, b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
   person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.visible=CAMX.d>.5&&!(window.GOLF&&GOLF.hidden);   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
-  if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); curtTick(dt); }
+  if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); curtTick(dt); bleTick(dt); }
   /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
   let playing=false;
   if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&FPV.on?IN.rec:null;
