@@ -417,7 +417,7 @@ function gymDecor(g,p,HC,r,TH2){
     const t=new THREE.CanvasTexture(c); t.anisotropy=8;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(CL,CW),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.75,depthWrite:false}));
     m.rotation.x=-Math.PI/2; m.rotation.z=ang; m.position.set(cx,.016,-cy); m.renderOrder=2; g.add(m); }
-  /* bleachers (owner 2026-12-20, photo of black ones with yellow letters): 14 rows, 7 m tall, black with TBJS in yellow on the front of every other row;
+  /* bleachers (owner 2026-12-20, photo of black ones with yellow letters): 14 rows, 7 m tall, black with one big yellow TBJS across the middle;
      a wall switch rolls them out or folds them against the wall (10 s); out, they are solid */
   ROOM.ble=null;
   if(opp){ const ds=(r.doors||[]).filter(d=>d.ei===opp.i).map(d=>[d.s0-1,d.s1+1]).sort((x,y)=>x[0]-y[0]); let sp=null, t=.5;
@@ -426,14 +426,14 @@ function gymDecor(g,p,HC,r,TH2){
     if(bl>=5){ const {a,ux,uy,nx,ny}=opp, sm=(sp[0]+sp[1])/2, NS=14, rise=.5, run=.56, mx=a[0]+ux*sm-nx*(TH2+.04), my=a[1]+uy*sm-ny*(TH2+.04), B=new THREE.Group();
       B.position.set(mx,0,-my); B.rotation.y=Math.atan2(uy,ux); g.add(B);                 /* local x along the wall, local -z into the room */
       const blk=rmat('bleachB',0x17181b,0x060607), deckM=rmat('bleachD',0x26282c,0x0a0a0c);
-      const fmat=letters=>{ const key='bleachF'+Math.round(bl*4)+(letters?'L':'P'); if(!MATS[key]){ const w=2048, h=Math.max(32,Math.round(w*rise/bl)), c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
-          x.fillStyle='#16171a'; x.fillRect(0,0,w,h); x.fillStyle='#2a2c31'; x.fillRect(0,0,w,Math.max(2,h*.07));
-          if(letters){ const grp=Math.max(1,Math.floor(bl/6)); x.fillStyle='#f4c430'; x.font='bold '+Math.round(h*.7)+'px Impact, Arial Black, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; for(let k=0;k<grp;k++) x.fillText('TBJS',(k+.5)*w/grp,h*.55); }
-          const tx=new THREE.CanvasTexture(c); tx.anisotropy=4; MATS[key]=new THREE.MeshLambertMaterial({map:tx,emissive:0x0d0d0d}); (GYMM.list=GYMM.list||[]).push(MATS[key]); }
-        return MATS[key]; };
-      const FM=fmat(true), PM=fmat(false), rows=[];
+      /* one big TBJS across the middle of the stack, drawn on one canvas and cut into a slice per row (owner 2026-12-20: "big letters in the middle, not the small ones all over") */
+      const key='bleachBig'+Math.round(bl*4), rm=(()=>{ if(!MATS[key]){ const w=2048, h=Math.max(64,Math.round(w*NS*rise/bl)), c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+          x.fillStyle='#16171a'; x.fillRect(0,0,w,h); x.fillStyle='#f4c430'; x.font='bold '+Math.round(h*.8)+'px Impact, Arial Black, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('TBJS',w/2,h*.54);
+          x.fillStyle='#2a2c31'; for(let k=0;k<NS;k++) x.fillRect(0,k*h/NS,w,Math.max(2,h/NS*.07));
+          const tx=new THREE.CanvasTexture(c); tx.anisotropy=4; MATS[key]=[]; for(let k=0;k<NS;k++){ const t=tx.clone(); t.needsUpdate=true; t.repeat.set(1,1/NS); t.offset.set(0,k/NS); const m=new THREE.MeshLambertMaterial({map:t,emissive:0x0d0d0d}); MATS[key].push(m); (GYMM.list=GYMM.list||[]).push(m); } }
+        return MATS[key]; })(), rows=[];
       const back=new THREE.Mesh(new THREE.BoxGeometry(bl,NS*rise,.06),blk); back.position.set(0,NS*rise/2,-.03); B.add(back);
-      for(let i=0;i<NS;i++){ const f=new THREE.Mesh(new THREE.BoxGeometry(bl,rise,.06),[blk,blk,deckM,blk,blk,i%2?PM:FM]), d=new THREE.Mesh(new THREE.BoxGeometry(bl,.05,1),deckM); B.add(f); B.add(d); rows.push({f,d}); }
+      for(let i=0;i<NS;i++){ const f=new THREE.Mesh(new THREE.BoxGeometry(bl,rise,.06),[blk,blk,deckM,blk,blk,rm[i]]), d=new THREE.Mesh(new THREE.BoxGeometry(bl,.05,1),deckM); B.add(f); B.add(d); rows.push({f,d}); }
       const poles=new THREE.Group(); B.add(poles);                                          /* a rail with loops at each end of the front row, like the photo's */
       for(const sg of [-1,1]){ const px=sg*(bl/2-.35), pm=rmat('hcab',0x1b1c1f,0x050506), p1=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,3.4,8),pm); p1.position.set(px,1.7,0); poles.add(p1);
         for(const y of [.9,1.6,2.3,3.0]){ const lp=new THREE.Mesh(new THREE.TorusGeometry(.2,.012,6,14),pm); lp.rotation.y=Math.PI/2; lp.position.set(px,y,-.05); poles.add(lp); } }
@@ -463,7 +463,7 @@ function gymDecor(g,p,HC,r,TH2){
     for(const e of [-1,1]){ const us=um+e*(LU/2-TH2-.6), sg=across(us); if(sg&&sg[1]-sg[0]>=6) put('sub',us,e<0?sg[1]-TH2-.7:sg[0]+TH2+.7,.35); }
     if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
-  { const list=[], up=Math.max(1.5,HC-1.4-1.9-4.15), o0=HOOPO[r.key]||[];
+  { const list=[], up=Math.max(1.5,HC-1.4-3.6-4.15), o0=HOOPO[r.key]||[];
     /* the two end baskets (e = which end) and, across the court from each other, two side baskets (owner 2026-12-19): board toward the wall, rim toward the middle; ax = the way the rim points away from the board's plane */
     const sv=(()=>{ let half=CW/2+.5; for(const q of [1,-1]){ const seg=across(um+q*CL/4); if(!seg) return 0; half=Math.min(half,(seg[1]-seg[0])/2-TH2-2.4); } return half>=3?half:0; })();   /* quarter point, so the divider curtain at the middle isn't in the way */
     const specs=[[-1,0],[1,0]].concat(sv?[[-1,1],[1,1],[-1,-1],[1,-1]]:[]);   /* a pair on each side of the divider curtain */
