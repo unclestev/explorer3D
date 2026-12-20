@@ -417,13 +417,13 @@ function gymDecor(g,p,HC,r,TH2){
     const t=new THREE.CanvasTexture(c); t.anisotropy=8;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(CL,CW),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.75,depthWrite:false}));
     m.rotation.x=-Math.PI/2; m.rotation.z=ang; m.position.set(cx,.016,-cy); m.renderOrder=2; g.add(m); }
-  /* bleachers (owner 2026-12-20, photo of black ones with yellow letters): 10 rows, 5 m tall, black with TBJS in yellow on the front of every other row;
+  /* bleachers (owner 2026-12-20, photo of black ones with yellow letters): 14 rows, 7 m tall, black with TBJS in yellow on the front of every other row;
      a wall switch rolls them out or folds them against the wall (10 s); out, they are solid */
   ROOM.ble=null;
   if(opp){ const ds=(r.doors||[]).filter(d=>d.ei===opp.i).map(d=>[d.s0-1,d.s1+1]).sort((x,y)=>x[0]-y[0]); let sp=null, t=.5;
     for(const [g0,g1] of ds.concat([[opp.L-.5,opp.L]])){ if(g0-t>(sp?sp[1]-sp[0]:0)) sp=[t,g0]; t=Math.max(t,g1); }
     const bl=sp?Math.min(sp[1]-sp[0]-.5,opp.L*.7,30):0;
-    if(bl>=5){ const {a,ux,uy,nx,ny}=opp, sm=(sp[0]+sp[1])/2, NS=10, rise=.5, run=.62, mx=a[0]+ux*sm-nx*(TH2+.04), my=a[1]+uy*sm-ny*(TH2+.04), B=new THREE.Group();
+    if(bl>=5){ const {a,ux,uy,nx,ny}=opp, sm=(sp[0]+sp[1])/2, NS=14, rise=.5, run=.56, mx=a[0]+ux*sm-nx*(TH2+.04), my=a[1]+uy*sm-ny*(TH2+.04), B=new THREE.Group();
       B.position.set(mx,0,-my); B.rotation.y=Math.atan2(uy,ux); g.add(B);                 /* local x along the wall, local -z into the room */
       const blk=rmat('bleachB',0x17181b,0x060607), deckM=rmat('bleachD',0x26282c,0x0a0a0c);
       const fmat=letters=>{ const key='bleachF'+Math.round(bl*4)+(letters?'L':'P'); if(!MATS[key]){ const w=2048, h=Math.max(32,Math.round(w*rise/bl)), c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');

@@ -263,7 +263,7 @@ function gymRec(F,M,P,kx,ky){
     for(const f of [.5,.2,.8,.35,.65]){ if(have()>=need) break; for(let k=0;k<14;k++){ const c=e.L*f+(k%2?1:-1)*Math.ceil(k/2)*1.5; if(c>3&&c<e.L-3&&open(e,c-2.4,c+2.4,.1)&&door(e,c,1)) break; } } }
   // tall windows high on the walls, the same ones inside (cut through the room's walls) and out (drawn on the brick)
   /* owner 2026-12-20 (photo: tall narrow windows in pairs, high on both long walls): pairs of 1.3 m windows from 5 m up almost to the roof, none on the short end walls (scoreboards there) */
-  const win=[], wb=5, wt=Math.min(Gp.h-1.4,12.4);
+  const win=[], wb=7.6, wt=Math.min(Gp.h-1.4,12.4);
   for(const e of E){ if(e.L<24) continue; for(let s=3.5;s+3.4<e.L-1;s+=8.6) for(const k of [0,2.1]){ const s0=s+k, s1=s0+1.3;
     if(!open(e,s0,s1,wb-.2)) continue; if(doors.some(d=>d.ei===e.i&&s0<d.s1+1.2&&s1>d.s0-1.2)) continue;
     win.push({ei:e.i,s0,s1,b:wb,h:wt}); } }
