@@ -81,8 +81,8 @@ function build(g,r,o){
   const ux=Math.cos(court.ang), uy=Math.sin(court.ang);
   /* the two baskets, in room coordinates; lift follows the winch (the hoops hang up high until lowered) */
   const hoops=o.hoops.list.map((h,i)=>{ const e=h.e!=null?h.e:(i?1:-1), ax=h.ax||[ux,uy], bx=h.H.position.x, by=-h.H.position.z; return {e,ax,side:!!h.side,H:h.H,bx,by,x:bx-ax[0]*.45*e,y:by-ax[1]*.45*e}; });   /* the side baskets point across the court */
-  const view=new THREE.Group(), A=PLAY.arms(.72), held=new THREE.Mesh(ballGeo,ballMat); held.scale.setScalar(1); held.renderOrder=2; /* real size 7; arms draw over the ball where a hand is in front */ view.add(held,A.group); view.visible=false; g.add(view); PLAY.draw(view); held.renderOrder=2;
-  C={key:r.key,r,g,court,hoops,winch:o.hoops,HC:o.HC,board:o.board,score,cart:K,ballGeo,ballMat,view,A,held,flying:[],st:'none',t:0,q:0,pos:[.05,-.42,-.68],told:false,pitch0:null,msg:'',msgT:0};
+  const view=new THREE.Group(), A=PLAY.arms(.72), held=new THREE.Mesh(ballGeo,ballMat); held.scale.setScalar(1); held.renderOrder=2; /* real size 7 */ view.add(held,A.group); view.visible=false; g.add(view); PLAY.draw(view); held.renderOrder=2;
+  C={key:r.key,r,g,court,hoops,winch:o.hoops,HC:o.HC,board:o.board,score,cart:K,ballGeo,ballMat,view,A,held,flying:[],st:'none',t:0,q:0,pos:[.04,-.40,-.50],told:false,pitch0:null,msg:'',msgT:0};
   PLAY.draw(K.group); paintBoard(); }
 function drop(){ if(C&&C.A&&C.A.drop) C.A.drop(); C=null; }
 function leave(){ if(!C) return; C.st='none'; C.view.visible=false; }
@@ -94,7 +94,7 @@ function grab(){ if(!C||!C.me||C.st!=='none') return false; const me=C.me, loose
   if(loose){ C.g.remove(loose.m); C.flying.splice(C.flying.indexOf(loose),1); }
   else if(nearCart(me)){ const m=C.cart.balls.find(b=>b.visible); if(!m) return false; m.visible=false; }
   else return false;
-  C.st='hold'; C.t=0; C.pos=[.05,-.18,-.60]; C.view.visible=true; C.held.visible=true;
+  C.st='hold'; C.t=0; C.pos=[.04,-.17,-.49]; C.view.visible=true; C.held.visible=true;
   if(!C.winch.list.some(q=>q.t>.5)){ C.winch.t=1; toast('🏀 Lowering the hoops… (16 seconds)',3200); }
   else if(!C.told) toast('🏀 Face a basket, hold SHOOT (Space) and let go in the green',3600);
   C.told=true; return true; }
@@ -164,7 +164,7 @@ function step(dt,rec,me,io){
     if(b.rest>7||b.t>25||C.flying.length>NBALL-1&&i===0){ C.g.remove(b.m); C.flying.splice(i,1); refill(); } }
   /* what your hands are doing */
   const wide=clamp(innerWidth/innerHeight/.9,.45,1); /* a phone held upright sees less to the sides */
-  const HOLD=[.05*wide,-.18,-.60], SET=[.06*wide,.09,-.56], OUT=[.07*wide,.20,-.64];
+  const HOLD=[.04*wide,-.17,-.49], SET=[.08*wide,.03,-.47], OUT=[.10*wide,.18,-.53];
   let ball=HOLD, q=null, roll=0;
   if(C.st==='hold'){ if(io.down){ C.st='charge'; C.t=0; C.pitch0=LOOK.pitch; }
     C.pos=mix(C.pos,HOLD,1-Math.exp(-dt*12)); ball=C.pos; }
@@ -182,28 +182,19 @@ function step(dt,rec,me,io){
   if(C.st!=='none'){
     const inHand=C.st==='hold'||C.st==='charge'||C.st==='push';
     C.held.visible=inHand; C.held.position.set(ball[0],ball[1],ball[2]); C.held.rotation.set(C.st==='push'?C.t*-9:0,.5,0);
-    const b=ball, snap=C.st==='follow'||C.st==='down'||(C.st==='push'&&roll>.55);
-    /* seat a palm on a spot: guess the wrist, turn the hand, then slide the wrist so the palm lands there.
-       rest() then treats the ball as solid: the palm and fingers stop on the outside. */
-    const seat=(side,contact,finger,palm,pole,curl,out)=>{
-      const H=C.A[side], ol=Math.hypot(out[0],out[1],out[2])||1, o=[out[0]/ol,out[1]/ol,out[2]/ol];
-      const wrist=[contact[0]+o[0]*.05, contact[1]+o[1]*.05, contact[2]+o[2]*.05];
-      H.set(wrist,[0,0,0],pole); if(H.aim) H.aim(finger,palm); if(H.grip) H.grip(curl,.85);
-      H._out=o;
-    };
-    /* shooting hand behind the ball, guide hand on the left. Fingers stay nearly straight and spread, as in a real grip.
-       The right hand's visible palm faces opposite the aim axis, so its palm target points back toward the eyes. */
-    if(snap&&!inHand){
-      const rW=[.02,.00,-.44], rPole=[.12,-.14,-.22];
-      C.A.R.set(rW,[0,0,0],rPole); if(C.A.R.aim) C.A.R.aim([.0,-.55,-1],[.0,-.9,-.25]); if(C.A.R.grip) C.A.R.grip(.18,.55);
-    }else{
-      seat('R',[b[0]+.02,b[1]-.02,b[2]+.12],[.02,.90,-.32],[0,-.02,1],[b[0]+.12,b[1]-.28,b[2]+.08],.08,[.03,-.04,1]);
-    }
+    const b=ball;
+    /* shooting hand under and behind the ball, fingers up; guide hand flat on the left side. The palm rolls from under the
+       ball (the pocket) to behind it (the set point and the push). */
+    const up=clamp((b[1]-HOLD[1])/(SET[1]-HOLD[1]),0,1);
+    const R=C.A.R, L=C.A.L, ePole=[.20,-.75,-.22], gPole=[-.55,-.55,-.15];
+    if(inHand){ if(R.hold) R.hold(b,BR,mix([.75,-.52,.42],[.48,-.40,.78],up),[-.12,1,-.10],ePole);
+      else R.set([b[0]+.05,b[1]-.16,b[2]+.08],[0,0,0]); }
+    else if(R.pose) R.pose(mix([.11,.02,-.46],[.12,.08,-.50],roll),[-.05,-.45,-1],[0,-1,.45],ePole,.35);
+    else R.set([.11,.02,-.46],[-1,0,0]);
     const guideOn=inHand&&!(C.st==='push'&&roll>.45);
-    if(guideOn) seat('L',[b[0]-.12,b[1]-.02,b[2]+.03],[.32,.90,-.18],[-1,.02,.04],[b[0]-.20,b[1]-.28,b[2]+.04],.08,[-1,-.03,.06]);
-    else { const lW=[-.20,-.40,-.30]; C.A.L.set(lW,[0,0,0],[-.28,-.52,-.16]); if(C.A.L.aim) C.A.L.aim([-.05,-.15,-1],[.15,-.35,-.9]); if(C.A.L.grip) C.A.L.grip(.15,.55); }
-    /* rest after both hands are placed, so seating one arm cannot shove the other back into the ball */
-    if(inHand){ if(C.A.R.rest) C.A.R.rest(b,BR,C.A.R._out||[.04,-.02,1]); if(guideOn&&C.A.L.rest) C.A.L.rest(b,BR,C.A.L._out||[-1,-.04,.12]); } }
+    if(guideOn&&L.hold) L.hold(b,BR,[-.96,-.12,.26],[.10,1,-.12],gPole);
+    else if(L.pose) L.pose([-.17,b[1]>0?-.06:-.30,-.40],[.25,.75,-.6],[1,-.1,-.1],gPole,.2);
+    else L.set([b[0]-.16,b[1]-.08,b[2]],[0,0,0]); }
   /* the panel */
   const near=nearCart(me), loose=C.st==='none'&&looseNear(me), s=C.score;
   if(C.st==='none'&&io.down&&(near||loose)) grab();

@@ -816,104 +816,58 @@ function fingerBones(model,side){
 function curlFingers(bones,amount){
   for(const b of bones){ if(!b.userData.rq) b.userData.rq=b.quaternion.clone(); b.quaternion.copy(b.userData.rq); b.rotateX(amount||0); }
 }
-/* Basketball grip: fingers spread and curled toward the palm. The two hands bend opposite ways.
-   The model already has three joints on every finger and the thumb, so those joints do the wrapping. */
-function gripFingers(model,side,curl,spread,only){
-  const bones=fingerBones(model,side), bend=side==='R'?1:-1, fan=side==='R'?1:-1; /* curl toward the ball, not away from it */
-  const open={1:.42, 2:.12, 3:-.22, 4:-.5};
-  const curls=typeof curl==='number'?null:curl, base=typeof curl==='number'?curl:0;
-  for(const b of bones){
-    if(!b.userData.rq) b.userData.rq=b.quaternion.clone();
-    const m=/Finger(\d)(\d*)$/.exec(b.name.replace(/ /g,'_')); if(!m) continue;
-    const f=+m[1], joint=m[2]===''?0:+m[2];
-    if(only!=null&&f!==only) continue;
-    b.quaternion.copy(b.userData.rq);
-    const c=curls&&curls[f]!=null?curls[f]:base;
-    if(f===0){ /* thumb opens to the side and rests on its edge, not folded across the palm */
-      b.rotateZ(fan*(joint? .12: .48)*spread); b.rotateY(bend*(joint? .22: .12)*Math.max(c,.2)); }
-    else {
-      if(joint===0) b.rotateZ(fan*(open[f]||0)*spread);
-      b.rotateY(bend*(joint===0? .42: joint===1? .62: .38)*c);
+/* ---------- first-person hands ----------
+   A hand is posed from its own bones, not from guessed axes. F = wrist to middle knuckle, A = toward the thumb side,
+   N = out of the palm, all in the hand bone's frame at rest. The palm is laid on the ball first, then each finger joint
+   bends just far enough for the next one to sit on the surface, so nothing goes inside the ball or floats off it. */
+const PALM_T=.029;                                          /* bone to skin, metres: palm */
+const FINGER_T=[.012,.010,.008], THUMB_T=[.022,.013,.010];  /* and at the end of each of the three joints */
+const FAN=[0,.34,.06,-.20,-.46];                            /* spread of index..little finger, toward the thumb is + */
+const BEND=[1.35,1.6,1.25];                                 /* the most each joint folds from the one before */
+function handBones(J,side){
+  const key='grip'+side; if(J[key]) return J[key];
+  const hand=side==='L'?J.handL:J.handR, f=[];
+  for(let i=0;i<5;i++){
+    const c=['', '1', '2'].map(k=>boneOf(J.model,'Bip01_'+side+'_Finger'+i+k)); if(c.some(b=>!b)) return null;
+    const tip=new THREE.Object3D(); tip.position.copy(c[2].position).multiplyScalar(.9); c[2].add(tip); c.push(tip); f.push(c);
+  }
+  hand.updateWorldMatrix(true,true);
+  const F=f[2][0].position.clone().normalize();
+  const A=f[1][0].position.clone().sub(f[4][0].position); A.addScaledVector(F,-A.dot(F)).normalize();
+  const N=new THREE.Vector3().crossVectors(F,A); const flip=hand.worldToLocal(worldOf(f[0][2])).dot(N)<0?-1:1; N.multiplyScalar(flip);
+  return J[key]={hand,fingers:f,F,A,N,flip,len:f[2][0].position.length()};
+}
+function basisQ(x,y,z){ return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)); }
+/* turn `from` toward `to`, by no more than max radians */
+function limitDir(from,to,max){ const a=from.angleTo(to); if(a<=max) return to;
+  return from.clone().applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(from,to),max/a)); }
+/* one finger: each joint in turn. With a ball (c, r) the joint's end goes onto it; without, it folds by `curl`. */
+function bendFinger(H,i,dir,palmW,c,r,curl){
+  const chain=H.fingers[i], thick=i?FINGER_T:THUMB_T; let prev=dir.clone();
+  for(let k=0;k<3;k++){
+    const bone=chain[k], child=chain[k+1], p=worldOf(bone), L=p.distanceTo(worldOf(child));
+    let v;
+    if(c){
+      const n=p.clone().sub(c), d=n.length(); n.divideScalar(d);
+      const t=prev.clone().addScaledVector(n,-prev.dot(n)).normalize();
+      const rho=r+thick[k], sin=clamp((d*d+L*L-rho*rho)/(2*d*L),-1,1);
+      v=t.multiplyScalar(Math.sqrt(1-sin*sin)).addScaledVector(n,-sin);
+      if(k||i) v=limitDir(prev,v,i?BEND[k]:.9);
+    } else {
+      const bend=palmW.clone().addScaledVector(prev,-palmW.dot(prev)).normalize();
+      v=prev.clone().multiplyScalar(Math.cos(curl)).addScaledVector(bend,Math.sin(curl));
     }
+    aimChild(bone,child,p.addScaledVector(v,L));
+    prev=v;
   }
 }
-/* Hand skin, so a held ball can be treated as a solid. */
-const _skinV=new THREE.Vector3();
-function handCache(model,side){
-  if(!model) return null;
-  const key='hv'+side; if(model.userData[key]) return model.userData[key];
-  let mesh=null;
-  model.traverse(o=>{ if(!mesh&&o.isSkinnedMesh&&/opacity_1/.test(o.name||'')) mesh=o; });
-  if(!mesh) model.traverse(o=>{ if(!mesh&&o.isSkinnedMesh) mesh=o; });
-  if(!mesh||!mesh.skeleton) return null;
-  const bones=mesh.skeleton.bones, hand=new Set(), fingerOf={};
-  bones.forEach((b,i)=>{
-    const n=(b.name||'').replace(/ /g,'_');
-    if(n==='Bip01_'+side+'_Hand'||n.indexOf('Bip01_'+side+'_Finger')===0){
-      hand.add(i); const m=/Finger(\d)/.exec(n); fingerOf[i]=m?+m[1]:-1;
-    }
-  });
-  const si=mesh.geometry.attributes.skinIndex, sw=mesh.geometry.attributes.skinWeight;
-  const idx=[], fingers=[[],[],[],[],[]], palm=[], n=mesh.geometry.attributes.position.count;
-  for(let i=0;i<n;i++){
-    let w=0, best=-1, bw=0;
-    for(let k=0;k<4;k++){
-      const bi=k===0?si.getX(i):k===1?si.getY(i):k===2?si.getZ(i):si.getW(i);
-      const ww=k===0?sw.getX(i):k===1?sw.getY(i):k===2?sw.getZ(i):sw.getW(i);
-      if(hand.has(bi)) w+=ww;
-      if(ww>bw){ bw=ww; best=bi; }
-    }
-    if(w<.4) continue;
-    idx.push(i);
-    const f=fingerOf[best];
-    if(f>=0) fingers[f].push(i); else palm.push(i);
-  }
-  return model.userData[key]={mesh,idx,fingers,palm};
+function fingerBones(model,side){
+  const out=[], pre='Bip01_'+side+'_Finger', pre2=pre.replace(/_/g,' ');
+  if(model) model.traverse(o=>{ if(o.isBone&&(o.name.indexOf(pre)===0||o.name.indexOf(pre2)===0)) out.push(o); });
+  return out;
 }
-function skinClosest(cache,list,group,center){
-  if(!cache||!list||!list.length) return {d:1e9,p:[0,0,0]};
-  const mesh=cache.mesh; mesh.updateWorldMatrix(true,true);
-  for(let i=0;i<mesh.skeleton.bones.length;i++) mesh.skeleton.bones[i].updateWorldMatrix(true,false);
-  mesh.skeleton.update();
-  group.updateWorldMatrix(true,false);
-  const pos=mesh.geometry.attributes.position; let minD=1e9, px=0, py=0, pz=0;
-  for(let n=0;n<list.length;n++){
-    const i=list[n]; _skinV.fromBufferAttribute(pos,i); mesh.boneTransform(i,_skinV);
-    mesh.localToWorld(_skinV); group.worldToLocal(_skinV);
-    const d=Math.hypot(_skinV.x-center[0],_skinV.y-center[1],_skinV.z-center[2]);
-    if(d<minD){ minD=d; px=_skinV.x; py=_skinV.y; pz=_skinV.z; }
-  }
-  return {d:minD,p:[px,py,pz]};
-}
-/* Pull each fingertip onto the ball. center is in the eye frame. */
-function cupFingers(model,side,center,radius,group){
-  if(!model||!center||!group) return;
-  const target=new THREE.Vector3(center[0],center[1],center[2]); group.updateWorldMatrix(true,false); group.localToWorld(target);
-  const want=radius+.01, curls={0:.35,1:.2,2:.2,3:.2,4:.2};
-  const tipOf=f=>{ let tip=null; const name='Bip01_'+side+'_Finger'+f+'2';
-    model.traverse(o=>{ if(o.isBone&&o.name.replace(/ /g,'_')===name) tip=o; }); return tip; };
-  for(let f=1;f<=4;f++){
-    const tip=tipOf(f); if(!tip) continue;
-    let lo=0, hi=1.55;
-    for(let i=0;i<8;i++){
-      const mid=(lo+hi)/2; curls[f]=mid; gripFingers(model,side,curls,1.45,f);
-      tip.updateWorldMatrix(true,false);
-      const p=new THREE.Vector3(); tip.getWorldPosition(p);
-      if(p.distanceTo(target)>want) lo=mid; else hi=mid;
-    }
-    curls[f]=(lo+hi)/2; gripFingers(model,side,curls,1.45,f);
-  }
-  gripFingers(model,side,curls,1.45,0);
-  /* the thumb joint already pivots; turn it until the tip sits on the ball */
-  let base=null, tip=null;
-  model.traverse(o=>{ if(!o.isBone) return; const n=o.name.replace(/ /g,'_');
-    if(n==='Bip01_'+side+'_Finger0') base=o; if(n==='Bip01_'+side+'_Finger02') tip=o; });
-  if(base&&tip){ const q=base.quaternion.clone(); let best=1e9, bestA=0;
-    for(let a=-1.3;a<=1.301;a+=.1){ base.quaternion.copy(q); base.rotateZ(a);
-      tip.updateWorldMatrix(true,false); const p=new THREE.Vector3(); tip.getWorldPosition(p);
-      const d=Math.abs(p.distanceTo(target)-want); if(d<best){ best=d; bestA=a; } }
-    base.quaternion.copy(q); base.rotateZ(bestA); base.updateWorldMatrix(true,true);
-  }
+function curlFingers(bones,amount){
+  for(const b of bones){ if(!b.userData.rq) b.userData.rq=b.quaternion.clone(); b.quaternion.copy(b.userData.rq); b.rotateX(amount||0); }
 }
 function fpArms(){
   const group=new THREE.Group(); group.name='fpArms';
@@ -935,32 +889,38 @@ function fpArms(){
   }
   function ready(){ const J=rig.userData; return !!(J&&J.skinned&&J.shL&&J.handL&&J.shR&&J.handR); }
   function worldDir(v){ group.updateWorldMatrix(true,false); return new THREE.Vector3(v[0],v[1],v[2]).transformDirection(group.matrixWorld).normalize(); }
+  function worldPt(v){ group.updateWorldMatrix(true,false); return group.localToWorld(new THREE.Vector3(v[0],v[1],v[2])); }
   function setHandWorld(hand,wq){ const pq=new THREE.Quaternion(); if(hand.parent) hand.parent.getWorldQuaternion(pq); hand.quaternion.copy(pq.invert().multiply(wq)); hand.updateWorldMatrix(true,true); }
-  function rollHand(side,deg){
-    const J=rig.userData; if(!ready()||!deg) return;
-    const hand=side==='L'?J.handL:J.handR, fin=side==='L'?J.finL:J.finR; if(!hand||!fin) return;
-    hand.updateWorldMatrix(true,true); fin.updateWorldMatrix(true,false);
-    const hp=new THREE.Vector3(), fp=new THREE.Vector3(); hand.getWorldPosition(hp); fin.getWorldPosition(fp);
-    const axis=fp.sub(hp); if(axis.lengthSq()<1e-8) return; axis.normalize();
-    const wq=new THREE.Quaternion(); hand.getWorldQuaternion(wq);
-    setHandWorld(hand, new THREE.Quaternion().setFromAxisAngle(axis, deg*Math.PI/180).multiply(wq));
+  function restArm(J,side){
+    const top=side==='L'?J.shL:J.shR;
+    top.traverse(o=>{ if(o.isBone&&o.userData.rq) o.quaternion.copy(o.userData.rq); });
   }
-  function aimHand(side,finger,palm){
-    const J=rig.userData; if(!ready()||!finger||!palm) return;
-    const hand=side==='L'?J.handL:J.handR, fin=side==='L'?J.finL:J.finR; if(!hand||!fin) return;
-    const fW=worldDir(finger), pW=worldDir(palm);
-    hand.updateWorldMatrix(true,true); fin.updateWorldMatrix(true,false);
-    const hp=new THREE.Vector3(), fp=new THREE.Vector3(); hand.getWorldPosition(hp); fin.getWorldPosition(fp);
-    const curF=fp.sub(hp); if(curF.lengthSq()<1e-8) return; curF.normalize();
-    const wq=new THREE.Quaternion(); hand.getWorldQuaternion(wq);
-    setHandWorld(hand, new THREE.Quaternion().setFromUnitVectors(curF,fW).multiply(wq));
-    hand.getWorldQuaternion(wq);
-    const curP=new THREE.Vector3(0,0,side==='R'?1:-1).applyQuaternion(wq); /* the two hands face opposite ways */
-    const flat=(v,axis)=>{ const o=v.clone().addScaledVector(axis,-v.dot(axis)); return o.lengthSq()>1e-6?o.normalize():o; };
-    const a=flat(curP,fW), b=flat(pW,fW);
-    if(a.lengthSq()>.2&&b.lengthSq()>.2){ const ang=Math.atan2(new THREE.Vector3().crossVectors(a,b).dot(fW), a.dot(b));
-      hand.getWorldQuaternion(wq); setHandWorld(hand, new THREE.Quaternion().setFromAxisAngle(fW,ang).multiply(wq)); }
-    curlFingers(fingerBones(J.model,side), state[side].curl);
+  /* Put a hand somewhere: fingers along `finger`, palm facing `palm`. `at` is where the wrist goes, or (with a ball) where
+     the middle of the palm goes. */
+  function place(side,finger,palm,pole,ball,at,curl){
+    if(!ready()){ seat(); return; }
+    seat();
+    const J=rig.userData; restArm(J,side); rig.updateWorldMatrix(true,true);
+    const H=handBones(J,side); if(!H) return;
+    const F=worldDir(finger), N=worldDir(palm); F.addScaledVector(N,-F.dot(N)).normalize();
+    /* both frames are built right-handed (a mirrored one is no rotation at all and squashes the hand); A is the thumb side */
+    const B=new THREE.Vector3().crossVectors(N,F), A=B.clone().multiplyScalar(H.flip);
+    const q=basisQ(F,B,N).multiply(basisQ(H.F,new THREE.Vector3().crossVectors(H.N,H.F),H.N).invert());
+    let c=null, wrist;
+    if(ball){ c=worldPt(ball.c); const s=new THREE.Vector3(); H.hand.getWorldScale(s);
+      wrist=c.clone().addScaledVector(N,-(ball.r+PALM_T)).addScaledVector(F,-.55*H.len*s.x); }
+    else wrist=worldPt(at);
+    const sh=side==='L'?J.shL:J.shR, el=side==='L'?J.elL:J.elR;
+    ik2(sh,el,H.hand,wrist,worldPt(pole));
+    /* the forearm takes most of the turn of the wrist, so the skin there doesn't wring */
+    const axis=worldOf(H.hand).sub(worldOf(el)).normalize(), now=new THREE.Quaternion(); H.hand.getWorldQuaternion(now);
+    const d=q.clone().multiply(now.invert()); let tw=2*Math.atan2(d.x*axis.x+d.y*axis.y+d.z*axis.z,d.w); tw=Math.atan2(Math.sin(tw),Math.cos(tw));
+    addWorldRot(el,axis,tw*.65);
+    setHandWorld(H.hand,q);
+    for(let i=1;i<5;i++){ const t=FAN[i]*(ball?1:.5); bendFinger(H,i,F.clone().multiplyScalar(Math.cos(t)).addScaledVector(A,Math.sin(t)),N,c,ball&&ball.r,curl); }
+    const thumb=A.clone().addScaledVector(F,.7).addScaledVector(N,.25).normalize();
+    bendFinger(H,0,thumb,N,c,ball&&ball.r,curl*.6);
+    rig.updateWorldMatrix(true,true);
   }
   function aim(side,wrist,rot,pole){
     const J=rig.userData; if(!ready()){ seat(); return; }
@@ -978,132 +938,16 @@ function fpArms(){
     if(J.head) J.head.scale.setScalar(.001);
     rig.updateWorldMatrix(true,true);
   }
-  function wristOf(side){
-    const J=rig.userData, hand=side==='L'?J.handL:J.handR; if(!hand) return [0,0,0];
-    hand.updateWorldMatrix(true,false);
-    const p=new THREE.Vector3(); hand.getWorldPosition(p);
-    group.updateWorldMatrix(true,false); group.worldToLocal(p);
-    return [p.x,p.y,p.z];
-  }
-  function applyPose(side){
-    const S=state[side];
-    if(S.aim) aimHand(side,S.aim[0],S.aim[1]);
-    if(S.grip) gripFingers(rig.userData.model,side,S.grip[0],S.grip[1]);
-  }
-  function shiftWrist(side,dx,dy,dz){
-    const J=rig.userData; if(!ready()) return;
-    const S=state[side], w=wristOf(side);
-    const p=new THREE.Vector3(w[0]+dx,w[1]+dy,w[2]+dz); group.updateWorldMatrix(true,false); group.localToWorld(p); J.fig.worldToLocal(p);
-    const poleEye=S.pole||[side==='L'?-.26:.26,-.58,-.12];
-    const pl=new THREE.Vector3(poleEye[0],poleEye[1],poleEye[2]); group.localToWorld(pl); J.fig.worldToLocal(pl);
-    armToSkin(J,side,p.x,p.y,p.z,[pl.x,pl.y,pl.z]);
-    applyPose(side);
-    rig.updateWorldMatrix(true,true);
-  }
-  /* Keep every hand vertex outside the ball, then rest the palm and fingers on the surface. */
-  function restOn(side,center,radius,out){
-    if(!ready()||!center) return;
-    const S=state[side], model=rig.userData.model, cache=handCache(model,side); if(!cache) return;
-    const skin=.002, spread=(S.grip&&S.grip[1])||.9;
-    const away=()=>{
-      let ox=out?out[0]:0, oy=out?out[1]:0, oz=out?out[2]:1, ol=Math.hypot(ox,oy,oz);
-      if(ol<1e-6){ const P=state[side].palmP||wristOf(side); ox=P[0]-center[0]; oy=P[1]-center[1]; oz=P[2]-center[2]; ol=Math.hypot(ox,oy,oz)||1; }
-      return [ox/ol,oy/ol,oz/ol];
-    };
-    const remember=()=>{ const hand=side==='L'?rig.userData.handL:rig.userData.handR; if(!hand) return;
-      hand.updateWorldMatrix(true,false); const p=new THREE.Vector3(); hand.getWorldPosition(p);
-      group.updateWorldMatrix(true,false); group.worldToLocal(p); state[side].palmP=[p.x,p.y,p.z]; };
-    const seatPalm=()=>{
-      for(let step=0;step<10;step++){
-        remember();
-        const palm=skinClosest(cache,cache.palm.length?cache.palm:cache.idx,group,center);
-        const o=away();
-        if(palm.d<radius+skin){ const m=radius+skin-palm.d; shiftWrist(side,o[0]*m,o[1]*m,o[2]*m); }
-        else if(palm.d>radius+.004){ const m=Math.min(palm.d-radius-skin,.03); if(m>.0005) shiftWrist(side,-o[0]*m,-o[1]*m,-o[2]*m); else break; }
-        else break;
-      }
-    };
-    seatPalm();
-    const curls={0:.16,1:.08,2:.08,3:.08,4:.08};
-    for(let f=0;f<=4;f++){
-      const list=cache.fingers[f]; if(!list.length) continue;
-      let best=0, bestGap=1e9;
-      for(let c=0;c<=.55;c+=.05){
-        curls[f]=c; gripFingers(model,side,curls,spread);
-        const hit=skinClosest(cache,list,group,center);
-        if(hit.d<radius+skin) continue;
-        const gap=hit.d-radius; if(gap<bestGap){ bestGap=gap; best=c; }
-      }
-      curls[f]=best;
-    }
-    gripFingers(model,side,curls,spread); S.grip=[curls,spread];
-    /* thumb turns a little on its side until it rests on the ball, still outside */
-    let thumbA=0, base=null; model.traverse(o=>{ if(o.isBone&&o.name.replace(/ /g,'_')==='Bip01_'+side+'_Finger0') base=o; });
-    const setThumb=()=>{ if(!base) return; gripFingers(model,side,curls,spread); base.rotateZ(thumbA); base.updateWorldMatrix(true,true); };
-    const fitThumb=()=>{
-      if(!base||!cache.fingers[0].length) return;
-      gripFingers(model,side,curls,spread);
-      const q=base.quaternion.clone(); let bestGap=1e9; thumbA=0;
-      for(let a=-.55;a<=.551;a+=.05){
-        base.quaternion.copy(q); base.rotateZ(a); base.updateWorldMatrix(true,true);
-        const hit=skinClosest(cache,cache.fingers[0],group,center);
-        if(hit.d<radius+skin) continue;
-        const gap=hit.d-radius; if(gap<bestGap){ bestGap=gap; thumbA=a; }
-      }
-      setThumb();
-    };
-    fitThumb();
-    /* a finger that reaches past the palm must not push the palm off the ball */
-    for(let f=1;f<=4;f++){
-      const list=cache.fingers[f]; if(!list.length) continue;
-      let guard=0;
-      while(guard++<8){
-        const hit=skinClosest(cache,list,group,center);
-        if(hit.d>=radius+skin) break;
-        curls[f]=Math.max(0,(curls[f]||0)-.06); gripFingers(model,side,curls,spread); setThumb();
-      }
-    }
-    S.grip=[curls,spread];
-    seatPalm();
-    fitThumb();
-    for(let step=0;step<10;step++){
-      remember();
-      const hit=skinClosest(cache,cache.idx,group,center);
-      if(hit.d>=radius+skin) break;
-      const o=away(), m=(radius+skin)-hit.d; shiftWrist(side,o[0]*m,o[1]*m,o[2]*m); setThumb();
-    }
-    /* bring the palm back to the ball, stopping before any finger enters */
-    for(let step=0;step<8;step++){
-      remember();
-      const palm=skinClosest(cache,cache.palm.length?cache.palm:cache.idx,group,center);
-      const all=skinClosest(cache,cache.idx,group,center);
-      if(palm.d<=radius+.004||all.d<=radius+skin+.001) break;
-      const o=away(), m=Math.min(palm.d-radius-skin, all.d-radius-skin, .02);
-      if(m<=.0005) break;
-      shiftWrist(side,-o[0]*m,-o[1]*m,-o[2]*m); setThumb();
-    }
-  }
   function hand(side){
     const fingers={rotation:{}};
-    Object.defineProperty(fingers.rotation,'x',{get(){ return state[side].curl; },set(v){ state[side].curl=v; state[side].grip=null; if(ready()) curlFingers(fingerBones(rig.userData.model,side),state[side].hide?-.2:v); }});
-    return {fingers,set(wrist,rot,pole){ state[side].pole=pole; aim(side,wrist,rot||[0,0,0],pole); },aim(finger,palm){ state[side].aim=[finger,palm]; aimHand(side,finger,palm); },roll(deg){ rollHand(side,deg); },
-      grip(curl,spread){ state[side].grip=[curl,spread]; if(ready()) gripFingers(rig.userData.model, side, curl, spread); },
-      cup(center,radius){ if(ready()) cupFingers(rig.userData.model, side, center, radius, group); },
-      rest(center,radius,out){ restOn(side,center,radius,out); },
-      clear(center){ const cache=ready()?handCache(rig.userData.model,side):null; return cache?skinClosest(cache,cache.idx,group,center):null; },
-      palm(){ /* middle of the palm, and the way it faces, in the eye frame */
-        const J=rig.userData; if(!ready()) return null;
-        const hand=side==='L'?J.handL:J.handR, fin=side==='L'?J.finL:J.finR; if(!hand||!fin) return null;
-        hand.updateWorldMatrix(true,false); fin.updateWorldMatrix(true,false);
-        const hp=new THREE.Vector3(), fp=new THREE.Vector3(); hand.getWorldPosition(hp); fin.getWorldPosition(fp);
-        const wq=new THREE.Quaternion(); hand.getWorldQuaternion(wq);
-        const n=new THREE.Vector3(0,0,side==='R'?1:-1).applyQuaternion(wq);
-        const c=hp.add(fp).multiplyScalar(.5).addScaledVector(n,.012);
-        group.updateWorldMatrix(true,false); group.worldToLocal(c);
-        const tip=c.clone().add(new THREE.Vector3()); group.localToWorld(tip); tip.add(n); group.worldToLocal(tip);
-        const d=tip.sub(c); if(d.lengthSq()>1e-8) d.normalize();
-        return {p:[c.x,c.y,c.z], n:[d.x,d.y,d.z]};
-      },
+    Object.defineProperty(fingers.rotation,'x',{get(){ return state[side].curl; },set(v){ state[side].curl=v; if(ready()) curlFingers(fingerBones(rig.userData.model,side),state[side].hide?-.2:v); }});
+    return {fingers,set(wrist,rot,pole){ aim(side,wrist,rot||[0,0,0],pole); },
+      /* hold a ball: `from` points from the ball's middle to the palm, `finger` is where the fingers head */
+      hold(center,radius,from,finger,pole){ const l=Math.hypot(from[0],from[1],from[2]), n=[from[0]/l,from[1]/l,from[2]/l];
+        const palm=[center[0]+n[0]*(radius+PALM_T),center[1]+n[1]*(radius+PALM_T),center[2]+n[2]*(radius+PALM_T)];
+        place(side,finger,[-n[0],-n[1],-n[2]],pole,{c:center,r:radius},palm,0); },
+      /* an empty hand: wrist position, finger and palm directions, how far the fingers fold */
+      pose(wrist,finger,palm,pole,curl){ place(side,finger,palm,pole,null,wrist,curl==null?.25:curl); },
       show(v){ state[side].hide=!v; }};
   }
   function drop(){ const i=listeners.indexOf(seat); if(i>=0) listeners.splice(i,1); dispose(rig); }
