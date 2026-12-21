@@ -817,11 +817,11 @@ function troffers(g,p,HC,skip,rr){
     halo.renderOrder=1; spot.renderOrder=2; lens.renderOrder=3; g.add(lens); g.add(halo); g.add(spot); ROOM.tro[k]=mat; (ROOM.glow=ROOM.glow||[])[k]=[halo,spot]; });
 }
 /* hall lights (owner 2026-12-20, his photo of Traughber's hall): a long white strip light along the top of the wall, on both sides of the hall,
-   with a soft glow on the ceiling and a wash down the block wall. Spots come from interiors.js schoolFloor (rec.hallLites). They share the room's
+   set into the ceiling right against the wall (owner: "in the ceiling on the side of the wall, touching"), with a soft glow and a wash down the block wall. Spots come from interiors.js schoolFloor (rec.hallLites). They share the room's
    two light switches (every other strip on each) and are kept in ROOM.trp so the ceiling speakers keep clear of them. */
 function hallStrips(g,r,HC){ const L=r.hallLites; if(!L||!L.length) return;
   const groups=[[],[]]; L.forEach((l,i)=>groups[i%2].push(l)); ROOM.strp=[null,null]; if(!ROOM.glow) ROOM.glow=[]; if(!ROOM.trp) ROOM.trp=[];
-  const hg=new THREE.BoxGeometry(1.28,.07,.36), lg=new THREE.PlaneGeometry(1.16,.27); lg.rotateX(Math.PI/2);
+  const hg=new THREE.PlaneGeometry(1.24,.32), lg=new THREE.PlaneGeometry(1.16,.26); lg.rotateX(Math.PI/2); hg.rotateX(Math.PI/2);
   const gg=new THREE.PlaneGeometry(1.3,2.8), wg=new THREE.PlaneGeometry(2.6,1.5); gg.rotateX(Math.PI/2);
   const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0), V=new THREE.Vector3(), O1=new THREE.Vector3(1,1,1), hm=rmat('hlhouse',0xeeeeea,0xa8a8a4);
   groups.forEach((P,k)=>{ if(!P.length) return;
@@ -829,9 +829,9 @@ function hallStrips(g,r,HC){ const L=r.hallLites; if(!L||!L.length) return;
     const halo=new THREE.InstancedMesh(gg,new THREE.MeshBasicMaterial({map:glowTex('halo'),transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),P.length);
     const wash=new THREE.InstancedMesh(wg,new THREE.MeshBasicMaterial({map:glowTex('halo'),transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),P.length);
     P.forEach((l,i)=>{ const [x3,z3]=to3(l.x,l.y), th=Math.atan2(l.dy,l.dx);
-      Q.setFromAxisAngle(Y,th); M.compose(V.set(x3,HC-.035,z3),Q,O1); box.setMatrixAt(i,M); M.compose(V.set(x3,HC-.072,z3),Q,O1); lens.setMatrixAt(i,M);
-      Q.setFromAxisAngle(Y,Math.atan2(l.dx,-l.dy)); M.compose(V.set(x3,HC-.014,z3),Q,O1); halo.setMatrixAt(i,M);
-      const wx=l.wx, wz=-l.wy; Q.setFromAxisAngle(Y,Math.atan2(-wx,-wz)); M.compose(V.set(x3+wx*.43,HC-.8,z3+wz*.43),Q,O1); wash.setMatrixAt(i,M);   /* the wall wash: plane facing out from the wall, just off it */
+      Q.setFromAxisAngle(Y,th); M.compose(V.set(x3,HC-.006,z3),Q,O1); box.setMatrixAt(i,M); M.compose(V.set(x3,HC-.011,z3),Q,O1); lens.setMatrixAt(i,M);
+      Q.setFromAxisAngle(Y,Math.atan2(l.dx,-l.dy)); M.compose(V.set(x3,HC-.016,z3),Q,O1); halo.setMatrixAt(i,M);
+      const wx=l.wx, wz=-l.wy; Q.setFromAxisAngle(Y,Math.atan2(-wx,-wz)); M.compose(V.set(x3+wx*.15,HC-.8,z3+wz*.15),Q,O1); wash.setMatrixAt(i,M);   /* the wall wash: plane facing out from the wall, just off it */
       ROOM.trp.push([l.x,l.y,Math.abs(l.dx)>.7]); });
     halo.renderOrder=1; wash.renderOrder=1; box.renderOrder=3; lens.renderOrder=4; for(const o of [lens,box,halo,wash]){ o.frustumCulled=false; g.add(o); }
     ROOM.strp[k]=mat; (ROOM.glow[k]=ROOM.glow[k]||[]).push(halo,wash); }); }
