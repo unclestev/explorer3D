@@ -239,6 +239,16 @@ function build(){
         const sd=Math.sign(dn), x=x1+ux*t+nx*sd*(half+.7), y=y1+uy*t+ny*sd*(half+.7); if(!ok(x,y,s,.6)) continue; mailFor.add(b);
         out.push(F(rect(L,x,y,ux,uy,.1,.1),{k:'mail',b:0,h:1.02,c:'#3a2f26'})); obs.push([x,y,.25]);
         out.push(F(rect(L,x,y,nx,ny,.48,.2),{k:'mail',b:1.0,h:1.22,c:['#202326','#2b3a55','#5a5d61','#7a2321'][Math.floor(hash(b.cx|0,b.cy|0)*4)]})); }
+        /* wheeled garbage carts at the curb (owner 2026-12-21, screenshot of green carts with yellow and black lids): about 55%
+           of houses have one, and about 40% of those both (a black lid for the trash, a yellow one for recycling), side by
+           side a little along the street from the mailbox. Green bodies, wheels toward the house, no lettering. Seeded per house. */
+        { const hs=hash((b.cx*7|0)+3,(b.cy*7|0)-5); if(hs<.55){ const two=hs<.22, step=1.15, sg=hash(b.cx|0,b.cy|0)<.5?1:-1, lids=two?['#1b1c1e','#d9bb4a']:[hash(b.cy|0,b.cx|0)<.25?'#d9bb4a':'#1b1c1e'];
+          lids.forEach((lc,i)=>{ const along=2.4*sg+i*step*sg, cx2=x+ux*along, cy2=y+uy*along; if(!ok(cx2,cy2,s,.7,0)) return;
+            out.push(F(rect(L,cx2,cy2,ux,uy,.5,.58),{k:'cart',b:.12,h:.62,c:'#1d4630'}));
+            out.push(F(rect(L,cx2,cy2,ux,uy,.62,.7),{k:'cart',b:.62,h:1.0,c:'#1d4630'}));
+            out.push(F(rect(L,cx2,cy2,ux,uy,.66,.76),{k:'cart',b:1.0,h:1.08,c:lc}));
+            const wx=cx2+nx*sd*.33, wy=cy2+ny*sd*.33; out.push(F(rect(L,wx,wy,ux,uy,.62,.12),{k:'cart',b:0,h:.28,c:'#111214'}));
+            obs.push([cx2,cy2,.38]); }); } }
     } }
   safe('sidewalks',()=>{ const mw=mappedWalks(ox,oy,R,kx,C); sidewalks(WK,L,ox,oy,out,mw);
     /* the mapped footways that are sidewalks along a street (owner 2026-11-30: the sidewalk along the street runs through a
