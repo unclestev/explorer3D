@@ -467,23 +467,23 @@ function gymDecor(g,p,HC,r,TH2){
     for(const e of [-1,1]){ const us=um+e*(LU/2-TH2-.6), sg=across(us); if(sg&&sg[1]-sg[0]>=6) put('sub',us,e<0?sg[1]-TH2-.7:sg[0]+TH2+.7,.35); }
     if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
-  { const list=[], up=Math.max(1.5,HC-1.4-5.5-4.15), o0=HOOPO[r.key]||[];
+  { const list=[], up=Math.max(1.5,HC-1.4-4.12-1.5), o0=HOOPO[r.key]||[];
     /* the two end baskets (e = which end) and, across the court from each other, two side baskets (owner 2026-12-19): board toward the wall, rim toward the middle; ax = the way the rim points away from the board's plane */
     const sv=(()=>{ let half=CW/2+.5; for(const q of [1,-1]){ const seg=across(um+q*CL/4); if(!seg) return 0; half=Math.min(half,(seg[1]-seg[0])/2-TH2-2.4); } return half>=3?half:0; })();   /* quarter point, so the divider curtain at the middle isn't in the way */
     const specs=[[-1,0],[1,0]].concat(sv?[[-1,1],[1,1],[-1,-1],[1,-1]]:[]);   /* a pair on each side of the divider curtain */
-    for(const [e,side] of specs){ const hx=side?cx+UX*side*CL/4+VX*e*sv:cx+UX*e*(CL/2-1.2), hy=side?cy+UY*side*CL/4+VY*e*sv:cy+UY*e*(CL/2-1.2), th=side?ang+Math.PI/2:ang, H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=th; g.add(H);
+    for(const [e,side] of specs){ const hx=side?cx+UX*side*CL/4+VX*e*sv:cx+UX*e*(CL/2-1.2), hy=side?cy+UY*side*CL/4+VY*e*sv:cy+UY*e*(CL/2-1.2), th=side?ang+Math.PI/2:ang, H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=th; g.add(H); const S=new THREE.Group(); H.add(S);
       /* the hoop as in the owner's photo (2026-12-20): a clear glass board in a white frame hung from a beam under the roof by a centre pole and two slanted struts */
       if(!MATS.glassB) MATS.glassB=new THREE.MeshLambertMaterial({color:0xcfe3ea,emissive:0x1a2428,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false});
-      const bb=new THREE.Mesh(new THREE.BoxGeometry(.03,1.05,1.8),MATS.glassB); bb.position.set(0,3.6,0); H.add(bb);
-      const wm=rmat('boardfr',0xf2f2f2,0x383838), fb=(sx,sy,sz,y,z)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),wm); m.position.set(0,y,z); H.add(m); };
+      const bb=new THREE.Mesh(new THREE.BoxGeometry(.03,1.05,1.8),MATS.glassB); bb.position.set(0,3.6,0); S.add(bb);
+      const wm=rmat('boardfr',0xf2f2f2,0x383838), fb=(sx,sy,sz,y,z)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),wm); m.position.set(0,y,z); S.add(m); };
       fb(.07,.05,1.85,4.125,0); fb(.07,.05,1.85,3.075,0); fb(.07,1.05,.05,3.6,.9); fb(.07,1.05,.05,3.6,-.9);
       fb(.075,.025,.6,3.53,0); fb(.075,.025,.6,3.17,0); fb(.075,.36,.025,3.35,.3); fb(.075,.36,.025,3.35,-.3);
       const beam=new THREE.Mesh(new THREE.BoxGeometry(.12,.14,3.2),rmat('hcab',0x1b1c1f,0x050506)); beam.position.set(.1*e,6,0); H.add(beam);
-      const rim=new THREE.Mesh(new THREE.TorusGeometry(.23,.015,6,20),rmat('rim',0xe8571a,0x401808)); rim.rotation.x=Math.PI/2; rim.position.set(-.45*e,3.05,0); H.add(rim);
-      const net=new THREE.Mesh(new THREE.CylinderGeometry(.23,.13,.4,12,1,true),new THREE.MeshBasicMaterial({color:0xf4f4f4,wireframe:true})); net.position.set(-.45*e,2.85,0); H.add(net);
-      const arm=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,.05),rmat('harm',0x2a2c30,0x08080a)); arm.position.set(-.25*e,3.05,0); H.add(arm);
-      const cabs=[0,-1,1].map(z=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(z?.02:.035,z?.02:.035,1,8),rmat('hcab',0x1b1c1f,0x050506)); c.position.set(.1*e,0,0); H.add(c); return c; });
-      list.push({H,cabs,beam,e,side:!!side,ax:[Math.cos(th),Math.sin(th)],o:o0[list.length]||0,t:o0[list.length]||0}); }
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.23,.015,6,20),rmat('rim',0xe8571a,0x401808)); rim.rotation.x=Math.PI/2; rim.position.set(-.45*e,3.05,0); S.add(rim);
+      const net=new THREE.Mesh(new THREE.CylinderGeometry(.23,.13,.4,12,1,true),new THREE.MeshBasicMaterial({color:0xf4f4f4,wireframe:true})); net.position.set(-.45*e,2.85,0); S.add(net);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,.05),rmat('harm',0x2a2c30,0x08080a)); arm.position.set(-.25*e,3.05,0); S.add(arm);
+      const cabs=[0,-1,1].map(z=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(z?.02:.035,z?.02:.035,1,8),rmat('hcab',0x1b1c1f,0x050506)); c.position.set(.1*e,0,0); S.add(c); return c; });
+      list.push({H,S,cabs,beam,e,side:!!side,ax:[Math.cos(th),Math.sin(th)],o:o0[list.length]||0,t:o0[list.length]||0}); }
     ROOM.hoops={list,up,top:HC-1.4,o:Math.max(0,...list.map(q=>q.o)),t:Math.max(0,...list.map(q=>q.t)),lt:0}; ROOM.hoops.lt=ROOM.hoops.t; hoopPose(); }
   /* a gym divider curtain across the middle (owner 2026-12-19, from his photo of Traughber's): a grey vinyl curtain rolled up in a lumpy tube hung just under the middle truss; a wall switch lowers it
      (12 s) to a hand's width off the floor and it splits the gym in two (walking can't cross it); the switch raises it again. */
@@ -938,7 +938,9 @@ function curtTick(dt){ const c=ROOM.curt; if(!c||c.o===c.t) return; const st=dt/
 function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const e=c.o*c.o*(3-2*c.o); if(c.top-e*(c.hD-.04)>2) return false;
   const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) return false; const uu=q1[0]*Math.cos(c.ang)+q1[1]*Math.sin(c.ang); return uu>=c.s0-.3&&uu<=c.s1+.3; }
 function hoopPose(){ const h=ROOM.hoops; if(!h) return;
-  for(const q of h.list){ const e=q.o*q.o*(3-2*q.o); q.H.position.y=(1-e)*h.up; const tl=h.top-q.H.position.y, by=4.12, len=Math.max(.05,tl-by); if(q.beam) q.beam.position.y=tl;
+  /* raising a hoop swings it up on its beam instead of lifting it straight (owner 2026-12-20): end hoops tip forward into the court, side hoops tip back toward their wall; the pole shortens as it goes */
+  for(const q of h.list){ const e=q.o*q.o*(3-2*q.o), R=1-e, lift=R*h.up; q.H.position.y=lift; const tl=h.top-lift, by=4.12, len=Math.max(.05,tl-by); if(q.beam) q.beam.position.y=tl;
+      const phi=(q.side?q.e:-q.e)*R*1.1, px=.1*q.e, cs=Math.cos(phi), sn=Math.sin(phi); if(q.S){ q.S.rotation.z=phi; q.S.position.set(px-(px*cs-tl*sn),tl-(px*sn+tl*cs),0); }
       if(q.cabs[0]){ q.cabs[0].scale.y=len; q.cabs[0].position.y=by+len/2; }
       for(let k=1;k<3;k++){ const c=q.cabs[k]; if(!c) continue; const sg=k===1?-1:1, dz=sg*.75, L=Math.hypot(dz,len); c.scale.y=L; c.position.y=by+len/2; c.position.z=sg*(.75+.75/2); c.rotation.x=Math.atan2(dz,len); }
     for(const l of q.lvs||[]){ l.position.y=1.2+(q.t>.5?.012:-.012); l.rotation.x=q.t>.5?-.35:.35; } }   /* each hoop's own lever: up = raise, down = lower */
