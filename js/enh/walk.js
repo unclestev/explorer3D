@@ -467,7 +467,7 @@ function gymDecor(g,p,HC,r,TH2){
     for(const e of [-1,1]){ const us=um+e*(LU/2-TH2-.6), sg=across(us); if(sg&&sg[1]-sg[0]>=6) put('sub',us,e<0?sg[1]-TH2-.7:sg[0]+TH2+.7,.35); }
     if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
-  { const list=[], up=Math.max(1.5,HC-1.4-4.12-1.2), o0=HOOPO[r.key]||[];
+  { const list=[], up=Math.max(1.5,HC-1.4-4.12-1.5), o0=HOOPO[r.key]||[];
     /* the two end baskets (e = which end) and, across the court from each other, two side baskets (owner 2026-12-19): board toward the wall, rim toward the middle; ax = the way the rim points away from the board's plane */
     const sv=(()=>{ let half=CW/2+.5; for(const q of [1,-1]){ const seg=across(um+q*CL/4); if(!seg) return 0; half=Math.min(half,(seg[1]-seg[0])/2-TH2-2.4); } return half>=3?half:0; })();   /* quarter point, so the divider curtain at the middle isn't in the way */
     const specs=[[-1,0],[1,0]].concat(sv?[[-1,1],[1,1],[-1,-1],[1,-1]]:[]);   /* a pair on each side of the divider curtain */
@@ -940,7 +940,7 @@ function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.
 function hoopPose(){ const h=ROOM.hoops; if(!h) return;
   /* raising a hoop swings it up on its beam instead of lifting it straight (owner 2026-12-20): end hoops tip forward into the court, side hoops tip back toward their wall; the pole shortens as it goes */
   for(const q of h.list){ const e=q.o*q.o*(3-2*q.o), R=1-e, lift=R*h.up; q.H.position.y=lift; const tl=h.top-lift, by=4.12, len=Math.max(.05,tl-by); if(q.beam) q.beam.position.y=tl;
-      const phi=(q.side?q.e:-q.e)*R*1.3, px=.1*q.e, cs=Math.cos(phi), sn=Math.sin(phi); if(q.S){ q.S.rotation.z=phi; q.S.position.set(px-(px*cs-tl*sn),tl-(px*sn+tl*cs),0); }
+      const phi=(q.side?q.e:-q.e)*R*1.1, px=.1*q.e, cs=Math.cos(phi), sn=Math.sin(phi); if(q.S){ q.S.rotation.z=phi; q.S.position.set(px-(px*cs-tl*sn),tl-(px*sn+tl*cs),0); }
       if(q.cabs[0]){ q.cabs[0].scale.y=len; q.cabs[0].position.y=by+len/2; }
       for(let k=1;k<3;k++){ const c=q.cabs[k]; if(!c) continue; const sg=k===1?-1:1, dz=sg*.75, L=Math.hypot(dz,len); c.scale.y=L; c.position.y=by+len/2; c.position.z=sg*(.75+.75/2); c.rotation.x=Math.atan2(dz,len); }
     for(const l of q.lvs||[]){ l.position.y=1.2+(q.t>.5?.012:-.012); l.rotation.x=q.t>.5?-.35:.35; } }   /* each hoop's own lever: up = raise, down = lower */
