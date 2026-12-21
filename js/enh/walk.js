@@ -610,7 +610,7 @@ function buildRoom(r){
   if(LK.biz&&LK.biz.fam==='bowling'){ if(window.BOWLING) safe('lanes',()=>{ const res=BOWLING.build(g,r,{HC}); if(res) ROOM.gm=(ROOM.gm||[]).concat(res.mats); }); }   /* the lanes, always (js/enh/bowling.js) */
   else if(LK.biz&&!r.thru&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
     if(res&&res.mats.length) ROOM.gm=(ROOM.gm||[]).concat(res.mats); });
-  if(LK.trof){ troffers(g,p,HC,GZ&&GZ.ring); if(!r.gym&&((LK.kind==='school')||(LK.biz&&LK.biz.type==='schoolrooms'))) safe('ceiling speakers',()=>ceilSpk(g,p,HC,GZ&&GZ.ring)); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
+  if(LK.trof){ troffers(g,p,HC,GZ&&GZ.ring,r); safe('hall lights',()=>hallStrips(g,r,HC)); if(!r.gym&&((LK.kind==='school')||(LK.biz&&LK.biz.type==='schoolrooms'))) safe('ceiling speakers',()=>ceilSpk(g,p,HC,GZ&&GZ.ring)); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
   else { let cx=0,cy=0; for(const q of p){ cx+=q[0]; cy+=q[1]; } cx/=p.length; cy/=p.length;       // a ceiling light in the middle of the room
     if(inP(p,cx,cy)&&!r.gym){ const [x3,z3]=to3(cx,cy);
       const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.03,24),trimM); base.position.set(x3,HC-.015,z3); g.add(base);
@@ -788,14 +788,17 @@ function glowTex(k){ if(STX['g'+k]) return STX['g'+k]; const c=document.createEl
   else { g.addColorStop(0,'rgba(255,255,255,.85)'); g.addColorStop(.3,'rgba(255,255,255,.35)'); g.addColorStop(1,'rgba(255,255,255,0)'); }
   x.setTransform(1,0,0,2,0,0); x.fillStyle=g; x.fillRect(0,0,128,128); x.setTransform(1,0,0,1,0,0);   // stretched to the fixture's 1:2
   const t=new THREE.CanvasTexture(c); STX['g'+k]=t; return t; }
-function troffers(g,p,HC,skip){
+function troffers(g,p,HC,skip,rr){
   // rows along the building's long side: a 2 x 4 ft fixture every 2.44 m across and 3.66 m along (a common store layout).
   // Two switches (owner 2026-11-23): in a chequerboard pattern, every other light on the first switch and the ones between
   // on the second, so either one alone leaves the store evenly lit. A few (one in sixteen, spread out) are night lights on
   // no switch: they stay on when both switches are off (owner 2026-11-23), like a real store after hours
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
   const along=(x1-x0)>=(y1-y0), sx=along?3.66:2.44, sy=along?2.44:3.66, pts=[[],[],[]];
-  let xi=0; for(let x=x0+sx/2;x<x1;x+=sx,xi++){ let yi=0; for(let y=y0+sy/2;y<y1;y+=sy,yi++){ if(!inP(p,x,y)||(skip&&inP(skip,x,y))) continue; let ok=true;
+  /* a school hall (owner 2026-12-20): the middle of a hall has no ceiling lights, the wall strips light it (hallStrips); classrooms keep theirs */
+  const hl=rr&&rr.hallLites&&rr.hallLites.length?rr.hallLites:null, cr=hl&&rr.classRings||[];
+  const hallDark=(x,y)=>{ if(!hl) return false; for(const ring of cr) if(inP(ring,x,y)) return false; for(const h of hl) if(Math.hypot(h.x-x,h.y-y)<2.6) return true; return false; };
+  let xi=0; for(let x=x0+sx/2;x<x1;x+=sx,xi++){ let yi=0; for(let y=y0+sy/2;y<y1;y+=sy,yi++){ if(!inP(p,x,y)||(skip&&inP(skip,x,y))||hallDark(x,y)) continue; let ok=true;
     for(const [dx,dy] of [[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8]]) if(!inP(p,x+dx,y+dy)){ ok=false; break; } if(ok) pts[xi%4===1&&yi%4===1?2:(xi+yi)%2].push([x,y]); } }
   ROOM.tro=[]; ROOM.glow=[]; ROOM.trp=[].concat(...pts).map(q=>[q[0],q[1],along]);   /* kept so the ceiling speakers keep clear of them */
   const geo=new THREE.PlaneGeometry(.61,1.22); geo.rotateX(Math.PI/2); if(along) geo.rotateY(Math.PI/2);   // facing down
@@ -813,6 +816,25 @@ function troffers(g,p,HC,skip){
     P.forEach(([x,y],i)=>{ const [x3,z3]=to3(x,y); M.makeTranslation(x3,HC-.012,z3); halo.setMatrixAt(i,M); M.makeTranslation(x3,.02,z3); spot.setMatrixAt(i,M); });
     halo.renderOrder=1; spot.renderOrder=2; lens.renderOrder=3; g.add(lens); g.add(halo); g.add(spot); ROOM.tro[k]=mat; (ROOM.glow=ROOM.glow||[])[k]=[halo,spot]; });
 }
+/* hall lights (owner 2026-12-20, his photo of Traughber's hall): a long white strip light along the top of the wall, on both sides of the hall,
+   with a soft glow on the ceiling and a wash down the block wall. Spots come from interiors.js schoolFloor (rec.hallLites). They share the room's
+   two light switches (every other strip on each) and are kept in ROOM.trp so the ceiling speakers keep clear of them. */
+function hallStrips(g,r,HC){ const L=r.hallLites; if(!L||!L.length) return;
+  const groups=[[],[]]; L.forEach((l,i)=>groups[i%2].push(l)); ROOM.strp=[null,null]; if(!ROOM.glow) ROOM.glow=[]; if(!ROOM.trp) ROOM.trp=[];
+  const hg=new THREE.BoxGeometry(1.28,.07,.36), lg=new THREE.PlaneGeometry(1.16,.27); lg.rotateX(Math.PI/2);
+  const gg=new THREE.PlaneGeometry(1.3,2.8), wg=new THREE.PlaneGeometry(2.6,1.5); gg.rotateX(Math.PI/2);
+  const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0), V=new THREE.Vector3(), O1=new THREE.Vector3(1,1,1), hm=rmat('hlhouse',0xeeeeea,0xa8a8a4);
+  groups.forEach((P,k)=>{ if(!P.length) return;
+    const mat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false,side:THREE.DoubleSide}), lens=new THREE.InstancedMesh(lg,mat,P.length), box=new THREE.InstancedMesh(hg,hm,P.length);
+    const halo=new THREE.InstancedMesh(gg,new THREE.MeshBasicMaterial({map:glowTex('halo'),transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),P.length);
+    const wash=new THREE.InstancedMesh(wg,new THREE.MeshBasicMaterial({map:glowTex('halo'),transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),P.length);
+    P.forEach((l,i)=>{ const [x3,z3]=to3(l.x,l.y), th=Math.atan2(l.dy,l.dx);
+      Q.setFromAxisAngle(Y,th); M.compose(V.set(x3,HC-.035,z3),Q,O1); box.setMatrixAt(i,M); M.compose(V.set(x3,HC-.072,z3),Q,O1); lens.setMatrixAt(i,M);
+      Q.setFromAxisAngle(Y,Math.atan2(l.dx,-l.dy)); M.compose(V.set(x3,HC-.014,z3),Q,O1); halo.setMatrixAt(i,M);
+      const wx=l.wx, wz=-l.wy; Q.setFromAxisAngle(Y,Math.atan2(-wx,-wz)); M.compose(V.set(x3+wx*.43,HC-.8,z3+wz*.43),Q,O1); wash.setMatrixAt(i,M);   /* the wall wash: plane facing out from the wall, just off it */
+      ROOM.trp.push([l.x,l.y,Math.abs(l.dx)>.7]); });
+    halo.renderOrder=1; wash.renderOrder=1; box.renderOrder=3; lens.renderOrder=4; for(const o of [lens,box,halo,wash]){ o.frustumCulled=false; g.add(o); }
+    ROOM.strp[k]=mat; (ROOM.glow[k]=ROOM.glow[k]||[]).push(halo,wash); }); }
 /* ceiling speakers in a school (owner 2026-12-19, his photo of one: a flat grey cloth grille, fine vertical ribs, a faint round driver under it,
    set into the dropped ceiling in place of a tile, 2 x 4 ft in the tile grid). One about every 6 m over the halls and rooms, clear of the
    lights and of the gym. Their spots are kept in ROOM.hall (room metres, three.js axes: x, up, -y) for the bell (js/enh/schoolbell.js) */
@@ -869,6 +891,7 @@ function greeterTick(dt,q){ const G=ROOM.gr; if(!G) return; G.t+=dt; const d=Mat
   P.shL.rotation.x=.04; P.up.rotation.x=-.02; P.up.rotation.y=Math.sin(G.t*.8)*.05*(1-w*.5); }
 const LSWS={}; let LKEY=null;                                     // switch positions by building
 function lightsApply(){ if(ROOM.sw&&ROOM.sw.length===1) LSW[1]=LSW[0]; if(LKEY) LSWS[LKEY]=LSW.slice();
+  for(const k of [0,1]){ const sm=ROOM.strp&&ROOM.strp[k]; if(sm){ sm.color.setHex(LSW[k]?0xffffff:0x3b3f47); sm.needsUpdate=true; } }
   for(const k of [0,1]){ const m=ROOM.tro&&ROOM.tro[k]; if(m){ m.color.setHex(LSW[k]?0xffffff:0x3b3f47); m.needsUpdate=true; } for(const o of (ROOM.glow&&ROOM.glow[k])||[]) o.visible=LSW[k]; }
   if(ROOM.gm){ const on0=(LSW[0]?1:0)+(LSW[1]?1:0), ff=on0===2?1:on0===1?.62:.3, mix=.22+.78*ff; for(const m of ROOM.gm){ if(!m.userData.c0){ m.userData.c0=m.color.clone(); m.userData.e0=m.emissive?m.emissive.clone():null; } m.color.copy(m.userData.c0).multiplyScalar(mix); if(m.emissive&&m.userData.e0) m.emissive.copy(m.userData.e0).multiplyScalar(ff); } }
   for(const w of ROOM.sw||[]){ w.lv.position.y=1.2+(LSW[w.k]?.012:-.012); w.lv.rotation.x=LSW[w.k]?-.35:.35; }
@@ -907,7 +930,7 @@ function switchNear(){ const r=ROOM.r; let near=false;
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=ROOM.hs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(hn!==(hoopBtn.style.display==='grid')){ hoopBtn.style.display=hn?'grid':'none'; if(hn) hoopLabel(); } }
   { let bn=false; if(r&&ROOM.bs&&ROOM.ble&&mode==='walk'){ const q=loc(r,S.lat,S.lng); bn=ROOM.bs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(bn!==(bleBtn.style.display==='block')){ bleBtn.style.display=bn?'block':'none'; if(bn) bleLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)

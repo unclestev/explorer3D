@@ -962,9 +962,21 @@ function schoolFloor(K,S,P,R,HC){
     for(const [s0,s1] of [[-HW+.3,gc-.9],[gc+.9,HW-.3]]){ const len=s1-s0; if(len<1.2) continue; const sm=(s0+s1)/2, c=pt(sm,Dd+.3);
       if(!P.freeR(c[0],c[1],len,.5,r.ang)) continue; put(lk,sm,Dd+.3,.95,len,1.9,.45); P.blockR(c[0],c[1],len,.5,r.ang);
       for(let t2=s0+.45;t2<s1-.1;t2+=.45) put(S.dark,t2,Dd+.54,.95,.02,1.8,.01); } }
-  // lockers along any outer wall that no classroom took
+  /* hall lights (owner 2026-12-20, his photo of Traughber's hall: long white strip lights mounted along the tops of the walls on both sides of
+     the hall, throwing light down the block walls). Kept in P.rec.hallLites as {x,y,dx,dy,wx,wy} in room metres (dx,dy along the wall; wx,wy
+     toward the wall); walk.js hallStrips() draws them and troffers() leaves the middle of a hall dark. P.rec.classRings = each classroom's outline,
+     where the ordinary ceiling lights stay. */
+  const xyv=(u,v)=>[P.Rt[0]*u+P.F[0]*v, P.Rt[1]*u+P.F[1]*v], hl=[], rings=[];
+  for(const r of rooms){ const Dd=r.D+.22, HW2=W/2, pt=(s,o)=>[r.a[0]+r.eu*(r.t+s)+r.nu*o,r.a[1]+r.ev*(r.t+s)+r.nv*o];
+    rings.push([[-HW2,.2],[HW2,.2],[HW2,Dd],[-HW2,Dd]].map(([s,o])=>{ const c=pt(s,o); return P.xy(c[0],c[1]); }));
+    for(const s of [-2.1,2.1]){ const c=pt(s,Dd+.5); if(!inPoly(q,c[0],c[1])||!inPoly(q,pt(s-.6,Dd+.5)[0],pt(s-.6,Dd+.5)[1])||!inPoly(q,pt(s+.6,Dd+.5)[0],pt(s+.6,Dd+.5)[1])) continue;
+      const e=xyv(r.eu,r.ev), w=xyv(-r.nu,-r.nv), x=P.xy(c[0],c[1]); hl.push({x:x[0],y:x[1],dx:e[0],dy:e[1],wx:w[0],wy:w[1]}); } }
+  // lockers along any outer wall that no classroom took (a strip light over every other bay)
+  let bay=0;
   alongWalls(P,2.4,.45,'all',(cu,cv,a,al)=>{ const c=al(0,.22); K.box(lk,c[0],c[1],.95,2.4,1.9,.45,a);
-    for(let t=-1.05;t<1.1;t+=.3){ const sm=al(t,.46); K.box(S.dark,sm[0],sm[1],.95,.02,1.8,.01,a); } },40);
+    for(let t=-1.05;t<1.1;t+=.3){ const sm=al(t,.46); K.box(S.dark,sm[0],sm[1],.95,.02,1.8,.01,a); }
+    if((bay++)%2===0){ const l=al(0,.5), e=xyv(Math.cos(a),Math.sin(a)), l0=al(0,.22), w=[l0[0]-l[0],l0[1]-l[1]], wl=Math.hypot(w[0],w[1])||1, wv=xyv(w[0]/wl,w[1]/wl), x=P.xy(l[0],l[1]); hl.push({x:x[0],y:x[1],dx:e[0],dy:e[1],wx:wv[0],wy:wv[1]}); } },40);
+  P.rec.hallLites=hl; P.rec.classRings=rings;
   return rooms.length; }
 function rowsAndOpen(K,P,R,L,HC,g){ const ty=L.type, S=openSet(K,R,ty), D=P.D, sub=L.sub||'', A=P.rec.area||((P.u1-P.u0)*D); let n=0;
   if(ty==='worship'){
@@ -1268,7 +1280,7 @@ function home315(K,P,R,L,HC){
 /* the room being furnished: kept for the walking test (blocks) and dropped with the room */
 let CUR=null;
 function build(g,rec,o){
-  drop(); if(!o||!o.look||!furnishOn()) return null;
+  drop(); if(rec){ rec.hallLites=null; rec.classRings=null; } if(!o||!o.look||!furnishOn()) return null;
   const L=Object.assign({},o.look), w=L.wall||[], R=prng(seedOf(rec.key+'|furn'));
   L.wallHex=new THREE.Color((w[0]==='wains'||w[0]==='block')?w[2]:w[1]||'#e8e4dc').getHex();
   if(!['dining','aisles','showroom','counter','rows','open','carwash','home315'].includes(L.fam)) return null;
