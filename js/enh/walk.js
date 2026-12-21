@@ -796,8 +796,9 @@ function stuFig(h,rn,pose){ const sc=h/1.72, G=new THREE.Group(), F=new THREE.Gr
   part(F,sk,'head',()=>[...sLimb(.04,.042,1.54,1.46),sBall(.108,0,1.62,0,.9,1.1,.96),sBall(.016,0,1.6,.104,.8,1.2,.9),sBall(.022,-.096,1.615,0,.4,1,.6),sBall(.022,.096,1.615,0,.4,1,.6),sBall(.03,0,1.56,.07,1.3,.7,.8)]);
   part(F,ey,'eyes',()=>[sBall(.011,-.033,1.628,.098,1.2,.8,.6),sBall(.011,.033,1.628,.098,1.2,.8,.6),sBall(.018,0,1.568,.094,1.2,.28,.4)]);
   part(F,hr,long?'hairL':'hairS',()=>{ const c=new THREE.SphereGeometry(.116,14,10,0,Math.PI*2,0,Math.PI*.54); c.scale(.95,1.1,1.02); c.rotateX(-.42); c.translate(0,1.628,-.006); return long?[c,sBall(.09,0,1.57,-.045,1.12,1.25,.75)]:[c,sBall(.085,0,1.63,-.028,1.08,1,.95)]; });
+  U.look={fem:long,h,skin:sk.color.getHex(),hair:hr.color.getHex(),top:tp.color.getHex(),jeans:jn.color.getHex()};   /* js/enh/crowd.js dresses the full model the same */
   G.userData=U; stuPose(G,pose==='sit'); return G; }
-function stuPose(G,sit){ const U=G.userData; if(sit){ U.F.position.y=.46-.9*U.sc; U.hl.rotation.x=U.hr.rotation.x=-Math.PI/2; U.kl.rotation.x=U.kr.rotation.x=Math.PI/2; U.al.rotation.x=U.ar.rotation.x=-.42; U.el.rotation.x=U.er.rotation.x=-1.15; }
+function stuPose(G,sit){ const U=G.userData; U.sit=!!sit; U.walk=null; if(sit){ U.F.position.y=.46-.9*U.sc; U.hl.rotation.x=U.hr.rotation.x=-Math.PI/2; U.kl.rotation.x=U.kr.rotation.x=Math.PI/2; U.al.rotation.x=U.ar.rotation.x=-.42; U.el.rotation.x=U.er.rotation.x=-1.15; }
   else{ U.F.position.y=0; U.hl.rotation.x=U.hr.rotation.x=U.kl.rotation.x=U.kr.rotation.x=U.al.rotation.x=U.ar.rotation.x=0; U.el.rotation.x=U.er.rotation.x=-.16; } }
 let stuForce=false;
 function stuOn(){ const q=/[?&]students=(\d)/.exec(location.search); if(q) return q[1]==='1'; if(stuForce) return true; const d=window.AT&&AT.now?AT.now():new Date(), dy=d.getDay(), t=d.getHours()+d.getMinutes()/60; return dy>0&&dy<6&&t>=8&&t<15; }
@@ -831,7 +832,8 @@ function stuTick(dt){ const U=ROOM.stu; if(!U) return; const on=stuOn(); if(on!=
     if(o.d>=L){ const T=o.T; const [x3,z3]=to3(T.x,T.y); k.f.position.set(x3,0,z3); k.f.rotation.y=Math.atan2(T.fx,-T.fy); stuPose(k.f,true); k.seat=o.to; k.go=null; U.moving--; continue; }
     let i=1; while(i<o.cum.length-1&&o.cum[i]<o.d) i++; const a=o.pts[i-1], b=o.pts[i], seg=(o.cum[i]-o.cum[i-1])||1, t=(o.d-o.cum[i-1])/seg, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t, [x3,z3]=to3(x,y);
     k.f.position.x=x3; k.f.position.z=z3; const hd=Math.atan2(b[0]-a[0],-(b[1]-a[1])); let dr=hd-k.f.rotation.y; dr=Math.atan2(Math.sin(dr),Math.cos(dr)); k.f.rotation.y+=dr*Math.min(1,dt*8);
-    o.ph+=dt*o.sp*5.5; const sw=Math.sin(o.ph)*.55; u.hl.rotation.x=sw; u.hr.rotation.x=-sw; u.kl.rotation.x=Math.max(0,-sw)*.6; u.kr.rotation.x=Math.max(0,sw)*.6; u.al.rotation.x=-sw*.7; u.ar.rotation.x=sw*.7; u.el.rotation.x=-.3-Math.max(0,sw)*.35; u.er.rotation.x=-.3-Math.max(0,-sw)*.35; } }
+    o.ph+=dt*o.sp*5.5; u.walk=o.ph; const sw=Math.sin(o.ph)*.55; u.hl.rotation.x=sw; u.hr.rotation.x=-sw; u.kl.rotation.x=Math.max(0,-sw)*.6; u.kr.rotation.x=Math.max(0,sw)*.6; u.al.rotation.x=-sw*.7; u.ar.rotation.x=sw*.7; u.el.rotation.x=-.3-Math.max(0,sw)*.35; u.er.rotation.x=-.3-Math.max(0,-sw)*.35; }
+  if(window.CROWD) safe('crowd',()=>CROWD.tick(U.grp,dt,ROOM.dimM)); }
 window.SCHOOLPASS=function(test){ if(test) stuForce=true; if(ROOM.stu){ ROOM.stu.grp.visible=stuOn(); ROOM.stu.on=stuOn(); } return stuBell(); };
 /* ceiling speakers in a school (owner 2026-12-19, his photo of one: a flat grey cloth grille, fine vertical ribs, a faint round driver under it,
    set into the dropped ceiling in place of a tile, 2 x 4 ft in the tile grid). One about every 6 m over the halls and rooms, clear of the
@@ -925,7 +927,7 @@ function switchNear(){ const r=ROOM.r; let near=false;
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=ROOM.hs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(hn!==(hoopBtn.style.display==='grid')){ hoopBtn.style.display=hn?'grid':'none'; if(hn) hoopLabel(); } }
   { let bn=false; if(r&&ROOM.bs&&ROOM.ble&&mode==='walk'){ const q=loc(r,S.lat,S.lng); bn=ROOM.bs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(bn!==(bleBtn.style.display==='block')){ bleBtn.style.display=bn?'block':'none'; if(bn) bleLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; ROOM.stu=null; stuForce=false; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; if(ROOM.stu&&window.CROWD) safe('crowd drop',()=>CROWD.drop(ROOM.stu.grp)); ROOM.stu=null; stuForce=false; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
@@ -1314,7 +1316,7 @@ function walkStep(dt,st,gas,now){
   // car layer: you at the centre, the parked vehicle where you left it (same projection as the traffic)
   const m=mpp(S.lat,S.zoom), sc=WX/m, b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
   person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.position.y=(W.jumpY||0)*sc; shade.position.y=.02-(W.jumpY||0); person.visible=CAMX.d>.5&&!(window.GOLF&&GOLF.hidden);   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
-  if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); curtTick(dt); bleTick(dt); }
+  if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); curtTick(dt); bleTick(dt); safe('students tick',()=>stuTick(dt)); if(ROOM.stu&&ROOM.stu.moving&&ROOM.stu.on) dirty=true; }
   /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
   let playing=false;
   if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&!chaseIn&&(FPV.on||indoorChase||CAMX.fromRoom)?IN.rec:null;

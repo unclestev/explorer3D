@@ -1070,7 +1070,22 @@ function fpArms(){
 }
 function dispose(root){ const i=live.indexOf(root); if(i>=0) live.splice(i,1); dropFig(root); }
 
+/* another person of their own (js/enh/crowd.js): any height, not tied to ⚙️ Appearance, null until the model has loaded */
+function extra(female,height){
+  const src=female?SRC_F:SRC, met=female?FEMALE:MALE; if(!src) return null;
+  const root=new THREE.Group(), fig=buildSkin({model:female?'female':'male'},{},src,met), s=height/met.h; fig.scale.set(s,s,s); root.add(fig);
+  const J=fig.userData; J.root=root; root.userData=J; standSkin(J); return root;
+}
+/* sitting on a seat `seat` metres up, feet on the floor, hands in front */
+function sit(root,seat){ const J=root.userData; if(!J||!J.skinned) return;
+  const s=J.fig.scale.x, k=mk(J), y0=seat-J.met.hip*s; resetSkin(J); J.fig.position.y=y0; J.fig.updateWorldMatrix(true,true);
+  const floor=-y0/s+ank(J);
+  legToSkin(J,'L',-.11*k,floor,-.40*k,0); legToSkin(J,'R',.11*k,floor,-.40*k,0);
+  armToSkin(J,'L',-.13*k,J.met.hip+.16,-.30*k,[-.36*k,J.met.hip+.22,.08]); armToSkin(J,'R',.13*k,J.met.hip+.16,-.30*k,[.36*k,J.met.hip+.22,.08]);
+  relax(J,'L',.3); relax(J,'R',.3); placeWrist(J);
+}
 window.PEOPLE={
+  extra, sit,
   look:()=>sanitize(LOOK), set:setLook, build, attach, mount, pose, wave, golf, bowl, eye,
   mat:name=>playerMats()[name]||null, fpArms,
   onChange:fn=>{ listeners.push(fn); },
