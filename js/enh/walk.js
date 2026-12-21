@@ -354,7 +354,7 @@ function roomLook(r,SH){
   else if(kind==='store'){ L.HC=Math.max(3.6,Math.min(5,H-1.4)); L.wallM=imat('drywall','#ddd5c0'); L.floorM=storeMat('floor'); L.ceilM=storeMat('ceil'); L.biz=window.INTERIOR&&INTERIOR.storeLook?INTERIOR.storeLook():null; }   /* a Meijer / Walmart is stocked as a grocery (owner 2026-12-12) */
   else if(kind==='school'){ const w=pickOf([['#efe7cf','#c8b58d'],['#e9eef0','#7f9db5'],['#efe9dd','#8aa58a']],R), chk=R()<.4; L.HC=Math.max(2.6,Math.min(3.6,H-.4));                  // the ground floor of a two-storey school
     L.wallM=imat('block','#ffffff',w[0],w[1]); L.floorM=imat('vct','#ffffff',chk?'chk':'spk',0,.18); L.ceilM=storeMat('ceil');
-    if(r.gym){ L.trof=false; L.HC=Math.max(6,Math.min(9.5,H-.9)); L.floorM=imat('planks','#e0b070',0,0,.2); L.ceilM=imat('deck','#e4e4e4'); } }   // the gymnasium: a varnished wood floor under a high roof deck
+    if(r.gym){ L.trof=false; L.HC=Math.max(6,Math.min(13,H-.9)); L.floorM=imat('planks','#e0b070',0,0,.2); L.ceilM=imat('deck','#e4e4e4'); } }   // the gymnasium: a varnished wood floor under a high roof deck
   else if(kind==='arena'){ L.trof=false; L.HC=Math.max(7,Math.min(11,H-.8)); L.wallM=imat('block','#ffffff','#dfe3e6','#8f9aa3'); L.floorM=imat('concrete','#cfcfcb',0,0,.2); L.ceilM=imat('deck','#d8dde2'); }   // an ice arena: full-height block walls (nothing outside is drawn from first person), concrete concourse, a roof deck that hides while you skate (chase camera)
   else if(kind==='office'){ L.HC=3; L.wallM=imat('drywall',pickOf(['#f4f3f0','#e6e8ea','#eee9df'],R)); L.floorM=imat('ctile',pickOf(['#9aa0a6','#7b8794','#a39d92','#6a6e73'],R),0,0,.18); L.ceilM=storeMat('ceil'); }
   else if(kind==='industrial'){ L.HC=Math.max(3.4,Math.min(5,H-.6)); L.wallM=imat('metal',pickOf(['#cfd3d6','#d8d0bf','#b9c3cc'],R)); L.floorM=imat('concrete','#d4d4d0',0,0,.18); L.ceilM=imat('deck','#dcdcdc'); }
@@ -368,7 +368,7 @@ function gymDecor(g,p,HC,r,TH2){
   /* works for any school gym (owner 2026-11-24), whatever its outline: everything is measured along the room's own long axis
      (its longest wall) and across it, trusses and lights are cut to the inside of the outline, and the doors and windows are
      the room's real ones (r.doors, r.win: the same openings the outside shows) — nothing painted on that isn't there */
-  const o=TH2+.014, tan=[], stripe=[], panel=[], pad=[], ban=[], gold=[], dfr=[];
+  const o=TH2+.014, tan=[], stripe=[], ora=[], panel=[], pad=[], ban=[], gold=[], dfr=[];
   const n=p.length, DH=2.12;
   const gaps=i=>(r.doors||[]).filter(d=>d.ei===i).map(d=>[d.s0-.15,d.s1+.15]).sort((a,b)=>a[0]-b[0]);
   const wins=i=>(r.win||[]).filter(w=>w.ei===i);
@@ -381,6 +381,10 @@ function gymDecor(g,p,HC,r,TH2){
   const across=u=>{ const hits=[]; for(let i=0;i<n;i++){ const a=p[i], b=p[(i+1)%n], ua=a[0]*UX+a[1]*UY, ub=b[0]*UX+b[1]*UY; if((ua>u)===(ub>u)) continue;
       const t=(u-ua)/(ub-ua); hits.push((a[0]+(b[0]-a[0])*t)*VX+(a[1]+(b[1]-a[1])*t)*VY); }
     hits.sort((x,y)=>x-y); let seg=null; for(let k=0;k+1<hits.length;k+=2){ const s0=hits[k], s1=hits[k+1]; if(!seg||s1-s0>seg[1]-seg[0]) seg=[s0,s1]; } return seg; };
+  /* where a line along the room (at v) is inside the outline: the stretch from end to end (the other way round from `across`) */
+  const along=v=>{ const hits=[]; for(let i=0;i<n;i++){ const a=p[i], b=p[(i+1)%n], va=a[0]*VX+a[1]*VY, vb=b[0]*VX+b[1]*VY; if((va>v)===(vb>v)) continue;
+      const t=(v-va)/(vb-va); hits.push((a[0]+(b[0]-a[0])*t)*UX+(a[1]+(b[1]-a[1])*t)*UY); }
+    hits.sort((x,y)=>x-y); let seg=null; for(let k=0;k+1<hits.length;k+=2){ const s0=hits[k], s1=hits[k+1]; if(!seg||s1-s0>seg[1]-seg[0]) seg=[s0,s1]; } return seg; };
   const wallOf=i=>{ const a=p[i], b=p[(i+1)%n], L=Math.hypot(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L; return {i,a,b,L,ux,uy,nx:uy,ny:-ux}; };
   // the long wall facing the longest one (for the bleachers) and the longest wall across (for the scoreboard)
   let opp=null, cross=null; for(let i=0;i<n;i++){ if(i===bi) continue; const w=wallOf(i), par=Math.abs(w.ux*UX+w.uy*UY), mid=((w.a[0]+w.b[0])/2)*VX+((w.a[1]+w.b[1])/2)*VY;
@@ -390,17 +394,18 @@ function gymDecor(g,p,HC,r,TH2){
   for(let i=0;i<n;i++){ const a=p[i], b=p[(i+1)%n], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<3) continue;
     const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=(t,off)=>[a[0]+ux*t-nx*off,a[1]+uy*t-ny*off];
     const spans=[]; { let t=.2; for(const [g0,g1] of gaps(i)){ if(g0>t) spans.push([t,g0]); t=Math.max(t,g1); } if(L-.2>t) spans.push([t,L-.2]); }
-    for(const [t0,t1] of spans){ quad(tan,at(t0,o),at(t1,o),0,2.9); quad(stripe,at(t0,o),at(t1,o),2.9,3.25); }
-    const W2=wins(i), free=(s0,s1,y0,y1)=>(r.doors||[]).every(d=>d.ei!==i||s1<d.s0-.3||s0>d.s1+.3)&&W2.every(w=>s1<w.s0-.25||s0>w.s1+.25||y1<w.b-.1||y0>w.h+.1);
-    for(let s=2.4;s+1.3<L-1;s+=2.1) if(free(s,s+1.3,3.5,PH)){ quad(panel,at(s,o+.004),at(s+1.3,o+.004),3.5,PH); s+=2.1; }                       // the tall black acoustic panels, between the windows
-    for(const d of (r.doors||[]).filter(d=>d.ei===i)){ const h=DH+.12;                                                                           // a red frame round each real door (the photo's red-framed glass doors)
+    /* owner 2026-12-20 (photo of the real gym): tan block to 4.3 m with a dark band on top, orange walls above it, no panels or banners */
+    for(const [t0,t1] of spans) quad(tan,at(t0,o),at(t1,o),0,4.3);
+    quad(stripe,at(.2,o),at(L-.2,o),4.3,4.45);
+    const W2=wins(i).slice().sort((x,y)=>x.s0-y.s0); { let cur=.2; for(const w of W2){ if(w.s0>cur) quad(ora,at(cur,o),at(w.s0,o),4.45,HC); quad(ora,at(w.s0,o),at(w.s1,o),4.45,w.b); quad(ora,at(w.s0,o),at(w.s1,o),w.h,HC); cur=Math.max(cur,w.s1); } if(L-.2>cur) quad(ora,at(cur,o),at(L-.2,o),4.45,HC); }
+    for(const d of (r.doors||[]).filter(d=>d.ei===i)){ const h=DH+.12;                                                                           // a frame round each real door
       quad(dfr,at(d.s0-.14,o+.02),at(d.s0,o+.02),0,h); quad(dfr,at(d.s1,o+.02),at(d.s1+.14,o+.02),0,h); quad(dfr,at(d.s0-.14,o+.02),at(d.s1+.14,o+.02),DH,h); }
-    if(i===bi){ const m=L/2; if(free(m-6,m+6,.15,2.7)) quad(pad,at(m-6,o+.004),at(m+6,o+.004),.15,2.7); }                                          // the black wall pad
-    if(i===bi||(opp&&i===opp.i)) for(let s=3;s+.9<L-2;s+=1.7) if(free(s,s+.9,3.5,4.6)){ quad(ban,at(s,o+.006),at(s+.9,o+.006),3.5,4.6); quad(gold,at(s+.2,o+.008),at(s+.7,o+.008),3.85,4.3); }   // black and gold banners
   }
   const mk=(arr,col,emi)=>{ if(arr.length){ const m=rmat('gym'+col,col,emi||0x000000); (GYMM.list=GYMM.list||[]).includes(m)||GYMM.list.push(m); g.add(meshOf(arr,m)); } };
-  mk(tan,0xc9a468,0x4a3c20); mk(stripe,0x1d2026,0x08090b); mk(panel,0x14161a,0x040405); mk(pad,0x111317,0x030304);
-  mk(dfr,0x8a2020,0x2a0808); mk(ban,0x15171b,0x050506); mk(gold,0xd7b24a,0x4a3c10);
+  mk(tan,0xb9aa8e,0x2c271c); mk(stripe,0x8a7d66,0x1c1912); mk(ora,0xe0915c,0x4a2a14); mk(dfr,0x7a5a34,0x1e1608);
+  /* the blue sign over a door, as in the photo */
+  { const dd=(r.doors||[]).find(d=>cross&&d.ei===cross.i)||(r.doors||[])[0]; if(dd){ const w=wallOf(dd.ei), sm=(dd.s0+dd.s1)/2, c=document.createElement('canvas'); c.width=460; c.height=100; const x=c.getContext('2d'); x.fillStyle='#e0842c'; x.fillRect(0,0,460,100); x.fillStyle='#14306a'; x.fillRect(6,6,448,88); x.fillStyle='#fff'; x.font='bold 40px Arial, sans-serif'; x.textAlign='center'; x.fillText('TRAUGHBER',230,50); x.font='bold 30px Arial, sans-serif'; x.fillText('JUNIOR HIGH',230,86);
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)})); m.position.set(w.a[0]+w.ux*sm-w.nx*(TH2+.03),2.95,-(w.a[1]+w.uy*sm-w.ny*(TH2+.03))); m.rotation.y=Math.atan2(-w.nx,w.ny); g.add(m); } }
   // the floor: court lines on the maple, along the room's long side
   const CL=Math.max(10,Math.min(28,LU-4)), CW=Math.max(6,Math.min(15,LV-3));
   const R3=window.HOOPGAME?HOOPGAME.line(CL,CW):Math.min(6,CW/2-.45);   /* the three-point line's radius: js/enh/hoops.js scores by the same one */
@@ -416,13 +421,27 @@ function gymDecor(g,p,HC,r,TH2){
     const t=new THREE.CanvasTexture(c); t.anisotropy=8;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(CL,CW),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.75,depthWrite:false}));
     m.rotation.x=-Math.PI/2; m.rotation.z=ang; m.position.set(cx,.016,-cy); m.renderOrder=2; g.add(m); }
-  // folded bleachers along the opposite long wall, on its longest stretch without a door
+  /* bleachers (owner 2026-12-20, photo of black ones with yellow letters): 14 rows, 7 m tall, black with one big yellow TBJS across the middle;
+     a wall switch rolls them out or folds them against the wall (10 s); out, they are solid */
+  ROOM.ble=null;
   if(opp){ const ds=(r.doors||[]).filter(d=>d.ei===opp.i).map(d=>[d.s0-1,d.s1+1]).sort((x,y)=>x[0]-y[0]); let sp=null, t=.5;
     for(const [g0,g1] of ds.concat([[opp.L-.5,opp.L]])){ if(g0-t>(sp?sp[1]-sp[0]:0)) sp=[t,g0]; t=Math.max(t,g1); }
-    const bl=sp?Math.min(sp[1]-sp[0]-.5,opp.L*.7,40):0;
-    if(bl>=5){ const {a,ux,uy,nx,ny}=opp, sm=(sp[0]+sp[1])/2, mx=a[0]+ux*sm-nx*(TH2+.9), my=a[1]+uy*sm-ny*(TH2+.9);
-      const bl3=new THREE.Mesh(new THREE.BoxGeometry(bl,3.2,1.5),rmat('bleach',0x1c2433,0x0a0e16)); bl3.position.set(mx,1.6,-my); bl3.rotation.y=Math.atan2(uy,ux); g.add(bl3);
-      for(const y of [.8,1.6,2.4]){ const rl=new THREE.Mesh(new THREE.BoxGeometry(bl,.05,.04),rmat('rail',0x2d5fd0,0x102050)); rl.position.set(mx-nx*.77,y,-(my-ny*.77)); rl.rotation.y=bl3.rotation.y; g.add(rl); } } }
+    const bl=sp?Math.min(sp[1]-sp[0]-.5,opp.L*.7,30):0;
+    if(bl>=5){ const {a,ux,uy,nx,ny}=opp, sm=(sp[0]+sp[1])/2, NS=14, rise=.5, run=.56, mx=a[0]+ux*sm-nx*(TH2+.04), my=a[1]+uy*sm-ny*(TH2+.04), B=new THREE.Group();
+      B.position.set(mx,0,-my); B.rotation.y=Math.atan2(uy,ux); g.add(B);                 /* local x along the wall, local -z into the room */
+      const blk=rmat('bleachB',0x17181b,0x060607), deckM=rmat('bleachD',0x26282c,0x0a0a0c);
+      /* one big TBJS across the middle of the stack, drawn on one canvas and cut into a slice per row (owner 2026-12-20: "big letters in the middle, not the small ones all over") */
+      const key='bleachBig'+Math.round(bl*4), rm=(()=>{ if(!MATS[key]){ const w=2048, h=Math.max(64,Math.round(w*NS*rise/bl)), c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+          x.fillStyle='#16171a'; x.fillRect(0,0,w,h); x.fillStyle='#f4c430'; x.font='bold '+Math.round(h*.8)+'px Impact, Arial Black, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('TBJS',w/2,h*.54);
+          x.fillStyle='#2a2c31'; for(let k=0;k<NS;k++) x.fillRect(0,k*h/NS,w,Math.max(2,h/NS*.07));
+          const tx=new THREE.CanvasTexture(c); tx.anisotropy=4; MATS[key]=[]; for(let k=0;k<NS;k++){ const t=tx.clone(); t.needsUpdate=true; t.repeat.set(1,1/NS); t.offset.set(0,k/NS); const m=new THREE.MeshLambertMaterial({map:t,emissive:0x0d0d0d}); MATS[key].push(m); (GYMM.list=GYMM.list||[]).push(m); } }
+        return MATS[key]; })(), rows=[];
+      const back=new THREE.Mesh(new THREE.BoxGeometry(bl,NS*rise,.06),blk); back.position.set(0,NS*rise/2,-.03); B.add(back);
+      for(let i=0;i<NS;i++){ const f=new THREE.Mesh(new THREE.BoxGeometry(bl,rise,.06),[blk,blk,deckM,blk,blk,rm[i]]), d=new THREE.Mesh(new THREE.BoxGeometry(bl,.05,1),deckM); B.add(f); B.add(d); rows.push({f,d}); }
+      const poles=new THREE.Group(); B.add(poles);                                          /* a rail with loops at each end of the front row, like the photo's */
+      for(const sg of [-1,1]){ const px=sg*(bl/2-.35), pm=rmat('hcab',0x1b1c1f,0x050506), p1=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,3.4,8),pm); p1.position.set(px,1.7,0); poles.add(p1);
+        for(const y of [.9,1.6,2.3,3.0]){ const lp=new THREE.Mesh(new THREE.TorusGeometry(.2,.012,6,14),pm); lp.rotation.y=Math.PI/2; lp.position.set(px,y,-.05); poles.add(lp); } }
+      const ble={B,rows,poles,NS,rise,run,bl,mx,my,ux,uy,nx,ny,depth:1,o:BLEO[r.key]||0,t:BLEO[r.key]||0}; ROOM.ble=ble; blePose(); } }
   // the scoreboard high on the end wall, beside any window there
   /* a second board on the opposite end wall (owner 2026-12-19: "put another Scoreboard on the other side of the gym"): the same canvas and texture, so both always show the same score and clock */
   let cross2=null; if(cross){ for(let i=0;i<n;i++){ if(i===cross.i) continue; const w=wallOf(i); if(Math.abs(w.ux*UX+w.uy*UY)<.3&&w.L>=6&&w.nx*cross.nx+w.ny*cross.ny<-.5&&(!cross2||w.L>cross2.L)) cross2=w; } }
@@ -448,24 +467,29 @@ function gymDecor(g,p,HC,r,TH2){
     for(const e of [-1,1]){ const us=um+e*(LU/2-TH2-.6), sg=across(us); if(sg&&sg[1]-sg[0]>=6) put('sub',us,e<0?sg[1]-TH2-.7:sg[0]+TH2+.7,.35); }
     if(list.length) ROOM.spk=list; }
   // the hoops hang up under the trusses on cables; a wall switch lowers them slowly (owner 2026-11-24), another raises them again
-  { const list=[], up=Math.max(1.5,HC-1.6-3.6), o0=HOOPO[r.key]||[];
+  { const list=[], up=Math.max(1.5,HC-1.4-4.12-1.5), o0=HOOPO[r.key]||[];
     /* the two end baskets (e = which end) and, across the court from each other, two side baskets (owner 2026-12-19): board toward the wall, rim toward the middle; ax = the way the rim points away from the board's plane */
     const sv=(()=>{ let half=CW/2+.5; for(const q of [1,-1]){ const seg=across(um+q*CL/4); if(!seg) return 0; half=Math.min(half,(seg[1]-seg[0])/2-TH2-2.4); } return half>=3?half:0; })();   /* quarter point, so the divider curtain at the middle isn't in the way */
     const specs=[[-1,0],[1,0]].concat(sv?[[-1,1],[1,1],[-1,-1],[1,-1]]:[]);   /* a pair on each side of the divider curtain */
-    for(const [e,side] of specs){ const hx=side?cx+UX*side*CL/4+VX*e*sv:cx+UX*e*(CL/2-1.2), hy=side?cy+UY*side*CL/4+VY*e*sv:cy+UY*e*(CL/2-1.2), th=side?ang+Math.PI/2:ang, H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=th; g.add(H);
-      const bb=new THREE.Mesh(new THREE.BoxGeometry(.06,1.05,1.8),rmat('board',0xf0f0f0,0x303030)); bb.position.set(0,3.6,0); H.add(bb);
-      const sq=new THREE.Mesh(new THREE.BoxGeometry(.065,.36,.6),rmat('boardsq',0xd9d9d9,0x202020)); sq.position.set(0,3.35,0); H.add(sq);
-      const rim=new THREE.Mesh(new THREE.TorusGeometry(.23,.015,6,20),rmat('rim',0xe8571a,0x401808)); rim.rotation.x=Math.PI/2; rim.position.set(-.45*e,3.05,0); H.add(rim);
-      const net=new THREE.Mesh(new THREE.CylinderGeometry(.23,.13,.4,12,1,true),new THREE.MeshBasicMaterial({color:0xf4f4f4,wireframe:true})); net.position.set(-.45*e,2.85,0); H.add(net);
-      const arm=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,.05),rmat('harm',0x2a2c30,0x08080a)); arm.position.set(-.25*e,3.05,0); H.add(arm);
-      const cabs=[-.7,.7].map(z=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1,6),rmat('hcab',0x1b1c1f,0x050506)); c.position.set(0,0,z); H.add(c); return c; });
-      list.push({H,cabs,e,side:!!side,ax:[Math.cos(th),Math.sin(th)],o:o0[list.length]||0,t:o0[list.length]||0}); }
+    for(const [e,side] of specs){ const hx=side?cx+UX*side*CL/4+VX*e*sv:cx+UX*e*(CL/2-1.2), hy=side?cy+UY*side*CL/4+VY*e*sv:cy+UY*e*(CL/2-1.2), th=side?ang+Math.PI/2:ang, H=new THREE.Group(); H.position.set(hx,0,-hy); H.rotation.y=th; g.add(H); const S=new THREE.Group(); H.add(S);
+      /* the hoop as in the owner's photo (2026-12-20): a clear glass board in a white frame hung from a beam under the roof by a centre pole and two slanted struts */
+      if(!MATS.glassB) MATS.glassB=new THREE.MeshLambertMaterial({color:0xcfe3ea,emissive:0x1a2428,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false});
+      const bb=new THREE.Mesh(new THREE.BoxGeometry(.03,1.05,1.8),MATS.glassB); bb.position.set(0,3.6,0); S.add(bb);
+      const wm=rmat('boardfr',0xf2f2f2,0x383838), fb=(sx,sy,sz,y,z)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),wm); m.position.set(0,y,z); S.add(m); };
+      fb(.07,.05,1.85,4.125,0); fb(.07,.05,1.85,3.075,0); fb(.07,1.05,.05,3.6,.9); fb(.07,1.05,.05,3.6,-.9);
+      fb(.075,.025,.6,3.53,0); fb(.075,.025,.6,3.17,0); fb(.075,.36,.025,3.35,.3); fb(.075,.36,.025,3.35,-.3);
+      const beam=new THREE.Mesh(new THREE.BoxGeometry(.12,.14,3.2),rmat('hcab',0x1b1c1f,0x050506)); beam.position.set(.1*e,6,0); H.add(beam);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.23,.015,6,20),rmat('rim',0xe8571a,0x401808)); rim.rotation.x=Math.PI/2; rim.position.set(-.45*e,3.05,0); S.add(rim);
+      const net=new THREE.Mesh(new THREE.CylinderGeometry(.23,.13,.4,12,1,true),new THREE.MeshBasicMaterial({color:0xf4f4f4,wireframe:true})); net.position.set(-.45*e,2.85,0); S.add(net);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,.05),rmat('harm',0x2a2c30,0x08080a)); arm.position.set(-.25*e,3.05,0); S.add(arm);
+      const cabs=[0,-1,1].map(z=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(z?.02:.035,z?.02:.035,1,8),rmat('hcab',0x1b1c1f,0x050506)); c.position.set(.1*e,0,0); S.add(c); return c; });
+      list.push({H,S,cabs,beam,e,side:!!side,ax:[Math.cos(th),Math.sin(th)],o:o0[list.length]||0,t:o0[list.length]||0}); }
     ROOM.hoops={list,up,top:HC-1.4,o:Math.max(0,...list.map(q=>q.o)),t:Math.max(0,...list.map(q=>q.t)),lt:0}; ROOM.hoops.lt=ROOM.hoops.t; hoopPose(); }
   /* a gym divider curtain across the middle (owner 2026-12-19, from his photo of Traughber's): a grey vinyl curtain rolled up in a lumpy tube hung just under the middle truss; a wall switch lowers it
      (12 s) to a hand's width off the floor and it splits the gym in two (walking can't cross it); the switch raises it again. */
-  { const seg=across(um), yb=HC-1.4;
-    if(seg&&seg[1]-seg[0]>=8){ const s0=seg[0]+TH2+.05, s1=seg[1]-TH2-.05, W=s1-s0, vc=(s0+s1)/2, c=[UX*um+VX*vc,UY*um+VY*vc], C=new THREE.Group();
-      C.position.set(c[0],0,-c[1]); C.rotation.y=ang+Math.PI/2; g.add(C);                      /* local x runs across the room, local z along it */
+  { const seg0=along(vm), yb=HC-1.4, seg=seg0&&[seg0[0]+5,seg0[1]-5];   /* owner 2026-12-20: it runs the long way down the middle; stops 5 m short of each end so the end hoops stay clear */
+    if(seg&&seg[1]-seg[0]>=8){ const s0=seg[0], s1=seg[1], W=s1-s0, uc2=(s0+s1)/2, c=[UX*uc2+VX*vm,UY*uc2+VY*vm], C=new THREE.Group();
+      C.position.set(c[0],0,-c[1]); C.rotation.y=ang; g.add(C);                      /* local x runs along the room, local z across it */
       const top=yb-.3, hD=top-.12, cm=rmat('curt',0x5b5e63,0x202225), cm2=rmat('curtd',0x44474b,0x141517);
       const tg=new THREE.CylinderGeometry(.24,.24,W,12,Math.max(8,Math.round(W/.45)),false); tg.rotateZ(Math.PI/2); { const ps=tg.attributes.position; for(let i=0;i<ps.count;i++){ const x=ps.getX(i), y=ps.getY(i), z=ps.getZ(i), k=1+.13*Math.sin(x*2.3)+.07*Math.sin(x*5.1+1); ps.setY(i,y*k+.04*Math.sin(x*.9)); ps.setZ(i,z*k); } tg.computeVertexNormals(); }
       const tube=new THREE.Mesh(tg,cm); tube.position.set(0,top,0); C.add(tube);
@@ -474,7 +498,7 @@ function gymDecor(g,p,HC,r,TH2){
       const rail=new THREE.Mesh(new THREE.BoxGeometry(W,.03,.03),rmat('hcab',0x1b1c1f,0x050506)); rail.position.set(0,yb-.03,0); C.add(rail);
       for(let x=-W/2+1.2;x<W/2-.6;x+=3){ const hk=new THREE.Mesh(new THREE.BoxGeometry(.07,.12,.07),rmat('hcab',0x1b1c1f,0x050506)); hk.position.set(x,yb-.1,0); C.add(hk); }
       const bar=new THREE.Mesh(new THREE.BoxGeometry(W,.06,.06),rmat('hcab',0x1b1c1f,0x050506)); C.add(bar);       /* the weighted hem */
-      ROOM.curt={C,tube,sheet,bar,top,hD,W,uc:um,UX,UY,o:CURTO[r.key]||0,t:CURTO[r.key]||0}; curtPose(); } }
+      ROOM.curt={C,tube,sheet,bar,top,hD,W,uc:vm,UX:VX,UY:VY,ang,s0,s1,o:CURTO[r.key]||0,t:CURTO[r.key]||0}; curtPose(); } }
   /* the roof: white steel trusses across the room every ~6 m, each running wall to wall (cut to the inside of the outline, so
      none pokes through a wall), with round high-bay lights hung under them, kept 1.8 m clear of the walls */
   { const nT=Math.max(2,Math.floor(LU/6)), yb=HC-1.4, yt=HC-.2, rows=[];
@@ -486,8 +510,10 @@ function gymDecor(g,p,HC,r,TH2){
       for(const y of [yb,yt]){ dm.position.set(m[0],y,-m[1]); dm.rotation.set(0,rotV,0); dm.scale.set(L,1,1); dm.updateMatrix(); chords.setMatrixAt(ci++,dm.matrix); }
       for(let j=0;j<q.n;j++){ const a=q.s0+j*L/q.n, b=a+L/q.n, up=j%2===0, ya=up?yb:yt, yc=up?yt:yb, e=P(q.u,(a+b)/2), L2=Math.hypot(L/q.n,yc-ya);
         dm.position.set(e[0],(ya+yc)/2,-e[1]); dm.rotation.set(0,rotV,0); dm.rotateZ(Math.atan2(yc-ya,L/q.n)); dm.scale.set(L2,1,1); dm.updateMatrix(); diags.setMatrixAt(di++,dm.matrix); }
-      const c0=q.s0+1.8, c1=q.s1-1.8, nb=c1<c0?0:Math.max(1,Math.round((c1-c0)/7)+1);                                                       // lights every ~7 m along it
-      for(let j=0;j<nb;j++) bulbs.push([...P(q.u,nb>1?c0+j*(c1-c0)/(nb-1):(c0+c1)/2),q.k%2]); }
+      /* the lights sit up on the ceiling (owner 2026-12-19: "put it on the ceiling instead of those metal poles"): halfway between two trusses, not hung from them */
+      const u2=q.u+LU/nT/2, sg2=u2<u0+LU-1.2?across(u2):null; if(!sg2) continue;
+      const c0=sg2[0]+TH2+1.8, c1=sg2[1]-TH2-1.8, nb=c1<c0?0:Math.max(1,Math.round((c1-c0)/7)+1);                                               // lights every ~7 m along it
+      for(let j=0;j<nb;j++) bulbs.push([...P(u2,nb>1?c0+j*(c1-c0)/(nb-1):(c0+c1)/2),q.k%2]); }
     chords.count=ci; diags.count=di; chords.instanceMatrix.needsUpdate=diags.instanceMatrix.needsUpdate=true; chords.frustumCulled=diags.frustumCulled=false; g.add(chords); g.add(diags);
     // round UFO high-bay lights (owner 2026-11-24, product photo): black finned body with a ring, hook up to the truss, white lens under it, a soft glow
     // two banks of lights (every other truss), one per switch (owner 2026-11-24: "add light switches in the gym")
@@ -499,12 +525,12 @@ function gymDecor(g,p,HC,r,TH2){
     const cnt=[0,1,2].map(k=>bulbs.filter(q=>q[2]===k).length);
     const lens=[0,1,2].map(k=>new THREE.InstancedMesh(new THREE.CircleGeometry(.31,16),lms[k],Math.max(1,cnt[k]))), knob=[0,1,2].map(k=>new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.075,.07,16),lms[k],Math.max(1,cnt[k]))),
       halo=[0,1,2].map(k=>new THREE.InstancedMesh(new THREE.CircleGeometry(1.1,12),glowM,Math.max(1,cnt[k]))), ci2=[0,0,0];
-    bulbs.forEach(([bx,by,bk],i)=>{ const y=yb-.7, j2=ci2[bk]++;
-      dm.rotation.set(0,(i*1.7)%6.28,0); dm.scale.set(1,1,1); dm.position.set(bx,y,-by); dm.updateMatrix(); body.setMatrixAt(i,dm.matrix); hook.setMatrixAt(i,dm.matrix);
-      dm.rotation.set(Math.PI/2,0,0); dm.position.set(bx,y+.025,-by); dm.updateMatrix(); lens[bk].setMatrixAt(j2,dm.matrix);
-      dm.rotation.set(0,0,0); dm.position.set(bx,y-.01,-by); dm.updateMatrix(); knob[bk].setMatrixAt(j2,dm.matrix);
-      dm.rotation.set(Math.PI/2,0,0); dm.position.set(bx,y-.15,-by); dm.updateMatrix(); halo[bk].setMatrixAt(j2,dm.matrix); });
-    body.count=hook.count=bulbs.length; for(const k of [0,1,2]){ lens[k].count=knob[k].count=halo[k].count=cnt[k]; halo[k].renderOrder=1; }
+    bulbs.forEach(([bx,by,bk],i)=>{ const y=HC-.16, j2=ci2[bk]++;   /* a low flush-mounted body against the ceiling, no hook or hanger */
+      dm.rotation.set(0,(i*1.7)%6.28,0); dm.scale.set(1,.35,1); dm.position.set(bx,y,-by); dm.updateMatrix(); body.setMatrixAt(i,dm.matrix);
+      dm.rotation.set(Math.PI/2,0,0); dm.scale.set(1,1,1); dm.position.set(bx,y+.01,-by); dm.updateMatrix(); lens[bk].setMatrixAt(j2,dm.matrix);
+      dm.rotation.set(0,0,0); dm.position.set(bx,y-.005,-by); dm.updateMatrix(); knob[bk].setMatrixAt(j2,dm.matrix);
+      dm.rotation.set(Math.PI/2,0,0); dm.position.set(bx,y-.08,-by); dm.updateMatrix(); halo[bk].setMatrixAt(j2,dm.matrix); });
+    body.count=bulbs.length; hook.count=0; for(const k of [0,1,2]){ lens[k].count=knob[k].count=halo[k].count=cnt[k]; halo[k].renderOrder=1; }
     for(const o of [body,hook,...lens,...knob,...halo]){ o.instanceMatrix.needsUpdate=true; o.frustumCulled=false; g.add(o); }
     ROOM.glow=[[halo[0]],[halo[1]],[halo[2]]]; ROOM.tro=lms; }
 }
@@ -584,7 +610,8 @@ function buildRoom(r){
   if(LK.biz&&LK.biz.fam==='bowling'){ if(window.BOWLING) safe('lanes',()=>{ const res=BOWLING.build(g,r,{HC}); if(res) ROOM.gm=(ROOM.gm||[]).concat(res.mats); }); }   /* the lanes, always (js/enh/bowling.js) */
   else if(LK.biz&&!r.thru&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
     if(res&&res.mats.length) ROOM.gm=(ROOM.gm||[]).concat(res.mats); });
-  if(LK.trof){ troffers(g,p,HC,GZ&&GZ.ring); if(!r.gym&&((LK.kind==='school')||(LK.biz&&LK.biz.type==='schoolrooms'))) safe('ceiling speakers',()=>ceilSpk(g,p,HC,GZ&&GZ.ring)); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
+  if(r.gym) safe('students',()=>students(g,r,HC,LK));
+  if(LK.trof){ troffers(g,p,HC,GZ&&GZ.ring,r); safe('hall lights',()=>hallStrips(g,r,HC)); if(!r.gym&&((LK.kind==='school')||(LK.biz&&LK.biz.type==='schoolrooms'))) safe('students',()=>students(g,r,HC,LK)); if(!r.gym&&((LK.kind==='school')||(LK.biz&&LK.biz.type==='schoolrooms'))) safe('ceiling speakers',()=>ceilSpk(g,p,HC,GZ&&GZ.ring)); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
   else { let cx=0,cy=0; for(const q of p){ cx+=q[0]; cy+=q[1]; } cx/=p.length; cy/=p.length;       // a ceiling light in the middle of the room
     if(inP(p,cx,cy)&&!r.gym){ const [x3,z3]=to3(cx,cy);
       const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.03,24),trimM); base.position.set(x3,HC-.015,z3); g.add(base);
@@ -599,6 +626,7 @@ function buildRoom(r){
       H.list.forEach((q,i)=>{ q.lvs=[leverAt(ph,(i-(nH-1)/2)*.045,blue)]; });
       ROOM.hs=[[q0[0]+ax*dh,q0[1]-az*dh]];
       let dc=0; if(ROOM.curt){ dc=.17+wH+.025+.05; const pc=plateAt(dc,.1); leverAt(pc,0,rmat('swlever3',0x8a8d92,0x3a3b3d)); ROOM.cs=[[q0[0]+ax*dc,q0[1]-az*dc]]; }
+      if(ROOM.ble){ const db=ROOM.curt?dc+.125:.17+wH+.025+.05, pb=plateAt(db,.1); leverAt(pb,0,rmat('swlever4',0xe8c23a,0x5a4a10)); ROOM.bs=[[q0[0]+ax*db,q0[1]-az*db]]; }   /* the bleachers' lever */
       /* the same bank on the opposite wall: a half-turn about the middle of the gym, if that spot is a wall too (a plain rectangle is) */
       { const p=r.p; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
         const mx=(x0+x1)/2, my=(y0+y1)/2, pl0=ROOM.bank[0], rx=pl0.position.x, ry=-pl0.position.z, ox=2*mx-q0[0], oy=2*my-q0[1], gx=2*mx-rx, gy=2*my-ry;
@@ -607,7 +635,7 @@ function buildRoom(r){
           const mm=new Map(); for(const m of ROOM.bank) mm.set(m,mir(m));
           for(const w of ROOM.sw.slice()) ROOM.sw.push({lv:mm.get(w.lv),k:w.k,pos:[2*mx-w.pos[0],2*my-w.pos[1]]});
           for(const q of H.list) q.lvs.push(mm.get(q.lvs[0]));
-          ROOM.hs.push([2*mx-ROOM.hs[0][0],2*my-ROOM.hs[0][1]]); if(ROOM.cs) ROOM.cs.push([2*mx-ROOM.cs[0][0],2*my-ROOM.cs[0][1]]); } }
+          ROOM.hs.push([2*mx-ROOM.hs[0][0],2*my-ROOM.hs[0][1]]); if(ROOM.cs) ROOM.cs.push([2*mx-ROOM.cs[0][0],2*my-ROOM.cs[0][1]]); if(ROOM.bs) ROOM.bs.push([2*mx-ROOM.bs[0][0],2*my-ROOM.bs[0][1]]); } }
       hoopPose(); } }
   // door leaves, hinged at the jamb; double doors on the wide glass entrances
   ROOM.leaves=[];
@@ -761,14 +789,17 @@ function glowTex(k){ if(STX['g'+k]) return STX['g'+k]; const c=document.createEl
   else { g.addColorStop(0,'rgba(255,255,255,.85)'); g.addColorStop(.3,'rgba(255,255,255,.35)'); g.addColorStop(1,'rgba(255,255,255,0)'); }
   x.setTransform(1,0,0,2,0,0); x.fillStyle=g; x.fillRect(0,0,128,128); x.setTransform(1,0,0,1,0,0);   // stretched to the fixture's 1:2
   const t=new THREE.CanvasTexture(c); STX['g'+k]=t; return t; }
-function troffers(g,p,HC,skip){
+function troffers(g,p,HC,skip,rr){
   // rows along the building's long side: a 2 x 4 ft fixture every 2.44 m across and 3.66 m along (a common store layout).
   // Two switches (owner 2026-11-23): in a chequerboard pattern, every other light on the first switch and the ones between
   // on the second, so either one alone leaves the store evenly lit. A few (one in sixteen, spread out) are night lights on
   // no switch: they stay on when both switches are off (owner 2026-11-23), like a real store after hours
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
   const along=(x1-x0)>=(y1-y0), sx=along?3.66:2.44, sy=along?2.44:3.66, pts=[[],[],[]];
-  let xi=0; for(let x=x0+sx/2;x<x1;x+=sx,xi++){ let yi=0; for(let y=y0+sy/2;y<y1;y+=sy,yi++){ if(!inP(p,x,y)||(skip&&inP(skip,x,y))) continue; let ok=true;
+  /* a school hall (owner 2026-12-20): the middle of a hall has no ceiling lights, the wall strips light it (hallStrips); classrooms keep theirs */
+  const hl=rr&&rr.hallLites&&rr.hallLites.length?rr.hallLites:null, cr=hl&&rr.classRings||[];
+  const hallDark=(x,y)=>{ if(!hl) return false; for(const ring of cr) if(inP(ring,x,y)) return false; for(const h of hl) if(Math.hypot(h.x-x,h.y-y)<2.6) return true; return false; };
+  let xi=0; for(let x=x0+sx/2;x<x1;x+=sx,xi++){ let yi=0; for(let y=y0+sy/2;y<y1;y+=sy,yi++){ if(!inP(p,x,y)||(skip&&inP(skip,x,y))||hallDark(x,y)) continue; let ok=true;
     for(const [dx,dy] of [[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8]]) if(!inP(p,x+dx,y+dy)){ ok=false; break; } if(ok) pts[xi%4===1&&yi%4===1?2:(xi+yi)%2].push([x,y]); } }
   ROOM.tro=[]; ROOM.glow=[]; ROOM.trp=[].concat(...pts).map(q=>[q[0],q[1],along]);   /* kept so the ceiling speakers keep clear of them */
   const geo=new THREE.PlaneGeometry(.61,1.22); geo.rotateX(Math.PI/2); if(along) geo.rotateY(Math.PI/2);   // facing down
@@ -786,6 +817,81 @@ function troffers(g,p,HC,skip){
     P.forEach(([x,y],i)=>{ const [x3,z3]=to3(x,y); M.makeTranslation(x3,HC-.012,z3); halo.setMatrixAt(i,M); M.makeTranslation(x3,.02,z3); spot.setMatrixAt(i,M); });
     halo.renderOrder=1; spot.renderOrder=2; lens.renderOrder=3; g.add(lens); g.add(halo); g.add(spot); ROOM.tro[k]=mat; (ROOM.glow=ROOM.glow||[])[k]=[halo,spot]; });
 }
+/* hall lights (owner 2026-12-20, his photo of Traughber's hall): a long white strip light along the top of the wall, on both sides of the hall,
+   set into the ceiling right against the wall (owner: "in the ceiling on the side of the wall, touching"), with a soft glow and a wash down the block wall. Spots come from interiors.js schoolFloor (rec.hallLites). They share the room's
+   two light switches (every other strip on each) and are kept in ROOM.trp so the ceiling speakers keep clear of them. */
+function hallStrips(g,r,HC){ const L=r.hallLites; if(!L||!L.length) return;
+  const groups=[[],[]]; L.forEach((l,i)=>groups[i%2].push(l)); ROOM.strp=[null,null]; if(!ROOM.glow) ROOM.glow=[]; if(!ROOM.trp) ROOM.trp=[];
+  const hg=new THREE.PlaneGeometry(1.24,.32), lg=new THREE.PlaneGeometry(1.16,.26); lg.rotateX(Math.PI/2); hg.rotateX(Math.PI/2);
+  const gg=new THREE.PlaneGeometry(1.3,2.8), wg=new THREE.PlaneGeometry(2.6,1.5); gg.rotateX(Math.PI/2);
+  const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), Y=new THREE.Vector3(0,1,0), V=new THREE.Vector3(), O1=new THREE.Vector3(1,1,1), hm=rmat('hlhouse',0xeeeeea,0xa8a8a4);
+  groups.forEach((P,k)=>{ if(!P.length) return;
+    const mat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false,side:THREE.DoubleSide}), lens=new THREE.InstancedMesh(lg,mat,P.length), box=new THREE.InstancedMesh(hg,hm,P.length);
+    const halo=new THREE.InstancedMesh(gg,new THREE.MeshBasicMaterial({map:glowTex('halo'),transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),P.length);
+    const wash=new THREE.InstancedMesh(wg,new THREE.MeshBasicMaterial({map:glowTex('halo'),transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),P.length);
+    P.forEach((l,i)=>{ const [x3,z3]=to3(l.x,l.y), th=Math.atan2(l.dy,l.dx);
+      Q.setFromAxisAngle(Y,th); M.compose(V.set(x3,HC-.006,z3),Q,O1); box.setMatrixAt(i,M); M.compose(V.set(x3,HC-.011,z3),Q,O1); lens.setMatrixAt(i,M);
+      Q.setFromAxisAngle(Y,Math.atan2(l.dx,-l.dy)); M.compose(V.set(x3,HC-.016,z3),Q,O1); halo.setMatrixAt(i,M);
+      const wx=l.wx, wz=-l.wy; Q.setFromAxisAngle(Y,Math.atan2(-wx,-wz)); M.compose(V.set(x3+wx*.12,HC-.8,z3+wz*.12),Q,O1); wash.setMatrixAt(i,M);   /* the wall wash: plane facing out from the wall, just off it */
+      ROOM.trp.push([l.x,l.y,Math.abs(l.dx)>.7]); });
+    halo.renderOrder=1; wash.renderOrder=1; box.renderOrder=3; lens.renderOrder=4; for(const o of [lens,box,halo,wash]){ o.frustumCulled=false; g.add(o); }
+    ROOM.strp[k]=mat; (ROOM.glow[k]=ROOM.glow[k]||[]).push(halo,wash); }); }
+
+/* Students in the schools (owner 2026-12-20: "for all the schools, add students, size the students for the schools that are appropriate").
+   Plain low-poly figures sized by the kind of school (elementary 1.1-1.4 m, junior high 1.4-1.7 m, high school 1.55-1.85 m), seeded from the
+   building so the same school always has the same kids. Spots come from interiors.js schoolFloor (rec.stu: desks, locker fronts, hall lines,
+   teachers) and the gym's court. Shown only in school hours by the game clock (weekdays 8:00-15:00; ?students=1 always, ?students=0 never). */
+const STUM={}, STUCOL={skin:[0xf1c8a0,0xd9a273,0xb97f55,0x8d5a3a,0x6b4228],hair:[0x1f1a17,0x3b2a1e,0x6b4a2b,0xa0752e,0xc9a24a,0x7a3b24],top:[0xc4343a,0x2f5f8a,0x3a6a4a,0xe0b23a,0x6a4a8a,0x8a8f96,0xe8e6e1,0x1f2430,0xd9722b],jeans:[0x2c3a52,0x3b4a66,0x1f2430,0x5a5f66,0x6b5a3a]};
+function stuMat(c){ if(!STUM[c]){ const m=new THREE.MeshLambertMaterial({color:c,emissive:new THREE.Color(c).multiplyScalar(.5)}); STUM[c]=m; } if(ROOM.dimM&&!ROOM.dimM.includes(STUM[c])) ROOM.dimM.push(STUM[c]); return STUM[c]; }
+function schoolLevel(r,LK){ const nm=((r.name||'')+' '+(r.src&&r.src.name||'')+' '+(LK&&LK.biz&&LK.biz.name||'')+' '+(r.key||'')).toLowerCase();
+  if(/trj|junior|middle|jr\.? ?high/.test(nm)) return 'mid'; if(/high|\bhs\b/.test(nm)) return 'high'; if(/elementary|grade|primary|kinder|early/.test(nm)) return 'elem';
+  return (r.area||0)>9000?'high':((r.area||0)>0?'elem':'mid'); }
+const STUH={elem:[1.1,1.4],mid:[1.42,1.7],high:[1.55,1.85]};
+function stuFig(h,rn,pose){ const sc=h/1.72, G=new THREE.Group(), F=new THREE.Group(); G.add(F); F.scale.setScalar(sc);
+  const pk=a=>a[Math.floor(rn()*a.length)], sk=stuMat(pk(STUCOL.skin)), hr=stuMat(pk(STUCOL.hair)), tp=stuMat(pk(STUCOL.top)), jn=stuMat(pk(STUCOL.jeans)), sh=stuMat(0xe8e6e1);
+  const bx=(w,hh,d,mt,x,y,z)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mt); o.position.set(x,y,z); return o; }, U={F,sc};
+  for(const sg of [-1,1]){ const hip=new THREE.Group(); hip.position.set(sg*.09,.9,0); F.add(hip); hip.add(bx(.15,.45,.17,jn,0,-.225,0));
+    const kn=new THREE.Group(); kn.position.y=-.45; hip.add(kn); kn.add(bx(.13,.45,.15,jn,0,-.225,0)); kn.add(bx(.12,.07,.25,sh,0,-.48,.05)); U[sg<0?'hl':'hr']=hip; U[sg<0?'kl':'kr']=kn;
+    const sd=new THREE.Group(); sd.position.set(sg*.22,1.43,0); F.add(sd); sd.add(bx(.09,.5,.1,tp,0,-.25,0)); const hd=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),sk); hd.position.y=-.54; sd.add(hd); U[sg<0?'al':'ar']=sd; }
+  F.add(bx(.34,.55,.2,tp,0,1.18,0)); const hdm=new THREE.Mesh(new THREE.SphereGeometry(.115,12,10),sk); hdm.position.y=1.6; hdm.scale.set(.92,1.05,1); F.add(hdm);
+  const hc=new THREE.Mesh(new THREE.SphereGeometry(.122,12,8,0,Math.PI*2,0,Math.PI*.55),hr); hc.position.set(0,1.62,-.012); hc.rotation.x=-.4; F.add(hc);
+  G.userData=U; stuPose(G,pose==='sit'); return G; }
+function stuPose(G,sit){ const U=G.userData; if(sit){ U.F.position.y=.46-.9*U.sc; U.hl.rotation.x=U.hr.rotation.x=-Math.PI/2; U.kl.rotation.x=U.kr.rotation.x=Math.PI/2; U.al.rotation.x=U.ar.rotation.x=-.95; }
+  else{ U.F.position.y=0; U.hl.rotation.x=U.hr.rotation.x=U.kl.rotation.x=U.kr.rotation.x=U.al.rotation.x=U.ar.rotation.x=0; } }
+let stuForce=false;
+function stuOn(){ const q=/[?&]students=(\d)/.exec(location.search); if(q) return q[1]==='1'; if(stuForce) return true; const d=window.AT&&AT.now?AT.now():new Date(), dy=d.getDay(), t=d.getHours()+d.getMinutes()/60; return dy>0&&dy<6&&t>=8&&t<15; }
+/* Students sit in their classrooms during class (owner 2026-12-20: "make the people actually in the classrooms and then when the bell rings have them go
+   to their next class ... walk in the hallway"). At the bell each one stands, walks seat -> aisle -> door -> along the hall -> into another room on the
+   same stretch of corridor (interiors.js rec.stu: seat paths, rooms, groups) and sits. The bell is schoolbell.js (it calls SCHOOLPASS); with no bell times
+   set, a built-in schedule passes every 55 min from 8:50 (50-minute classes). Teachers stay at their boards. */
+function students(g,r,HC,LK){ const lv=schoolLevel(r,LK), H=STUH[lv], rn=prng(seedOf((r.key||'')+'|students')), grp=new THREE.Group(), kids=[]; let n=0;
+  const put=(x,y,fx,fy,h,pose)=>{ if(n>=90) return null; n++; const f=stuFig(h,rn,pose), [x3,z3]=to3(x,y); f.position.set(x3,0,z3); f.rotation.y=Math.atan2(fx,-fy); grp.add(f); return f; }, hh=()=>H[0]+rn()*(H[1]-H[0]);
+  const S0=r.stu; if(S0){ S0.seats.forEach((s,i)=>{ if(rn()<.75){ const f=put(s.x,s.y,s.fx,s.fy,hh(),'sit'); if(f) kids.push({f,seat:i,st:0}); } });
+    for(const t of S0.teach) put(t.x,t.y,t.fx,t.fy,1.68,null); }
+  if(r.gym&&ROOM.court){ const C=ROOM.court, ax=Math.cos(C.ang), ay=Math.sin(C.ang), cnt=16; for(let i=0;i<cnt;i++){ const sd=i%2?1:-1, a=(rn()-.5)*C.CL*.8, off=sd*(C.CW/2+1+rn()*.8), x=C.cx+ax*a-ay*off, y=C.cy+ay*a+ax*off; put(x,y,ay*sd,-ax*sd,hh(),null); } }
+  if(!grp.children.length) return; g.add(grp); ROOM.stu={grp,kids,S0,on:null,pass:0,moving:0,seed:seedOf((r.key||'')+'|pass'),auto:null}; }
+/* the bell: everyone in a room that has a neighbour on the same corridor swaps to another room */
+function stuBell(){ const U=ROOM.stu; if(!U||!U.S0||U.moving) return false; const S=U.S0, rn=prng(U.seed+(++U.pass)*7919), occ=new Set(); let any=false;
+  for(const grpRooms of S.groups){ const inG=new Set(grpRooms), seats=S.seats.map((s,i)=>i).filter(i=>inG.has(S.seats[i].room)&&S.seats[i].path), kids=U.kids.filter(k=>inG.has(S.seats[k.seat].room)&&S.seats[k.seat].path);
+    for(let i=kids.length-1;i>0;i--){ const j=Math.floor(rn()*(i+1)), t=kids[i]; kids[i]=kids[j]; kids[j]=t; }
+    for(const k of kids){ const from=S.seats[k.seat], m=grpRooms.length, pos=grpRooms.indexOf(from.room), to=grpRooms[(pos+1+Math.floor(rn()*(m-1)))%m];
+      let free=seats.filter(i=>S.seats[i].room===to&&!occ.has(i)); if(!free.length) free=seats.filter(i=>!occ.has(i)&&S.seats[i].room!==from.room); if(!free.length) continue;
+      const ti=free[Math.floor(rn()*free.length)], T=S.seats[ti]; occ.add(ti);
+      const A=S.rooms[from.room], B=S.rooms[T.room], off=(rn()<.5?-1:1)*(.22+rn()*.22), sh=(p,R)=>[p[0]+R.pv[0]*off,p[1]+R.pv[1]*off];
+      const pts=[[from.x,from.y]].concat(from.path.slice(1,-1), [sh(A.A,A),sh(B.A,B)], T.path.slice(1,-1).reverse(), [[T.x,T.y]]);
+      const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+      k.go={pts,cum,d:0,delay:rn()*7,sp:1.15+rn()*.35,ph:rn()*6,to:ti,T}; U.moving++; any=true; } }
+  return any; }
+function stuTick(dt){ const U=ROOM.stu; if(!U) return; const on=stuOn(); if(on!==U.on){ U.on=on; U.grp.visible=on; } if(!on) return;
+  const B=window.SCHOOLBELL&&SCHOOLBELL.state; if(!(B&&B.on&&B.times&&B.times.length)){ const d=window.AT&&AT.now?AT.now():new Date(), m=d.getHours()*60+d.getMinutes()-480, id=m>=50?d.toDateString()+'|'+Math.floor(m/55):null;
+    if(id&&m%55>=50&&U.auto!==id){ U.auto=id; stuBell(); } }
+  for(const k of U.kids){ const o=k.go; if(!o) continue; if(o.delay>0){ o.delay-=dt; if(o.delay>0) continue; stuPose(k.f,false); }
+    o.d+=o.sp*dt; const L=o.cum[o.cum.length-1], u=k.f.userData;
+    if(o.d>=L){ const T=o.T; const [x3,z3]=to3(T.x,T.y); k.f.position.set(x3,0,z3); k.f.rotation.y=Math.atan2(T.fx,-T.fy); stuPose(k.f,true); k.seat=o.to; k.go=null; U.moving--; continue; }
+    let i=1; while(i<o.cum.length-1&&o.cum[i]<o.d) i++; const a=o.pts[i-1], b=o.pts[i], seg=(o.cum[i]-o.cum[i-1])||1, t=(o.d-o.cum[i-1])/seg, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t, [x3,z3]=to3(x,y);
+    k.f.position.x=x3; k.f.position.z=z3; const hd=Math.atan2(b[0]-a[0],-(b[1]-a[1])); let dr=hd-k.f.rotation.y; dr=Math.atan2(Math.sin(dr),Math.cos(dr)); k.f.rotation.y+=dr*Math.min(1,dt*8);
+    o.ph+=dt*o.sp*5.5; const sw=Math.sin(o.ph)*.55; u.hl.rotation.x=sw; u.hr.rotation.x=-sw; u.kl.rotation.x=Math.max(0,-sw)*.6; u.kr.rotation.x=Math.max(0,sw)*.6; u.al.rotation.x=-sw*.7; u.ar.rotation.x=sw*.7; } }
+window.SCHOOLPASS=function(test){ if(test) stuForce=true; if(ROOM.stu){ ROOM.stu.grp.visible=stuOn(); ROOM.stu.on=stuOn(); } return stuBell(); };
 /* ceiling speakers in a school (owner 2026-12-19, his photo of one: a flat grey cloth grille, fine vertical ribs, a faint round driver under it,
    set into the dropped ceiling in place of a tile, 2 x 4 ft in the tile grid). One about every 6 m over the halls and rooms, clear of the
    lights and of the gym. Their spots are kept in ROOM.hall (room metres, three.js axes: x, up, -y) for the bell (js/enh/schoolbell.js) */
@@ -842,6 +948,7 @@ function greeterTick(dt,q){ const G=ROOM.gr; if(!G) return; G.t+=dt; const d=Mat
   P.shL.rotation.x=.04; P.up.rotation.x=-.02; P.up.rotation.y=Math.sin(G.t*.8)*.05*(1-w*.5); }
 const LSWS={}; let LKEY=null;                                     // switch positions by building
 function lightsApply(){ if(ROOM.sw&&ROOM.sw.length===1) LSW[1]=LSW[0]; if(LKEY) LSWS[LKEY]=LSW.slice();
+  for(const k of [0,1]){ const sm=ROOM.strp&&ROOM.strp[k]; if(sm){ sm.color.setHex(LSW[k]?0xffffff:0x3b3f47); sm.needsUpdate=true; } }
   for(const k of [0,1]){ const m=ROOM.tro&&ROOM.tro[k]; if(m){ m.color.setHex(LSW[k]?0xffffff:0x3b3f47); m.needsUpdate=true; } for(const o of (ROOM.glow&&ROOM.glow[k])||[]) o.visible=LSW[k]; }
   if(ROOM.gm){ const on0=(LSW[0]?1:0)+(LSW[1]?1:0), ff=on0===2?1:on0===1?.62:.3, mix=.22+.78*ff; for(const m of ROOM.gm){ if(!m.userData.c0){ m.userData.c0=m.color.clone(); m.userData.e0=m.emissive?m.emissive.clone():null; } m.color.copy(m.userData.c0).multiplyScalar(mix); if(m.emissive&&m.userData.e0) m.emissive.copy(m.userData.e0).multiplyScalar(ff); } }
   for(const w of ROOM.sw||[]){ w.lv.position.y=1.2+(LSW[w.k]?.012:-.012); w.lv.rotation.x=LSW[w.k]?-.35:.35; }
@@ -862,6 +969,9 @@ const BSTYLE='font:600 15px system-ui;padding:10px 14px;border-radius:12px;borde
 const curtBtn=document.createElement('button'); curtBtn.style.cssText=BSTYLE+';position:absolute;left:50%;bottom:calc(var(--gap,10px) + 232px);transform:translateX(-50%);z-index:32;display:none';
 curtBtn.onclick=e=>{ e.stopPropagation(); const c=ROOM.curt; if(c){ c.t=c.t>.5?0:1; curtLabel(); } }; document.body.appendChild(curtBtn);
 function curtLabel(){ const c=ROOM.curt; if(!c) return; curtBtn.textContent=c.o!==c.t?(c.t>c.o?'🎭 Lowering the curtain…  (tap to stop and raise)':'🎭 Raising the curtain…  (tap to lower)'):(c.o>=1?'🎭 Curtain: down. Raise it':'🎭 Curtain: up. Lower it'); }
+const bleBtn=document.createElement('button'); bleBtn.style.cssText=BSTYLE+';position:absolute;left:50%;bottom:calc(var(--gap,10px) + 176px);transform:translateX(-50%);z-index:32;display:none';
+bleBtn.onclick=e=>{ e.stopPropagation(); const c=ROOM.ble; if(c){ c.t=c.t>.5?0:1; bleLabel(); } }; document.body.appendChild(bleBtn);
+function bleLabel(){ const c=ROOM.ble; if(!c) return; bleBtn.textContent=c.o!==c.t?(c.t>c.o?'🪑 Rolling the bleachers out…  (tap to fold)':'🪑 Folding the bleachers…  (tap to roll out)'):(c.o>=1?'🪑 Bleachers: out. Fold them':'🪑 Bleachers: folded. Roll them out'); }
 document.body.appendChild(hoopBtn);
 function hoopLabel(){ const h=ROOM.hoops; if(!h) return; const L=h.list;
   while(hoopBtn.children.length<L.length+1){ const i=hoopBtn.children.length-1, b=document.createElement('button'); b.style.cssText=BSTYLE+(i<0?';grid-column:1 / 3':'');
@@ -875,8 +985,9 @@ function switchNear(){ const r=ROOM.r; let near=false;
   if(r&&ROOM.sw&&ROOM.sw.length&&mode==='walk'){ const q=loc(r,S.lat,S.lng); near=ROOM.sw.some(w=>Math.hypot(q[0]-w.pos[0],q[1]-w.pos[1])<2.2); }
   { let cn=false; if(r&&ROOM.cs&&ROOM.curt&&mode==='walk'){ const q=loc(r,S.lat,S.lng); cn=ROOM.cs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(cn!==(curtBtn.style.display==='block')){ curtBtn.style.display=cn?'block':'none'; if(cn) curtLabel(); } }
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=ROOM.hs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(hn!==(hoopBtn.style.display==='grid')){ hoopBtn.style.display=hn?'grid':'none'; if(hn) hoopLabel(); } }
+  { let bn=false; if(r&&ROOM.bs&&ROOM.ble&&mode==='walk'){ const q=loc(r,S.lat,S.lng); bn=ROOM.bs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(bn!==(bleBtn.style.display==='block')){ bleBtn.style.display=bn?'block':'none'; if(bn) bleLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; ROOM.stu=null; stuForce=false; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
@@ -892,15 +1003,26 @@ function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat()
   const dx=(r.cx-S.lng)*kx, dy=(r.cy-S.lat)*111320, sb=Math.sin(b), cb=Math.cos(b), f=dx*sb+dy*cb, rr=dx*cb-dy*sb;
   ROOM.g.position.set(rr/m,r.lvl?FH/m:0,-f/m); ROOM.g.scale.setScalar(1/m); ROOM.g.rotation.y=b; }
 // doors swing open when you're within ~1.8 m of them, and shut again behind you
-const HOOPO={}, CURTO={};
+const HOOPO={}, CURTO={}, BLEO={};
+function blePose(){ const c=ROOM.ble; if(!c) return; const e=c.o*c.o*(3-2*c.o), dd=c.run*e+.12*(1-e);
+  c.rows.forEach((q,i)=>{ const z=-(.5+(c.NS-1-i)*dd); q.f.position.set(0,i*c.rise+c.rise/2,z); q.d.scale.z=dd+.06; q.d.position.set(0,(i+1)*c.rise-.025,z+(dd+.06)/2-.03); });
+  c.poles.position.z=-(.5+(c.NS-1)*dd)-.15; c.depth=.5+(c.NS-1)*dd+.2; }
+function bleTick(dt){ const c=ROOM.ble; if(!c||c.o===c.t) return; const st=dt/10; c.o=c.t>c.o?Math.min(c.t,c.o+st):Math.max(c.t,c.o-st); BLEO[ROOM.r&&ROOM.r.key]=c.o; blePose(); dirty=true; if(bleBtn.style.display==='block') bleLabel(); }
+/* the bleachers are solid: you can't step into the stack from outside it */
+function bleBlocks(rec,a,b){ const c=ROOM.ble, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]);
+  const inR=q=>{ const s=(q[0]-c.mx)*c.ux+(q[1]-c.my)*c.uy, d=-((q[0]-c.mx)*c.nx+(q[1]-c.my)*c.ny); return Math.abs(s)<c.bl/2+.15&&d>-.1&&d<c.depth; }; return inR(q1)&&!inR(q0); }
 function curtPose(){ const c=ROOM.curt; if(!c) return; const e=c.o*c.o*(3-2*c.o), h=Math.max(.04,.04+e*(c.hD-.04));
   c.sheet.scale.y=h; c.sheet.position.y=c.top-h/2; c.sheet.visible=e>.01; c.bar.position.y=c.top-h; c.bar.visible=e>.01; c.tube.scale.set(1,1-.5*e,1-.5*e); c.tube.position.y=c.top-.24*.5*e; }
 function curtTick(dt){ const c=ROOM.curt; if(!c||c.o===c.t) return; const st=dt/12; c.o=c.t>c.o?Math.min(c.t,c.o+st):Math.max(c.t,c.o-st); CURTO[ROOM.r&&ROOM.r.key]=c.o; curtPose(); dirty=true; if(curtBtn.style.display==='block') curtLabel(); }
 /* a lowered curtain (hem under 2 m) is a wall: stepping across the line it hangs on is blocked */
 function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const e=c.o*c.o*(3-2*c.o); if(c.top-e*(c.hD-.04)>2) return false;
-  const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; return (d0<0&&d1>=0)||(d0>0&&d1<=0); }
+  const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) return false; const uu=q1[0]*Math.cos(c.ang)+q1[1]*Math.sin(c.ang); return uu>=c.s0-.3&&uu<=c.s1+.3; }
 function hoopPose(){ const h=ROOM.hoops; if(!h) return;
-  for(const q of h.list){ const e=q.o*q.o*(3-2*q.o); q.H.position.y=(1-e)*h.up; const by=q.H.position.y+4.15, len=Math.max(.05,h.top-by); for(const c of q.cabs){ c.scale.y=len; c.position.y=by+len/2; }
+  /* raising a hoop swings it up on its beam instead of lifting it straight (owner 2026-12-20): end hoops tip forward into the court, side hoops tip back toward their wall; the pole shortens as it goes */
+  for(const q of h.list){ const e=q.o*q.o*(3-2*q.o), R=1-e, lift=R*h.up; q.H.position.y=lift; const tl=h.top-lift, by=4.12, len=Math.max(.05,tl-by); if(q.beam) q.beam.position.y=tl;
+      const phi=(q.side?q.e:-q.e)*R*1.1, px=.1*q.e, cs=Math.cos(phi), sn=Math.sin(phi); if(q.S){ q.S.rotation.z=phi; q.S.position.set(px-(px*cs-tl*sn),tl-(px*sn+tl*cs),0); }
+      if(q.cabs[0]){ q.cabs[0].scale.y=len; q.cabs[0].position.y=by+len/2; }
+      for(let k=1;k<3;k++){ const c=q.cabs[k]; if(!c) continue; const sg=k===1?-1:1, dz=sg*.75, L=Math.hypot(dz,len); c.scale.y=L; c.position.y=by+len/2; c.position.z=sg*(.75+.75/2); c.rotation.x=Math.atan2(dz,len); }
     for(const l of q.lvs||[]){ l.position.y=1.2+(q.t>.5?.012:-.012); l.rotation.x=q.t>.5?-.35:.35; } }   /* each hoop's own lever: up = raise, down = lower */
   if(typeof hoopLabel==='function') hoopLabel(); }
 /* every hoop has its own winch and switch (owner 2026-12-19); h.t / h.o stay as "any hoop" for js/enh/hoops.js: h.t = the highest target, h.o = the most lowered; setting h.t sends every hoop there */
@@ -1010,7 +1132,7 @@ function peekTick(recs){
   if(window.TRAFFIC&&TRAFFIC.occRebuild) tm('peek occ',()=>TRAFFIC.occRebuild());       /* the shell stands in for that building's blocker */
   dirty=true; }
 /* in the car (js/enh/garage.js calls this every frame): the room for an open garage, or the garage you're in */
-function roomTick(dt){ peekTick(null); if(!ROOM.g) return false;
+function roomTick(dt){ peekTick(null); if(!ROOM.g) return false; safe('students tick',()=>stuTick(dt));
   const m=mpp(S.lat,S.zoom), b=rad(S.camB); placeRoom(m,b); doorSwing(dt); return true; }
 // work out which building you're in (if any), from where you stand
 /* in the car the building only opens up when the car is well inside it (a garage, a store's doorway): a footprint that is a metre or
@@ -1143,7 +1265,8 @@ function walkStep(dt,st,gas,now){
     const gymw=!thru&&!wall&&!!(IN.rec&&window.SCHOOLS_IN&&safe('gym wall',()=>SCHOOLS_IN.blocks(IN.rec,[S.lat,S.lng],probe)));
     const cart=!thru&&!wall&&!!(IN.rec&&window.PLAY&&safe('cart',()=>PLAY.blocks(IN.rec,[S.lat,S.lng],probe)));
     const curt=!thru&&!wall&&!!(IN.rec&&ROOM.curt&&safe('curtain',()=>curtBlocks(IN.rec,[S.lat,S.lng],probe)));
-    const block=!thru&&(wall||gymw||boards||furn||fence||cart||curt||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
+    const ble=!thru&&!wall&&!!(IN.rec&&ROOM.ble&&safe('bleachers',()=>bleBlocks(IN.rec,[S.lat,S.lng],probe)));
+    const block=!thru&&(wall||gymw||boards||furn||fence||cart||curt||ble||safe('walk block',()=>(inBuilding(probe[0],probe[1])&&!inBuilding(S.lat,S.lng))));
     if(block){
       // walking at a wall right by a door: slide along it into the doorway
       const nd=LVL||fence?null:(wall||!inAny(landCache.water,probe[1],probe[0])?nearDoor(recs,S.lat,S.lng):null);
@@ -1221,7 +1344,7 @@ function walkStep(dt,st,gas,now){
   // car layer: you at the centre, the parked vehicle where you left it (same projection as the traffic)
   const m=mpp(S.lat,S.zoom), sc=WX/m, b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
   person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.visible=CAMX.d>.5&&!(window.GOLF&&GOLF.hidden);   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
-  if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); curtTick(dt); }
+  if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); curtTick(dt); bleTick(dt); }
   /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
   let playing=false;
   if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&FPV.on?IN.rec:null;

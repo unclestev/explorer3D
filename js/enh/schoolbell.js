@@ -49,7 +49,7 @@ function schoolDist(){ let best=1e9; const L=window.SCHOOLS_IN&&SCHOOLS_IN.list?
 
 function ensure(){ if(A.ctx) return true;
   try{ A.ctx=new AC(); A.bus=A.ctx.createGain(); A.bus.gain.value=.9; return true; }catch(e){ console.warn('school bell',e); return false; } }
-function ring(test){ if(!ensure()) return; const c=A.ctx; if(c.state!=='running') c.resume().catch(()=>{});
+function ring(test){ try{ if(window.SCHOOLPASS) SCHOOLPASS(!!test); }catch(e){} if(!ensure()) return; const c=A.ctx; if(c.state!=='running') c.resume().catch(()=>{});
   const s=c.createBufferSource(); s.buffer=buf(c,LEN); s.connect(A.bus); s.start(); A.R={until:c.currentTime+LEN+2};
   const g=!!(window.WALK&&WALK.gym&&WALK.gym()), h=!g&&!!(window.WALK&&WALK.hall&&WALK.hall()), o=!g&&!h&&!(window.WALK&&WALK.inside&&WALK.inside.rec)&&schoolDist()<70;
   if(g||h) say('🔔 The bell is ringing',2600); else if(test) say(o?'🔔 The bell is ringing, faintly through the walls':'🔔 Go inside a school (or stand near one) to hear the bell',3400); }
