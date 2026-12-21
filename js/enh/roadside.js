@@ -242,10 +242,10 @@ function build(){
         /* wheeled garbage carts at the curb (owner 2026-12-21, screenshot of green carts with yellow and black lids): about 55%
            of houses have one, and about 40% of those both (a black lid for the trash, a yellow one for recycling), side by
            side a little along the street from the mailbox. Green bodies, wheels toward the house, no lettering. Seeded per house. */
-        { const hs=hash((b.cx*7|0)+3,(b.cy*7|0)-5); if(hs<.55){ const two=hs<.22, step=1.15, sg=hash(b.cx|0,b.cy|0)<.5?1:-1, lids=two?['#1b1c1e','#d9bb4a']:[hash(b.cy|0,b.cx|0)<.25?'#d9bb4a':'#1b1c1e'];
+        { const hs=hash((b.cx*7|0)+3,(b.cy*7|0)-5); if(hs<.55){ const two=hs<.22, step=1.15, sg=hash(b.cx|0,b.cy|0)<.5?1:-1, lids=two?['#1b1c1e','#e6d594']:[hash(b.cy|0,b.cx|0)<.25?'#e6d594':'#1b1c1e'];
           lids.forEach((lc,i)=>{ const along=2.4*sg+i*step*sg, cx2=x+ux*along, cy2=y+uy*along; if(!ok(cx2,cy2,s,.7,0)) return;
-            out.push(F(rect(L,cx2,cy2,ux,uy,.5,.58),{k:'cart',b:.12,h:.62,c:'#1d4630'}));
-            out.push(F(rect(L,cx2,cy2,ux,uy,.62,.7),{k:'cart',b:.62,h:1.0,c:'#1d4630'}));
+            out.push(F(rect(L,cx2,cy2,ux,uy,.5,.58),{k:'cart',b:.12,h:.62,c:'#16402a'}));
+            out.push(F(rect(L,cx2,cy2,ux,uy,.66,.74),{k:'cart',b:.62,h:1.0,c:'#16402a'}));
             out.push(F(rect(L,cx2,cy2,ux,uy,.66,.76),{k:'cart',b:1.0,h:1.08,c:lc}));
             const wx=cx2+nx*sd*.33, wy=cy2+ny*sd*.33; out.push(F(rect(L,wx,wy,ux,uy,.62,.12),{k:'cart',b:0,h:.28,c:'#111214'}));
             obs.push([cx2,cy2,.38]); }); } }

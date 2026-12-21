@@ -111,11 +111,11 @@ def arch(z, r, ry, cy, t=.11, n=26, mat='Green'):                               
     for a, b in zip(pts[:-1], pts[1:]): cyl(body, mat, a, b, t, 10, caps=False)
     for a in pts[1:-1]: cyl(body, mat, a-np.array((0, 0, .001)), a+np.array((0, 0, .001)), t*1.02, 10, caps=True)   # round the joints
     for sx in (1, -1): cyl(body, mat, (sx*r, cy, z), (sx*r, .75, z), t, 10)             # the legs down to the frame
-for z in (3.05, 2.35): arch(z, 1.36, 2.25, 1.15)
+for z in (3.1, 2.3): arch(z, 1.5, 2.6, 1.1, t=.14)
 for k in range(1, 6):                                                                    # cross-ties between the two hoops
-    a = math.pi*k/6; cyl(body, 'Green', (1.36*math.cos(a), 1.15+2.25*math.sin(a), 3.05), (1.36*math.cos(a), 1.15+2.25*math.sin(a), 2.35), .05, 8)
+    a = math.pi*k/6; cyl(body, 'Green', (1.5*math.cos(a), 1.1+2.6*math.sin(a), 3.1), (1.5*math.cos(a), 1.1+2.6*math.sin(a), 2.3), .06, 8)
 # ---------- front hopper tray in the lifting arms: an open box with a lip, green, with reflective tape ----------
-HZ0, HZ1, HY0, HY1 = 3.92, 5.0, .72, 1.62
+HZ0, HZ1, HY0, HY1 = 3.92, 5.1, .72, 1.85
 box(body, 'GreenDark', (0, HY0+.04, (HZ0+HZ1)/2), (2.3, .08, HZ1-HZ0))                  # floor
 box(body, 'Green', (0, (HY0+HY1)/2, HZ1), (2.3, HY1-HY0, .08))                          # front wall
 for sx in (1, -1): box(body, 'Green', (sx*1.15, (HY0+HY1)/2, (HZ0+HZ1)/2), (.08, HY1-HY0, HZ1-HZ0))
@@ -123,9 +123,12 @@ box(body, 'Green', (0, (HY0+HY1)/2+.15, HZ0), (2.3, HY1-HY0-.3, .08))           
 box(trim, 'GreenDark', (0, HY1+.02, HZ1), (2.34, .06, .12))                             # front lip
 for k in range(8): box(body, 'Reflect' if k % 2 == 0 else 'ReflectW', (-.98+k*.28+.14, HY0+.28, HZ1+.045), (.28, .14, .01))
 for sx in (1, -1):                                                                       # lifting arms: beams outside the cab to the tray
-    cyl(body, 'GreenDark', (sx*1.36, 1.0, 2.35), (sx*1.20, 1.15, HZ0+.1), .09, 10)
+    cyl(body, 'GreenDark', (sx*1.5, 1.0, 2.3), (sx*1.20, 1.15, HZ0+.1), .1, 10)
 for x in (-.85, -.28, .28, .85): box(trim, 'Yellow', (x, .62, CF+.17), (.5, .22, .22))   # yellow / black bumper blocks across the cab front
 for x in (-.56, 0, .56): box(trim, 'Hazard', (x, .62, CF+.17), (.06, .23, .23))
+for sx in (1, -1):                                                                       # dark green lower cab band and a cream wedge on the body, as in the screenshot
+    box(body, 'Green', (sx*(HW+.012), .98, (CF+CR)/2), (.012, .36, CF-CR))
+    prism(body, 'Cream', [np.array(q) for q in ((sx*(HW+.03), 1.1, zf-.1), (sx*(HW+.03), 3.3, zf-.1), (sx*(HW+.03), 3.3, zf-.9), (sx*(HW+.03), 2.2, zf-1.9), (sx*(HW+.03), 1.1, zf-2.4))], (1, 0, 0), .01)
 # ---------- tank, exhaust and fuel ----------
 cyl(trim, 'Frame', (-1.22, .62, 0.2), (-1.22, .62, -.9), .30, 18)                        # fuel tank
 cyl(trim, 'Chrome', (1.28, 1.2, CR-.1), (1.28, 3.2, CR-.1), .06, 12)                      # exhaust stack up the cab's back corner
@@ -188,7 +191,7 @@ MATS = {
  'Green':   dict(c=[.02, .17, .06, 1], m=.15, r=.45),
  'GreenDark': dict(c=[.006, .05, .02, 1], m=.1, r=.6),
  'GreenRib': dict(c=[.008, .075, .026, 1], m=.15, r=.5),
- 'Cream':   dict(c=[.86, .78, .55, 1], m=.1, r=.5),
+ 'Cream':   dict(c=[.88, .80, .56, 1], m=.1, r=.5),
  'Glass':   dict(c=[.06, .08, .09, 1], m=.6, r=.08),
  'Frame':   dict(c=[.014, .014, .016, 1], m=.3, r=.6),
  'Grille':  dict(c=[.010, .010, .012, 1], m=.4, r=.4),
