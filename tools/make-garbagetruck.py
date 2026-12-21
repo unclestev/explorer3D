@@ -90,7 +90,6 @@ box(body, 'Green', (0, (BT+BB)/2, (zf+zr)/2), (2*HW+.04, BT-BB, zf-zr))
 box(body, 'Green', (0, BT+.03, (zf+zr)/2), (2*HW, .06, zf-zr-.06))                      # roof cap
 for sx in (1, -1):
     box(body, 'Cream', (sx*(HW+.024), 1.55, (zf+zr)/2+.1), (.012, 1.05, zf-zr-.5))      # cream lower band (as in the screenshot, a wedge-shaped band)
-    box(body, 'Cream', (sx*(HW+.026), 2.30, zf-1.1), (.012, 1.3, 1.9))                  # cream panel behind the cab
     for k in range(int((zf-zr-.4)/.34)):                                                # red / white reflective tape along the lower edge
         z = zr+.35+k*.34
         box(body, 'Reflect' if k % 2 == 0 else 'ReflectW', (sx*(HW+.03), 1.07, z+.17), (.012, .12, .34))
@@ -215,6 +214,37 @@ MATS = {
  'Lug':     dict(c=[.60, .61, .63, 1], m=1, r=.25),
  'Hub':     dict(c=[.75, .77, .80, 1], m=1, r=.15),
 }
+# ---------- lettering (the owner's own SCOOPER design from his screenshot, 2026-12-21: "I made it"): drawn here into a small
+# texture atlas and laid on the truck as thin decal quads: the logo on the cream wedge (dark green) and on the hopper (cream),
+# the fleet number on the cab doors and the small natural-gas line under the wedge logo ----------
+import io
+from PIL import Image, ImageDraw, ImageFont
+FONT = '/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf'
+def can_icon(d, x, y, h, col):                                   # a tilted-lid wheelie bin: lid, handle, body with a slight taper
+    w = h*.62
+    d.polygon([(x+w*.18, y+h*.28), (x+w*.82, y+h*.28), (x+w*.74, y+h), (x+w*.26, y+h)], fill=col)
+    d.polygon([(x+w*.06, y+h*.16), (x+w*.82, y+h*.04), (x+w*.88, y+h*.22), (x+w*.12, y+h*.32)], fill=col)
+    d.rectangle([x+w*.28, y-h*.0, x+w*.5, y+h*.07], fill=col)
+def logo(img, y0, col):                                          # icon + SCOOPER in a 1024 x 256 strip
+    d = ImageDraw.Draw(img); f = ImageFont.truetype(FONT, 150)
+    can_icon(d, 60, y0+50, 150, col); d.text((260, y0+128), 'SCOOPER', font=f, fill=col, anchor='lm')
+ATL = Image.new('RGBA', (1024, 896), (0, 0, 0, 0))
+logo(ATL, 0, (22, 66, 40, 255)); logo(ATL, 256, (238, 226, 190, 255))
+dd = ImageDraw.Draw(ATL); dd.text((128, 640), '27', font=ImageFont.truetype(FONT, 210), fill=(22, 66, 40, 255), anchor='mm')
+dd.text((512, 832), 'Powered by Natural Gas', font=ImageFont.truetype(FONT, 70), fill=(22, 66, 40, 255), anchor='mm')
+buf = io.BytesIO(); ATL.save(buf, 'PNG'); PNG = buf.getvalue()
+DEC = {'P': [], 'UV': [], 'I': []}
+def decal(c, right, up, w, h, rect, flip=False):                 # a quad centred c, width along `right`, height along y; rect = atlas (x0, y0, x1, y1) in pixels
+    n = len(DEC['P']); r = np.array(right, float); u = np.array((0, 1, 0), float); c = np.array(c, float)
+    for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1)): DEC['P'].append(tuple(c + r*sx*w/2 + u*sy*h/2))
+    x0, y0, x1, y1 = rect; DEC['UV'] += [(x0/1024, y0/896), (x1/1024, y0/896), (x1/1024, y1/896), (x0/1024, y1/896)]
+    DEC['I'] += [n, n+1, n+2, n, n+2, n+3] if not flip else [n, n+2, n+1, n, n+3, n+2]
+for sx in (1, -1):                                               # right = the viewer's right when looking at that side from outside
+    rt = (0, 0, -sx)
+    decal((sx*(HW+.06), 2.12, .95), rt, None, 1.65, .41, (0, 0, 1024, 256), flip=(sx < 0))
+    decal((sx*(HW+.06), 1.66, .85), rt, None, 1.25, .16, (0, 768, 1024, 896), flip=(sx < 0))
+    decal((sx*(HW+.04), 1.36, 3.02), rt, None, .26, .26, (0, 512, 256, 768), flip=(sx < 0))
+decal((0, 1.52, HZ1+.05), (1, 0, 0), None, 1.7, .425, (0, 256, 1024, 512))
 matnames = list(MATS)
 J = dict(asset=dict(version='2.0', generator='explorer3d tools/make-garbagetruck.py'), scene=0, scenes=[dict(nodes=[0])],
          nodes=[dict(name='Garbage_Truck', children=[])], meshes=[], accessors=[], bufferViews=[], buffers=[],
@@ -254,6 +284,21 @@ def put(m, translation=None, parent=0):
     J['nodes'].append(node); J['nodes'][parent].setdefault('children', []).append(len(J['nodes'])-1); return len(J['nodes'])-1
 for m in (body, glass, trim, lamps):
     flat(m); put(m)
+# decal mesh with the atlas as its texture
+J['samplers'] = [dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)]
+while len(BIN) % 4: BIN.append(0)
+_o = len(BIN); BIN += PNG
+J['bufferViews'].append(dict(buffer=0, byteOffset=_o, byteLength=len(PNG))); J['images'] = [dict(bufferView=len(J['bufferViews'])-1, mimeType='image/png')]
+J['textures'] = [dict(sampler=0, source=0)]
+J['materials'].append(dict(name='Decal', pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], baseColorTexture=dict(index=0), metallicFactor=0, roughnessFactor=.6), alphaMode='BLEND', doubleSided=True))
+_P = np.array(DEC['P'], dtype='<f4'); _UV = np.array(DEC['UV'], dtype='<f4'); _N = np.zeros_like(_P)
+_T = np.array(DEC['I']).reshape(-1, 3)
+for t in _T:
+    nn = np.cross(_P[t[1]]-_P[t[0]], _P[t[2]]-_P[t[0]]); nn /= np.linalg.norm(nn) or 1
+    for k in t: _N[k] = nn
+_pa = add(_P, 5126, 'VEC3', 34962); _na = add(_N, 5126, 'VEC3', 34962); _ua = add(_UV, 5126, 'VEC2', 34962); _ia = add(np.array(DEC['I'], dtype='<u2'), 5123, 'SCALAR', 34963)
+J['meshes'].append(dict(name='Decals', primitives=[dict(attributes=dict(POSITION=_pa, NORMAL=_na, TEXCOORD_0=_ua), indices=_ia, material=len(J['materials'])-1)]))
+J['nodes'].append(dict(name='Decals', mesh=len(J['meshes'])-1)); J['nodes'][0]['children'].append(len(J['nodes'])-1)
 for name, x, za, dual in (('Wheel_FL', TRACK_F/2, ZA_F, False), ('Wheel_FR', -TRACK_F/2, ZA_F, False),
                           ('Wheel_RL', TRACK_R/2, ZA_R, True), ('Wheel_RR', -TRACK_R/2, ZA_R, True),
                           ('Wheel_RL2', TRACK_R/2, ZA_R2, True), ('Wheel_RR2', -TRACK_R/2, ZA_R2, True)):

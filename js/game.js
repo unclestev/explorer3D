@@ -505,7 +505,7 @@ const CARS={
   // a garbage truck (owner 2026-12-21, screenshot of a green and cream refuse truck): an original cab-over truck with a green
   // packer body, two lift arches and a front hopper, built by tools/make-garbagetruck.py (no lettering or logos). Heavy: a
   // diesel, 0-60 in ~14 s, governed to 70 mph
-  garbagetruck:{name:'Garbage truck',paint:0x1d4630,model:'models/garbagetruck.glb?v=2',W:2.5,lamp:1.0,front:5.05,sound:'jd68',
+  garbagetruck:{name:'Garbage truck',paint:0x1d4630,model:'models/garbagetruck.glb?v=3',W:2.5,lamp:1.0,front:5.05,sound:'jd68',
     vmax:70/2.237,perf:{t60:14,top:70,a0:3.0}},
   // the farm tractor as its own choice (owner 2026-11-20: "just another car option… don't change to the tractor automatically
   // when you enter a farm field"): drives in tractor mode (its 3D model, 75% speed, diesel sound) wherever you take it
