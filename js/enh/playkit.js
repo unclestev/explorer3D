@@ -110,6 +110,7 @@ let outAt=0;
   if(want!==!!window.INDOORS){ window.INDOORS=want; if(typeof applyTerrain==='function') applyTerrain(); } });
 window.PLAY={register:g=>games.push(g),step,bodyShown,drop,leave,
   act(){ for(const g of games) if(g.act&&g.act()) return true; return false; },
+  busy:()=>!!(cur&&cur.busy&&cur.busy()),                                          /* SHOOT belongs to the game: no jumping */
   locked:()=>games.some(g=>g.locked&&g.locked()),                                  /* your feet are planted (at the oche) */
   blocks:(rec,a,b)=>games.some(g=>g.blocks&&g.blocks(rec,a,b)),                    /* a step into something solid (the ball cart) */
   setHeld:v=>{ other=!!v; },

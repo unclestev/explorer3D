@@ -26,14 +26,34 @@ function points(court,e,x,y){ const {cx,cy,ang,CL,R3}=court, ux=Math.cos(ang), u
 /* a basket's worth from (x, y): end baskets use the painted line; a side basket the same radius round its ring */
 function pts(h,x,y){ return h.side?(Math.hypot(x-h.x,y-h.y)<=C.court.R3+.03?2:3):points(C.court,h.e,x,y); }
 
-function ballTex(){ const c=document.createElement('canvas'); c.width=256; c.height=128; const x=c.getContext('2d');
-  x.fillStyle='#d8661f'; x.fillRect(0,0,256,128);
-  for(let i=0;i<1400;i++){ x.fillStyle=Math.random()<.5?'rgba(90,35,5,.25)':'rgba(255,170,90,.22)'; x.fillRect(Math.random()*256,Math.random()*128,1.6,1.6); }
-  x.strokeStyle='#1c120c'; x.lineWidth=3.2;
-  x.beginPath(); x.moveTo(0,64); x.lineTo(256,64); x.stroke();
-  for(const u of [0,128,256]){ x.beginPath(); x.moveTo(u,0); x.lineTo(u,128); x.stroke(); }
-  for(const u of [64,192]){ x.beginPath(); for(let v=0;v<=128;v+=4){ const k=u+Math.sin(v/128*Math.PI)*38*(u<128?1:-1); v?x.lineTo(k,v):x.moveTo(k,v); } x.stroke(); }
-  return new THREE.CanvasTexture(c); }
+/* A real ball's lines: the equator, one great circle round the other way, and a closed curve round each side. The shop's name sits in
+   the big panel inside one of those curves (owner 2026-12-21: "JJ Sporting Goods"). Drawn once, point by point on the sphere. */
+const LOGO=(()=>{ const n=(x,y,z)=>{ const L=Math.hypot(x,y,z); return [x/L,y/L,z/L]; }, c=n(1,.4,0), r=[0,0,-1], u=[r[1]*c[2]-r[2]*c[1], r[2]*c[0]-r[0]*c[2], r[0]*c[1]-r[1]*c[0]];
+  return {c,r,u:[-u[0],-u[1],-u[2]]}; })();
+let BTEX=null;
+function ballTex(){ if(BTEX) return BTEX; const W=1024, H=512;
+  const t=document.createElement('canvas'); t.width=512; t.height=200; const q=t.getContext('2d'); q.fillStyle='#fff'; q.textAlign='center'; q.textBaseline='middle';
+  q.font='italic 900 112px Arial, sans-serif'; q.fillText('JJ',256,64); q.font='bold 50px Arial, sans-serif'; q.fillText('SPORTING GOODS',256,156,500);
+  const ink=q.getImageData(0,0,512,200).data;
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'), im=x.createImageData(W,H), d=im.data;
+  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const grain=new Float32Array(W*H); for(let i=0;i<W*H;i++) grain[i]=rnd()<.2?.86+rnd()*.07:.97+rnd()*.06;      /* pebbled leather */
+  for(let py=0;py<H;py++){ const th=(py+.5)/H*Math.PI, st=Math.sin(th), Y=Math.cos(th);
+    for(let px=0;px<W;px++){ const ph=(px+.5)/W*Math.PI*2, X=-Math.cos(ph)*st, Z=Math.sin(ph)*st, i=(py*W+px)*4, g=grain[py*W+px];
+      /* angle from the nearest seam: the two great circles, and |x| = .55 + .3 y² */
+      const gy=Math.abs(Y), gx=Math.abs(X), f=Math.abs(X)-.55-.3*Y*Y, dx=Math.sign(X)||1, dy=-.6*Y, along=dx*X+dy*Y, len=Math.hypot(dx-along*X,dy-along*Y,along*Z)||1;
+      const near=Math.min(gy,gx,Math.abs(f)/len), seam=Math.max(0,Math.min(1,(.024-near)/.006));
+      let R=206*g, G=92*g, B=32*g;
+      const dc=X*LOGO.c[0]+Y*LOGO.c[1]+Z*LOGO.c[2];
+      if(dc>.45){ const a=(X*LOGO.r[0]+Y*LOGO.r[1]+Z*LOGO.r[2])/dc, b=(X*LOGO.u[0]+Y*LOGO.u[1]+Z*LOGO.u[2])/dc, tx=Math.round(256+a/.62*256), ty=Math.round(100-b/.62*256);
+        if(tx>=0&&tx<512&&ty>=0&&ty<200){ const k=ink[(ty*512+tx)*4+3]/255; R+=(24-R)*k; G+=(14-G)*k; B+=(8-B)*k; } }
+      d[i]=R+(26-R)*seam; d[i+1]=G+(16-G)*seam; d[i+2]=B+(11-B)*seam; d[i+3]=255; } }
+  x.putImageData(im,0,0); BTEX=new THREE.CanvasTexture(c); BTEX.anisotropy=4; return BTEX; }
+/* turn the ball so the lettering faces your eyes, a little above the hands */
+function showName(m,at){ const toEye=new THREE.Vector3(-at[0],-at[1],-at[2]).normalize().add(new THREE.Vector3(-.12,.42,0)).normalize();
+  const up=new THREE.Vector3(0,1,0).addScaledVector(toEye,-toEye.y).normalize(), right=new THREE.Vector3().crossVectors(up,toEye);
+  const want=new THREE.Matrix4().makeBasis(right,up,toEye), mine=new THREE.Matrix4().makeBasis(new THREE.Vector3(...LOGO.r),new THREE.Vector3(...LOGO.u),new THREE.Vector3(...LOGO.c));
+  m.quaternion.setFromRotationMatrix(want.multiply(mine.transpose())); }
 
 /* ---------- the scoreboard on the wall ---------- */
 const fmt=t=>{ t=Math.max(0,Math.ceil(t)); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); };
@@ -82,10 +102,12 @@ function build(g,r,o){
   /* the two baskets, in room coordinates; lift follows the winch (the hoops hang up high until lowered) */
   const hoops=o.hoops.list.map((h,i)=>{ const e=h.e!=null?h.e:(i?1:-1), ax=h.ax||[ux,uy], bx=h.H.position.x, by=-h.H.position.z; return {e,ax,side:!!h.side,H:h.H,bx,by,x:bx-ax[0]*.45*e,y:by-ax[1]*.45*e}; });   /* the side baskets point across the court */
   const view=new THREE.Group(), A=PLAY.arms(.72), held=new THREE.Mesh(ballGeo,ballMat); held.scale.setScalar(1); held.renderOrder=2; /* real size 7 */ view.add(held,A.group); view.visible=false; g.add(view); PLAY.draw(view); held.renderOrder=2;
-  C={key:r.key,r,g,court,hoops,winch:o.hoops,HC:o.HC,board:o.board,score,cart:K,ballGeo,ballMat,view,A,held,flying:[],st:'none',t:0,q:0,pos:[.04,-.40,-.50],told:false,pitch0:null,msg:'',msgT:0};
+  C={key:r.key,r,g,court,hoops,winch:o.hoops,HC:o.HC,board:o.board,score,cart:K,ballGeo,ballMat,view,A,held,flying:[],st:'none',t:0,q:0,du:0,dw:0,back:null,pos:[.04,-.40,-.50],told:false,pitch0:null,msg:'',msgT:0};
   PLAY.draw(K.group); paintBoard(); }
 function drop(){ if(C&&C.A&&C.A.drop) C.A.drop(); C=null; }
-function leave(){ if(!C) return; C.st='none'; C.view.visible=false; }
+function leave(){ if(!C) return; C.st='none'; C.view.visible=false; C.live=false; }
+/* SHOOT is yours while a ball is in your hands, on its way back, or at your feet: walk.js doesn't jump then */
+const busy=()=>!!(C&&C.live&&C.me&&(C.st!=='none'||nearCart(C.me)||looseNear(C.me)||C.flying.some(b=>b.mine)));
 
 /* ---------- picking up and putting back ---------- */
 const nearCart=me=>Math.hypot(me.x-C.cart.x,me.y-C.cart.y)<1.6;
@@ -94,7 +116,7 @@ function grab(){ if(!C||!C.me||C.st!=='none') return false; const me=C.me, loose
   if(loose){ C.g.remove(loose.m); C.flying.splice(C.flying.indexOf(loose),1); }
   else if(nearCart(me)){ const m=C.cart.balls.find(b=>b.visible); if(!m) return false; m.visible=false; }
   else return false;
-  C.st='hold'; C.t=0; C.pos=[.04,-.17,-.49]; C.view.visible=true; C.held.visible=true;
+  C.st='hold'; C.t=0; C.dw=0; C.pos=[.04,-.17,-.49]; C.view.visible=true; C.held.visible=true;
   if(!C.winch.list.some(q=>q.t>.5)){ C.winch.t=1; toast('🏀 Lowering the hoops… (16 seconds)',3200); }
   else if(!C.told) toast('🏀 Face a basket, hold SHOOT (Space) and let go in the green',3600);
   C.told=true; return true; }
@@ -122,14 +144,15 @@ function release(me){
   const m=new THREE.Mesh(C.ballGeo,C.ballMat); C.g.add(m); PLAY.draw(m);
   /* drawn from where your hand had it, easing onto the true path over the first tenth of a second */
   const from=PLAY.toRoom(C.view,C.pos).sub(p);
-  C.flying.push({p,v:vel,m,from,t:0,rest:0,worth:h?pts(h,me.x,me.y):points(C.court,Math.cos(yaw-Math.PI/2+C.court.ang)>0?1:-1,me.x,me.y),made:false,hit:false,spin:new THREE.Vector3(rx,0,-ry)});
+  for(const b of C.flying) b.mine=false;               /* only your latest shot comes back to you */
+  C.flying.push({p,v:vel,m,from,t:0,rest:0,mine:true,hitAt:0,worth:h?pts(h,me.x,me.y):points(C.court,Math.cos(yaw-Math.PI/2+C.court.ang)>0?1:-1,me.x,me.y),made:false,hit:false,spin:new THREE.Vector3(rx,0,-ry)});
   C.score.shots++; if(window.SPORTS) SPORTS.hoop('shot'); paintBoard(); sfx.throwing(); }
 
 /* one small step of a loose ball */
 function fly(b,h){
   const p=b.p, v=b.v, py=p.y; v.y-=G*h; p.addScaledVector(v,h);
   const bounce=(nx,ny,nz,e,snd)=>{ const vn=v.x*nx+v.y*ny+v.z*nz; if(vn>=0) return; v.x-=(1+e)*vn*nx; v.y-=(1+e)*vn*ny; v.z-=(1+e)*vn*nz; if(-vn>.6&&snd) snd(-vn/6); };
-  if(p.y<BR){ p.y=BR; bounce(0,1,0,.76,sfx.bounce); v.x*=.995; v.z*=.995; if(Math.abs(v.y)<.25){ v.y=0; const f=Math.exp(-h*.9); v.x*=f; v.z*=f; } }
+  if(p.y<BR){ if(!b.hitAt&&b.t>.3) b.hitAt=b.t; p.y=BR; bounce(0,1,0,.76,sfx.bounce); v.x*=.995; v.z*=.995; if(Math.abs(v.y)<.25){ v.y=0; const f=Math.exp(-h*.9); v.x*=f; v.z*=f; } }
   if(p.y>C.HC-.15){ p.y=C.HC-.15; bounce(0,-1,0,.4,null); }
   /* the walls (0.2 m inside the outline) */
   const P=C.r.p, x=p.x, y=-p.z, W=.2+BR;
@@ -153,12 +176,19 @@ function made(b){ const s=C.score; s.pts+=b.worth; if(window.SPORTS) SPORTS.hoop
 
 function step(dt,rec,me,io){
   if(!C) return null;
-  if(!me||!rec||rec.key!==C.key){ C.view.visible=false; if(C.st!=='none'){ C.st='none'; refill(); } return null; }
+  C.live=!!(me&&rec&&rec.key===C.key);
+  if(!C.live){ C.view.visible=false; if(C.st!=='none'){ C.st='none'; refill(); } return null; }
   C.me=me; PLAY.eye(C.view,me); C.t+=dt;
   const chase=!!me.chase; if(C.msgT>0) C.msgT-=dt; clockTick(dt);
   { const s0=C.score, k=fmt(s0.left)+((s0.left<=0&&s0.over&&Math.floor(C.t*2)%2===0)?'b':'')+(s0.run?'r':''); if(k!==C.shown) paintBoard(); }
   /* loose balls: fly, settle, and after a while go back to the cart */
   for(let i=C.flying.length-1;i>=0;i--){ const b=C.flying[i]; b.t+=dt;
+    /* after the bounce your ball comes back to your hands, in a low arc */
+    if(b.mine&&!b.ret&&C.st==='none'&&((b.hitAt&&b.t>b.hitAt+.3)||b.t>4)){ const d=Math.hypot(b.p.x-me.x,-b.p.z-me.y); b.ret={t:0,T:clamp(d/9,.4,1.1),from:b.p.clone()}; }
+    if(b.ret){ b.ret.t+=dt; const k=Math.min(1,b.ret.t/b.ret.T), to=PLAY.toRoom(C.view,[.04,-.30,-.45]);
+      b.m.position.lerpVectors(b.ret.from,to,k); b.m.position.y+=Math.sin(Math.PI*k)*.55; b.m.rotateOnWorldAxis(b.spin,-9*dt);
+      if(k>=1){ C.g.remove(b.m); C.flying.splice(i,1); C.st='hold'; C.t=0; C.dw=0; C.pos=[.04,-.30,-.45]; C.view.visible=true; C.held.visible=true; sfx.bounce(.5); }
+      continue; }
     const n=Math.max(1,Math.ceil(dt*240)); for(let k=0;k<n;k++) fly(b,dt/n);
     const sp=b.v.length(); b.rest=sp<.35?b.rest+dt:0;
     b.m.position.copy(b.p).addScaledVector(b.from,1-ease(b.t/.12)); if(sp>.05) b.m.rotateOnWorldAxis(b.spin,(b.t<1.2?9:sp/BR)*dt);
@@ -167,10 +197,18 @@ function step(dt,rec,me,io){
   const wide=clamp(innerWidth/innerHeight/.9,.45,1); /* a phone held upright sees less to the sides */
   const HOLD=[.04*wide,-.17,-.49], SET=[.08*wide,.03,-.47], OUT=[.10*wide,.18,-.53];
   let ball=HOLD, q=null, roll=0;
-  if(C.st==='hold'){ if(io.down){ C.st='charge'; C.t=0; C.pitch0=LOOK.pitch; }
-    C.pos=mix(C.pos,HOLD,1-Math.exp(-dt*12)); ball=C.pos; }
+  /* walking with it, you dribble: down off the hand, off the floor and back up (the floor is level however you tip your head) */
+  let drib=null;
+  const level=p=>{ const c=Math.cos(me.pitch||0), s=Math.sin(me.pitch||0); return [p[0],p[1]*c+p[2]*s,-p[1]*s+p[2]*c]; };
+  if(C.st==='hold'){ if(io.down){ C.st='charge'; C.t=0; C.pitch0=LOOK.pitch; C.start=C.pos.slice(); C.dw=0; }
+    else { C.dw=clamp(C.dw+((me.amp||0)>.12?dt:-dt)*5,0,1);
+      if(C.dw>0){ const was=C.du%1; C.du+=dt*(1.55+.55*Math.min(1,me.amp||0)); const k=C.du%1; if(was<.5&&k>=.5&&C.dw>.6) sfx.bounce(.55);
+        const x=chase?.29:.15, z=chase?-.36:-.60, hi=chase?-me.eye+.86:-.25,      /* first person: up where your eyes can see it */ lo=-me.eye+BR, y=lo+(hi-lo)*(1-Math.pow(1-Math.abs(1-2*k),2));
+        const at=level([x,y,z]); drib={at,hand:level([x,Math.max(y,hi-.16),z])}; C.pos=mix(C.pos,at,C.dw>=1?1:1-Math.exp(-dt*14)); }
+      else C.pos=mix(C.pos,HOLD,1-Math.exp(-dt*12)); }
+    ball=C.pos; }
   else if(C.st==='charge'){ const k=ease(C.t/.62); C.q=pingpong(C.t,1.05); q=C.q;
-    const dip=Math.sin(clamp(C.t/.62,0,1)*Math.PI)*.08*(1-k); ball=mix(HOLD,SET,k); ball[1]-=dip; C.pos=ball;
+    const dip=Math.sin(clamp(C.t/.62,0,1)*Math.PI)*.08*(1-k); ball=mix(mix(C.start||HOLD,HOLD,ease(C.t/.22)),SET,k); ball[1]-=dip; C.pos=ball;
     if(io.up){ C.st='push'; C.t=0; C.from=ball.slice(); } }
   else if(C.st==='push'){ const k=ease(C.t/.18); ball=mix(C.from,OUT,k); C.pos=ball; roll=k; q=C.q; if(C.t>=.18){ release(me); C.st='follow'; C.t=0; } }
   else if(C.st==='follow'){ roll=1; ball=OUT; if(C.t>=.85){ C.st='down'; C.t=0; } }
@@ -183,27 +221,30 @@ function step(dt,rec,me,io){
   else if(C.pitch0!=null){ LOOK.pitch+=(C.pitch0-LOOK.pitch)*(1-Math.exp(-dt*3)); if(C.st==='none'&&(Math.abs(LOOK.pitch-C.pitch0)<.5||C.flying.every(b=>b.t>2))) C.pitch0=null; }
   if(C.st!=='none'){
     const inHand=C.st==='hold'||C.st==='charge'||C.st==='push';
-    C.held.visible=inHand; C.held.position.set(ball[0],ball[1],ball[2]); C.held.rotation.set(C.st==='push'?C.t*-9:0,.5,0);
+    C.held.visible=inHand; C.held.position.set(ball[0],ball[1],ball[2]);
+    if(drib) C.held.rotateX(-dt*7); else showName(C.held,ball);
+    if(C.st==='push') C.held.rotateOnWorldAxis(new THREE.Vector3(1,0,0),C.t*-9);      /* backspin */
     const b=ball;
     /* shooting hand under and behind the ball, fingers up; guide hand flat on the left side. The palm rolls from under the
        ball (the pocket) to behind it (the set point and the push). */
     const up=clamp((b[1]-HOLD[1])/(SET[1]-HOLD[1]),0,1);
     /* chase view shows all of you: knees dip as you gather, then drive up onto your toes */
     const dip=C.st==='charge'?.05+.09*Math.sin(Math.min(1,C.t/.62)*Math.PI/2)*(1-up*.6):C.st==='push'?.07*(1-roll)-.05*roll:C.st==='follow'?-.05:.02;
-    if(C.A.body) C.A.body(chase,{dip,phase:me.phase,amp:C.st==='hold'?me.amp:0});
+    if(C.A.body) C.A.body(chase,{dip:drib?.05:dip,phase:me.phase,amp:C.st==='hold'?me.amp:0});
     const R=C.A.R, L=C.A.L, ePole=[.20,-.75,-.22], gPole=[-.55,-.55,-.15];
-    if(inHand){ if(R.hold) R.hold(b,BR,mix([.75,-.52,.42],[.48,-.40,.78],up),[-.12,1,-.10],ePole);
+    if(drib&&R.hold&&L.pose){ R.hold(drib.hand,BR,[0,1,0],[-.08,-.18,-1],[.62,-.45,.25]); L.pose(level([-.30,-.80,-.10]),[0,-1,-.15],[1,0,0],gPole,.3); }
+    else { if(inHand){ if(R.hold) R.hold(b,BR,mix([.75,-.52,.42],[.48,-.40,.78],up),[-.12,1,-.10],ePole);
       else R.set([b[0]+.05,b[1]-.16,b[2]+.08],[0,0,0]); }
     else if(R.pose) R.pose(mix([.11,.02,-.46],[.12,.08,-.50],roll),[-.05,-.45,-1],[0,-1,.45],ePole,.35);
     else R.set([.11,.02,-.46],[-1,0,0]);
     const guideOn=inHand&&!(C.st==='push'&&roll>.45);
     if(guideOn&&L.hold) L.hold(b,BR,[-.96,-.12,.26],[.10,1,-.12],gPole);
     else if(L.pose) L.pose([-.17,b[1]>0?-.06:-.30,-.40],[.25,.75,-.6],[1,-.1,-.1],gPole,.2);
-    else L.set([b[0]-.16,b[1]-.08,b[2]],[0,0,0]); }
+    else L.set([b[0]-.16,b[1]-.08,b[2]],[0,0,0]); } }
   /* the panel */
   const near=nearCart(me), loose=C.st==='none'&&looseNear(me), s=C.score;
   if(C.st==='none'&&io.down&&(near||loose)) grab();
-  if(C.st==='none'&&!near&&!loose&&!(C.flying.length&&C.flying.some(b=>b.t<4))) return null;
+  if(C.st==='none'&&!near&&!loose&&!(C.flying.length&&C.flying.some(b=>b.t<4||b.mine))) return null;
   const buttons=[];
   if(C.st==='none'){ if(near||loose) buttons.push({t:'🏀 Grab a ball (Enter)',f:grab}); if(near&&(s.shots||s.pts)) buttons.push({t:'Reset score',f:()=>{ s.pts=s.two=s.three=s.shots=0; paintBoard(); }});
     if(near){ buttons.push({t:s.run?'⏸ Pause clock':'▶ Start clock ('+fmt(s.left>0?s.left:s.set)+')',f:clockGo}); if(!s.run){ buttons.push({t:'Clock −1 min',f:()=>clockSet(-1)}); buttons.push({t:'Clock +1 min',f:()=>clockSet(1)}); } if(s.left!==s.set||s.run) buttons.push({t:'Reset clock',f:clockReset}); } }
@@ -216,6 +257,6 @@ function step(dt,rec,me,io){
 function blocks(rec,a,b){ if(!C||!rec||rec.key!==C.key) return false;
   const inC=q=>{ const x=(q[1]-rec.cx)*rec.kx-C.cart.x, y=(q[0]-rec.cy)*rec.ky-C.cart.y, ux=Math.cos(C.cart.ang), uy=Math.sin(C.cart.ang); return Math.abs(x*ux+y*uy)<.62&&Math.abs(-x*uy+y*ux)<.36; };
   return inC(b)&&!inC(a); }
-PLAY.register({step,drop,leave,act,blocks});
+PLAY.register({step,drop,leave,act,blocks,busy});
 window.HOOPGAME={build,points,line,state:()=>C,release:(q)=>{ if(!C||!C.me) return; C.q=q==null?SWEET:q; C.view.visible=true; PLAY.eye(C.view,C.me); release(C.me); }};
 })();

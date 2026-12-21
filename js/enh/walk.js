@@ -1361,6 +1361,7 @@ function jump(){
   if(window.GOLF&&GOLF.state&&GOLF.state()) return false;
   if(window.BOWLING&&BOWLING.playing&&BOWLING.playing()) return false;
   if(window.PLAY&&PLAY.locked&&PLAY.locked()) return false;
+  if(window.PLAY&&PLAY.busy&&PLAY.busy()) return false;      /* a ball in your hands: Space / A only shoots */
   const shoot=document.getElementById('shootBtn'); if(shoot&&shoot.style.display==='block') return false;
   W.jumpV=4.3; W.jumpY=.001; return true;
 }
