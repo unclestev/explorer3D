@@ -947,20 +947,25 @@ function schoolFloor(K,S,P,R,HC){
   const seen=new Set(), HW=W/2;
   const wall=(p0,p1)=>{ const key=[p0,p1].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).sort().join('|'); if(seen.has(key)) return; seen.add(key);
     K.seg(p0,p1,0,HC,.14); const m=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2]; P.blockR(m[0],m[1],hyp(p1[0]-p0[0],p1[1]-p0[1]),.2,Math.atan2(p1[1]-p0[1],p1[0]-p0[0])); };
+  const stu={seats:[],lock:[],walks:[],teach:[]}, xv2=(u,v)=>[P.Rt[0]*u+P.F[0]*v, P.Rt[1]*u+P.F[1]*v];   /* where students can sit, stand and walk (walk.js students()) */
   for(const r of rooms){ const Dd=r.D+.22, pt=(s,o)=>[r.a[0]+r.eu*(r.t+s)+r.nu*o,r.a[1]+r.ev*(r.t+s)+r.nv*o], put=(m,s,o,y,su,sy,sv,col,turn)=>{ const p=pt(s,o); K.box(m,p[0],p[1],y,su,sy,sv,r.ang+(turn||0),col); };
     wall(pt(-HW,.2),pt(-HW,Dd)); wall(pt(HW,.2),pt(HW,Dd));
     const gc=r.gc;                                                                                             // the door, a little off the middle
     wall(pt(-HW,Dd),pt(gc-.55,Dd)); wall(pt(gc+.55,Dd),pt(HW,Dd)); K.seg(pt(gc-.55,Dd),pt(gc+.55,Dd),2.15,HC,.14);
     for(const sg of [-1,1]) put(S.trim,gc+sg*.57,Dd,1.07,.05,2.15,.18);                                       // the door frame
     put(wb,-HW+.1,Dd/2,1.5,.05,1.1,3.2,0,Math.PI/2); put(S.front,-HW+1.5,Dd*.3,.37,.8,.74,1.5);         // whiteboard on a side wall, teacher's desk
+    { const tc=pt(-HW+.95,Dd*.5), tx=P.xy(tc[0],tc[1]), te=xv2(r.eu,r.ev); stu.teach.push({x:tx[0],y:tx[1],fx:te[0],fy:te[1]});
+      const w0=pt(-HW+1,Dd+1.8), w1=pt(HW-1,Dd+1.8); if(inPoly(q,w0[0],w0[1])&&inPoly(q,w1[0],w1[1])){ const a0=P.xy(w0[0],w0[1]), a1=P.xy(w1[0],w1[1]); stu.walks.push({x0:a0[0],y0:a0[1],x1:a1[0],y1:a1[1]}); } }
     const rowsN=r.D>=9?3:2;
     for(let rw=0;rw<rowsN;rw++){ const o=2.4+rw*1.9; P.blockR(pt(.6,o)[0],pt(.6,o)[1],4.6,.9,r.ang);
       for(let j=0;j<4;j++){ const s=-HW+2.7+j*1.5;
         put(S.top,s,o,.74,.5,.04,.9); put(S.leg,s,o-.38,.37,.05,.72,.05); put(S.leg,s,o+.38,.37,.05,.72,.05);   // a desk
+        { const c=pt(s+.5,o), x=P.xy(c[0],c[1]), e=xv2(-r.eu,-r.ev); stu.seats.push({x:x[0],y:x[1],fx:e[0],fy:e[1]}); }
         put(S.seat,s+.5,o,.44,.4,.05,.4); put(S.seat,s+.7,o,.7,.05,.4,.4); put(S.leg,s+.5,o,.22,.05,.44,.05); } }   // its chair, facing the board
     // lockers on the corridor side of the wall either side of the door, where the floor there is free
     for(const [s0,s1] of [[-HW+.3,gc-.9],[gc+.9,HW-.3]]){ const len=s1-s0; if(len<1.2) continue; const sm=(s0+s1)/2, c=pt(sm,Dd+.3);
       if(!P.freeR(c[0],c[1],len,.5,r.ang)) continue; put(lk,sm,Dd+.3,.95,len,1.9,.45); P.blockR(c[0],c[1],len,.5,r.ang);
+      for(let t3=s0+.7;t3<s1-.3;t3+=1.1){ const c3=pt(t3,Dd+1.0), x3=P.xy(c3[0],c3[1]), w3=xv2(-r.nu,-r.nv); stu.lock.push({x:x3[0],y:x3[1],fx:w3[0],fy:w3[1]}); }
       for(let t2=s0+.45;t2<s1-.1;t2+=.45) put(S.dark,t2,Dd+.54,.95,.02,1.8,.01); } }
   /* hall lights (owner 2026-12-20, his photo of Traughber's hall: long white strip lights mounted along the tops of the walls on both sides of
      the hall, throwing light down the block walls). Kept in P.rec.hallLites as {x,y,dx,dy,wx,wy} in room metres (dx,dy along the wall; wx,wy
@@ -976,7 +981,7 @@ function schoolFloor(K,S,P,R,HC){
   alongWalls(P,2.4,.45,'all',(cu,cv,a,al)=>{ const c=al(0,.22); K.box(lk,c[0],c[1],.95,2.4,1.9,.45,a);
     for(let t=-1.05;t<1.1;t+=.3){ const sm=al(t,.46); K.box(S.dark,sm[0],sm[1],.95,.02,1.8,.01,a); }
     if((bay++)%2===0){ const l=al(0,.35), e=xyv(Math.cos(a),Math.sin(a)), l0=al(0,.22), w=[l0[0]-l[0],l0[1]-l[1]], wl=Math.hypot(w[0],w[1])||1, wv=xyv(w[0]/wl,w[1]/wl), x=P.xy(l[0],l[1]); hl.push({x:x[0],y:x[1],dx:e[0],dy:e[1],wx:wv[0],wy:wv[1]}); } },40);
-  P.rec.hallLites=hl; P.rec.classRings=rings;
+  P.rec.hallLites=hl; P.rec.classRings=rings; P.rec.stu=stu;
   return rooms.length; }
 function rowsAndOpen(K,P,R,L,HC,g){ const ty=L.type, S=openSet(K,R,ty), D=P.D, sub=L.sub||'', A=P.rec.area||((P.u1-P.u0)*D); let n=0;
   if(ty==='worship'){
@@ -1280,7 +1285,7 @@ function home315(K,P,R,L,HC){
 /* the room being furnished: kept for the walking test (blocks) and dropped with the room */
 let CUR=null;
 function build(g,rec,o){
-  drop(); if(rec){ rec.hallLites=null; rec.classRings=null; } if(!o||!o.look||!furnishOn()) return null;
+  drop(); if(rec){ rec.hallLites=null; rec.classRings=null; rec.stu=null; } if(!o||!o.look||!furnishOn()) return null;
   const L=Object.assign({},o.look), w=L.wall||[], R=prng(seedOf(rec.key+'|furn'));
   L.wallHex=new THREE.Color((w[0]==='wains'||w[0]==='block')?w[2]:w[1]||'#e8e4dc').getHex();
   if(!['dining','aisles','showroom','counter','rows','open','carwash','home315'].includes(L.fam)) return null;
