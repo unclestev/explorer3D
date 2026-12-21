@@ -67,6 +67,11 @@ mapEl.addEventListener('pointerup',lift); mapEl.addEventListener('pointercancel'
   const b=document.getElementById('furnBtn'), show=()=>{ if(b) b.classList.toggle('on',on); };
   if(b) b.addEventListener('click',e=>{ e.stopPropagation(); on=!on; try{ localStorage.setItem('ydFurnish',on?'on':'off'); }catch(e){} if(window.WALK&&WALK.refreshRoom) WALK.refreshRoom(); show(); });
   show(); }
+// ⚙️ Students any time (owner 2026-12-21): kids in the schools outside school hours too. js/enh/walk.js reads ydStudents as it goes, so it works at once.
+{ let on=false; try{ on=localStorage.getItem('ydStudents')==='always'; }catch(e){}
+  const b=document.getElementById('stuBtn'), show=()=>{ if(b) b.classList.toggle('on',on); };
+  if(b) b.addEventListener('click',e=>{ e.stopPropagation(); on=!on; try{ localStorage.setItem('ydStudents',on?'always':'hours'); }catch(e){} show(); });
+  show(); }
 // ⚙️ Driving side: Auto (by country), Right or Left (game.js driveSide)
 { const pk=document.getElementById('sidePick'), st=document.getElementById('sideStat');
   const show=()=>{ let v='auto'; try{ v=localStorage.getItem('ydSide')||'auto'; }catch(e){}

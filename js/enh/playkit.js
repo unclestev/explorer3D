@@ -87,7 +87,8 @@ function noise(dur,vol,freq,q){ const c=actx(); if(!c) return; const n=Math.ceil
 /* a gym horn (owner 2026-12-19): one long blast, two slightly detuned buzzing tones and an octave, cut off sharply */
 function buzzer(){ const c=actx(); if(!c) return; const t=c.currentTime, L=1.7, g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.32,t+.03); g.gain.setValueAtTime(.32,t+L-.05); g.gain.linearRampToValueAtTime(0,t+L); const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2600; g.connect(lp); lp.connect(c.destination);
   for(const [f,ty,v] of [[233,'sawtooth',.55],[236.5,'square',.4],[466,'sawtooth',.2]]){ const o=c.createOscillator(), og=c.createGain(); o.type=ty; o.frequency.value=f; og.gain.value=v; o.connect(og); og.connect(g); o.start(t); o.stop(t+L+.02); } }
-const sfx={ buzzer, bounce:v=>tone(140,60,.14,.25*clamp(v,0,1)), rim:v=>{ tone(520,500,.3,.08*clamp(v,0,1),'triangle'); tone(1310,1290,.18,.04*clamp(v,0,1),'triangle'); },
+const sfx={ buzzer, bounce:v=>{ const k=clamp(v,0,1); tone(190,85,.11,.24*k); tone(540,470,.13,.075*k,'triangle'); noise(.035,.16*k,1100,.8); },   /* a ball on a maple floor: thump, the hollow ring of the air inside, the slap of leather (the thump alone is too low for small speakers) */
+   rim:v=>{ tone(520,500,.3,.08*clamp(v,0,1),'triangle'); tone(1310,1290,.18,.04*clamp(v,0,1),'triangle'); },
   board:v=>tone(230,150,.12,.14*clamp(v,0,1),'square'), swish:()=>noise(.28,.3,3200,.8), dart:()=>{ noise(.05,.35,900,2); tone(190,120,.07,.12); }, throwing:()=>noise(.12,.08,1800,.7) };
 
 /* ---------- the games ---------- */

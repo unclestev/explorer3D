@@ -764,7 +764,7 @@ function hallStrips(g,r,HC){ const L=r.hallLites; if(!L||!L.length) return;
 /* Students in the schools (owner 2026-12-20: "for all the schools, add students, size the students for the schools that are appropriate").
    Plain low-poly figures sized by the kind of school (elementary 1.1-1.4 m, junior high 1.4-1.7 m, high school 1.55-1.85 m), seeded from the
    building so the same school always has the same kids. Spots come from interiors.js schoolFloor (rec.stu: desks, locker fronts, hall lines,
-   teachers) and the gym's court. Shown only in school hours by the game clock (weekdays 8:00-15:00; ?students=1 always, ?students=0 never). */
+   teachers) and the gym's court. Shown only in school hours by the game clock (weekdays 8:00-15:00) unless ⚙️ View → Students any time is on; ?students=1 always, ?students=0 never. */
 const STUM={}, STUCOL={skin:[0xf1c8a0,0xd9a273,0xb97f55,0x8d5a3a,0x6b4228],hair:[0x1f1a17,0x3b2a1e,0x6b4a2b,0xa0752e,0xc9a24a,0x7a3b24],top:[0xc4343a,0x2f5f8a,0x3a6a4a,0xe0b23a,0x6a4a8a,0x8a8f96,0xe8e6e1,0x1f2430,0xd9722b],jeans:[0x2c3a52,0x3b4a66,0x1f2430,0x5a5f66,0x6b5a3a]};
 function stuMat(c){ if(!STUM[c]){ const m=new THREE.MeshLambertMaterial({color:c,emissive:new THREE.Color(c).multiplyScalar(.5)}); STUM[c]=m; } if(ROOM.dimM&&!ROOM.dimM.includes(STUM[c])) ROOM.dimM.push(STUM[c]); return STUM[c]; }
 function schoolLevel(r,LK){ const nm=((r.name||'')+' '+(r.src&&r.src.name||'')+' '+(LK&&LK.biz&&LK.biz.name||'')+' '+(r.key||'')).toLowerCase();
@@ -801,7 +801,7 @@ function stuFig(h,rn,pose){ const sc=h/1.72, G=new THREE.Group(), F=new THREE.Gr
 function stuPose(G,sit){ const U=G.userData; U.sit=!!sit; U.walk=null; if(sit){ U.F.position.y=.46-.9*U.sc; U.hl.rotation.x=U.hr.rotation.x=-Math.PI/2; U.kl.rotation.x=U.kr.rotation.x=Math.PI/2; U.al.rotation.x=U.ar.rotation.x=-.42; U.el.rotation.x=U.er.rotation.x=-1.15; }
   else{ U.F.position.y=0; U.hl.rotation.x=U.hr.rotation.x=U.kl.rotation.x=U.kr.rotation.x=U.al.rotation.x=U.ar.rotation.x=0; U.el.rotation.x=U.er.rotation.x=-.16; } }
 let stuForce=false;
-function stuOn(){ const q=/[?&]students=(\d)/.exec(location.search); if(q) return q[1]==='1'; if(stuForce) return true; const d=window.AT&&AT.now?AT.now():new Date(), dy=d.getDay(), t=d.getHours()+d.getMinutes()/60; return dy>0&&dy<6&&t>=8&&t<15; }
+function stuOn(){ const q=/[?&]students=(\d)/.exec(location.search); if(q) return q[1]==='1'; if(stuForce) return true; try{ if(localStorage.getItem('ydStudents')==='always') return true; }catch(e){} const d=window.AT&&AT.now?AT.now():new Date(), dy=d.getDay(), t=d.getHours()+d.getMinutes()/60; return dy>0&&dy<6&&t>=8&&t<15; }
 /* Students sit in their classrooms during class (owner 2026-12-20: "make the people actually in the classrooms and then when the bell rings have them go
    to their next class ... walk in the hallway"). At the bell each one stands, walks seat -> aisle -> door -> along the hall -> into another room on the
    same stretch of corridor (interiors.js rec.stu: seat paths, rooms, groups) and sits. The bell is schoolbell.js (it calls SCHOOLPASS); with no bell times
@@ -859,9 +859,25 @@ function ceilSpk(g,p,HC,skip){
 /* the two light switches: on the wall just inside the way in, at 1.2 m, a white two-gang plate. Walk up to them and a
    button shows (or say "turn off the lights" / "lights on"); each flips its half of the lights (every other one). Remembered while you play. */
 const LSW=[true,true], GYMM={list:null};
-function switches(g,r,HC,n){ ROOM.sw=[]; ROOM.bank=[]; const d=r.doors[0]; if(!d){ lightsApply(); return; }
-  const p=r.p, a=p[d.ei], b=p[(d.ei+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1])||1, ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux;
-  let s=d.s1+.55; if(s+.5>L) s=d.s0-.75;                              // beside the door's latch side, or the other side if it's a corner
+/* where the bank can go (owner 2026-12-21: "switches should always be next to the doors, not on them"): the free wall nearest the way in.
+   A plate at s takes [s - back, s + .1] of its wall (a gym's rows of levers grow back toward lower t); none of it may lie on a door, a garage
+   door or a window at that height, nor, in a gym, may the copy on the opposite wall. */
+function switchSpot(r,back){ const p=r.p, n=p.length, d=r.doors[0], holes=r.doors.concat(r.garages||[]), M=.25;
+  const edge=i=>{ const a=p[i], b=p[(i+1)%n], L=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return {a,L,ux:(b[0]-a[0])/L,uy:(b[1]-a[1])/L}; };
+  const clear=(i,lo,hi)=>lo>.2&&hi<edge(i).L-.2&&!holes.some(q=>q.ei===i&&q.s1+M>lo&&q.s0-M<hi)&&!(r.win||[]).some(w=>w.ei===i&&w.b<1.4&&w.s1+.12>lo&&w.s0-.12<hi);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
+  const across=(i,lo,hi)=>{ const e=edge(i), ends=[lo,hi].map(t=>[x0+x1-(e.a[0]+e.ux*t),y0+y1-(e.a[1]+e.uy*t)]);
+    for(let j=0;j<n;j++){ const f=edge(j), t=ends.map(q=>(q[0]-f.a[0])*f.ux+(q[1]-f.a[1])*f.uy), off=ends.map(q=>Math.abs((q[0]-f.a[0])*f.uy-(q[1]-f.a[1])*f.ux));
+      if(off[0]<.5&&off[1]<.5&&Math.min(...t)>-.1&&Math.max(...t)<f.L+.1) return clear(j,Math.min(...t),Math.max(...t)); }
+    return true; };                                                   // no wall there: no copy is made
+  const ok=(i,s)=>clear(i,s-back,s+.1)&&(back<.2||across(i,s-back,s+.1));
+  for(let k=0;k<60;k++){ const off=k*.2;                              // beside the latch side first, then the hinge side, then further along
+    for(const s of [d.s1+M+.05+back+off,d.s0-M-.15-off]) if(ok(d.ei,s)) return {ei:d.ei,s}; }
+  for(let j=1;j<n;j++){ const i=(d.ei+j)%n; for(let s=back+.3;s<edge(i).L;s+=.25) if(ok(i,s)) return {ei:i,s}; }
+  return {ei:d.ei,s:d.s1+M+.05+back}; }
+function switches(g,r,HC,n){ ROOM.sw=[]; ROOM.bank=[]; if(!r.doors[0]){ lightsApply(); return; }
+  const spot=switchSpot(r,r.gym&&ROOM.hoops?.17+(.045*ROOM.hoops.list.length+.055)+(ROOM.curt?.125:0)+(ROOM.ble?.125:0)+.05:.1), s=spot.s;
+  const p=r.p, a=p[spot.ei], b=p[(spot.ei+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1])||1, ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux;
   const at=(t,o)=>[a[0]+ux*t-nx*o,a[1]+uy*t-ny*o], ang=Math.atan2(-to3(-nx,-ny)[1],-nx);   // facing into the store
   const plate=new THREE.Mesh(new THREE.BoxGeometry(n===1?.1:.2,.13,.012),rmat('swplate',0xf6f5f1,0x55544f)), [px,pz]=to3(...at(s,.212));
   plate.position.set(px,1.2,pz); plate.rotation.y=ang+Math.PI/2; g.add(plate); ROOM.bank.push(plate);
