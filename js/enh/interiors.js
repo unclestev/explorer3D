@@ -947,25 +947,25 @@ function schoolFloor(K,S,P,R,HC){
   const seen=new Set(), HW=W/2;
   const wall=(p0,p1)=>{ const key=[p0,p1].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).sort().join('|'); if(seen.has(key)) return; seen.add(key);
     K.seg(p0,p1,0,HC,.14); const m=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2]; P.blockR(m[0],m[1],hyp(p1[0]-p0[0],p1[1]-p0[1]),.2,Math.atan2(p1[1]-p0[1],p1[0]-p0[0])); };
-  const stu={seats:[],lock:[],walks:[],teach:[]}, xv2=(u,v)=>[P.Rt[0]*u+P.F[0]*v, P.Rt[1]*u+P.F[1]*v];   /* where students can sit, stand and walk (walk.js students()) */
-  for(const r of rooms){ const Dd=r.D+.22, pt=(s,o)=>[r.a[0]+r.eu*(r.t+s)+r.nu*o,r.a[1]+r.ev*(r.t+s)+r.nv*o], put=(m,s,o,y,su,sy,sv,col,turn)=>{ const p=pt(s,o); K.box(m,p[0],p[1],y,su,sy,sv,r.ang+(turn||0),col); };
+  const stu={seats:[],teach:[],rooms:[],groups:[]}, xv2=(u,v)=>[P.Rt[0]*u+P.F[0]*v, P.Rt[1]*u+P.F[1]*v];   /* where students can sit, stand and walk (walk.js students()) */
+  for(const r of rooms){ const ki=stu.rooms.length, Dd=r.D+.22, pt=(s,o)=>[r.a[0]+r.eu*(r.t+s)+r.nu*o,r.a[1]+r.ev*(r.t+s)+r.nv*o], put=(m,s,o,y,su,sy,sv,col,turn)=>{ const p=pt(s,o); K.box(m,p[0],p[1],y,su,sy,sv,r.ang+(turn||0),col); };
     wall(pt(-HW,.2),pt(-HW,Dd)); wall(pt(HW,.2),pt(HW,Dd));
     const gc=r.gc;                                                                                             // the door, a little off the middle
     wall(pt(-HW,Dd),pt(gc-.55,Dd)); wall(pt(gc+.55,Dd),pt(HW,Dd)); K.seg(pt(gc-.55,Dd),pt(gc+.55,Dd),2.15,HC,.14);
     for(const sg of [-1,1]) put(S.trim,gc+sg*.57,Dd,1.07,.05,2.15,.18);                                       // the door frame
     put(wb,-HW+.1,Dd/2,1.5,.05,1.1,3.2,0,Math.PI/2); put(S.front,-HW+1.5,Dd*.3,.37,.8,.74,1.5);         // whiteboard on a side wall, teacher's desk
-    { const tc=pt(-HW+.95,Dd*.5), tx=P.xy(tc[0],tc[1]), te=xv2(r.eu,r.ev); stu.teach.push({x:tx[0],y:tx[1],fx:te[0],fy:te[1]});
-      const w0=pt(-HW+1,Dd+1.8), w1=pt(HW-1,Dd+1.8); if(inPoly(q,w0[0],w0[1])&&inPoly(q,w1[0],w1[1])){ const a0=P.xy(w0[0],w0[1]), a1=P.xy(w1[0],w1[1]); stu.walks.push({x0:a0[0],y0:a0[1],x1:a1[0],y1:a1[1]}); } }
+    { const tc=pt(-HW+.95,Dd*.5), tx=P.xy(tc[0],tc[1]), te=xv2(r.eu,r.ev); stu.teach.push({x:tx[0],y:tx[1],fx:te[0],fy:te[1]}); }
+    /* the hall spot in front of this room's door; a student walks seat -> aisle -> gap between desks -> front aisle -> door -> here (walk.js students()) */
+    const hA=pt(gc,Dd+1.8), hOk=inPoly(q,hA[0],hA[1]), hW=P.xy(hA[0],hA[1]), pvv=xv2(r.nu,r.nv), dirU=xv2(r.eu,r.ev); stu.rooms.push({A:hOk?hW:null,pv:pvv,du:dirU});
     const rowsN=r.D>=9?3:2;
     for(let rw=0;rw<rowsN;rw++){ const o=2.4+rw*1.9; P.blockR(pt(.6,o)[0],pt(.6,o)[1],4.6,.9,r.ang);
       for(let j=0;j<4;j++){ const s=-HW+2.7+j*1.5;
         put(S.top,s,o,.74,.5,.04,.9); put(S.leg,s,o-.38,.37,.05,.72,.05); put(S.leg,s,o+.38,.37,.05,.72,.05);   // a desk
-        { const c=pt(s+.5,o), x=P.xy(c[0],c[1]), e=xv2(-r.eu,-r.ev); stu.seats.push({x:x[0],y:x[1],fx:e[0],fy:e[1]}); }
+        { const c=pt(s+.5,o), x=P.xy(c[0],c[1]), e=xv2(-r.eu,-r.ev), oF=2.4+(rowsN-1)*1.9+.95, wp=[c,pt(s+.5,o+.95),pt(s+.95,o+.95),pt(s+.95,oF),pt(gc,oF),hA].map(a=>P.xy(a[0],a[1])); stu.seats.push({x:x[0],y:x[1],fx:e[0],fy:e[1],room:ki,path:hOk?wp:null}); }
         put(S.seat,s+.5,o,.44,.4,.05,.4); put(S.seat,s+.7,o,.7,.05,.4,.4); put(S.leg,s+.5,o,.22,.05,.44,.05); } }   // its chair, facing the board
     // lockers on the corridor side of the wall either side of the door, where the floor there is free
     for(const [s0,s1] of [[-HW+.3,gc-.9],[gc+.9,HW-.3]]){ const len=s1-s0; if(len<1.2) continue; const sm=(s0+s1)/2, c=pt(sm,Dd+.3);
       if(!P.freeR(c[0],c[1],len,.5,r.ang)) continue; put(lk,sm,Dd+.3,.95,len,1.9,.45); P.blockR(c[0],c[1],len,.5,r.ang);
-      for(let t3=s0+.7;t3<s1-.3;t3+=1.1){ const c3=pt(t3,Dd+1.0), x3=P.xy(c3[0],c3[1]), w3=xv2(-r.nu,-r.nv); stu.lock.push({x:x3[0],y:x3[1],fx:w3[0],fy:w3[1]}); }
       for(let t2=s0+.45;t2<s1-.1;t2+=.45) put(S.dark,t2,Dd+.54,.95,.02,1.8,.01); } }
   /* hall lights (owner 2026-12-20, his photo of Traughber's hall: long white strip lights mounted along the tops of the walls on both sides of
      the hall, throwing light down the block walls). Kept in P.rec.hallLites as {x,y,dx,dy,wx,wy} in room metres (dx,dy along the wall; wx,wy
@@ -976,6 +976,14 @@ function schoolFloor(K,S,P,R,HC){
     rings.push([[-HW2,.2],[HW2,.2],[HW2,Dd],[-HW2,Dd]].map(([s,o])=>{ const c=pt(s,o); return P.xy(c[0],c[1]); }));
     for(const s of [-2.1,2.1]){ const c=pt(s,Dd+.20); if(!inPoly(q,c[0],c[1])||!inPoly(q,pt(s-.6,Dd+.20)[0],pt(s-.6,Dd+.20)[1])||!inPoly(q,pt(s+.6,Dd+.20)[0],pt(s+.6,Dd+.20)[1])) continue;
       const e=xyv(r.eu,r.ev), w=xyv(-r.nu,-r.nv), x=P.xy(c[0],c[1]); hl.push({x:x[0],y:x[1],dx:e[0],dy:e[1],wx:w[0],wy:w[1]}); } }
+  /* rooms whose hall spots lie on one straight, clear stretch of corridor trade students at the bell */
+  { const R2=stu.rooms, gs=[]; R2.forEach((m,i)=>{ if(!m.A) return; m.i=i;
+      let g=gs.find(g=>{ const f=R2[g[0]]; return Math.abs(f.du[0]*m.du[0]+f.du[1]*m.du[1])>.98&&f.pv[0]*m.pv[0]+f.pv[1]*m.pv[1]>.9&&Math.abs((m.A[0]-f.A[0])*f.pv[0]+(m.A[1]-f.A[1])*f.pv[1])<.5; });
+      if(g) g.push(i); else gs.push([i]); });
+    for(const g of gs){ const f=R2[g[0]], tt=i=>(R2[i].A[0]-f.A[0])*f.du[0]+(R2[i].A[1]-f.A[1])*f.du[1]; g.sort((a2,b2)=>tt(a2)-tt(b2)); let run=[g[0]];
+      const clear=(a2,b2)=>{ const A=R2[a2].A, B=R2[b2].A, L=Math.hypot(B[0]-A[0],B[1]-A[1]); for(let d=0;d<=L;d+=.8){ const k=L?d/L:0, c=P.uv(A[0]+(B[0]-A[0])*k,A[1]+(B[1]-A[1])*k); if(!inPoly(q,c[0],c[1])) return false; } return true; };
+      for(let z=1;z<g.length;z++){ if(clear(g[z-1],g[z])) run.push(g[z]); else{ if(run.length>1) stu.groups.push(run); run=[g[z]]; } }
+      if(run.length>1) stu.groups.push(run); } }
   // lockers along any outer wall that no classroom took (a strip light over every other bay)
   let bay=0;
   alongWalls(P,2.4,.45,'all',(cu,cv,a,al)=>{ const c=al(0,.22); K.box(lk,c[0],c[1],.95,2.4,1.9,.45,a);

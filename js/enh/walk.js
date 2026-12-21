@@ -849,28 +849,49 @@ function schoolLevel(r,LK){ const nm=((r.name||'')+' '+(r.src&&r.src.name||'')+'
 const STUH={elem:[1.1,1.4],mid:[1.42,1.7],high:[1.55,1.85]};
 function stuFig(h,rn,pose){ const sc=h/1.72, G=new THREE.Group(), F=new THREE.Group(); G.add(F); F.scale.setScalar(sc);
   const pk=a=>a[Math.floor(rn()*a.length)], sk=stuMat(pk(STUCOL.skin)), hr=stuMat(pk(STUCOL.hair)), tp=stuMat(pk(STUCOL.top)), jn=stuMat(pk(STUCOL.jeans)), sh=stuMat(0xe8e6e1);
-  const bx=(w,hh,d,mt,x,y,z)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mt); o.position.set(x,y,z); return o; }, U={};
+  const bx=(w,hh,d,mt,x,y,z)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mt); o.position.set(x,y,z); return o; }, U={F,sc};
   for(const sg of [-1,1]){ const hip=new THREE.Group(); hip.position.set(sg*.09,.9,0); F.add(hip); hip.add(bx(.15,.45,.17,jn,0,-.225,0));
     const kn=new THREE.Group(); kn.position.y=-.45; hip.add(kn); kn.add(bx(.13,.45,.15,jn,0,-.225,0)); kn.add(bx(.12,.07,.25,sh,0,-.48,.05)); U[sg<0?'hl':'hr']=hip; U[sg<0?'kl':'kr']=kn;
     const sd=new THREE.Group(); sd.position.set(sg*.22,1.43,0); F.add(sd); sd.add(bx(.09,.5,.1,tp,0,-.25,0)); const hd=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),sk); hd.position.y=-.54; sd.add(hd); U[sg<0?'al':'ar']=sd; }
   F.add(bx(.34,.55,.2,tp,0,1.18,0)); const hdm=new THREE.Mesh(new THREE.SphereGeometry(.115,12,10),sk); hdm.position.y=1.6; hdm.scale.set(.92,1.05,1); F.add(hdm);
   const hc=new THREE.Mesh(new THREE.SphereGeometry(.122,12,8,0,Math.PI*2,0,Math.PI*.55),hr); hc.position.set(0,1.62,-.012); hc.rotation.x=-.4; F.add(hc);
-  if(pose==='sit'){ F.position.y=.46-.9*sc; U.hl.rotation.x=U.hr.rotation.x=-Math.PI/2; U.kl.rotation.x=U.kr.rotation.x=Math.PI/2; U.al.rotation.x=U.ar.rotation.x=-.95; }
-  G.userData=U; return G; }
-function stuOn(){ const q=/[?&]students=(\d)/.exec(location.search); if(q) return q[1]==='1'; const d=window.AT&&AT.now?AT.now():new Date(), dy=d.getDay(), t=d.getHours()+d.getMinutes()/60; return dy>0&&dy<6&&t>=8&&t<15; }
-function students(g,r,HC,LK){ const lv=schoolLevel(r,LK), H=STUH[lv], rn=prng(seedOf((r.key||'')+'|students')), grp=new THREE.Group(), walkers=[]; let n=0;
+  G.userData=U; stuPose(G,pose==='sit'); return G; }
+function stuPose(G,sit){ const U=G.userData; if(sit){ U.F.position.y=.46-.9*U.sc; U.hl.rotation.x=U.hr.rotation.x=-Math.PI/2; U.kl.rotation.x=U.kr.rotation.x=Math.PI/2; U.al.rotation.x=U.ar.rotation.x=-.95; }
+  else{ U.F.position.y=0; U.hl.rotation.x=U.hr.rotation.x=U.kl.rotation.x=U.kr.rotation.x=U.al.rotation.x=U.ar.rotation.x=0; } }
+let stuForce=false;
+function stuOn(){ const q=/[?&]students=(\d)/.exec(location.search); if(q) return q[1]==='1'; if(stuForce) return true; const d=window.AT&&AT.now?AT.now():new Date(), dy=d.getDay(), t=d.getHours()+d.getMinutes()/60; return dy>0&&dy<6&&t>=8&&t<15; }
+/* Students sit in their classrooms during class (owner 2026-12-20: "make the people actually in the classrooms and then when the bell rings have them go
+   to their next class ... walk in the hallway"). At the bell each one stands, walks seat -> aisle -> door -> along the hall -> into another room on the
+   same stretch of corridor (interiors.js rec.stu: seat paths, rooms, groups) and sits. The bell is schoolbell.js (it calls SCHOOLPASS); with no bell times
+   set, a built-in schedule passes every 55 min from 8:50 (50-minute classes). Teachers stay at their boards. */
+function students(g,r,HC,LK){ const lv=schoolLevel(r,LK), H=STUH[lv], rn=prng(seedOf((r.key||'')+'|students')), grp=new THREE.Group(), kids=[]; let n=0;
   const put=(x,y,fx,fy,h,pose)=>{ if(n>=90) return null; n++; const f=stuFig(h,rn,pose), [x3,z3]=to3(x,y); f.position.set(x3,0,z3); f.rotation.y=Math.atan2(fx,-fy); grp.add(f); return f; }, hh=()=>H[0]+rn()*(H[1]-H[0]);
-  const S0=r.stu; if(S0){ for(const s of S0.seats) if(rn()<.75) put(s.x,s.y,s.fx,s.fy,hh(),'sit');
-    for(const t of S0.teach) put(t.x,t.y,t.fx,t.fy,1.68,null);
-    for(const l of S0.lock) if(rn()<.4) put(l.x,l.y,l.fx,l.fy,hh(),null);
-    for(const w of S0.walks){ const k=1+(rn()<.6?1:0); for(let i=0;i<k;i++){ const f=put(w.x0,w.y0,1,0,hh(),null); if(f) walkers.push({f,w,t:rn(),dir:rn()<.5?1:-1,sp:.9+rn()*.4,ph:rn()*6}); } } }
+  const S0=r.stu; if(S0){ S0.seats.forEach((s,i)=>{ if(rn()<.75){ const f=put(s.x,s.y,s.fx,s.fy,hh(),'sit'); if(f) kids.push({f,seat:i,st:0}); } });
+    for(const t of S0.teach) put(t.x,t.y,t.fx,t.fy,1.68,null); }
   if(r.gym&&ROOM.court){ const C=ROOM.court, ax=Math.cos(C.ang), ay=Math.sin(C.ang), cnt=16; for(let i=0;i<cnt;i++){ const sd=i%2?1:-1, a=(rn()-.5)*C.CL*.8, off=sd*(C.CW/2+1+rn()*.8), x=C.cx+ax*a-ay*off, y=C.cy+ay*a+ax*off; put(x,y,ay*sd,-ax*sd,hh(),null); } }
-  if(!grp.children.length) return; g.add(grp); ROOM.stu={grp,walkers,on:null}; }
+  if(!grp.children.length) return; g.add(grp); ROOM.stu={grp,kids,S0,on:null,pass:0,moving:0,seed:seedOf((r.key||'')+'|pass'),auto:null}; }
+/* the bell: everyone in a room that has a neighbour on the same corridor swaps to another room */
+function stuBell(){ const U=ROOM.stu; if(!U||!U.S0||U.moving) return false; const S=U.S0, rn=prng(U.seed+(++U.pass)*7919), occ=new Set(); let any=false;
+  for(const grpRooms of S.groups){ const inG=new Set(grpRooms), seats=S.seats.map((s,i)=>i).filter(i=>inG.has(S.seats[i].room)&&S.seats[i].path), kids=U.kids.filter(k=>inG.has(S.seats[k.seat].room)&&S.seats[k.seat].path);
+    for(let i=kids.length-1;i>0;i--){ const j=Math.floor(rn()*(i+1)), t=kids[i]; kids[i]=kids[j]; kids[j]=t; }
+    for(const k of kids){ const from=S.seats[k.seat], m=grpRooms.length, pos=grpRooms.indexOf(from.room), to=grpRooms[(pos+1+Math.floor(rn()*(m-1)))%m];
+      let free=seats.filter(i=>S.seats[i].room===to&&!occ.has(i)); if(!free.length) free=seats.filter(i=>!occ.has(i)&&S.seats[i].room!==from.room); if(!free.length) continue;
+      const ti=free[Math.floor(rn()*free.length)], T=S.seats[ti]; occ.add(ti);
+      const A=S.rooms[from.room], B=S.rooms[T.room], off=(rn()<.5?-1:1)*(.22+rn()*.22), sh=(p,R)=>[p[0]+R.pv[0]*off,p[1]+R.pv[1]*off];
+      const pts=[[from.x,from.y]].concat(from.path.slice(1,-1), [sh(A.A,A),sh(B.A,B)], T.path.slice(1,-1).reverse(), [[T.x,T.y]]);
+      const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+      k.go={pts,cum,d:0,delay:rn()*7,sp:1.15+rn()*.35,ph:rn()*6,to:ti,T}; U.moving++; any=true; } }
+  return any; }
 function stuTick(dt){ const U=ROOM.stu; if(!U) return; const on=stuOn(); if(on!==U.on){ U.on=on; U.grp.visible=on; } if(!on) return;
-  for(const k of U.walkers){ const w=k.w, L=Math.hypot(w.x1-w.x0,w.y1-w.y0)||1; k.t+=k.dir*k.sp*dt/L; if(k.t>1){ k.t=1; k.dir=-1; } if(k.t<0){ k.t=0; k.dir=1; }
-    const x=w.x0+(w.x1-w.x0)*k.t, y=w.y0+(w.y1-w.y0)*k.t, [x3,z3]=to3(x,y); k.f.position.x=x3; k.f.position.z=z3;
-    const dx=(w.x1-w.x0)/L*k.dir, dy=(w.y1-w.y0)/L*k.dir; k.f.rotation.y=Math.atan2(dx,-dy); k.ph+=dt*k.sp*5.5; const sw=Math.sin(k.ph)*.55, u=k.f.userData;
-    u.hl.rotation.x=sw; u.hr.rotation.x=-sw; u.al.rotation.x=-sw*.7; u.ar.rotation.x=sw*.7; } }
+  const B=window.SCHOOLBELL&&SCHOOLBELL.state; if(!(B&&B.on&&B.times&&B.times.length)){ const d=window.AT&&AT.now?AT.now():new Date(), m=d.getHours()*60+d.getMinutes()-480, id=m>=50?d.toDateString()+'|'+Math.floor(m/55):null;
+    if(id&&m%55>=50&&U.auto!==id){ U.auto=id; stuBell(); } }
+  for(const k of U.kids){ const o=k.go; if(!o) continue; if(o.delay>0){ o.delay-=dt; if(o.delay>0) continue; stuPose(k.f,false); }
+    o.d+=o.sp*dt; const L=o.cum[o.cum.length-1], u=k.f.userData;
+    if(o.d>=L){ const T=o.T; const [x3,z3]=to3(T.x,T.y); k.f.position.set(x3,0,z3); k.f.rotation.y=Math.atan2(T.fx,-T.fy); stuPose(k.f,true); k.seat=o.to; k.go=null; U.moving--; continue; }
+    let i=1; while(i<o.cum.length-1&&o.cum[i]<o.d) i++; const a=o.pts[i-1], b=o.pts[i], seg=(o.cum[i]-o.cum[i-1])||1, t=(o.d-o.cum[i-1])/seg, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t, [x3,z3]=to3(x,y);
+    k.f.position.x=x3; k.f.position.z=z3; const hd=Math.atan2(b[0]-a[0],-(b[1]-a[1])); let dr=hd-k.f.rotation.y; dr=Math.atan2(Math.sin(dr),Math.cos(dr)); k.f.rotation.y+=dr*Math.min(1,dt*8);
+    o.ph+=dt*o.sp*5.5; const sw=Math.sin(o.ph)*.55; u.hl.rotation.x=sw; u.hr.rotation.x=-sw; u.kl.rotation.x=Math.max(0,-sw)*.6; u.kr.rotation.x=Math.max(0,sw)*.6; u.al.rotation.x=-sw*.7; u.ar.rotation.x=sw*.7; } }
+window.SCHOOLPASS=function(test){ if(test) stuForce=true; if(ROOM.stu){ ROOM.stu.grp.visible=stuOn(); ROOM.stu.on=stuOn(); } return stuBell(); };
 /* ceiling speakers in a school (owner 2026-12-19, his photo of one: a flat grey cloth grille, fine vertical ribs, a faint round driver under it,
    set into the dropped ceiling in place of a tile, 2 x 4 ft in the tile grid). One about every 6 m over the halls and rooms, clear of the
    lights and of the gym. Their spots are kept in ROOM.hall (room metres, three.js axes: x, up, -y) for the bell (js/enh/schoolbell.js) */
@@ -966,7 +987,7 @@ function switchNear(){ const r=ROOM.r; let near=false;
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=ROOM.hs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(hn!==(hoopBtn.style.display==='grid')){ hoopBtn.style.display=hn?'grid':'none'; if(hn) hoopLabel(); } }
   { let bn=false; if(r&&ROOM.bs&&ROOM.ble&&mode==='walk'){ const q=loc(r,S.lat,S.lng); bn=ROOM.bs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(bn!==(bleBtn.style.display==='block')){ bleBtn.style.display=bn?'block':'none'; if(bn) bleLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; ROOM.stu=null; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; ROOM.stu=null; stuForce=false; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
