@@ -54,7 +54,9 @@ function input(){ const h=!!((window.CTRL&&CTRL.held&&CTRL.held('shoot'))||touch
    Coordinates are the eye's: x right, y up, z forward is negative. Each arm runs shoulder -> elbow -> wrist, the elbow found
    from where the hand is, so any hand path gives a natural bend. */
 function arms(scale){
-  const skin=new THREE.MeshLambertMaterial({color:0xc98f6a,emissive:0x3a2418}), shirt=new THREE.MeshLambertMaterial({color:0x6f7780,emissive:0x202428});
+  const ps=window.PEOPLE&&PEOPLE.mat('skin'), pt=window.PEOPLE&&PEOPLE.mat('top');
+  const skin=new THREE.MeshLambertMaterial({color:ps?ps.color:0xc98f6a,emissive:ps?ps.emissive:0x3a2418}), shirt=new THREE.MeshLambertMaterial({color:pt?pt.color:0x6f7780,emissive:pt?pt.emissive:0x202428});
+  if(window.PEOPLE) PEOPLE.onChange(()=>{ const s=PEOPLE.mat('skin'), t=PEOPLE.mat('top'); skin.color.copy(s.color); skin.emissive.copy(s.emissive); shirt.color.copy(t.color); shirt.emissive.copy(t.emissive); });
   const cyl=(r0,r1,m)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,1,10),m), Y=new THREE.Vector3(0,1,0), D=new THREE.Vector3(), group=new THREE.Group();
   const place=(m,a,b)=>{ D.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]); const L=D.length()||1e-6; m.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); m.scale.set(1,L,1); m.quaternion.setFromUnitVectors(Y,D.multiplyScalar(1/L)); };
   const k=scale||1;

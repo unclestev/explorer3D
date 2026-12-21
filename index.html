@@ -64,6 +64,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   </div>
   <div class="setGrp" data-tab="View">
     <div class="setRow carRow"><span>Holiday lights<small id="xmasStat">Shows Thanksgiving to January 15 · after dark</small></span><div class="seg" id="xmasPick"><button data-xmas="off">Off</button><button data-xmas="some">Some</button><button data-xmas="typical">Typical</button><button data-xmas="lots">Lots</button></div></div>
+    <div class="setRow"><span>Person<small>Height and build · the same person walks, golfs and bowls</small></span><div class="stepper"><button id="personBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Appearance</button></div></div>
     <div class="setRow"><span>View<small>Chase camera, or from behind the wheel · C key</small></span><div class="seg" id="viewPick"><button data-view="chase">Chase</button><button data-view="cockpit">Cockpit</button></div></div>
     <div class="setRow" id="rsRow" style="display:none"><span>Real speed in cockpit<small>The world goes by at what the speedometer says (trips take 3× longer than in chase view)</small></span><button id="rsBtn" class="switch" aria-label="Real speed in cockpit"></button></div>
     <div class="setRow" id="fovRow" style="display:none"><span>Cockpit view angle<small>Wider shows more of the dash · drag to look around, hold Q / E to glance</small></span><div class="stepper"><button id="fovM" aria-label="Narrower">−</button><b id="fovVal">45°</b><button id="fovP" aria-label="Wider">+</button></div></div>
@@ -132,7 +133,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/textures.js?v=16"></script>
 <script src="js/enh/lakes.js?v=1"></script>
 <script src="js/enh/parking.js?v=16"></script>
-<script src="js/enh/stores.js?v=18"></script>
+<script src="js/enh/stores.js?v=19"></script>
 <script src="js/enh/snowcover.js?v=10"></script>
 <script src="js/enh/search.js?v=20"></script>
 <script src="js/enh/teleport.js?v=5"></script>
@@ -144,20 +145,21 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/challenges.js?v=17"></script>
 <script src="js/enh/police.js?v=18"></script>
 <script src="js/enh/satellite.js?v=5"></script>
-<script src="js/enh/credits.js?v=13"></script>
+<script src="js/enh/credits.js?v=15"></script>
 <script src="js/enh/towers.js?v=31"></script>
 <script src="js/enh/sound.js?v=26"></script>
 <script src="js/enh/jetsound.js?v=1"></script>
 <script src="js/enh/jet.js?v=1"></script>
-<script src="js/enh/playkit.js?v=3"></script>
+<script src="js/enh/people.js?v=5"></script>
+<script src="js/enh/playkit.js?v=4"></script>
 <script src="js/enh/bowlingcore.js?v=2"></script>
-<script src="js/enh/bowling.js?v=3"></script>
+<script src="js/enh/bowling.js?v=4"></script>
 <script src="js/enh/hoops.js?v=5"></script>
 <script src="js/enh/darts.js?v=2"></script>
 <script src="js/enh/sports.js?v=2"></script>
 <script src="js/enh/interiors.js?v=35"></script>
 <script src="js/enh/gymspk.js?v=4"></script>
-<script src="js/enh/walk.js?v=100"></script>
+<script src="js/enh/walk.js?v=104"></script>
 <script src="js/enh/look.js?v=7"></script>
 <script src="js/enh/wheel.js?v=13"></script>
 <script src="js/enh/ffb.js?v=3"></script>
@@ -209,7 +211,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/schools.js?v=2"></script>
 <script src="js/enh/fields.js?v=1"></script>
 <script src="js/enh/golf.js?v=4"></script>
-<script src="js/enh/golfplay.js?v=3"></script>
+<script src="js/enh/golfplay.js?v=5"></script>
 <script src="js/enh/golfround.js?v=5"></script>
 <script src="js/enh/golfshop.js?v=1"></script>
 <script src="js/enh/golfrange.js?v=3"></script>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Person preview</title>
+<style>html,body{margin:0;background:#8aa0b4;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../js/lib/GLTFLoader.js"></script>
+<script src="../js/enh/people.js?v=5"></script>
+<script>
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(1); document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb0c2);
+scene.add(new THREE.HemisphereLight(0xdfeeff,0x556070,.85));
+const sun=new THREE.DirectionalLight(0xfff2dd,.9); sun.position.set(-4,8,3); scene.add(sun);
+const cam=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,0.05,40);
+function frame(pos,at){ cam.position.set(pos[0],pos[1],pos[2]); cam.lookAt(at[0],at[1],at[2]); renderer.render(scene,cam); }
+window.frame=frame;
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,8),new THREE.MeshLambertMaterial({color:0xc5d0c0}));
+ground.rotation.x=-Math.PI/2; scene.add(ground);
+
+const figs=[];
+function show(x, spec, fn){
+  const rig=PEOPLE.build(spec||PEOPLE.look(),{gear:true,order:1});
+  rig.position.x=x; rig.rotation.y=0.45; scene.add(rig);
+  figs.push({rig,fn}); fn(rig); return rig;
+}
+function poseAll(){ for(const f of figs) f.fn(f.rig); frame([0,1.2,9.4],[0,1,0]); }
+const look=PEOPLE.look();
+show(-4.6, look, r=>PEOPLE.pose(r,{amp:0}));
+show(-3.1, look, r=>{ PEOPLE.pose(r,{phase:1.1,amp:.7,run:0}); });
+show(-1.6, look, r=>{ PEOPLE.pose(r,{phase:0.4,amp:1,run:.85}); });
+show(-0.1, look, r=>PEOPLE.wave(r,1.2,1));
+show(1.5, look, r=>PEOPLE.golf(r,-1.7));
+show(3.1, look, r=>PEOPLE.bowl(r,{hip:.9,lean:.35,swing:.4,bend:.8,bal:.2,lf:[-.1,0,.15],rf:[.12,0,-.1]}));
+show(4.6, Object.assign({},look,{height:1.7,build:.94}), r=>PEOPLE.wave(r,0.4,.8));
+show(-6.3, {model:'female',height:1.68,build:.96}, r=>PEOPLE.pose(r,{amp:0}));
+show(6.3, {model:'female',height:1.74,build:1.02}, r=>PEOPLE.wave(r,1.1,1));
+
+const head=PEOPLE.build(look,{gear:false});
+head.position.set(0,0,3.15); head.rotation.y=Math.PI; head.visible=false; scene.add(head); PEOPLE.pose(head,{amp:0}); window.headFig=head;
+
+frame([0,1.15,7.2],[0,1,0]);
+window.figures=figs.map(f=>f.rig);
+if(PEOPLE.ready) PEOPLE.ready().then(()=>{ poseAll(); window.figures=figs.map(f=>f.rig); });
+PEOPLE.onChange(()=>poseAll());
+</script>
+</body></html>

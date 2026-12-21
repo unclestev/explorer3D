@@ -254,33 +254,11 @@ function setDark(on){ if(!C) return; C.neon.group.visible=on;
       twins.set(day,night); }
     o.material=night; C.dark.push([o,day,night]); }); }
 
-/* ---------- the bowler: an original jointed figure; frame x right, y up, f forward (down the lane) ---------- */
+/* ---------- the bowler: the same person as on the street (js/enh/people.js). Frame x right, y up, f forward down the lane. ---------- */
 function bowler(){
-  const skin=lam(0xc98f6a,0x3a2418), shirt=lam(0xb3263a,0x2c0a10), pants=lam(0x2a3248,0x0b0d14), shoe=lam(0xe8e8e8,0x333333), hair=lam(0x3a281c,0x100a06);
-  const group=new THREE.Group(), Y=new THREE.Vector3(0,1,0), V=new THREE.Vector3();
-  const limb=(r0,r1,m)=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,1,10),m); group.add(c); return c; };
-  const ballj=(r,m)=>{ const s=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m); group.add(s); return s; };
-  const put=(c,a,b)=>{ V.set(b[0]-a[0],b[1]-a[1],-(b[2]-a[2])); const L=V.length()||1e-6; c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,-(a[2]+b[2])/2); c.scale.set(1,L,1); c.quaternion.setFromUnitVectors(Y,V.multiplyScalar(1/L)); };
-  const at=(s,p)=>s.position.set(p[0],p[1],-p[2]);
-  const torso=limb(.13,.185,shirt), hips=ballj(.14,pants), chest=ballj(.185,shirt), neck=limb(.05,.05,skin), head=ballj(.115,skin), cap=ballj(.12,hair);
-  const mk=()=>({up:limb(.075,.055,pants),lo:limb(.055,.04,pants),knee:ballj(.055,pants),foot:(()=>{ const f=new THREE.Mesh(new THREE.BoxGeometry(.11,.08,.27),shoe); group.add(f); return f; })()});
-  const mka=()=>({up:limb(.055,.043,shirt),lo:limb(.04,.03,skin),el:ballj(.042,skin),sh:ballj(.065,shirt),hand:ballj(.045,skin)});
-  const legs=[mk(),mk()], armz=[mka(),mka()];
-  /* knee: the two-bone joint, bent forward */
-  const knee=(hip,foot)=>{ const dx=foot[0]-hip[0], dy=foot[1]-hip[1], df=foot[2]-hip[2], d=Math.min(.9,hyp(dx,dy,df)), h=Math.sqrt(Math.max(0,.46*.46-d*d/4));
-    const nf=-dy/(hyp(dy,df)||1), ny=df/(hyp(dy,df)||1); return [hip[0]+dx/2,hip[1]+dy/2+ny*h,hip[2]+df/2+nf*h]; };
-  return {group,
-    /* o: {hip, lean (rad), swing (rad, 0 = hanging, + forward), bend (elbow held, 0..1), bal (other arm out 0..1), lf, rf: feet [x,y,f]} */
-    pose(o){ const P=[0,o.hip,0], Ch=[0,o.hip+.46*Math.cos(o.lean),.46*Math.sin(o.lean)], Hd=[0,Ch[1]+.3*Math.cos(o.lean*.5),Ch[2]+.3*Math.sin(o.lean*.5)];
-      put(torso,P,Ch); at(hips,P); at(chest,Ch); put(neck,Ch,Hd); at(head,Hd); at(cap,[Hd[0],Hd[1]+.028,Hd[2]-.022]);
-      [o.lf,o.rf].forEach((ft,i)=>{ const hip=[i?.1:-.1,o.hip-.03,0], k=knee(hip,ft), l=legs[i]; put(l.up,hip,k); put(l.lo,k,ft); at(l.knee,k); l.foot.position.set(ft[0],ft[1]+.02,-(ft[2]+.05)); });
-      let hand=null;
-      armz.forEach((a,i)=>{ const side=i?1:-1, sh=[side*.215,Ch[1]-.04,Ch[2]-.01]; let el, h;
-        if(i){ const th=o.swing, u=[sh[0]+.01,sh[1]-.31*Math.cos(th*(1-o.bend*.6)),sh[2]+.31*Math.sin(th*(1-o.bend*.6))];
-          const t2=th+o.bend*.9; h=[sh[0],u[1]-.33*Math.cos(t2),u[2]+.33*Math.sin(t2)]; el=u; hand=h; }
-        else { const b=o.bal; el=[sh[0]-.24*b-.02,sh[1]-.28+b*.2,sh[2]+.04+(1-b)*.06]; h=[el[0]-.22*b,el[1]-.3+b*.29+(1-b)*.06,el[2]+(1-b)*.2]; }
-        put(a.up,sh,el); put(a.lo,el,h); at(a.el,el); at(a.sh,sh); at(a.hand,h); });
-      return hand; } }; }
+  const look=window.PEOPLE?PEOPLE.look():{}, group=PEOPLE.build(look,{order:4});
+  group.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=4; } });
+  return {group, pose(o){ return PEOPLE.bowl(group,o); }}; }
 /* the delivery, u 0..1: push away, four steps, backswing, slide and release at .75, follow through */
 const KEYS=(t,k)=>{ if(t<=k[0][0]) return k[0][1]; for(let i=1;i<k.length;i++) if(t<=k[i][0]) return k[i-1][1]+(k[i][1]-k[i-1][1])*ease((t-k[i-1][0])/(k[i][0]-k[i-1][0])); return k[k.length-1][1]; };
 const REL=.75, DUR=2.3;
@@ -603,6 +581,8 @@ function draw(){
   map.getSource('bowl-sign').setData({type:'FeatureCollection',features:out}); SIG=sig; }
 onTick(2000,function bowlingTick(){ if(typeof styleReady==='undefined'||!styleReady) return; safe('bowling points',()=>{ tilePoints(); osmPoints(); }); safe('bowling signs',draw); });
 
+if(window.PEOPLE) PEOPLE.onChange(()=>{ if(!C||!C.man) return; const old=C.man.group, parent=old.parent, vis=old.visible, pos=old.position.clone(), man=bowler();
+  man.group.visible=vis; man.group.position.copy(pos); if(parent){ parent.add(man.group); parent.remove(old); } PEOPLE.dispose(old); C.man=man; });
 window.BOWLING={shared,widthFor,toggleCosmic,cosmic:()=>COSMIC,isAlley,lanesOf,build,playing:()=>!!(C&&C.mode==='play'),start,playTV,stopTV,state:()=>C,
   points:pts, addPoint:q=>{ OSM.push(Object.assign({k:'test'+OSM.length,name:'',lanes:0},q)); VER++; },
   throwAt:(o)=>{ if(!C||C.mode!=='play') return false; C.line=o.x||0; C.aimA=o.aim||0; C.hook=o.hook||0; deliver(o.power==null?.75:o.power,0); return true; }};

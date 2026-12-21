@@ -6,7 +6,7 @@
    when you're close enough to get back in; the HUD says where the car is when you've wandered off. You can also take
    off in the hang glider on foot; landing puts you back on foot, with the car still where you parked it.
    Movement uses the same 3x world speed-up as driving, so the mph and miles on foot agree with the rest of the game.
-   The person is a simple original 3D figure drawn in the car layer at real size, and so is the parked car while you're on
+   The person is the rigged figure from js/enh/people.js, drawn in the car layer at real size, and so is the parked car while you're on
    foot (owner 2026-11-23: at the old 1.6x the person was taller than the doors and the car twice the garage), whatever
    the car-size setting; the camera comes in closer instead (WX).
    Doors (owner 2026-11-22: "enter buildings through doors, and not just walk through the walls"): the front doors and
@@ -23,58 +23,10 @@ const PK={mode:null,lat:0,lng:0,hdg:0};                          // the parked v
 const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medium:null,vx:0,vy:0,push:0,swing:0};   // medium: null (land), 'swim', 'ice' (skating)
 const WALKV=1.4, RUNV=5.4, BACKV=.9;                              // m/s on the speedometer (3.1 / 12 / 2 mph)
 
-/* ---------- the person (metres, front = -z, feet on y = 0) ---------- */
-function buildPerson(pal){
-  pal=pal||{};
-  const mat=c=>new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:1});   // transparent: drawn in order with the car photo
-  const skin=mat(pal.skin||0xc98f6a), hair=mat(pal.hair||0x3b2a1e), top=mat(pal.top||0x6f7780), jeans=mat(pal.jeans||0x2c3a52), shoe=mat(0xe8e6e1), sole=mat(0x6b6b6b), skb=mat(0x1a1c20), steel=mat(0xc9ced4), wood=mat(0x8a6a3d), tape=mat(0x15171a);
-  const cyl=(rt,rb,h,m,seg)=>new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||10),m);
-  const root=new THREE.Group(), fig=new THREE.Group(); root.add(fig);
-  const parts={};
-  // legs: hip -> knee -> shoe
-  for(const s of [-1,1]){
-    const hip=new THREE.Group(); hip.position.set(s*.095,.96,0); fig.add(hip);
-    const th=cyl(.08,.066,.46,jeans); th.position.y=-.22; hip.add(th);
-    const knee=new THREE.Group(); knee.position.y=-.44; hip.add(knee);
-    const sh=cyl(.062,.048,.44,jeans); sh.position.y=-.22; knee.add(sh);
-    const ft=new THREE.Mesh(new THREE.BoxGeometry(.11,.075,.27),shoe); ft.position.set(0,-.48,-.05); knee.add(ft);
-    const so=new THREE.Mesh(new THREE.BoxGeometry(.115,.02,.28),sole); so.position.set(0,-.515,-.05); knee.add(so);
-    // hockey skates (shown on ice): a black boot cuff, a holder and a steel blade a little longer than the boot
-    const sk=new THREE.Group(); sk.visible=false; knee.add(sk); (parts.skates=parts.skates||[]).push(sk);
-    const cuff=new THREE.Mesh(new THREE.BoxGeometry(.12,.16,.13),skb); cuff.position.set(0,-.4,0); sk.add(cuff);
-    const hold=new THREE.Mesh(new THREE.BoxGeometry(.03,.07,.26),skb); hold.position.set(0,-.565,-.05); sk.add(hold);
-    const bl=new THREE.Mesh(new THREE.BoxGeometry(.012,.03,.33),steel); bl.position.set(0,-.62,-.05); sk.add(bl);
-    parts[s<0?'hipL':'hipR']=hip; parts[s<0?'kneeL':'kneeR']=knee;
-  }
-  // upper body leans from the hips
-  const up=new THREE.Group(); up.position.y=.96; fig.add(up); parts.up=up;
-  const pel=new THREE.Mesh(new THREE.BoxGeometry(.32,.17,.2),jeans); pel.position.y=.03; up.add(pel);
-  const tor=cyl(.205,.165,.52,top,14); tor.scale.z=.62; tor.position.y=.36; up.add(tor);
-  const sho=cyl(.11,.205,.08,top,14); sho.scale.z=.62; sho.position.y=.66; up.add(sho);
-  const hood=new THREE.Mesh(new THREE.TorusGeometry(.085,.035,6,14),top); hood.rotation.x=Math.PI/2; hood.position.set(0,.7,.03); up.add(hood);
-  const neck=cyl(.05,.055,.1,skin); neck.position.y=.72; up.add(neck);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.112,16,12),skin); head.scale.set(.9,1.08,1); head.position.y=.86; up.add(head);
-  const hr=new THREE.Mesh(new THREE.SphereGeometry(.12,16,10,0,Math.PI*2,0,Math.PI*.58),hair); hr.scale.set(.92,1.05,1.04);
-  hr.rotation.x=.55; hr.position.set(0,.875,.012); up.add(hr);                  // covers the top and back of the head
-  // arms: shoulder -> elbow -> hand
-  for(const s of [-1,1]){
-    const sh=new THREE.Group(); sh.position.set(s*.225,.62,0); up.add(sh);
-    const ua=cyl(.054,.047,.3,top); ua.position.y=-.14; sh.add(ua);
-    const el=new THREE.Group(); el.position.y=-.29; sh.add(el);
-    const fa=cyl(.046,.04,.26,top); fa.position.y=-.12; el.add(fa);
-    const hd=new THREE.Mesh(new THREE.SphereGeometry(.046,10,8),skin); hd.scale.set(.8,1.15,1); hd.position.y=-.29; el.add(hd);
-    sh.rotation.z=s*.07;
-    parts[s<0?'shL':'shR']=sh; parts[s<0?'elL':'elR']=el;
-  }
-  { // a hockey stick (shown while skating), held out in front on the right: a shaft angled down and forward, the taped blade flat on the ice about a metre ahead
-    const st=new THREE.Group(); st.position.set(.27,.93,-.18); st.rotation.x=Math.PI/4; st.visible=false; fig.add(st); parts.stick=st;
-    const shaft=cyl(.013,.013,1.5,wood,6); shaft.position.y=-.5; st.add(shaft);
-    const blade=new THREE.Mesh(new THREE.BoxGeometry(.025,.06,.32),tape); blade.position.set(0,-1.27,-.1); blade.rotation.x=-Math.PI/4; st.add(blade); }
-  const sh=new THREE.Mesh(new THREE.PlaneGeometry(.95,.75),shadow.material); sh.rotation.x=-Math.PI/2; sh.position.y=.02; root.add(sh);
-  root.userData=parts; root.userData.fig=fig; root.visible=false;
-  return root;
-}
-const person=buildPerson(); scene.add(person);
+/* ---------- the person (js/enh/people.js: rigged body, front = -z, feet on y = 0) ---------- */
+const person=new THREE.Group(); person.visible=false;
+const shade=new THREE.Mesh(new THREE.PlaneGeometry(.95,.75),shadow.material); shade.rotation.x=-Math.PI/2; shade.position.y=.02; person.add(shade);
+PEOPLE.attach(person); scene.add(person);
 // the water round a swimmer: a translucent pool of blue drawn over the lower body, with two ripple rings that spread and fade
 const swimFx=(()=>{ const g=new THREE.Group(); g.visible=false; person.add(g);
   const pool=new THREE.Mesh(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({color:0x3f86b8,transparent:true,opacity:.5,depthTest:false,depthWrite:false}));
@@ -85,38 +37,10 @@ const swimFx=(()=>{ const g=new THREE.Group(); g.visible=false; person.add(g);
 function setOrder(n){ if(W.order===n) return; W.order=n; person.traverse(o=>{ if(o.isMesh) o.renderOrder=n; }); }
 setOrder(12);
 
-// walk / run cycle: swing the legs and arms, bend the knees on the forward swing, bob and lean when running
-function pose(){
-  const P=person.userData, a=W.amp, r=W.run, s=Math.sin(W.phase), c=Math.cos(W.phase), med=W.medium;
-  for(const k of P.skates) k.visible=med==='ice'; if(P.stick){ P.stick.visible=med==='ice'; P.stick.rotation.x=Math.PI/4; } P.up.rotation.y=0;
-  if(med==='swim'){                                                   // front crawl: lying on the water, arms windmilling, a flutter kick
-    const k=Math.min(1,.35+a*1.2);
-    P.fig.rotation.x=-1.32; P.fig.position.set(0,-.12,.85); P.up.rotation.x=.12;
-    P.shL.rotation.x=-W.phase*1+0; P.shR.rotation.x=-W.phase*1+Math.PI; P.shL.rotation.z=.12; P.shR.rotation.z=-.12;
-    P.elL.rotation.x=.25+.25*Math.max(0,Math.cos(W.phase)); P.elR.rotation.x=.25+.25*Math.max(0,-Math.cos(W.phase));
-    P.hipL.rotation.x=Math.sin(W.phase*2)*.3*k; P.hipR.rotation.x=-Math.sin(W.phase*2)*.3*k; P.kneeL.rotation.x=P.kneeR.rotation.x=-.08;
-    return; }
-  P.fig.rotation.x=0; P.fig.position.z=0; P.shL.rotation.z=-.07; P.shR.rotation.z=.07;
-  if(med==='ice'){                                                    // skating: knees bent, leaning in, long alternating strides with the push leg out to the side
-    const v=Math.min(1,Math.abs(W.v)/7), sw=Math.sin(W.phase*.55), cw=Math.cos(W.phase*.55), stride=Math.min(1,.15+W.push*.9+v*.5);
-    P.hipL.rotation.x=-.35-.25*v+sw*.35*stride; P.hipR.rotation.x=-.35-.25*v-sw*.35*stride;
-    P.kneeL.rotation.x=-.55-.2*v-.3*Math.max(0,cw)*stride; P.kneeR.rotation.x=-.55-.2*v-.3*Math.max(0,-cw)*stride;
-    P.hipL.rotation.z=.05+Math.max(0,-sw)*.28*stride; P.hipR.rotation.z=-.05-Math.max(0,sw)*.28*stride;
-    P.up.rotation.x=W.v<-.4?-.1:-.28-.3*v; P.fig.position.y=-.2-.04*v;                                                  // upright when skating backwards
-    P.shL.rotation.x=-.5+sw*.2*stride; P.shR.rotation.x=-.7-sw*.15*stride; P.elL.rotation.x=.9; P.elR.rotation.x=.8;
-    if(W.swing>0){ const k=Math.sin((1-W.swing/.32)*Math.PI);                                                              // a shot: wind the stick back and sweep it through
-      P.up.rotation.y=-k*.7; P.stick.rotation.x=Math.PI/4+(1-W.swing/.32-.35)*1.5; P.shR.rotation.x-=k*.8; }
-    return; }
-  P.hipL.rotation.z=P.hipR.rotation.z=0;
-  P.hipL.rotation.x=s*a; P.hipR.rotation.x=-s*a;
-  const kb=a*(1.1+r*.9);
-  P.kneeL.rotation.x=-kb*Math.max(0,c)-.05; P.kneeR.rotation.x=-kb*Math.max(0,-c)-.05;
-  P.shL.rotation.x=-s*a*(.75+r*.2); P.shR.rotation.x=s*a*(.75+r*.2);
-  const el=.15+a*.4+r*1.0; P.elL.rotation.x=el; P.elR.rotation.x=el;
-  P.up.rotation.x=-.04-.16*r*(a>.05?1:0);
-  P.fig.position.y=a*(.025+.06*r)*Math.abs(Math.sin(W.phase*2+.6))-a*.02;
-}
+// walk / run / swim / skate: the shared rig (js/enh/people.js) bends at the hips, knees, ankles, shoulders and elbows
+function pose(){ PEOPLE.pose(person,W); }
 pose();
+PEOPLE.onChange(()=>{ const n=W.order; W.order=-1; setOrder(n); pose(); });
 
 /* ---------- helpers ---------- */
 const cosLat=()=>Math.cos(rad(S.lat));
@@ -538,7 +462,7 @@ function gymDecor(g,p,HC,r,TH2){
    a stairwell in the same place on both floors; stepping on it fades to the other floor */
 const FH=4;
 let LVL=0, LVLCD=false, LVLBUSY=false;
-const eyeH=()=>1.62+(LVL&&IN.rec?FH:0);
+const eyeH=()=>(window.PEOPLE?PEOPLE.eye():1.62)+(LVL&&IN.rec?FH:0);
 const is315=r=>{ if(!(r&&r.house&&r.kx&&window.HOMES&&window.INTERIOR&&INTERIOR.homeLook)) return false; if(r._is315==null) r._is315=!!safe('home',()=>{ const h=HOMES.spec(r.cx,r.cy,r.area||0,r.kx,r.ky); return h&&h.n==='315'; }); return r._is315; };
 const upOf=r=>{ if(!(r&&((r.furnish==='schoolrooms'&&(r.area||0)>1500)||is315(r)))) return null; return r.up||(r.up=Object.assign({},r,{key:r.key+'|2',base:r.key,src:r,lvl:1,planDoors:r.planDoors||r.doors,doors:[],garages:[],up:null})); };
 /* a school's gym inside its own outline (js/enh/schools.js): block walls to the high roof, open double doors to the halls, a maple
@@ -936,16 +860,13 @@ function greeterFig(g,r,SH){ let d=null, bd=1e9; const me=loc(r,S.lat,S.lng);   
   const at=(t,o)=>[a[0]+ux*t-nx*o,a[1]+uy*t-ny*o], mid=(d.s0+d.s1)/2; let pos=null;
   for(const t of [d.s0-1.1,d.s1+1.1,d.s0-2.2,d.s1+2.2]){ const q=at(t,1.5); if(t>.6&&t<L-.6&&inP(p,q[0],q[1])){ pos=q; break; } }
   if(!pos) return;
-  const walmart=(SH.brand||'')==='Walmart', who=buildPerson({top:walmart?0x2a6ab3:0xc4343a,jeans:0x2b2e36,hair:walmart?0x4a3426:0x1f1a17,skin:walmart?0xd7a47c:0xa8714f});
-  who.visible=true; who.traverse(o=>{ if(o.isMesh){ o.renderOrder=5; o.frustumCulled=false; if(o.material&&o.material!==shadow.material){ o.material.transparent=false; o.material.opacity=1; } } });   // plain opaque: always drawn with the room
+  const walmart=(SH.brand||'')==='Walmart', who=PEOPLE.build({model:'female',height:walmart?1.74:1.68,build:walmart?1.02:.96},{order:5});
+  who.visible=true; who.traverse(o=>{ if(o.isMesh){ o.renderOrder=5; o.frustumCulled=false; } });   // plain opaque: always drawn with the room
   const [x3,z3]=to3(pos[0],pos[1]), dm=at(mid,0), fx=dm[0]-pos[0], fy=dm[1]-pos[1];
   who.position.set(x3,0,z3); who.rotation.y=Math.atan2(-fx,fy);            // front is -z; face the doors
-  const P=who.userData; P.hipL.rotation.x=P.hipR.rotation.x=0; P.kneeL.rotation.x=P.kneeR.rotation.x=0; P.elL.rotation.x=P.elR.rotation.x=.15;
-  g.add(who); ROOM.gr={who,P,pos,w:0,t:Math.random()*6}; }
+  g.add(who); ROOM.gr={who,pos,w:0,t:Math.random()*6}; }
 function greeterTick(dt,q){ const G=ROOM.gr; if(!G) return; G.t+=dt; const d=Math.hypot(q[0]-G.pos[0],q[1]-G.pos[1]), want=d<9?1:0;
-  G.w+=Math.max(-1,Math.min(1,want-G.w))*dt*2.2; const w=G.w, P=G.P;
-  P.shR.rotation.x=.05+w*2.35; P.shR.rotation.z=-.07+Math.sin(G.t*7)*.32*w; P.elR.rotation.x=.15+w*.5+Math.sin(G.t*7)*.12*w;   // the right arm goes up and waves
-  P.shL.rotation.x=.04; P.up.rotation.x=-.02; P.up.rotation.y=Math.sin(G.t*.8)*.05*(1-w*.5); }
+  G.w+=Math.max(-1,Math.min(1,want-G.w))*dt*2.2; PEOPLE.wave(G.who,G.t,G.w); }
 const LSWS={}; let LKEY=null;                                     // switch positions by building
 function lightsApply(){ if(ROOM.sw&&ROOM.sw.length===1) LSW[1]=LSW[0]; if(LKEY) LSWS[LKEY]=LSW.slice();
   for(const k of [0,1]){ const sm=ROOM.strp&&ROOM.strp[k]; if(sm){ sm.color.setHex(LSW[k]?0xffffff:0x3b3f47); sm.needsUpdate=true; } }
@@ -1371,6 +1292,7 @@ window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (porta
   perf:PERF, camx:CAMX, fpv:FPV,
   gym:()=>{ const r=IN.rec; if(!(r&&r.gym&&ROOM.spk&&ROOM.r&&ROOM.r.key===r.key&&inRec(r,S.lat,S.lng))) return null; const q=loc(r,S.lat,S.lng); return {key:r.key,spk:ROOM.spk,x:q[0],y:q[1],hdg:(typeof S.camB==='number'?S.camB:S.hdg)}; },   /* the gym you stand in and where its speakers hang (js/enh/gymaudio.js) */
   hall:()=>{ const r=IN.rec; if(!(r&&!r.gym&&ROOM.hall&&ROOM.r&&ROOM.r.key===r.key&&inRec(r,S.lat,S.lng))) return null; const q=loc(r,S.lat,S.lng); return {key:r.key,spk:ROOM.hall,x:q[0],y:q[1],hdg:(typeof S.camB==='number'?S.camB:S.hdg)}; },   /* the school room you stand in and where its ceiling speakers are (js/enh/schoolbell.js) */
+  greeter:()=>{ const G=ROOM.gr; if(!G||!G.who) return null; const J=G.who.userData||{}; return {gender:J.gender||((J.spec&&J.spec.model)==='female'?'female':'male')}; },
   refreshRoom:()=>safe('room refresh',()=>{ const r=ROOM.r; if(r){ dropRoom(); buildRoom(r); } }),
   setInside:r=>safe('inside',()=>{ if((r?r.key:null)!==IN.key) setInside(r); }), deepIn,redrawInside:()=>{ if(IN.rec) safe('inside draw',()=>{ if(ROOM.g) garUpdate(); else drawInterior(IN.rec); }); }, inRec};
 updateBtn();

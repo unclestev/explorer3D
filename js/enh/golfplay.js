@@ -128,26 +128,23 @@ function clubStrip(){
     strip.appendChild(b); });
   const on=strip.querySelector('.on'); if(on&&on.scrollIntoView) on.scrollIntoView({inline:'center',block:'nearest'}); }
 
-/* ---------- the golfer, who stands at the ball and swings ---------- */
+/* ---------- the golfer: the same person (js/enh/people.js), in golf clothes, club in the hands ---------- */
 let gf=null;
+function dropGolfer(){ if(!gf) return; scene.remove(gf.g); if(window.PEOPLE) PEOPLE.dispose(gf.rig); gf=null; }
+function clubMesh(wr){
+  const g=new THREE.Group(), dark=new THREE.MeshLambertMaterial({color:0x1f2937,emissive:0x111418}), steel=new THREE.MeshLambertMaterial({color:0xb9bec4,emissive:0x2a2e32});
+  dark.userData.own=steel.userData.own=1;
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.011,.013,.9,8),steel); shaft.position.y=-.48; g.add(shaft);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.22,8),dark); grip.position.y=-.08; g.add(grip);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.11,.045,.18),dark); head.position.set(.015,-.94,0); head.rotation.z=-.35; g.add(head);
+  g.position.set(.01,-.05,0); wr.add(g); return g;
+}
 function golferMesh(){
-  if(gf) return gf; const g=new THREE.Group(), V=(x,y,z)=>new THREE.Vector3(x,y,z);
-  const M=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.12}), skin=M(0xe0b08a), shirt=M(0x1d4ed8), pants=M(0xcdbfa0), shoe=M(0xf4f4f4), cap=M(0xf8fafc), steel=M(0xb9bec4), dark=M(0x1f2937), glove=M(0xffffff);
-  const box=(m,w,h,d,x,y,z,p)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); (p||g).add(o); return o; };
-  const ball=(m,r,x,y,z,p)=>{ const o=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),m); o.position.set(x,y,z); (p||g).add(o); return o; };
-  const limb=(m,a,b,r,p)=>{ const d=new THREE.Vector3().subVectors(b,a), L=d.length(), o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,8),m); o.position.copy(a).addScaledVector(d,.5); o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize()); (p||g).add(o); return o; };
-  /* legs and feet: feet apart along the line to the target (local +x is toward the target, +z is the way he faces) */
-  for(const s of [-1,1]){ box(shoe,.12,.08,.3,s*.22,.04,.04); limb(pants,V(s*.22,.08,0),V(s*.15,.95,-.02),.07); }
-  const U=new THREE.Group(); U.position.set(0,.95,-.02); U.rotation.x=.52; g.add(U);       /* hips: the upper body bends toward the ball */
-  box(pants,.34,.14,.22,0,.02,0,U); box(shirt,.44,.56,.25,0,.33,0,U); box(shirt,.5,.14,.25,0,.62,0,U);
-  ball(skin,.105,0,.8,.03,U); box(cap,.23,.05,.25,0,.89,.05,U); box(cap,.2,.02,.12,0,.87,.2,U);
-  /* arms and club hang from the shoulders and swing as one piece about the line he faces */
-  const A=new THREE.Group(); A.position.set(0,1.38,.26); g.add(A);
-  const H=V(.11,-.56,.2), head=V(.35,-1.36,.5), dir=new THREE.Vector3().subVectors(head,H).normalize(), top=H.clone().addScaledVector(dir,-.2);
-  limb(shirt,V(-.22,0,0),H,.06,A); limb(shirt,V(.22,0,0),H,.06,A); ball(glove,.07,H.x,H.y,H.z,A);
-  limb(dark,top,H.clone().addScaledVector(dir,.1),.032,A); limb(steel,H,head,.022,A);
-  const hd=box(dark,.3,.09,.15,head.x+.03,head.y,head.z,A); hd.rotation.y=-.25;
-  gf={g,U,A,phi:0}; g.visible=false; g.traverse(o=>{ if(o.isMesh) o.renderOrder=18; }); scene.add(g); return gf; }
+  if(gf) return gf;
+  const look=window.PEOPLE?PEOPLE.look():{}, rig=PEOPLE.build(Object.assign({},look,{top:0x1f6b43,pants:0xcbb892,shoes:0xf4f4f4,cap:0xf7f7f5}),{order:18});
+  const g=new THREE.Group(); g.add(rig); if(rig.userData.wrR) clubMesh(rig.userData.wrR);
+  gf={g,rig,phi:0}; g.visible=false; g.traverse(o=>{ if(o.isMesh) o.renderOrder=18; }); scene.add(g); return gf; }
+if(window.PEOPLE) PEOPLE.onChange(()=>{ if(gf) dropGolfer(); });
 const SW=.22;                                                       /* seconds from the downswing to the ball */
 function golfer(dt,now){
   const R=P&&P.shot, on=P&&(P.phase==='aim'||P.phase==='charge'||(P.phase==='fly'&&R&&R.t<1.7));
@@ -157,11 +154,12 @@ function golfer(dt,now){
   else if(P.phase==='charge') phi+=(-(.12+P.power*2.35)-phi)*Math.min(1,dt*16);
   else{ const t=R.t; if(R.phi0==null) R.phi0=phi;
     phi=t<0?R.phi0*(1-Math.pow(clamp((t+SW)/SW,0,1),2)):2.45*(1-Math.pow(1-clamp(t/.5,0,1),2)); }
-  G.phi=phi; G.A.rotation.z=phi; G.U.rotation.y=phi<0?phi*.28:phi*.18;
-  /* where he stands and which way: in the world, so he stays put when the camera follows the ball */
+  G.phi=phi; if(window.PEOPLE) PEOPLE.golf(G.rig,phi);
+  /* where he stands and which way: in the world, so he stays put when the camera follows the ball.
+     The rig faces -z; the old golfer faced +z, so the bearing is turned an extra half circle. */
   const at=R?R.stance:[S.lat,S.lng], mm=78271.517*Math.cos(S.lat*RAD)/Math.pow(2,S.zoom), dx=(at[1]-S.lng)*111320*Math.cos(S.lat*RAD), dy=(at[0]-S.lat)*111320, b=S.camB*RAD;
   G.g.position.set((dx*Math.cos(b)-dy*Math.sin(b))/mm,0,-(dx*Math.sin(b)+dy*Math.cos(b))/mm); G.g.scale.setScalar(1/mm);
-  G.g.rotation.y=Math.PI/2-(P.hdg-S.camB)*RAD; G.g.visible=true;
+  G.g.rotation.y=Math.PI/2-(P.hdg-S.camB)*RAD+Math.PI; G.g.visible=true;
   if(P.phase!=='fly') place3(P.ball,0); }
 
 /* ---------- the shot engine ----------
@@ -271,6 +269,7 @@ function panel(){
 
 function start(session){ end(); P=session; P.phase='drive'; P.club=0; P.preview=P.ball.slice(); panel(); }
 function end(){ window.GOLF.hidden=false; window.GOLF.view=null; P=null; hide3(); if(gf) gf.g.visible=false; clubsEl.style.display='none'; say(''); buttons([]); meter(null); marks(null); touchHeld=false; }
+if(window.PEOPLE) PEOPLE.onChange(()=>dropGolfer());
 
 /* ---------- the golf cart: your vehicle for the round ---------- */
 function cartModel(key){
