@@ -771,17 +771,34 @@ function schoolLevel(r,LK){ const nm=((r.name||'')+' '+(r.src&&r.src.name||'')+'
   if(/trj|junior|middle|jr\.? ?high/.test(nm)) return 'mid'; if(/high|\bhs\b/.test(nm)) return 'high'; if(/elementary|grade|primary|kinder|early/.test(nm)) return 'elem';
   return (r.area||0)>9000?'high':((r.area||0)>0?'elem':'mid'); }
 const STUH={elem:[1.1,1.4],mid:[1.42,1.7],high:[1.55,1.85]};
+/* a student is rounded shapes, one mesh for each colour on each moving part (about 15 draws each, so a full school stays cheap) */
+const STUG={};
+function stuGeo(key,parts){ if(STUG[key]) return STUG[key];
+  const pos=[], nor=[]; for(const g0 of parts()){ const g=g0.index?g0.toNonIndexed():g0; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); }
+  const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); return STUG[key]=G; }
+const sBall=(r,x,y,z,sx,sy,sz)=>{ const g=new THREE.SphereGeometry(r,10,8); g.scale(sx||1,sy||1,sz||1); g.translate(x,y,z); return g; };
+/* a tapered limb hanging from y0 down to y1, round at both ends */
+const sLimb=(r0,r1,y0,y1,x,z)=>{ const c=new THREE.CylinderGeometry(r0,r1,y0-y1,10,1,true); c.translate(x||0,(y0+y1)/2,z||0); return [c,sBall(r0,x||0,y0,z||0),sBall(r1,x||0,y1,z||0)]; };
+/* forearm, wrist and a hand with a thumb, the fingers a little folded; `sg` is the side */
+const stuHand=sg=>[...sLimb(.033,.022,0,-.21),sBall(.03,0,-.245,.004,.62,1.15,1.05),
+  sBall(.024,-sg*.003,-.288,.012,.6,1.25,1),sBall(.017,-sg*.01,-.312,.022,.62,1,1),...sLimb(.011,.008,-.232,-.272,-sg*.012,.033)];
 function stuFig(h,rn,pose){ const sc=h/1.72, G=new THREE.Group(), F=new THREE.Group(); G.add(F); F.scale.setScalar(sc);
-  const pk=a=>a[Math.floor(rn()*a.length)], sk=stuMat(pk(STUCOL.skin)), hr=stuMat(pk(STUCOL.hair)), tp=stuMat(pk(STUCOL.top)), jn=stuMat(pk(STUCOL.jeans)), sh=stuMat(0xe8e6e1);
-  const bx=(w,hh,d,mt,x,y,z)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mt); o.position.set(x,y,z); return o; }, U={F,sc};
-  for(const sg of [-1,1]){ const hip=new THREE.Group(); hip.position.set(sg*.09,.9,0); F.add(hip); hip.add(bx(.15,.45,.17,jn,0,-.225,0));
-    const kn=new THREE.Group(); kn.position.y=-.45; hip.add(kn); kn.add(bx(.13,.45,.15,jn,0,-.225,0)); kn.add(bx(.12,.07,.25,sh,0,-.48,.05)); U[sg<0?'hl':'hr']=hip; U[sg<0?'kl':'kr']=kn;
-    const sd=new THREE.Group(); sd.position.set(sg*.22,1.43,0); F.add(sd); sd.add(bx(.09,.5,.1,tp,0,-.25,0)); const hd=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),sk); hd.position.y=-.54; sd.add(hd); U[sg<0?'al':'ar']=sd; }
-  F.add(bx(.34,.55,.2,tp,0,1.18,0)); const hdm=new THREE.Mesh(new THREE.SphereGeometry(.115,12,10),sk); hdm.position.y=1.6; hdm.scale.set(.92,1.05,1); F.add(hdm);
-  const hc=new THREE.Mesh(new THREE.SphereGeometry(.122,12,8,0,Math.PI*2,0,Math.PI*.55),hr); hc.position.set(0,1.62,-.012); hc.rotation.x=-.4; F.add(hc);
+  const pk=a=>a[Math.floor(rn()*a.length)], sk=stuMat(pk(STUCOL.skin)), hr=stuMat(pk(STUCOL.hair)), tp=stuMat(pk(STUCOL.top)), jn=stuMat(pk(STUCOL.jeans)), sh=stuMat(0xe8e6e1), ey=stuMat(0x241a16);
+  const part=(to,mt,key,parts)=>{ const o=new THREE.Mesh(stuGeo(key,parts),mt); to.add(o); return o; }, U={F,sc}, long=rn()<.45, sleeves=rn()<.55;
+  for(const sg of [-1,1]){ const hip=new THREE.Group(); hip.position.set(sg*.085,.9,0); F.add(hip); part(hip,jn,'thigh',()=>sLimb(.078,.056,-.02,-.45));
+    const kn=new THREE.Group(); kn.position.y=-.45; hip.add(kn); part(kn,jn,'shin',()=>sLimb(.056,.042,0,-.41)); part(kn,sh,'shoe',()=>[sBall(.052,0,-.45,.04,1,.68,2.1),sBall(.046,0,-.425,-.005,1.05,.9,1.1)]); U[sg<0?'hl':'hr']=hip; U[sg<0?'kl':'kr']=kn;
+    const sd=new THREE.Group(); sd.position.set(sg*.185,1.4,0); sd.rotation.z=sg*.07; F.add(sd); part(sd,tp,'upper',()=>sLimb(.05,.037,0,-.27));
+    const el=new THREE.Group(); el.position.y=-.27; sd.add(el);
+    if(sleeves){ part(el,tp,'sleeve',()=>sLimb(.037,.027,0,-.19)); part(el,sk,'hand'+sg,()=>stuHand(sg)); } else part(el,sk,'arm'+sg,()=>stuHand(sg));
+    U[sg<0?'al':'ar']=sd; U[sg<0?'el':'er']=el; }
+  part(F,jn,'hips',()=>[sBall(.13,0,.93,0,1.12,.8,.78)]);
+  part(F,tp,'torso',()=>{ const t=new THREE.LatheGeometry([[0,.93],[.128,.95],[.122,1.08],[.142,1.24],[.168,1.34],[.17,1.4],[.13,1.45],[.055,1.48],[0,1.49]].map(q=>new THREE.Vector2(q[0],q[1])),14); t.scale(1,1,.68); return [t,sBall(.058,-.15,1.39,0,1.2,.9,1),sBall(.058,.15,1.39,0,1.2,.9,1)]; });
+  part(F,sk,'head',()=>[...sLimb(.04,.042,1.54,1.46),sBall(.108,0,1.62,0,.9,1.1,.96),sBall(.016,0,1.6,.104,.8,1.2,.9),sBall(.022,-.096,1.615,0,.4,1,.6),sBall(.022,.096,1.615,0,.4,1,.6),sBall(.03,0,1.56,.07,1.3,.7,.8)]);
+  part(F,ey,'eyes',()=>[sBall(.011,-.033,1.628,.098,1.2,.8,.6),sBall(.011,.033,1.628,.098,1.2,.8,.6),sBall(.018,0,1.568,.094,1.2,.28,.4)]);
+  part(F,hr,long?'hairL':'hairS',()=>{ const c=new THREE.SphereGeometry(.116,14,10,0,Math.PI*2,0,Math.PI*.54); c.scale(.95,1.1,1.02); c.rotateX(-.42); c.translate(0,1.628,-.006); return long?[c,sBall(.09,0,1.57,-.045,1.12,1.25,.75)]:[c,sBall(.085,0,1.63,-.028,1.08,1,.95)]; });
   G.userData=U; stuPose(G,pose==='sit'); return G; }
-function stuPose(G,sit){ const U=G.userData; if(sit){ U.F.position.y=.46-.9*U.sc; U.hl.rotation.x=U.hr.rotation.x=-Math.PI/2; U.kl.rotation.x=U.kr.rotation.x=Math.PI/2; U.al.rotation.x=U.ar.rotation.x=-.95; }
-  else{ U.F.position.y=0; U.hl.rotation.x=U.hr.rotation.x=U.kl.rotation.x=U.kr.rotation.x=U.al.rotation.x=U.ar.rotation.x=0; } }
+function stuPose(G,sit){ const U=G.userData; if(sit){ U.F.position.y=.46-.9*U.sc; U.hl.rotation.x=U.hr.rotation.x=-Math.PI/2; U.kl.rotation.x=U.kr.rotation.x=Math.PI/2; U.al.rotation.x=U.ar.rotation.x=-.42; U.el.rotation.x=U.er.rotation.x=-1.15; }
+  else{ U.F.position.y=0; U.hl.rotation.x=U.hr.rotation.x=U.kl.rotation.x=U.kr.rotation.x=U.al.rotation.x=U.ar.rotation.x=0; U.el.rotation.x=U.er.rotation.x=-.16; } }
 let stuForce=false;
 function stuOn(){ const q=/[?&]students=(\d)/.exec(location.search); if(q) return q[1]==='1'; if(stuForce) return true; const d=window.AT&&AT.now?AT.now():new Date(), dy=d.getDay(), t=d.getHours()+d.getMinutes()/60; return dy>0&&dy<6&&t>=8&&t<15; }
 /* Students sit in their classrooms during class (owner 2026-12-20: "make the people actually in the classrooms and then when the bell rings have them go
@@ -814,7 +831,7 @@ function stuTick(dt){ const U=ROOM.stu; if(!U) return; const on=stuOn(); if(on!=
     if(o.d>=L){ const T=o.T; const [x3,z3]=to3(T.x,T.y); k.f.position.set(x3,0,z3); k.f.rotation.y=Math.atan2(T.fx,-T.fy); stuPose(k.f,true); k.seat=o.to; k.go=null; U.moving--; continue; }
     let i=1; while(i<o.cum.length-1&&o.cum[i]<o.d) i++; const a=o.pts[i-1], b=o.pts[i], seg=(o.cum[i]-o.cum[i-1])||1, t=(o.d-o.cum[i-1])/seg, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t, [x3,z3]=to3(x,y);
     k.f.position.x=x3; k.f.position.z=z3; const hd=Math.atan2(b[0]-a[0],-(b[1]-a[1])); let dr=hd-k.f.rotation.y; dr=Math.atan2(Math.sin(dr),Math.cos(dr)); k.f.rotation.y+=dr*Math.min(1,dt*8);
-    o.ph+=dt*o.sp*5.5; const sw=Math.sin(o.ph)*.55; u.hl.rotation.x=sw; u.hr.rotation.x=-sw; u.kl.rotation.x=Math.max(0,-sw)*.6; u.kr.rotation.x=Math.max(0,sw)*.6; u.al.rotation.x=-sw*.7; u.ar.rotation.x=sw*.7; } }
+    o.ph+=dt*o.sp*5.5; const sw=Math.sin(o.ph)*.55; u.hl.rotation.x=sw; u.hr.rotation.x=-sw; u.kl.rotation.x=Math.max(0,-sw)*.6; u.kr.rotation.x=Math.max(0,sw)*.6; u.al.rotation.x=-sw*.7; u.ar.rotation.x=sw*.7; u.el.rotation.x=-.3-Math.max(0,sw)*.35; u.er.rotation.x=-.3-Math.max(0,-sw)*.35; } }
 window.SCHOOLPASS=function(test){ if(test) stuForce=true; if(ROOM.stu){ ROOM.stu.grp.visible=stuOn(); ROOM.stu.on=stuOn(); } return stuBell(); };
 /* ceiling speakers in a school (owner 2026-12-19, his photo of one: a flat grey cloth grille, fine vertical ribs, a faint round driver under it,
    set into the dropped ceiling in place of a tile, 2 x 4 ft in the tile grid). One about every 6 m over the halls and rooms, clear of the
@@ -1300,9 +1317,9 @@ function walkStep(dt,st,gas,now){
   if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); curtTick(dt); bleTick(dt); }
   /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
   let playing=false;
-  if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&FPV.on?IN.rec:null;
-    let me=null; if(rec){ const q=loc(rec,S.lat,S.lng); me={x:q[0],y:q[1],eye:eyeH(),hdg:rad(S.camB),pitch:rad(Math.max(30,Math.min(160,86+LOOK.pitch*.6))-90)}; if(ROOM.g.updateWorldMatrix) ROOM.g.updateWorldMatrix(true,true); }
-    playing=!!safe('play',()=>PLAY.step(dt,rec,me)); }
+  if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&!chaseIn&&(FPV.on||indoorChase||CAMX.fromRoom)?IN.rec:null;
+    let me=null; if(rec){ const q=loc(rec,S.lat,S.lng); me={x:q[0],y:q[1],eye:eyeH(),hdg:rad(S.camB),pitch:FPV.on?rad(Math.max(30,Math.min(160,86+LOOK.pitch*.6))-90):0, chase:!FPV.on, phase:W.phase, amp:W.amp}; if(ROOM.g.updateWorldMatrix) ROOM.g.updateWorldMatrix(true,true); }
+    playing=!!safe('play',()=>PLAY.step(dt,rec,me)); if(PLAY.bodyShown&&PLAY.bodyShown()) person.visible=false; }
   W.sport=playing||!!(window.GOLF&&GOLF.state&&GOLF.state())||!!(window.BOWLING&&BOWLING.playing&&BOWLING.playing())||!!(document.getElementById('shootBtn')&&document.getElementById('shootBtn').style.display==='block');
   switchNear();
   const dx=(PK.lng-S.lng)*111320*cosLat(), dy=(PK.lat-S.lat)*111320, f=dx*sb+dy*cb, r=dx*cb-dy*sb;

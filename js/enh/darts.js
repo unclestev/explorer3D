@@ -200,7 +200,7 @@ function step(dt,rec,me,io){
     return {hud:'🎯 Choose a game',buttons:b,power:null}; }
   /* at the line: feet planted, eyes on the board */
   const r=rec; S.lng=r.cx+C.stand[0]/r.kx; S.lat=r.cy+C.stand[1]/r.ky; S.hdg=(C.hdg*180/Math.PI+360)%360; LOOK.yaw=0; LOOK.pitch=5.7; /* a touch low, so the board sits above the meter and buttons */
-  me.x=C.stand[0]; me.y=C.stand[1]; me.hdg=C.hdg; me.pitch=-.6*Math.PI/180; PLAY.eye(C.view,me);
+  me.x=C.stand[0]; me.y=C.stand[1]; me.hdg=C.hdg; me.pitch=me.chase?0:-.6*Math.PI/180; PLAY.eye(C.view,me);
   const G=C.G, K=window.CTRL;
   if(K&&K.held){ const sp=.11*dt; C.ax=PLAY.clamp(C.ax+((K.held('steerR')?1:0)-(K.held('steerL')?1:0))*sp,-.26,.26); C.ay=PLAY.clamp(C.ay+((K.held('gas')?1:0)-(K.held('brake')?1:0))*sp,-.26,.26); }
   const busy=C.fly||C.clearT>0||G.over;
@@ -211,12 +211,15 @@ function step(dt,rec,me,io){
   else if(C.st==='flick'){ const k=C.t/.11; hand=PLAY.mix(C.from,FLICK,PLAY.ease(k)); snap=PLAY.ease(k); q=C.q; C.pos=hand; if(k>=.8){ C.pos=hand; throwDart(C.q); C.st='follow'; C.t=0; } }
   else if(C.st==='follow'){ hand=FLICK; snap=1; if(C.t>.4){ C.st='back'; C.t=0; } }
   else if(C.st==='back'){ const k=PLAY.ease(C.t/.3); hand=PLAY.mix(FLICK,READY,k); snap=1-k; if(C.t>=.3) C.st='ready'; }
+  if(C.A.body) C.A.body(!!me.chase,{});
   C.A.L.show(false);
-  C.A.R.set([hand[0]+.012,hand[1]-.05,hand[2]+.015],[-.35-snap*1.05,0,.15]); C.A.R.fingers.rotation.x=-1.1+snap*.95;
+  const elbow=[.22,-.55,-.30], dartAt=[hand[0],hand[1]+.004,hand[2]-.02];
+  if(C.A.R.pinch){ if(snap<.6) C.A.R.pinch(dartAt,elbow); else C.A.R.pose([hand[0]+.03,hand[1]-.03,hand[2]-.01],[-.05,.1,-1],[-.2,-1,0],elbow,.3); }
+  else C.A.R.set([hand[0]+.012,hand[1]-.05,hand[2]+.015],[-.35-snap*1.05,0,.15]);
   /* the dart in your fingers */
   const holding=(C.st==='ready'||C.st==='charge'||C.st==='flick')&&!busy;
   if(!C.hand){ C.hand=dartMesh(); C.hand.scale.setScalar(.6); C.view.add(C.hand); PLAY.draw(C.hand); }
-  C.hand.visible=holding; C.hand.position.set(hand[0],hand[1]+.004,hand[2]-.055); C.hand.rotation.x=.06;
+  C.hand.visible=holding; C.hand.position.set(hand[0],hand[1]+.004,hand[2]-.04); C.hand.rotation.x=.06;
   if(holding){ const col=[0xe23b3b,0x2f7de0,0xf0b429,0x2fae60][G.turn%4]; C.hand.traverse(o=>{ if(o.isMesh&&o.material.isMeshBasicMaterial) o.material.color.setHex(col); }); }
   if(C.fly){ const F=C.fly; F.t=Math.min(F.T,F.t+dt); const t=F.t; F.m.position.set(F.p0.x+F.v.x*t,F.p0.y+F.v.y*t-.5*9.81*t*t,F.p0.z+F.v.z*t);
     F.m.lookAt(F.m.getWorldPosition(new THREE.Vector3()).sub(new THREE.Vector3(F.v.x,F.v.y-9.81*t,F.v.z).applyQuaternion(C.board.getWorldQuaternion(new THREE.Quaternion()))));
@@ -226,7 +229,7 @@ function step(dt,rec,me,io){
   const hud='🎯 '+title(G)+'\n'+lines(G).join('\n')+'\n'+(G.over?(G.winner===-1?'A tie':G.msg):who+'dart '+(G.dart+1)+' of 3'+(G.last.length&&G.dart?' · '+G.last.join(', '):'')+(G.dart===0&&!G.last.length?'\nAim, hold, let go in the green':''));
   const buttons=G.over?[{t:'Play again',f:start,go:true},{t:'Change game',f:()=>{ leave(); C.mode='menu'; }},{t:'Step back',f:leave}]
     :[{t:'🎯 Hold to throw (Space)',hold:true,go:true},{t:'Change game',f:()=>{ leave(); C.mode='menu'; }},{t:'Step back',f:leave}];
-  return {hud,buttons,power:C.st==='charge'||C.st==='flick'?C.q:null,sweet:.7}; }
+  return {hud,buttons,body:!!me.chase&&C.view.visible,power:C.st==='charge'||C.st==='flick'?C.q:null,sweet:.7}; }
 function act(){ if(!C||!C.me) return false;
   if(C.mode==='play'){ leave(); return true; }
   if(Math.hypot(C.me.x-C.stand[0],C.me.y-C.stand[1])>=1.3) return false;

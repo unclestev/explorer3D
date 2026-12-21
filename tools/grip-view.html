@@ -12,25 +12,28 @@ const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb0c2);
 scene.add(new THREE.HemisphereLight(0xdfeeff,0x556070,.85)); const sun=new THREE.DirectionalLight(0xfff2dd,.6); sun.position.set(-4,8,3); scene.add(sun);
 const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.02,60);
 const rec={key:'t',p:[[-15,-10],[15,-10],[15,10],[-15,10]],doors:[]}, me={x:0,y:0,hdg:0,eye:1.65,pitch:0};
+if(/chase/.test(location.search)) me.chase=true;
 /* drive the real game code: grab a ball, then hold / charge / push for a given time */
 window.ready=PEOPLE.ready().then(()=>{});
+/* the game draws rooms at its own scale (not 1 unit = 1 m); ?scale=40 checks the hands there too */
+const SC=+(/scale=([\d.]+)/.exec(location.search)||[0,1])[1], room=new THREE.Group(); room.scale.setScalar(SC); scene.add(room);
 window.sheet=(stages,views)=>{ const W=360,H=300; let c=document.getElementById('sheet'); if(!c){ c=document.createElement('canvas'); c.id='sheet'; c.style.cssText='position:fixed;left:0;top:0;z-index:9;width:100%'; document.body.appendChild(c); } c.width=W*views.length; c.height=H*stages.length; const g=c.getContext('2d'); renderer.setSize(W,H,false); cam.aspect=W/H; stages.forEach((s,j)=>{ pose(s); views.forEach((v,i)=>{ look(v); g.drawImage(renderer.domElement,i*W,j*H,W,H); g.fillStyle='#000'; g.font='14px sans-serif'; g.fillText(s+' '+v,i*W+6,j*H+16); }); }); };
-window.pose=(stage)=>{ PLAY.drop(); for(const o of scene.children.slice()) if(!o.isLight) scene.remove(o); HOOPGAME.build(scene,rec,{court:{cx:0,cy:0,ang:0,CL:24,CW:14,R3:6},hoops:{list:[]},HC:9});
+window.pose=(stage)=>{ PLAY.drop(); room.clear(); HOOPGAME.build(room,rec,{court:{cx:0,cy:0,ang:0,CL:24,CW:14,R3:6},hoops:{list:[]},HC:9});
   const C=HOOPGAME.state(); me.x=C.cart.x; me.y=C.cart.y; PLAY.step(.016,rec,me); PLAY.act(); 
   const run=n=>{ for(let i=0;i<n;i++) PLAY.step(.05,rec,me); };
   run(30); if(stage!=='hold'){ PLAY.setHeld(true); run(stage==='charge'?6:16); if(stage==='push'){ PLAY.setHeld(false); run(2); } if(stage==='follow'){ PLAY.setHeld(false); run(7); } } PLAY.setHeld(false); };
 /* view: 'eye' is what you see; the others orbit the ball */
 window.look=(view)=>{ const C=HOOPGAME.state(); C.view.updateMatrixWorld(true);
   const b=C.held.getWorldPosition(new THREE.Vector3()), at=v=>new THREE.Vector3(v[0],v[1],v[2]).applyMatrix4(C.view.matrixWorld);
-  const V={eye:[[0,0,0],[0,0,-1]],right:[[.75,.0,-.55]],left:[[-.75,0,-.55]],front:[[0,0,-1.35]],top:[[0,.6,-.55]],back:[[0,.1,.2]]}[view];
-  cam.up.set(0,1,0); if(view==='top') cam.up.set(0,0,-1); cam.fov=view==='eye'?58:45; cam.updateProjectionMatrix();
-  cam.position.copy(at(V[0])); cam.lookAt(V[1]?at(V[1]):b); renderer.render(scene,cam); };
+  const V={eye:[[0,0,0],[0,0,-1]],right:[[.75,.0,-.55]],left:[[-.75,0,-.55]],front:[[0,0,-1.35]],top:[[0,.6,-.55]],back:[[0,.1,.2]],full:[[2.6,-.55,-.4],[0,-.7,-.2]],behind:[[1.0,.1,1.9],[0,-.5,-.6]],face:[[-1.0,-.4,-2.4],[0,-.7,0]]}[view];
+  cam.up.set(0,1,0); if(view==='top') cam.up.set(0,0,-1); const G=scene.children; cam.fov=view==='eye'?58:45; cam.updateProjectionMatrix();
+  cam.near=.02*SC; cam.far=60*SC; cam.updateProjectionMatrix(); cam.position.copy(at(V[0])); cam.lookAt(V[1]?at(V[1]):b); renderer.render(scene,cam); };
 /* closest skin to the ball's surface, mm, for the palm and each finger (below 0 = inside the ball) */
 window.gaps=()=>{ const C=HOOPGAME.state(), g=C.A.group; C.view.updateMatrixWorld(true); const c=C.held.getWorldPosition(new THREE.Vector3()), v=new THREE.Vector3(), out={};
   C.A.rig.traverse(m=>{ if(!m.isSkinnedMesh||!m.visible) return; m.skeleton.update(); const G=m.geometry.attributes, names=m.skeleton.bones.map(b=>b.name.replace(/ /g,'_'));
     for(let i=0;i<G.position.count;i++){ let best=0,bw=-1; for(const k of ['getX','getY','getZ','getW']){ const w=G.skinWeight[k](i); if(w>bw){ bw=w; best=G.skinIndex[k](i); } }
       const q=/Bip01_([LR])_(Hand|Finger(\d))/.exec(names[best]); if(!q) continue; const key=q[1]+(q[3]==null?'palm':q[3]);
-      v.fromBufferAttribute(G.position,i); m.boneTransform(i,v); m.localToWorld(v); const d=Math.round((v.distanceTo(c)-.12)*1000); if(out[key]==null||d<out[key]) out[key]=d; } });
+      v.fromBufferAttribute(G.position,i); m.boneTransform(i,v); m.localToWorld(v); const d=Math.round((v.distanceTo(c)/SC-.12)*1000); if(out[key]==null||d<out[key]) out[key]=d; } });
   return out; };
 </script>
 </body></html>

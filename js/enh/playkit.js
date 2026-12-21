@@ -91,11 +91,13 @@ const sfx={ buzzer, bounce:v=>tone(140,60,.14,.25*clamp(v,0,1)), rim:v=>{ tone(5
   board:v=>tone(230,150,.12,.14*clamp(v,0,1),'square'), swish:()=>noise(.28,.3,3200,.8), dart:()=>{ noise(.05,.35,900,2); tone(190,120,.07,.12); }, throwing:()=>noise(.12,.08,1800,.7) };
 
 /* ---------- the games ---------- */
-let cur=null;                                  /* the game that owns the panel this frame */
+let cur=null, curBody=false;                   /* the game that owns the panel this frame; it is showing your body */
 function step(dt,rec,me){
-  const io=input(); cur=null; let hudT='', btns=null, pw=null, sw=.7;
-  for(const g of games){ const r=g.step(Math.min(dt,.05),rec,me,io); if(r){ cur=g; hudT=r.hud; btns=r.buttons; pw=r.power; sw=r.sweet==null?.7:r.sweet; } }
+  const io=input(); cur=null; curBody=false; let hudT='', btns=null, pw=null, sw=.7;
+  for(const g of games){ const r=g.step(Math.min(dt,.05),rec,me,io); if(r){ cur=g; if(r.body) curBody=true; hudT=r.hud; btns=r.buttons; pw=r.power; sw=r.sweet==null?.7:r.sweet; } }
   say(hudT); buttons(btns); meter(pw,sw); return !!cur; }
+/* a game is drawing your whole body (chase view), so the walking figure steps aside */
+const bodyShown=()=>!!(cur&&curBody);
 function quiet(){ say(''); buttons([]); meter(null); touchHeld=false; other=false; was=false; cur=null; }
 function drop(){ for(const g of games) g.drop&&g.drop(); quiet(); }
 function leave(){ for(const g of games) g.leave&&g.leave(); quiet(); }
@@ -106,7 +108,7 @@ let outAt=0;
   const inside=!!(W&&W.inside&&W.inside.rec&&typeof mode!=='undefined'&&mode==='walk'||W&&typeof mode!=='undefined'&&mode==='walk'&&W.state.medium==='ice');
   if(inside) outAt=now; const want=inside||!!window.INDOORS&&now-outAt<2000;
   if(want!==!!window.INDOORS){ window.INDOORS=want; if(typeof applyTerrain==='function') applyTerrain(); } });
-window.PLAY={register:g=>games.push(g),step,drop,leave,
+window.PLAY={register:g=>games.push(g),step,bodyShown,drop,leave,
   act(){ for(const g of games) if(g.act&&g.act()) return true; return false; },
   locked:()=>games.some(g=>g.locked&&g.locked()),                                  /* your feet are planted (at the oche) */
   blocks:(rec,a,b)=>games.some(g=>g.blocks&&g.blocks(rec,a,b)),                    /* a step into something solid (the ball cart) */

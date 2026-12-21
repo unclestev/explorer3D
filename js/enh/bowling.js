@@ -517,7 +517,7 @@ function step(dt,rec,me,io){
     {t:'↶ Aim',f:()=>{ C.aimA=clamp(C.aimA-AIMU,-AIMMAX,AIMMAX); }},{t:'Aim ↷',f:()=>{ C.aimA=clamp(C.aimA+AIMU,-AIMMAX,AIMMAX); }},
     {t:'Hook ◀',f:()=>nudgeHook(-1)},{t:'Hook ▶',f:()=>nudgeHook(1)},cosBtn,tvBtn,{t:'Step back',f:stepBack}];
   return {hud,buttons,power,sweet}; }
-function ballAt(h){ C.ball.visible=true; C.ball.position.set(h[0],h[1]-.06,-(h[2]+.03)); }
+function ballAt(h){ C.ball.visible=true; C.ball.position.set(h[0],Math.max(.109,h[1]),-h[2]); }
 function act(){ if(!C||!C.me) return false;
   if(C.mode==='play'){ stepBack(); return true; }
   if(C.mode==='menu'){ start(); return true; }

@@ -137,12 +137,12 @@ function clubMesh(wr){
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.011,.013,.9,8),steel); shaft.position.y=-.48; g.add(shaft);
   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.22,8),dark); grip.position.y=-.08; g.add(grip);
   const head=new THREE.Mesh(new THREE.BoxGeometry(.11,.045,.18),dark); head.position.set(.015,-.94,0); head.rotation.z=-.35; g.add(head);
-  g.position.set(.01,-.05,0); wr.add(g); return g;
+  wr.add(g); return g;
 }
 function golferMesh(){
   if(gf) return gf;
   const look=window.PEOPLE?PEOPLE.look():{}, rig=PEOPLE.build(Object.assign({},look,{top:0x1f6b43,pants:0xcbb892,shoes:0xf4f4f4,cap:0xf7f7f5}),{order:18});
-  const g=new THREE.Group(); g.add(rig); if(rig.userData.wrR) clubMesh(rig.userData.wrR);
+  const g=new THREE.Group(); g.add(rig); if(rig.userData.wrR) rig.userData.club=clubMesh(rig.userData.wrR);
   gf={g,rig,phi:0}; g.visible=false; g.traverse(o=>{ if(o.isMesh) o.renderOrder=18; }); scene.add(g); return gf; }
 if(window.PEOPLE) PEOPLE.onChange(()=>{ if(gf) dropGolfer(); });
 const SW=.22;                                                       /* seconds from the downswing to the ball */

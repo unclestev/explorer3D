@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Pose gallery</title>
+<style>html,body{margin:0;background:#8aa0b4;overflow:hidden}canvas{display:block}</style></head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../js/lib/GLTFLoader.js"></script>
+<script>document.write('<script src="../js/enh/people.js?t='+Date.now()+'"><\/script>');</script>
+<script>
+/* every pose a person takes, each from two sides, with a close-up of the hands: show(['stand','walk']) */
+const R=new THREE.WebGLRenderer({antialias:true}); const sheet=document.createElement('canvas'); sheet.style.width='100%'; document.body.appendChild(sheet);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb0c2);
+scene.add(new THREE.HemisphereLight(0xdfeeff,0x556070,.85)); const sun=new THREE.DirectionalLight(0xfff2dd,.8); sun.position.set(-4,8,3); scene.add(sun);
+const POSES={
+  stand:r=>PEOPLE.pose(r,{amp:0}), walk:r=>PEOPLE.pose(r,{phase:1.1,amp:.7}), run:r=>PEOPLE.pose(r,{phase:.4,amp:1,run:.85}),
+  jump:r=>PEOPLE.pose(r,{air:.34}), swim:r=>PEOPLE.pose(r,{medium:'swim',phase:.4,amp:.7}), skate:r=>PEOPLE.pose(r,{medium:'ice',phase:2,v:4,push:.6}),
+  wave:r=>PEOPLE.wave(r,1.2,1), golfAddress:r=>PEOPLE.golf(r,0), golfBack:r=>PEOPLE.golf(r,-2), golfThrough:r=>PEOPLE.golf(r,2),
+  bowlStart:r=>PEOPLE.bowl(r,{hip:.93,lean:.14,swing:.35,bend:1}), bowlBack:r=>PEOPLE.bowl(r,{hip:.9,lean:.55,swing:-1.5}), bowlRelease:r=>PEOPLE.bowl(r,{hip:.74,lean:.56,swing:.3,bal:1,lf:[0,0,.38],rf:[-.34,.14,-.6]})
+};
+const rig=PEOPLE.build(/female/.test(location.search)?Object.assign({},PEOPLE.look(),{model:'female'}):PEOPLE.look(),{gear:true,order:1});
+/* ?scale=40 draws the person at a game-like scale; ?female the other model */
+const SC=+(/scale=([\d.]+)/.exec(location.search)||[0,1])[1], room=new THREE.Group(); room.scale.setScalar(SC); scene.add(room); room.add(rig);
+const extra={}; window.scene=scene; window.rig=rig; window.POSES=POSES; window.extra=extra;
+const cam=new THREE.PerspectiveCamera(30,.8,.02,4000);
+window.ready=PEOPLE.ready();
+window.show=(names,o)=>{ o=o||{}; const W=300,H=375; R.setSize(W,H); sheet.width=W*4; sheet.height=H*names.length; const g=sheet.getContext('2d');
+  names.forEach((n,j)=>{ POSES[n](rig); scene.updateMatrixWorld(true);
+    const hand=s=>{ const h=rig.userData['hand'+s]; const p=h.getWorldPosition(new THREE.Vector3()), f=rig.userData['fin'+s].getWorldPosition(new THREE.Vector3()); return p.lerp(f,.8); };
+    const views=[[[0,1.1,-4],[0,.9,0]],[[4,1.1,0],[0,.9,0]],['R'],['L']];
+    views.forEach((v,i)=>{ if(v.length===1){ const at=hand(v[0]); cam.position.set(at.x+(v[0]==='R'?.45:-.45)*SC,at.y+.12*SC,at.z-.4*SC); cam.lookAt(at); } else { cam.position.set(...v[0]).multiplyScalar(SC); cam.lookAt(new THREE.Vector3(...v[1]).multiplyScalar(SC)); }
+      R.render(scene,cam); g.drawImage(R.domElement,i*W,j*H); g.fillStyle='#000'; g.font='14px sans-serif'; g.fillText(n+['  front','  side','  right hand','  left hand'][i],i*W+6,j*H+16); }); }); };
+</script>
+</body></html>

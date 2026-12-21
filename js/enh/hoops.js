@@ -154,7 +154,8 @@ function made(b){ const s=C.score; s.pts+=b.worth; if(window.SPORTS) SPORTS.hoop
 function step(dt,rec,me,io){
   if(!C) return null;
   if(!me||!rec||rec.key!==C.key){ C.view.visible=false; if(C.st!=='none'){ C.st='none'; refill(); } return null; }
-  C.me=me; PLAY.eye(C.view,me); C.t+=dt; if(C.msgT>0) C.msgT-=dt; clockTick(dt);
+  C.me=me; PLAY.eye(C.view,me); C.t+=dt;
+  const chase=!!me.chase; if(C.msgT>0) C.msgT-=dt; clockTick(dt);
   { const s0=C.score, k=fmt(s0.left)+((s0.left<=0&&s0.over&&Math.floor(C.t*2)%2===0)?'b':'')+(s0.run?'r':''); if(k!==C.shown) paintBoard(); }
   /* loose balls: fly, settle, and after a while go back to the cart */
   for(let i=C.flying.length-1;i>=0;i--){ const b=C.flying[i]; b.t+=dt;
@@ -176,6 +177,7 @@ function step(dt,rec,me,io){
   else if(C.st==='down'){ roll=1-ease(C.t/.4); ball=mix(OUT,HOLD,ease(C.t/.4)); if(C.t>=.4){ C.st='none'; C.view.visible=false; } }
   /* the eyes follow the shot up to the basket, then come back */
   const h=target(me);
+  if(chase){ C.pitch0=null; } else
   if((C.st==='charge'||C.st==='push'||C.st==='follow')&&h){ const d=Math.max(.6,Math.hypot(h.x-me.x,h.y-me.y)), elev=Math.atan2(h.H.position.y+3.05-me.eye,d)*180/Math.PI;
     const want=clamp((elev-9+4)/.6,C.pitch0==null?0:C.pitch0,90); LOOK.pitch+=(want-LOOK.pitch)*(1-Math.exp(-dt*6)); }
   else if(C.pitch0!=null){ LOOK.pitch+=(C.pitch0-LOOK.pitch)*(1-Math.exp(-dt*3)); if(C.st==='none'&&(Math.abs(LOOK.pitch-C.pitch0)<.5||C.flying.every(b=>b.t>2))) C.pitch0=null; }
@@ -186,6 +188,9 @@ function step(dt,rec,me,io){
     /* shooting hand under and behind the ball, fingers up; guide hand flat on the left side. The palm rolls from under the
        ball (the pocket) to behind it (the set point and the push). */
     const up=clamp((b[1]-HOLD[1])/(SET[1]-HOLD[1]),0,1);
+    /* chase view shows all of you: knees dip as you gather, then drive up onto your toes */
+    const dip=C.st==='charge'?.05+.09*Math.sin(Math.min(1,C.t/.62)*Math.PI/2)*(1-up*.6):C.st==='push'?.07*(1-roll)-.05*roll:C.st==='follow'?-.05:.02;
+    if(C.A.body) C.A.body(chase,{dip,phase:me.phase,amp:C.st==='hold'?me.amp:0});
     const R=C.A.R, L=C.A.L, ePole=[.20,-.75,-.22], gPole=[-.55,-.55,-.15];
     if(inHand){ if(R.hold) R.hold(b,BR,mix([.75,-.52,.42],[.48,-.40,.78],up),[-.12,1,-.10],ePole);
       else R.set([b[0]+.05,b[1]-.16,b[2]+.08],[0,0,0]); }
@@ -206,7 +211,7 @@ function step(dt,rec,me,io){
   let hud='🏀 '+fmt(s.left)+' · '+s.pts+' points · 2s: '+s.two+' · 3s: '+s.three+' · shots: '+s.shots;
   if(C.msgT>0) hud+='\n'+C.msg;
   else if(C.st==='hold'||C.st==='charge') hud+='\n'+(C.winch.o<1?'Hoops coming down…':h?'From here: '+pts(h,me.x,me.y)+' points':'Turn to face a basket');
-  return {hud,buttons,power:C.st==='charge'||C.st==='push'?C.q:null,sweet:SWEET}; }
+  return {hud,buttons,body:chase&&C.view.visible,power:C.st==='charge'||C.st==='push'?C.q:null,sweet:SWEET}; }
 /* the cart is solid */
 function blocks(rec,a,b){ if(!C||!rec||rec.key!==C.key) return false;
   const inC=q=>{ const x=(q[1]-rec.cx)*rec.kx-C.cart.x, y=(q[0]-rec.cy)*rec.ky-C.cart.y, ux=Math.cos(C.cart.ang), uy=Math.sin(C.cart.ang); return Math.abs(x*ux+y*uy)<.62&&Math.abs(-x*uy+y*ux)<.36; };
