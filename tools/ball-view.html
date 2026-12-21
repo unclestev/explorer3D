@@ -1,0 +1,15 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Ball</title><body style="margin:0;background:#fff"><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* the basketball from js/enh/hoops.js on its own: as the photo it was fitted to shows it, then from the front, side, top and a corner */
+fetch('../js/enh/hoops.js?t='+Date.now()).then(r=>r.text()).then(src=>{
+  const code=src.slice(src.indexOf('const LOGO='),src.indexOf('/* ---------- the scoreboard'));
+  const {ballShape,ballTex}=new Function(code+"return {ballShape,ballTex};")();
+  const R=new THREE.WebGLRenderer({antialias:true}); R.setSize(innerWidth,innerHeight); R.setClearColor(0xffffff); document.body.appendChild(R.domElement);
+  const S=new THREE.Scene(); S.add(new THREE.HemisphereLight(0xffffff,0x777777,1));
+  const mat=new THREE.MeshLambertMaterial({map:ballTex(),emissive:0x1a0d04}), geo=ballShape(1,64,48);
+  const a=new THREE.Vector3(-.05,.98,.21).normalize(), b=new THREE.Vector3(.74,-.11,.66); b.addScaledVector(a,-a.dot(b)).normalize();
+  const views=[new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new THREE.Vector3().crossVectors(a,b)))];
+  for(const e of [[0,0,0],[0,-Math.PI/2,0],[Math.PI/2,0,0],[.4,-.7,0]]) views.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(...e)));
+  views.forEach((q,i)=>{ const m=new THREE.Mesh(geo,mat); m.quaternion.copy(q); m.position.set((i%3)*2.2-2.2,i<3?1.1:-1.1,0); S.add(m); });
+  const w=3.5, h=w*innerHeight/innerWidth, C=new THREE.OrthographicCamera(-w,w,h,-h,.1,20); C.position.z=5; R.render(S,C); });
+</script></body>

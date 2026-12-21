@@ -38,17 +38,21 @@ function ballTex(){ if(BTEX) return BTEX; const W=1024, H=512;
   const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'), im=x.createImageData(W,H), d=im.data;
   let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const grain=new Float32Array(W*H); for(let i=0;i<W*H;i++) grain[i]=rnd()<.2?.86+rnd()*.07:.97+rnd()*.06;      /* pebbled leather */
+  /* a sphere's picture pinches at its two poles: keep them in blank panels, off every seam (the geometry is turned back to match, ballShape) */
+  const turn=new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(.92,-.39,0).normalize())), e=turn.elements;
   for(let py=0;py<H;py++){ const th=(py+.5)/H*Math.PI, st=Math.sin(th), Y=Math.cos(th);
-    for(let px=0;px<W;px++){ const ph=(px+.5)/W*Math.PI*2, X=-Math.cos(ph)*st, Z=Math.sin(ph)*st, i=(py*W+px)*4, g=grain[py*W+px];
-      /* angle from the nearest seam: the two great circles, and |x| = .55 + .3 y² */
-      const gy=Math.abs(Y), gx=Math.abs(X), f=Math.abs(X)-.55-.3*Y*Y, dx=Math.sign(X)||1, dy=-.6*Y, along=dx*X+dy*Y, len=Math.hypot(dx-along*X,dy-along*Y,along*Z)||1;
+    for(let px=0;px<W;px++){ const ph=(px+.5)/W*Math.PI*2, gx0=-Math.cos(ph)*st, gz0=Math.sin(ph)*st, X=e[0]*gx0+e[4]*Y+e[8]*gz0, BY=e[1]*gx0+e[5]*Y+e[9]*gz0, Z=e[2]*gx0+e[6]*Y+e[10]*gz0, i=(py*W+px)*4, g=grain[py*W+px];
+      /* angle from the nearest seam: the two great circles, and |x| = .27 + 1.05 y² (fitted to a photo of a real ball: the curve comes
+         within 16° of one circle where it crosses the other, and swings out to 48°) */
+      const gy=Math.abs(BY), gx=Math.abs(X), f=Math.abs(X)-.27-1.05*BY*BY, dx=Math.sign(X)||1, dy=-2.1*BY, along=dx*X+dy*BY, len=Math.hypot(dx-along*X,dy-along*BY,along*Z)||1;
       const near=Math.min(gy,gx,Math.abs(f)/len), seam=Math.max(0,Math.min(1,(.024-near)/.006));
       let R=206*g, G=92*g, B=32*g;
-      const dc=X*LOGO.c[0]+Y*LOGO.c[1]+Z*LOGO.c[2];
-      if(dc>.45){ const a=(X*LOGO.r[0]+Y*LOGO.r[1]+Z*LOGO.r[2])/dc, b=(X*LOGO.u[0]+Y*LOGO.u[1]+Z*LOGO.u[2])/dc, tx=Math.round(256+a/.62*256), ty=Math.round(100-b/.62*256);
+      const dc=X*LOGO.c[0]+BY*LOGO.c[1]+Z*LOGO.c[2];
+      if(dc>.45){ const a=(X*LOGO.r[0]+BY*LOGO.r[1]+Z*LOGO.r[2])/dc, b=(X*LOGO.u[0]+BY*LOGO.u[1]+Z*LOGO.u[2])/dc, tx=Math.round(256+a/.62*256), ty=Math.round(100-b/.62*256);
         if(tx>=0&&tx<512&&ty>=0&&ty<200){ const k=ink[(ty*512+tx)*4+3]/255; R+=(24-R)*k; G+=(14-G)*k; B+=(8-B)*k; } }
       d[i]=R+(26-R)*seam; d[i+1]=G+(16-G)*seam; d[i+2]=B+(11-B)*seam; d[i+3]=255; } }
-  x.putImageData(im,0,0); BTEX=new THREE.CanvasTexture(c); BTEX.anisotropy=4; return BTEX; }
+  x.putImageData(im,0,0); BTEX=new THREE.CanvasTexture(c); BTEX.anisotropy=4; BTEX.turn=turn; return BTEX; }
+const ballShape=(r,w,h)=>new THREE.SphereGeometry(r,w,h).applyMatrix4(ballTex().turn);
 /* turn the ball so the lettering faces your eyes, a little above the hands */
 function showName(m,at){ const toEye=new THREE.Vector3(-at[0],-at[1],-at[2]).normalize().add(new THREE.Vector3(-.12,.42,0)).normalize();
   const up=new THREE.Vector3(0,1,0).addScaledVector(toEye,-toEye.y).normalize(), right=new THREE.Vector3().crossVectors(up,toEye);
@@ -95,7 +99,7 @@ function cartSpot(r,court){ const {cx,cy,ang,CL,CW}=court, ux=Math.cos(ang), uy=
 
 function build(g,r,o){
   drop(); if(!o||!o.court||!o.hoops) return;
-  const court=o.court, ballGeo=new THREE.SphereGeometry(BR,24,18), ballMat=new THREE.MeshLambertMaterial({map:ballTex(),emissive:0x2a1406});
+  const court=o.court, ballGeo=ballShape(BR,32,24), ballMat=new THREE.MeshLambertMaterial({map:ballTex(),emissive:0x2a1406});
   const at=cartSpot(r,court), K=cart(g,at[0],at[1],court.ang,ballGeo,ballMat);
   let score=SCORES.get(r.key); if(!score){ score={pts:0,two:0,three:0,shots:0,set:600,left:600,run:false,over:false}; SCORES.set(r.key,score); }
   const ux=Math.cos(court.ang), uy=Math.sin(court.ang);
