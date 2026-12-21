@@ -969,13 +969,13 @@ function schoolFloor(K,S,P,R,HC){
   const xyv=(u,v)=>[P.Rt[0]*u+P.F[0]*v, P.Rt[1]*u+P.F[1]*v], hl=[], rings=[];
   for(const r of rooms){ const Dd=r.D+.22, HW2=W/2, pt=(s,o)=>[r.a[0]+r.eu*(r.t+s)+r.nu*o,r.a[1]+r.ev*(r.t+s)+r.nv*o];
     rings.push([[-HW2,.2],[HW2,.2],[HW2,Dd],[-HW2,Dd]].map(([s,o])=>{ const c=pt(s,o); return P.xy(c[0],c[1]); }));
-    for(const s of [-2.1,2.1]){ const c=pt(s,Dd+.23); if(!inPoly(q,c[0],c[1])||!inPoly(q,pt(s-.6,Dd+.23)[0],pt(s-.6,Dd+.23)[1])||!inPoly(q,pt(s+.6,Dd+.23)[0],pt(s+.6,Dd+.23)[1])) continue;
+    for(const s of [-2.1,2.1]){ const c=pt(s,Dd+.20); if(!inPoly(q,c[0],c[1])||!inPoly(q,pt(s-.6,Dd+.20)[0],pt(s-.6,Dd+.20)[1])||!inPoly(q,pt(s+.6,Dd+.20)[0],pt(s+.6,Dd+.20)[1])) continue;
       const e=xyv(r.eu,r.ev), w=xyv(-r.nu,-r.nv), x=P.xy(c[0],c[1]); hl.push({x:x[0],y:x[1],dx:e[0],dy:e[1],wx:w[0],wy:w[1]}); } }
   // lockers along any outer wall that no classroom took (a strip light over every other bay)
   let bay=0;
   alongWalls(P,2.4,.45,'all',(cu,cv,a,al)=>{ const c=al(0,.22); K.box(lk,c[0],c[1],.95,2.4,1.9,.45,a);
     for(let t=-1.05;t<1.1;t+=.3){ const sm=al(t,.46); K.box(S.dark,sm[0],sm[1],.95,.02,1.8,.01,a); }
-    if((bay++)%2===0){ const l=al(0,.38), e=xyv(Math.cos(a),Math.sin(a)), l0=al(0,.22), w=[l0[0]-l[0],l0[1]-l[1]], wl=Math.hypot(w[0],w[1])||1, wv=xyv(w[0]/wl,w[1]/wl), x=P.xy(l[0],l[1]); hl.push({x:x[0],y:x[1],dx:e[0],dy:e[1],wx:wv[0],wy:wv[1]}); } },40);
+    if((bay++)%2===0){ const l=al(0,.35), e=xyv(Math.cos(a),Math.sin(a)), l0=al(0,.22), w=[l0[0]-l[0],l0[1]-l[1]], wl=Math.hypot(w[0],w[1])||1, wv=xyv(w[0]/wl,w[1]/wl), x=P.xy(l[0],l[1]); hl.push({x:x[0],y:x[1],dx:e[0],dy:e[1],wx:wv[0],wy:wv[1]}); } },40);
   P.rec.hallLites=hl; P.rec.classRings=rings;
   return rooms.length; }
 function rowsAndOpen(K,P,R,L,HC,g){ const ty=L.type, S=openSet(K,R,ty), D=P.D, sub=L.sub||'', A=P.rec.area||((P.u1-P.u0)*D); let n=0;

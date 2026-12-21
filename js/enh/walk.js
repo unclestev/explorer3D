@@ -831,7 +831,7 @@ function hallStrips(g,r,HC){ const L=r.hallLites; if(!L||!L.length) return;
     P.forEach((l,i)=>{ const [x3,z3]=to3(l.x,l.y), th=Math.atan2(l.dy,l.dx);
       Q.setFromAxisAngle(Y,th); M.compose(V.set(x3,HC-.006,z3),Q,O1); box.setMatrixAt(i,M); M.compose(V.set(x3,HC-.011,z3),Q,O1); lens.setMatrixAt(i,M);
       Q.setFromAxisAngle(Y,Math.atan2(l.dx,-l.dy)); M.compose(V.set(x3,HC-.016,z3),Q,O1); halo.setMatrixAt(i,M);
-      const wx=l.wx, wz=-l.wy; Q.setFromAxisAngle(Y,Math.atan2(-wx,-wz)); M.compose(V.set(x3+wx*.15,HC-.8,z3+wz*.15),Q,O1); wash.setMatrixAt(i,M);   /* the wall wash: plane facing out from the wall, just off it */
+      const wx=l.wx, wz=-l.wy; Q.setFromAxisAngle(Y,Math.atan2(-wx,-wz)); M.compose(V.set(x3+wx*.12,HC-.8,z3+wz*.12),Q,O1); wash.setMatrixAt(i,M);   /* the wall wash: plane facing out from the wall, just off it */
       ROOM.trp.push([l.x,l.y,Math.abs(l.dx)>.7]); });
     halo.renderOrder=1; wash.renderOrder=1; box.renderOrder=3; lens.renderOrder=4; for(const o of [lens,box,halo,wash]){ o.frustumCulled=false; g.add(o); }
     ROOM.strp[k]=mat; (ROOM.glow[k]=ROOM.glow[k]||[]).push(halo,wash); }); }
