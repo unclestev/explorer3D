@@ -44,7 +44,7 @@ const A=[
   {id:'sigR',    g:'Lights & signals', label:'Right turn signal', t:'press', run:()=>window.SIG&&SIG.press(1),  undo:()=>window.SIG&&SIG.press(1)},
   {id:'hazard',  g:'Lights & signals', label:'Hazard lights',     t:'press', run:()=>window.SIG&&SIG.hazard()},
   {id:'garage',  g:'Car',     label:'Garage door opener / car wash',   t:'press', run:()=>{ if(window.WASH&&WASH.press('key')) return; if(window.GARAGE) GARAGE.press('key'); if(window.COCKPIT&&COCKPIT.on&&COCKPIT.hlFlash) COCKPIT.hlFlash(); }, note:'In the driveway in front of a garage, or inside it; in a car or on foot'},
-  {id:'view',    g:'View',    label:'Chase / cockpit view', t:'press', run:()=>mode==='jet'?window.JET&&JET.view():window.COCKPIT&&COCKPIT.toggle()},
+  {id:'view',    g:'View',    label:'Chase / first-person view', t:'press', run:()=>mode==='jet'?window.JET&&JET.view():mode==='walk'?window.WALK&&WALK.view&&WALK.view():window.COCKPIT&&COCKPIT.toggle(), note:'On foot, C switches chase and first person, outdoors and indoors'},
   {id:'hud',     g:'View',    label:'Head-up display',      t:'press', run:()=>window.COCKPIT&&COCKPIT.hudToggle&&COCKPIT.hudToggle()},
   {id:'lookL',   g:'View',    label:'Glance left',          t:'hold', note:'Cockpit view'},
   {id:'lookR',   g:'View',    label:'Glance right',         t:'hold', note:'Cockpit view'},
@@ -58,6 +58,7 @@ const A=[
   {id:'volDn',   g:'Music & voice', label:'Volume down',    t:'press', rep:true, run:()=>window.MUSIC&&MUSIC.volStep&&MUSIC.volStep(-1)},
   {id:'voice',   g:'Music & voice', label:'Voice command',  t:'press', run:()=>window.VOICE&&VOICE.listen()},
   {id:'walk',    g:'Getting around', label:'Get out and walk / back in', t:'press', run:()=>window.WALK&&WALK.toggle&&WALK.toggle()},
+  {id:'jump',    g:'Getting around', label:'Jump', t:'press', run:()=>window.WALK&&WALK.jump&&WALK.jump(), note:'On foot, on land. Space, or the controller A / wheel ✕. Space still swings or shoots in golf, bowling, hockey and the gym'},
   {id:'shoot',   g:'Getting around', label:'Shoot: puck, basketball, dart or golf swing (hold)', t:'hold', note:'Hockey rinks, school gyms, bar dart boards; shares its button with the handbrake'},
   {id:'grab',    g:'Getting around', label:'Pick up / put down ball, play darts, golf: check in / address the ball', t:'press', run:()=>(window.GOLF&&GOLF.act())||(window.PLAY&&PLAY.act()), note:'Indoors on foot, or on a golf course'},
   {id:'glider',  g:'Getting around', label:'Hang glider',   t:'press', run:()=>typeof toggleGlider==='function'&&toggleGlider()},
@@ -91,7 +92,7 @@ const ACT={}; for(const a of A) ACT[a.id]=a;
    left, 23 Enter (middle of the dial), 24 PS; D-pad = one "hat" axis. */
 const DEFAULTS={
   keyboard:{
-    steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],grab:['Enter'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
+    steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],jump:['Space'],grab:['Enter'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
     engine:['KeyI'], carmenu:['Digit2'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
     jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
@@ -100,12 +101,12 @@ const DEFAULTS={
   wheel:{
     steer:[{axis:0}], gas:[{pedal:'gas'}], brake:[{pedal:'brake'}],
     gearD:[{shift:12}], gearR:[{shift:13},{shift:18}], gearN:[{shift:14},{shift:15},{shift:16},{shift:17}], gearToggle:[{b:[4,5]}],
-    shoot:[{b:0}], grab:[{b:3}], bowlHookL:[{b:5}], bowlHookR:[{b:4}], bowlCosmic:[{b:2}], engine:[{b:23}], horn:[{b:0}], wipers:[{b:6}], washer:[{b:10}], lights:[{b:1}],
+    shoot:[{b:0}], jump:[{b:0}], grab:[{b:3}], bowlHookL:[{b:5}], bowlHookR:[{b:4}], bowlCosmic:[{b:2}], engine:[{b:23}], horn:[{b:0}], wipers:[{b:6}], washer:[{b:10}], lights:[{b:1}],
     sigL:[{b:5}], sigR:[{b:4}], hazard:[{b:8}],
     jetUp:[{b:4}], jetDown:[{b:5}], jetGear:[{b:1}], view:[{b:2}], hud:[{b:11}], recenter:[{b:3}], look:[{hat:1}],
     music:[{b:7}], next:[{b:21}], prev:[{b:22}], volUp:[{b:19}], volDn:[{b:20}], voice:[{b:9}], park:[{b:24}] },
   pad:{
-    steer:[{axis:0}], gas:[{b:7}], brake:[{b:6}], handbrake:[{b:1}], shoot:[{b:0}], grab:[{b:2}], bowlHookL:[{b:4}], bowlHookR:[{b:5}], bowlCosmic:[{b:3}],
+    steer:[{axis:0}], gas:[{b:7}], brake:[{b:6}], handbrake:[{b:1}], shoot:[{b:0}], jump:[{b:0}], grab:[{b:2}], bowlHookL:[{b:4}], bowlHookR:[{b:5}], bowlCosmic:[{b:3}],
     gearToggle:[{b:3}], jetGear:[{b:1}],
     engine:[{b:2}], horn:[{b:0}], wipers:[{b:12}], washer:[{b:13}], lights:[{b:10}],
     sigL:[{b:4}], sigR:[{b:5}], hazard:[{b:[4,5]}],
@@ -168,7 +169,7 @@ function fire(a,src){ if(NOBOWL.has(a.id)&&window.BOWLING&&BOWLING.playing()) re
 const padState={wheel:{down:[],combo:null,L:null,id:null}, pad:{down:[],combo:null,L:null,id:null}};
 function poll(g,kind){ const P=padState[kind]; if(P.id!==g.id||!P.L){ P.id=g.id; P.L=layout(kind,g.id); P.down=[]; }
   const bs=g.buttons||[], dn=i=>!!(bs[i]&&(bs[i].pressed||bs[i].value>.5)), now=performance.now();
-  CTRL.live={kind,id:g.id,t:now,buttons:bs.map((b,i)=>dn(i)),vals:bs.map(b=>+b.value||(b.pressed?1:0)),axes:g.axes.slice()};
+  P.t=now; CTRL.live={kind,id:g.id,t:now,buttons:bs.map((b,i)=>dn(i)),vals:bs.map(b=>+b.value||(b.pressed?1:0)),axes:g.axes.slice()};
   for(let i=0;i<bs.length;i++){ const d=dn(i); if(d!==!!P.down[i]) note(kind,i,d); if(!d||P.down[i]) continue;
     if(CTRL.paused) continue;
     // a combo this button finishes?
@@ -182,16 +183,18 @@ function poll(g,kind){ const P=padState[kind]; if(P.id!==g.id||!P.L){ P.id=g.id;
 // is a hold action held right now (keys, or a bound gamepad button)?
 function held(id){ const ks=DEFAULTS.keyboard[id]; if(ks) for(const c of ks) if(keys.has(c)) return !CTRL.paused;
   if(CTRL.paused) return false;
-  for(const kind in padState){ const P=padState[kind]; if(!P.L||!P.L[id]) continue;
+  const now=performance.now();
+  for(const kind in padState){ const P=padState[kind]; if(!P.L||!P.L[id]||!P.t||now-P.t>300) continue;
     for(const b of P.L[id]){ const bb=b.b!=null?b.b:b.shift; if(typeof bb==='number'&&P.down[bb]) return true; } }
   return false; }
+function clearPad(kind){ const P=padState[kind]; if(!P) return; P.down=[]; P.combo=null; P.t=0; if(CTRL.live&&CTRL.live.kind===kind) CTRL.live=null; }
 // a gamepad's buttons bound to an action (wheel.js reads the shifter slots this way)
 const buttonsFor=(kind,id)=>{ const P=padState[kind]; return ((P.L||layout(kind))[id]||[]).flatMap(bBtns); };
 
 // live input for the Controls screen (it lights what's pressed)
 const liveFns=[]; function note(kind,code,down){ for(const f of liveFns) try{ f(kind,code,down); }catch(e){} }
 
-const CTRL={ACTIONS:A,ACT,GROUPS,DEFAULTS,layout,held,poll,buttonsFor,keyName,btnName,bindName,live:null,paused:false,
+const CTRL={ACTIONS:A,ACT,GROUPS,DEFAULTS,layout,held,poll,clearPad,buttonsFor,keyName,btnName,bindName,live:null,paused:false,
   onLive:f=>liveFns.push(f), keys,
   relayout(){ for(const k in padState) padState[k].L=null; KIX=kbIndex(); } };
 window.CTRL=CTRL;

@@ -3740,8 +3740,9 @@ CK.toggle=function(v){ CK.want=v==null?!CK.want:!!v; LSs('ydView',CK.want?'cockp
   else toast(CK.want?'🎥 Cockpit view · drag to look around · Q / E glance · C for chase':'🎥 Chase view',2400); dirty=true; };
 
 /* ---------- settings, keys, mode changes ---------- */
-function showPick(){ const p=document.getElementById('viewPick'); if(p) for(const b of p.querySelectorAll('button')) b.classList.toggle('on',(b.dataset.view==='cockpit')===CK.want);
+function showPick(){ const p=document.getElementById('viewPick'); if(p){ const foot=typeof mode!=='undefined'&&mode==='walk', fp=foot&&window.WALK&&WALK.firstPerson&&WALK.firstPerson(); for(const b of p.querySelectorAll('button')){ if(b.dataset.view==='cockpit') b.textContent=foot?'First person':'Cockpit'; b.classList.toggle('on',foot?(b.dataset.view==='cockpit')===!!fp:(b.dataset.view==='cockpit')===CK.want); } }
   const r=document.getElementById('fovRow'); if(r) r.style.display=CK.want?'':'none'; const hb=document.getElementById('hudBtn'); if(hb) hb.classList.toggle('on',CK.hud); const rr=document.getElementById('rsRow'); if(rr) rr.style.display=CK.want?'':'none'; const rb=document.getElementById('rsBtn'); if(rb) rb.classList.toggle('on',CK.real); const v=document.getElementById('fovVal'); if(v) v.textContent=Math.round(CK.fov)+'°'; }
+CK.showPick=showPick;
 // ⚙️ Seats (shown while the Model Y is picked): white (the owner's) or black
 function showSeats(){ const r=document.getElementById('seatRow'); if(r) r.style.display=isTesla(CARKEY)?'':'none';
   const p=document.getElementById('seatPick'); if(p) for(const b of p.querySelectorAll('button')) b.classList.toggle('on',b.dataset.s===CK.seats); }
@@ -3749,7 +3750,7 @@ function showSeats(){ const r=document.getElementById('seatRow'); if(r) r.style.
     CK.seats=b.dataset.s; LSs('ydSeatsY',CK.seats); showSeats(); if(CK.cab){ dispose(); if(CK.on) build(ckKey()); } dirty=true; }); }
 showSeats();
 const pick=document.getElementById('viewPick');
-if(pick) pick.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation(); CK.toggle(b.dataset.view==='cockpit'); });
+if(pick) pick.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation(); if(typeof mode!=='undefined'&&mode==='walk'&&window.WALK&&WALK.setView){ WALK.setView(b.dataset.view==='cockpit'?'fp':'chase'); showPick(); return; } CK.toggle(b.dataset.view==='cockpit'); });
 for(const [id,d] of [['fovM',-5],['fovP',5]]){ const b=document.getElementById(id); if(b) b.addEventListener('click',e=>{ e.stopPropagation(); CK.fov=clamp(CK.fov+d,30,60); LSs('ydCkFov2',String(CK.fov)); showPick(); dirty=true; }); }
 { const rb=document.getElementById('rsBtn'); if(rb) rb.addEventListener('click',e=>{ e.stopPropagation(); CK.real=!CK.real; LSs('ydRealSpd',CK.real?'1':'0'); if(CK.on) setSpeedScale(CK.real?1:3); showPick(); }); }
 function setHud(v){ CK.hud=v; LSs('ydHud',v?'1':'0'); showPick(); dirty=true; }
@@ -3791,7 +3792,7 @@ CK.hlFlash=function(){ const L=CK.hlLeds||[]; for(const m of L) m.color.setHex(0
 CK.hudToggle=function(){ if(!CK.on) return; setHud(!CK.hud); toast(CK.hud?'Head-up display on':'Head-up display off',1400); };
 CK.recenter=function(){ CK.look=0; dirty=true; };
 const prevMode=window.onModeChange;
-window.onModeChange=(m,was)=>{ if(prevMode) prevMode(m,was); if(CK.on&&m!=='car'&&m!=='tractor'&&m!=='boat') leave(); else if(CK.on&&m!==was){ dispose(); } };
+window.onModeChange=(m,was)=>{ if(prevMode) prevMode(m,was); if(CK.on&&m!=='car'&&m!=='tractor'&&m!=='boat') leave(); else if(CK.on&&m!==was){ dispose(); } showPick(); };
 const prevCar=window.onCarChange;
 window.onCarChange=(k)=>{ if(prevCar) prevCar(k); showSeats(); if(CK.cab) { dispose(); if(CK.on) build(mode==='boat'?'boat':k); } };
 const prevPow=window.onPowerChange;

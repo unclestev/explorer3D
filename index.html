@@ -65,7 +65,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setGrp" data-tab="View">
     <div class="setRow carRow"><span>Holiday lights<small id="xmasStat">Shows Thanksgiving to January 15 · after dark</small></span><div class="seg" id="xmasPick"><button data-xmas="off">Off</button><button data-xmas="some">Some</button><button data-xmas="typical">Typical</button><button data-xmas="lots">Lots</button></div></div>
     <div class="setRow"><span>Person<small>Height and build · the same person walks, golfs and bowls</small></span><div class="stepper"><button id="personBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Appearance</button></div></div>
-    <div class="setRow"><span>View<small>Chase camera, or from behind the wheel · C key</small></span><div class="seg" id="viewPick"><button data-view="chase">Chase</button><button data-view="cockpit">Cockpit</button></div></div>
+    <div class="setRow"><span>View<small>Chase camera, or first person · C key. On foot that is your own eyes; in a car it is the seat</small></span><div class="seg" id="viewPick"><button data-view="chase">Chase</button><button data-view="cockpit">Cockpit</button></div></div>
     <div class="setRow" id="rsRow" style="display:none"><span>Real speed in cockpit<small>The world goes by at what the speedometer says (trips take 3× longer than in chase view)</small></span><button id="rsBtn" class="switch" aria-label="Real speed in cockpit"></button></div>
     <div class="setRow" id="fovRow" style="display:none"><span>Cockpit view angle<small>Wider shows more of the dash · drag to look around, hold Q / E to glance</small></span><div class="stepper"><button id="fovM" aria-label="Narrower">−</button><b id="fovVal">45°</b><button id="fovP" aria-label="Wider">+</button></div></div>
     <div class="setRow"><span>Camera zoom<small>Also zooms the cockpit view · or pinch the map</small></span><div class="stepper"><button id="zo" aria-label="Zoom out">−</button><b id="zoomVal">1.0×</b><button id="zi" aria-label="Zoom in">+</button></div></div>
@@ -125,7 +125,7 @@ if(n<2){try{sessionStorage.setItem(K,String(n+1));}catch(e){}
 else if(l){l.textContent="The game didn't finish downloading. Check your connection, then reload.";l.style.cssText+=';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06091c;color:#fff;font:600 16px system-ui,sans-serif;z-index:9999;text-align:center;padding:20px';}
 })();</script>
 <script src="js/enh/core.js?v=4"></script>
-<script src="js/enh/controls.js?v=23"></script>
+<script src="js/enh/controls.js?v=26"></script>
 <script src="js/enh/roads.js?v=11"></script>
 <script src="js/enh/signs.js?v=21"></script>
 <script src="js/enh/nav.js?v=13"></script>
@@ -140,7 +140,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/autopilot.js?v=17"></script>
 <script src="js/enh/vehicles.js?v=26"></script>
 <script src="js/enh/traffic.js?v=46"></script>
-<script src="js/enh/settings.js?v=27"></script>
+<script src="js/enh/settings.js?v=28"></script>
 <script src="js/enh/progress.js?v=20"></script>
 <script src="js/enh/challenges.js?v=17"></script>
 <script src="js/enh/police.js?v=18"></script>
@@ -150,18 +150,18 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/sound.js?v=26"></script>
 <script src="js/enh/jetsound.js?v=1"></script>
 <script src="js/enh/jet.js?v=1"></script>
-<script src="js/enh/people.js?v=5"></script>
-<script src="js/enh/playkit.js?v=4"></script>
+<script src="js/enh/people.js?v=38"></script>
+<script src="js/enh/playkit.js?v=5"></script>
 <script src="js/enh/bowlingcore.js?v=2"></script>
 <script src="js/enh/bowling.js?v=4"></script>
-<script src="js/enh/hoops.js?v=5"></script>
-<script src="js/enh/darts.js?v=2"></script>
+<script src="js/enh/hoops.js?v=49"></script>
+<script src="js/enh/darts.js?v=4"></script>
 <script src="js/enh/sports.js?v=2"></script>
 <script src="js/enh/interiors.js?v=35"></script>
 <script src="js/enh/gymspk.js?v=4"></script>
-<script src="js/enh/walk.js?v=104"></script>
+<script src="js/enh/walk.js?v=108"></script>
 <script src="js/enh/look.js?v=7"></script>
-<script src="js/enh/wheel.js?v=13"></script>
+<script src="js/enh/wheel.js?v=14"></script>
 <script src="js/enh/ffb.js?v=3"></script>
 <script src="js/enh/homes.js?v=4"></script>
 <script src="js/enh/buildings.js?v=93"></script>
@@ -175,7 +175,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/savepos.js?v=5"></script>
 <script src="js/enh/quality.js?v=3"></script>
 <script src="js/enh/feel.js?v=9"></script>
-<script src="js/enh/cockpit.js?v=186"></script>
+<script src="js/enh/cockpit.js?v=188"></script>
 <script src="js/enh/roadside.js?v=17"></script>
 <script src="js/enh/music.js?v=15"></script>
 <script src="js/enh/gymaudio.js?v=6"></script>
@@ -183,7 +183,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/tube.js?v=8"></script>
 <script src="js/enh/phone.js?v=15"></script>
 <script src="js/enh/carmenu.js?v=6"></script>
-<script src="js/enh/voice.js?v=34"></script>
+<script src="js/enh/voice.js?v=35"></script>
 <script src="js/enh/signals.js?v=20"></script>
 <script src="js/enh/teslaparts.js?v=1"></script>
 <script src="js/enh/ignition.js?v=30"></script>
@@ -195,7 +195,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/sled.js?v=2"></script>
 <script src="js/enh/park.js?v=6"></script>
 <script src="js/enh/roadlabels.js?v=1"></script>
-<script src="js/enh/controls-view.js?v=2"></script>
+<script src="js/enh/controls-view.js?v=3"></script>
 <script src="js/enh/smooth.js?v=1"></script>
 <script src="js/enh/glidelod.js?v=2"></script>
 <script src="js/enh/ice.js?v=3"></script>

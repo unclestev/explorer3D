@@ -54,6 +54,7 @@ function input(){ const h=!!((window.CTRL&&CTRL.held&&CTRL.held('shoot'))||touch
    Coordinates are the eye's: x right, y up, z forward is negative. Each arm runs shoulder -> elbow -> wrist, the elbow found
    from where the hand is, so any hand path gives a natural bend. */
 function arms(scale){
+  if(window.PEOPLE&&PEOPLE.fpArms) return PEOPLE.fpArms();
   const ps=window.PEOPLE&&PEOPLE.mat('skin'), pt=window.PEOPLE&&PEOPLE.mat('top');
   const skin=new THREE.MeshLambertMaterial({color:ps?ps.color:0xc98f6a,emissive:ps?ps.emissive:0x3a2418}), shirt=new THREE.MeshLambertMaterial({color:pt?pt.color:0x6f7780,emissive:pt?pt.emissive:0x202428});
   if(window.PEOPLE) PEOPLE.onChange(()=>{ const s=PEOPLE.mat('skin'), t=PEOPLE.mat('top'); skin.color.copy(s.color); skin.emissive.copy(s.emissive); shirt.color.copy(t.color); shirt.emissive.copy(t.emissive); });

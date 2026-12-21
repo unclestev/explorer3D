@@ -160,8 +160,8 @@ async function handle(raw){
   if(has(t,'what car','which car','what am i driving','what vehicle')){ const b=document.querySelector('#carPick .on'); return say(b?'You\'re in the '+b.textContent.replace(/[^\w\s]/g,'').trim()+'.':'I\'m not sure.'); }
 
   // ---- views and looking around
-  if(/\b(cockpit|inside view|driver'?s? (view|seat)|first person|behind the wheel)\b|^(go )?inside$/.test(t)){ if(CK&&!CK.want&&CK.toggle) CK.toggle(); return say('Cockpit view.'); }
-  if(/\b(outside view|outside|chase( view| cam(era)?)?|third person|behind the car)\b/.test(t)&&!/\b(get|weather|like|temperature|cold|hot|warm|raining|snowing)\b/.test(t)){ if(CK&&CK.want&&CK.toggle) CK.toggle(); return say('Outside view.'); }
+  if(/\b(cockpit|inside view|driver'?s? (view|seat)|first person|behind the wheel)\b|^(go )?inside$/.test(t)){ if(typeof mode!=='undefined'&&mode==='walk'&&window.WALK&&WALK.setView){ WALK.setView('fp'); return say('First person.'); } if(CK&&!CK.want&&CK.toggle) CK.toggle(); return say('Cockpit view.'); }
+  if(/\b(outside view|outside|chase( view| cam(era)?)?|third person|behind the car)\b/.test(t)&&!/\b(get|weather|like|temperature|cold|hot|warm|raining|snowing)\b/.test(t)){ if(typeof mode!=='undefined'&&mode==='walk'&&window.WALK&&WALK.setView){ WALK.setView('chase'); return say('Chase view.'); } if(CK&&CK.want&&CK.toggle) CK.toggle(); return say('Outside view.'); }
   if((m=t.match(/^look\s+(?:to the\s+|over\s+)?(left|right|up|down|back|behind|backwards|forward|ahead|straight|out the back)/))){ const L=window.LOOKAROUND; if(!L||!L.ease) return say('I can\'t move the view here.');
     const d=m[1]; if(/forward|ahead|straight/.test(d)){ L.reset(); return say('Looking ahead.'); }
     const st=L.state||{yaw:0,pitch:0}; const Y={left:-75,right:75,back:179,behind:179,backwards:179,'out the back':179}[d], P={up:CK&&CK.on?45:12,down:-30}[d];

@@ -27,7 +27,7 @@ function showCar(){ if(pick) for(const b of pick.querySelectorAll('button')) b.c
 if(pick) pick.addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button[data-car]'); if(b){ if(b.dataset.car==='boat') pickBoat(); else if(b.dataset.car==='snowmobile') pickSled(); else setCar(b.dataset.car); showCar(); } });
 { const prev=window.onModeChange; window.onModeChange=(m,was)=>{ if(prev) prev(m,was); showCar(); }; }   // the Boat button lights while boating
 showCar();
-function open(){ panel.classList.add('on'); gear.classList.add('on'); show(); }
+function open(){ panel.classList.add('on'); gear.classList.add('on'); show(); if(window.COCKPIT&&COCKPIT.showPick) COCKPIT.showPick(); }
 function close(){ panel.classList.remove('on'); gear.classList.remove('on'); }
 gear.addEventListener('click',e=>{ e.stopPropagation(); panel.classList.contains('on')?close():open(); });
 closeBtn.addEventListener('click',e=>{ e.stopPropagation(); close(); });

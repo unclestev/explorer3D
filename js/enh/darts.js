@@ -140,7 +140,7 @@ function build(g,rec,P,HC){
   C={key:rec.key,g,board,aim,canvas,tex,view,A,nx,ny,stand:[a[0]+nx*stand,a[1]+ny*stand],hdg:Math.atan2(-nx,-ny),darts:[],hand:null,fly:null,
     mode:'off',st:'ready',t:0,q:0,ax:0,ay:0,sway:0,G:KEPT.get(rec.key)||null,clearT:0};
   board.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; if(!o.renderOrder) o.renderOrder=1; } }); PLAY.draw(view); chalk(); }
-function drop(){ leave(); C=null; }
+function drop(){ leave(); if(C&&C.A&&C.A.drop) C.A.drop(); C=null; }
 
 /* ---------- the aiming screen ---------- */
 const veil=document.createElement('div'); veil.style.cssText='position:fixed;inset:0;z-index:15;display:none;touch-action:none;cursor:crosshair'; document.body.appendChild(veil);
@@ -166,7 +166,7 @@ function leave(){ drag=null; veil.style.display='none'; PLAY.setHeld(false);
   C.mode='off'; C.aim.visible=false; C.view.visible=false; if(C.fly){ C.board.remove(C.fly.m); C.fly=null; C.st='ready'; } }
 
 /* ---------- the throw ---------- */
-const READY=[.048,-.088,-.55], BACK=[.038,-.055,-.43], FLICK=[.03,-.052,-.66];
+const READY=[.048,-.088,-.42], BACK=[.038,-.055,-.34], FLICK=[.03,-.052,-.48];
 function throwDart(q,rand){
   const off=q-.7, err=Math.abs(off)<.045?0:off-Math.sign(off)*.045, R=rand||Math.random, g=()=>(R()+R()+R()-1.5)*.6;
   /* where it will land: your aim, the sway of your hand, a few millimetres of chance, and early / late release */

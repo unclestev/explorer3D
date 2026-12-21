@@ -1,7 +1,7 @@
 /* On foot: get out of the car and walk or run around as a person, then get back in.
    🚶 button (or F key) gets out when you're stopped (not on the water, in the air or during a police chase); the car,
    tractor or photo car stays parked where you left it, engine off. On foot the same controls drive the person:
-   steering turns (on the spot too), GAS walks — press higher up the pedal to jog and run — and BRAKE steps back.
+   steering turns (on the spot too), GAS walks — press higher up the pedal to jog and run — BRAKE steps back, Space jumps on land, and C switches chase and first person.
    Buildings and water stop you (you don't plow through like the car). The button turns into 🚗 and lights up green
    when you're close enough to get back in; the HUD says where the car is when you've wandered off. You can also take
    off in the hang glider on foot; landing puts you back on foot, with the car still where you parked it.
@@ -20,7 +20,7 @@
 const {safe}=YD;
 const btn=document.getElementById('walkBtn');
 const PK={mode:null,lat:0,lng:0,hdg:0};                          // the parked vehicle while you're on foot
-const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medium:null,vx:0,vy:0,push:0,swing:0};   // medium: null (land), 'swim', 'ice' (skating)
+const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medium:null,vx:0,vy:0,push:0,swing:0,jumpY:0,jumpV:0,sport:false,view:null};   // medium: null (land), 'swim', 'ice' (skating); view: null (the usual view), 'fp', 'chase'
 const WALKV=1.4, RUNV=5.4, BACKV=.9;                              // m/s on the speedometer (3.1 / 12 / 2 mph)
 
 /* ---------- the person (js/enh/people.js: rigged body, front = -z, feet on y = 0) ---------- */
@@ -462,7 +462,7 @@ function gymDecor(g,p,HC,r,TH2){
    a stairwell in the same place on both floors; stepping on it fades to the other floor */
 const FH=4;
 let LVL=0, LVLCD=false, LVLBUSY=false;
-const eyeH=()=>(window.PEOPLE?PEOPLE.eye():1.62)+(LVL&&IN.rec?FH:0);
+const eyeH=()=>(window.PEOPLE?PEOPLE.eye():1.62)+(LVL&&IN.rec?FH:0)+(W.jumpY||0);
 const is315=r=>{ if(!(r&&r.house&&r.kx&&window.HOMES&&window.INTERIOR&&INTERIOR.homeLook)) return false; if(r._is315==null) r._is315=!!safe('home',()=>{ const h=HOMES.spec(r.cx,r.cy,r.area||0,r.kx,r.ky); return h&&h.n==='315'; }); return r._is315; };
 const upOf=r=>{ if(!(r&&((r.furnish==='schoolrooms'&&(r.area||0)>1500)||is315(r)))) return null; return r.up||(r.up=Object.assign({},r,{key:r.key+'|2',base:r.key,src:r,lvl:1,planDoors:r.planDoors||r.doors,doors:[],garages:[],up:null})); };
 /* a school's gym inside its own outline (js/enh/schools.js): block walls to the high roof, open double doors to the halls, a maple
@@ -964,32 +964,58 @@ function doorSwing(dt){ const r=ROOM.r; if(!r) return; const q=loc(r,S.lat,S.lng
 const CAMX={u:0,z:null,d:1e3,pit0:68,blended:false,inst:false};   // inst: an ice arena (the chase camera stays inside it): its building hides at once
 const smooth=x=>x*x*(3-2*x);
 const lerpN=(a,b,t)=>a+(b-a)*t;
+function roomEye(){
+  const HC=(ROOM.g&&ROOM.g.userData.ce&&ROOM.g.userData.ce.position.y)||3;
+  const h=Math.max(1.72,Math.min(2.28,HC-.32)), look=1.12;
+  const rec=IN.rec, face=S.hdg+(LOOK.yaw||0), hr=rad(face), sr=rad(face+90);
+  const inside=(dist,side)=>{ if(!rec) return true; const lat=S.lat-Math.cos(hr)*dist/111320+Math.cos(sr)*side/111320, lng=S.lng-Math.sin(hr)*dist/(111320*cosLat())+Math.sin(sr)*side/(111320*cosLat()); return inRec(rec,lat,lng); };
+  let d=4.4, side=0, found=!rec;
+  if(rec){ for(const sd of [0,.85,-.85,1.4,-1.4]){ for(let dist=4.4;dist>=2.2;dist-=.25){ if(inside(dist,sd)){ d=dist; side=sd; found=true; break; } } if(found) break; }
+    if(!found){ d=1.5; for(;d>1.05;d-=.15) if(inside(d,0)) break; } }
+  return {h,d,side,look,pit:90-Math.atan2(h-look,Math.hypot(d,side))*180/Math.PI};
+}
+function roomCam(dt){
+  if(FPV.on) fpOff(true);
+  const E=roomEye(), W2=innerWidth, H=innerHeight, DEGR=Math.PI/180;
+  const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*4));
+  const pit=Math.min(85,E.pit), pr=pit*DEGR, fov=42, cl=Math.cos(S.lat*DEGR);
+  const Dpx=.5*H/Math.tan(fov*DEGR/2), z=Math.min(24,Math.log2(78271.517*cl/(E.h/(Dpx*Math.cos(pr))))), mm=78271.517*cl/Math.pow(2,z);
+  S.zoom=z; CAMX.d=E.d; CAMX.blended=true; CAMX.fromRoom=true;
+  const b=S.camB*DEGR, F=Dpx*mm*Math.sin(pr), c=F-E.d, sd=E.side||0;
+  try{ if(Math.abs(map.transform.fov-fov)>.01) map.transform.fov=fov; }catch(e){}
+  map.jumpTo({center:[S.lng+(c*Math.sin(b)+sd*Math.cos(b))/(111320*cosLat()),S.lat+(c*Math.cos(b)-sd*Math.sin(b))/111320],bearing:S.camB,zoom:z,pitch:pit,padding:{top:0,bottom:0,left:0,right:0}});
+  if(W2!==step.W||H!==step.H){ step.W=W2; step.H=H; renderer.setSize(W2,H,false); }
+  camera.clearViewOffset(); camera.fov=fov; camera.aspect=W2/H; camera.near=Math.max(.4,.04/mm); camera.far=4000/mm;
+  camera.position.set(sd/mm,E.h/mm,E.d/mm); camera.up.set(0,1,0); camera.lookAt(0,E.look/mm,0); camera.updateProjectionMatrix();
+  step.cam=null; }
 function blendCam(dt,tz){
   const W2=innerWidth, H=innerHeight, DEGR=Math.PI/180, e=smooth(CAMX.u);
   if(FPV.on) fpOff(true);
   CAMX.blended=true;
   if(CAMX.z==null) CAMX.z=S.zoom;
   CAMX.z+=(tz-CAMX.z)*Math.min(1,dt*2.5);                                         // the chase zoom keeps easing to where it is going
-  const cl=Math.cos(S.lat*DEGR), PITc=CAMX.pit0, fovC=36.87, fovF=FPV.fov, fov=lerpN(fovC,fovF,e);
+  const ice=!!(IN.rec&&W.medium==='ice'&&window.RINK&&RINK.chase&&RINK.chase(IN.rec));
+  const RE=(IN.rec&&!ice&&(W.view==='chase'||CAMX.fromRoom))?roomEye():null;
+  const cl=Math.cos(S.lat*DEGR), PITc=RE?RE.pit:CAMX.pit0, fovC=RE?42:36.87, fovF=FPV.fov, fov=lerpN(fovC,fovF,e);
   const mmC=78271.517*cl/Math.pow(2,CAMX.z), DpxC=.5*H/Math.tan(fovC*DEGR/2), prC=PITc*DEGR;
-  const hC=DpxC*mmC*Math.cos(prC), dC=DpxC*mmC*Math.sin(prC);                      // the chase camera's eye: height and distance behind you (m)
-  const h=lerpN(hC,eyeH(),e), d=lerpN(dC,0,e), pit=lerpN(PITc,Math.min(86,85),e), padTop=lerpN(H*.34,0,e);
+  const hC=RE?RE.h:DpxC*mmC*Math.cos(prC), dC=RE?RE.d:DpxC*mmC*Math.sin(prC);                      // the chase camera's eye: height and distance behind you (m)
+  const h=lerpN(hC,eyeH(),e), d=lerpN(dC,0,e), pit=lerpN(PITc,Math.min(86,85),e), padTop=RE?0:lerpN(H*.34,0,e), sd=RE?lerpN(RE.side||0,0,e):0;
   const Dpx=.5*H/Math.tan(fov*DEGR/2), pr=pit*DEGR, z=Math.min(24,Math.log2(78271.517*cl/(h/(Dpx*Math.cos(pr))))), mm=78271.517*cl/Math.pow(2,z), F=Dpx*mm*Math.sin(pr);
   S.zoom=z; CAMX.d=d;
   const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*(4+10*e)));
   const b=S.camB*DEGR, c=F-d;
   try{ if(Math.abs(map.transform.fov-fov)>.01) map.transform.fov=fov; }catch(err){}
-  map.jumpTo({center:[S.lng+c*Math.sin(b)/(111320*cosLat()),S.lat+c*Math.cos(b)/111320],bearing:S.camB,zoom:z,pitch:pit,padding:{top:padTop,bottom:0,left:0,right:0}});
+  map.jumpTo({center:[S.lng+(c*Math.sin(b)+sd*Math.cos(b))/(111320*cosLat()),S.lat+(c*Math.cos(b)-sd*Math.sin(b))/111320],bearing:S.camB,zoom:z,pitch:pit,padding:{top:padTop,bottom:0,left:0,right:0}});
   if(W2!==step.W||H!==step.H){ step.W=W2; step.H=H; renderer.setSize(W2,H,false); }
   camera.fov=fov; camera.aspect=W2/H; camera.near=Math.max(.5,.05/mm); camera.far=4000/mm;
   if(padTop>.5) camera.setViewOffset(W2,H,0,-padTop/2,W2,H); else camera.clearViewOffset();
-  camera.position.set(0,h/mm,d/mm); camera.up.set(0,1,0); camera.lookAt(0,h/mm-Math.cos(pr)*100,d/mm-Math.sin(pr)*100); camera.updateProjectionMatrix();
+  camera.position.set(sd/mm,h/mm,d/mm); camera.up.set(0,1,0); camera.lookAt(0,RE?lerpN(RE.look,eyeH(),e)/mm:h/mm-Math.cos(pr)*100,d/mm-Math.sin(pr)*100); camera.updateProjectionMatrix();
   step.cam=null; }
 const HID={key:null,rec:null};                                                    // the building whose map shape is hidden right now (see hideSync)
 function hideSync(){
   let want;
   if(mode!=='walk'||CAMX.inst) want=IN.rec;                                       // in the car (a garage) or an ice arena: at once
-  else if(IN.rec) want=CAMX.u>=.85?IN.rec:(HID.rec&&HID.rec.key===IN.key?HID.rec:null);   // going in: once the camera has reached the doorway
+  else if(IN.rec) want=(CAMX.u>=.85||W.view==='chase')?IN.rec:(HID.rec&&HID.rec.key===IN.key?HID.rec:null);   // going in: once the camera has reached the doorway; chase indoors keeps the building hidden
   else want=CAMX.u>.85?HID.rec:null;                                              // coming out: only after the camera has backed out through it
   const key=want?want.key:null; if(key===HID.key) return;
   HID.key=key; HID.rec=want; safe('inside hide',()=>tm('hide',()=>hideBuilding(want))); dirty=true; }
@@ -1023,7 +1049,8 @@ function setInside(r){
   if(window.TRAFFIC&&TRAFFIC.occRebuild) tm('occ',()=>TRAFFIC.occRebuild());                                    // and drop it from the car layer's building blockers
   step.cam=null; dirty=true; step.surf=null;
   if(r&&window.STORES&&STORES.own){ const st=STORES.own(r); if(st) safe('greeter',()=>STORES.greet(st)); }   // "Welcome to Meijer" / "Welcome to Walmart"
-  if(r&&!IN.told){ IN.told=true; toast(mode==='walk'?'Inside: walk out through a door to leave':'In the garage: the roof is off in chase view so you can see the car (C: the view from the seat)',3800); }
+  if(mode==='walk') W.view=null;
+  if(r&&!IN.told){ IN.told=true; toast(mode==='walk'?'Inside: walk out through a door to leave · C switches chase and first person':'In the garage: the roof is off in chase view so you can see the car (C: the view from the seat)',3800); }
 }
 /* ---------- a look in through an open door from outside (owner 2026-11-29: "update all doors/garage doors to show the interior
    when they open ... same for doors that open in person mode (walking) ... also noticed at meijer") ----------
@@ -1092,16 +1119,16 @@ function getOut(){
     for(const [r,f] of [[-1.5,0],[1.5,0],[-1.1,-1],[1.1,-1],[0,-3],[0,3]]){ const p=offsetPt(S.lat,S.lng,h,r,f); if(inRec(ir,p[0],p[1])){ at=p; break; } } }
   else for(const [r,f] of spots){ const p=offsetPt(S.lat,S.lng,h,r,f); if(!safe('walk spot',()=>inBuilding(p[0],p[1])||inWater(p[0],p[1]))){ at=p; break; } }
   S.lat=at[0]; S.lng=at[1]; S.v=0; S.steer=0; S.roll=S.pitch=0;
-  Object.assign(W,{v:0,phase:0,amp:0,run:0,near:true});
+  Object.assign(W,{v:0,phase:0,amp:0,run:0,near:true,jumpY:0,jumpV:0,view:null});
   setMode('walk');
   step.cam=null; step.mph=-1; dirty=true;
-  toast('On foot: steer to turn · WALK to walk, press higher to run · tap 🚗 by the '+vehName()+' to get back in',4500);
+  toast('On foot: steer to turn · WALK to walk, press higher to run · Space jumps · C switches the view · tap 🚗 by the '+vehName()+' to get back in',4500);
 }
 function getIn(){
   if(IN.rec&&!inRec(IN.rec,PK.lat,PK.lng)){ toast('Walk out through a door first, then back to your '+vehName(),2600); return; }
   const c=carInfo();
   if(c.d>reach()){ toast('Your '+vehName()+' is '+c.dist+' '+c.where+'. Walk back to it to get in',2800); return; }
-  S.lat=PK.lat; S.lng=PK.lng; S.hdg=PK.hdg; S.v=0; S.steer=0; S.roll=S.pitch=0;
+  S.lat=PK.lat; S.lng=PK.lng; S.hdg=PK.hdg; S.v=0; S.steer=0; S.roll=S.pitch=0; W.jumpY=0; W.jumpV=0;
   const m=PK.mode||'car'; PK.mode=null;
   car.position.set(0,0,0);
   setMode(m);
@@ -1137,7 +1164,7 @@ function mediumNow(){
   return safe('medium',()=>inWater(S.lat,S.lng))?(window.ICE&&ICE.frozen?'ice':'swim'):null; }
 function setMedium(m){
   if(m===W.medium) return; const was=W.medium; W.medium=m;
-  if(m==='swim'){ swimFx.g.visible=true; toast('🏊 Swimming: you can cross the water, slowly',2600); }
+  if(m==='swim'){ swimFx.g.visible=true; W.jumpY=0; W.jumpV=0; toast('🏊 Swimming: you can cross the water, slowly',2600); }
   else swimFx.g.visible=false;
   if(m==='ice'){ W.vx=Math.sin(rad(S.hdg))*W.v; W.vy=Math.cos(rad(S.hdg))*W.v; toast(IN.rec?'⛸️ On the ice: hockey skates on. Shoot with the 🏒 button':'⛸️ Frozen water: hockey skates on (gas pushes off, brake stops)',3000); }
   else if(was==='ice'){ W.v=Math.min(Math.abs(W.v),RUNV)*Math.sign(W.v); W.vx=W.vy=0; toast('Skates off',1200); }
@@ -1219,7 +1246,9 @@ function walkStep(dt,st,gas,now){
   else if(skate){ W.phase+=dt*(1.2+Math.abs(W.v)*.9)*(W.push>0||Math.abs(W.v)>1.5?1:.25)*(W.v<-.4?-1:1); W.swing=Math.max(0,W.swing-dt); }
   else if(moving) W.phase+=dt*2*Math.PI*(.95+.24*Math.abs(W.v))*Math.sign(W.v);
   else if(W.amp<.02) W.phase=0;
-  const anim=W.amp>.004||!!W.medium; if(anim) pose();
+  if(W.jumpV||W.jumpY){ W.jumpV-=18*dt; W.jumpY+=W.jumpV*dt; if(W.jumpY<=0){ W.jumpY=0; W.jumpV=0; } }
+  W.air=W.jumpY;
+  const anim=W.amp>.004||!!W.medium||W.jumpY>0; if(anim) pose(); else if(W.air||person.position.y) pose();
 
   // HUD + background jobs (same as driving)
   if(every('place',1)) updatePlace(); if(every('house',.25)) updateHouseFilter(false);
@@ -1238,15 +1267,18 @@ function walkStep(dt,st,gas,now){
   }
 
   const chaseIn=!!(IN.rec&&W.medium==='ice'&&window.RINK&&RINK.chase(IN.rec));      // first person in the building; the chase camera only once you're on the ice
-  if(ROOM.g&&ROOM.g.userData.ce) ROOM.g.userData.ce.visible=!chaseIn;               // roof off while skating so the camera can see in; the walls stay up
+  const indoorChase=!!(IN.rec&&W.view==='chase'&&!chaseIn);
+  if(indoorChase) CAMX.fromRoom=true; else if(!IN.rec||CAMX.u>=1) CAMX.fromRoom=false;
+  if(ROOM.g&&ROOM.g.userData.ce) ROOM.g.userData.ce.visible=!chaseIn;   /* ice chase looks in from above; indoor chase stays under the ceiling */
   let camMoved=true;
-  const wantFP=!!((IN.rec&&!chaseIn)||(!IN.rec&&window.INDOORCAM&&INDOORCAM.walkFP)), tzc=Math.min(22.4,(chaseIn?21.9:21.2)+zoomOff);
+  const wantFP=wantFirst(), tzc=Math.min(22.4,(chaseIn?21.9:21.2)+zoomOff);
   CAMX.inst=chaseIn&&!!IN.rec;
-  if(CAMX.u===0&&wantFP) CAMX.pit0=viewPitch(68);                                  // the chase pitch it glides from
+  if(CAMX.u===0&&wantFP) CAMX.pit0=(IN.rec&&CAMX.fromRoom)?roomEye().pit:viewPitch(68);                                  // the chase pitch it glides from
   CAMX.u=Math.max(0,Math.min(1,CAMX.hold!=null?CAMX.hold:CAMX.u+(wantFP?dt/.9:-dt/.75)));   /* CAMX.hold: a test can freeze the glide at any point */
   hideSync();
   if(wantFP&&CAMX.u>=1) fpCam(dt);                                  /* inside: through your own eyes (see fpCam); in an ice arena the chase camera stays (the rink) */
   else if(CAMX.u>0) blendCam(dt,tzc);                               // going in or coming out: the camera glides
+  else if(indoorChase) roomCam(dt);
   else {
   CAMX.d=1e3; CAMX.z=null; if(CAMX.blended){ CAMX.blended=false; step.pit=null; }          // the glide is over: the chase code aims the cameras afresh
   if(FPV.on) fpOff();
@@ -1264,13 +1296,14 @@ function walkStep(dt,st,gas,now){
 
   // car layer: you at the centre, the parked vehicle where you left it (same projection as the traffic)
   const m=mpp(S.lat,S.zoom), sc=WX/m, b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
-  person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.visible=CAMX.d>.5&&!(window.GOLF&&GOLF.hidden);   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
+  person.scale.setScalar(sc); person.rotation.y=-rad(S.hdg-S.camB); person.position.y=(W.jumpY||0)*sc; shade.position.y=.02-(W.jumpY||0); person.visible=CAMX.d>.5&&!(window.GOLF&&GOLF.hidden);   /* first person indoors: you're the camera (not in an ice arena); on the glide you're seen until the camera is in your head */
   if(ROOM.g){ placeRoom(m,b); doorSwing(dt); hoopTick(dt); curtTick(dt); bleTick(dt); }
   /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
   let playing=false;
   if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&FPV.on?IN.rec:null;
     let me=null; if(rec){ const q=loc(rec,S.lat,S.lng); me={x:q[0],y:q[1],eye:eyeH(),hdg:rad(S.camB),pitch:rad(Math.max(30,Math.min(160,86+LOOK.pitch*.6))-90)}; if(ROOM.g.updateWorldMatrix) ROOM.g.updateWorldMatrix(true,true); }
     playing=!!safe('play',()=>PLAY.step(dt,rec,me)); }
+  W.sport=playing||!!(window.GOLF&&GOLF.state&&GOLF.state())||!!(window.BOWLING&&BOWLING.playing&&BOWLING.playing())||!!(document.getElementById('shootBtn')&&document.getElementById('shootBtn').style.display==='block');
   switchNear();
   const dx=(PK.lng-S.lng)*111320*cosLat(), dy=(PK.lat-S.lat)*111320, f=dx*sb+dy*cb, r=dx*cb-dy*sb;
   /* inside a building the parked car isn't (its front is a flat photo drawn over the scene, so it showed on the walls between you and it); on the glide in/out it stays */
@@ -1285,9 +1318,36 @@ function walkStep(dt,st,gas,now){
   W.lastAnim=anim; dirty=false;
   const mph=Math.round(Math.abs(W.v)*2.237); if(mph!==step.mph){ step.mph=mph; mphEl.textContent=mph; }
 }
+function wantFirst(){
+  const chaseIn=!!(IN.rec&&W.medium==='ice'&&window.RINK&&RINK.chase&&RINK.chase(IN.rec));
+  if(chaseIn&&W.view!=='fp') return false;
+  if(W.view==='fp') return true;
+  if(W.view==='chase') return false;
+  if(IN.rec&&!chaseIn) return true;
+  return !IN.rec&&!!(window.INDOORCAM&&INDOORCAM.walkFP);
+}
+function setView(v){
+  if(typeof mode!=='undefined'&&mode!=='walk') return false;
+  W.view=v==='fp'?'fp':'chase'; dirty=true;
+  if(window.COCKPIT&&COCKPIT.showPick) COCKPIT.showPick();
+  toast(W.view==='fp'?'First person':'Chase view',1400); return true;
+}
+function view(){
+  if(typeof mode!=='undefined'&&mode!=='walk') return false;
+  return setView(wantFirst()?'chase':'fp');
+}
+function jump(){
+  if(typeof mode!=='undefined'&&mode!=='walk') return false;
+  if(W.medium||W.jumpY>0||W.jumpV>0) return false;
+  if(window.GOLF&&GOLF.state&&GOLF.state()) return false;
+  if(window.BOWLING&&BOWLING.playing&&BOWLING.playing()) return false;
+  if(window.PLAY&&PLAY.locked&&PLAY.locked()) return false;
+  const shoot=document.getElementById('shootBtn'); if(shoot&&shoot.style.display==='block') return false;
+  W.jumpV=4.3; W.jumpY=.001; return true;
+}
 window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (portals.js: back from another game) */
   inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now)=>{ try{ walkStep(dt,st,gas,now); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
-  parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
+  parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), jump:()=>safe('jump',jump), view:()=>safe('view',view), setView:v=>safe('view',()=>setView(v)), firstPerson:()=>wantFirst(), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
   insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),
   perf:PERF, camx:CAMX, fpv:FPV,
   gym:()=>{ const r=IN.rec; if(!(r&&r.gym&&ROOM.spk&&ROOM.r&&ROOM.r.key===r.key&&inRec(r,S.lat,S.lng))) return null; const q=loc(r,S.lat,S.lng); return {key:r.key,spk:ROOM.spk,x:q[0],y:q[1],hdg:(typeof S.camB==='number'?S.camB:S.hdg)}; },   /* the gym you stand in and where its speakers hang (js/enh/gymaudio.js) */

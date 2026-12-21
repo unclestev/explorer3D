@@ -85,8 +85,8 @@
   let last=performance.now();
   window.WHEEL={
     read(){ const now=performance.now(), dt=Math.min(.1,(now-last)/1000); last=now;
-      const g=find(); if(!g){ if(pad){ pad=null; showRow(); say('Wheel disconnected'); }
-        const p=findPad(); if(p) return readPad(p,dt); if(padId){ padId=null; showRow(); say('🎮 Controller disconnected'); } return null; }
+      const g=find(); if(!g){ if(pad){ pad=null; showRow(); say('Wheel disconnected'); if(window.CTRL&&CTRL.clearPad) CTRL.clearPad('wheel'); }
+        const p=findPad(); if(p) return readPad(p,dt); if(padId){ padId=null; showRow(); say('🎮 Controller disconnected'); } if(window.CTRL&&CTRL.clearPad){ CTRL.clearPad('pad'); CTRL.clearPad('wheel'); } return null; }
       if(!pad||pad!==g.id){ pad=g.id; live={}; showRow();
         if(cfg[g.id]&&cfg[g.id].gas) say('🏁 Wheel connected'); else if(!cal){ say('🏁 Wheel connected — set up the pedals in ⚙️ (Wheel)',5000); } }
       // a learned button switches chase / cockpit view (js/enh/cockpit.js); learning = the next button pressed

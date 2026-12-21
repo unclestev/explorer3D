@@ -4,7 +4,7 @@
 <body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../js/lib/GLTFLoader.js"></script>
-<script src="../js/enh/people.js?v=5"></script>
+<script src="../js/enh/people.js?v=8"></script>
 <script>
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(1); document.body.appendChild(renderer.domElement);
@@ -34,6 +34,8 @@ show(3.1, look, r=>PEOPLE.bowl(r,{hip:.9,lean:.35,swing:.4,bend:.8,bal:.2,lf:[-.
 show(4.6, Object.assign({},look,{height:1.7,build:.94}), r=>PEOPLE.wave(r,0.4,.8));
 show(-6.3, {model:'female',height:1.68,build:.96}, r=>PEOPLE.pose(r,{amp:0}));
 show(6.3, {model:'female',height:1.74,build:1.02}, r=>PEOPLE.wave(r,1.1,1));
+show(-7.8, look, r=>PEOPLE.pose(r,{medium:'swim',phase:0.4,amp:.7}));
+show(7.8, look, r=>PEOPLE.pose(r,{air:.34}));
 
 const head=PEOPLE.build(look,{gear:false});
 head.position.set(0,0,3.15); head.rotation.y=Math.PI; head.visible=false; scene.add(head); PEOPLE.pose(head,{amp:0}); window.headFig=head;
