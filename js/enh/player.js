@@ -24,15 +24,18 @@ const COLORS={
 
 /* ---------- where things are on the head picture (1024 square) ---------- */
 const oval=(x,y,cx,cy,rx,ry)=>Math.hypot((x-cx)/rx,(y-cy)/ry);
+/* where the hair ends at the back of the neck: the lower rim of the hair's own shape (the picture's edges, x 0 and 1024, meet at the nape).
+   close: cropped, tied or shaved hair stops higher, above the fold the long hair leaves when it is drawn in */
+const napeAt=(x,close)=>{ const d=Math.min(x,1024-x); if(close&&d<160) return mix(340,436,Math.pow(d/160,1.3)); return d<125?mix(468,452,d/125):d<200?mix(452,432,(d-125)/75):mix(432,415,clamp((d-200)/30,0,1)); };
 /* 0 skin .. 1 hair; l = how light the picture is there (the hairline is read from it), -1 = not known */
-function hairAt(x,y,l){
+function hairAt(x,y,l,close,soft){
   if(y>(x<150||x>874?640:600)) return 0;
-  const line=x<512?mix(560,415,clamp((x-60)/170,0,1)):mix(415,545,clamp((x-810)/170,0,1));      /* the bottom of the hair at the back of the neck */
+  const line=napeAt(x,close), f=soft||9, end=sm(line+f,line-f,y);
   if(x>228&&x<812&&y>430) return 0;
   if(oval(x,y,250,366,50,66)<1||oval(x,y,783,366,50,66)<1) return 0;                            /* ears */
   if(oval(x,y,514,330,150,205)<1) return 0;                                                     /* the face proper */
-  const hard=Math.min(sm(1,1.13,oval(x,y,514,330,216,250)),sm(line+15,line-35,y)); if(hard>=1||l<0) return hard;
-  return Math.max(hard,(y>line+120?0:1)*sm(150,96,l));
+  const hard=Math.min(sm(1,1.13,oval(x,y,514,330,216,250)),end); if(hard>=1||l<0) return hard;
+  return Math.max(hard,end*sm(150,96,l));
 }
 /* the same for the shape: a little past the painted line, so no ledge is left where the hair stood off the forehead */
 function hairShape(x,y){ if(y>640||(x>228&&x<812&&y>430)||oval(x,y,250,366,38,54)<1||oval(x,y,783,366,38,54)<1) return 0;
@@ -57,15 +60,22 @@ function texture(id,like){ const c=document.createElement('canvas'); c.width=c.h
 const SKINH=[212,158,128], SKINB=[205,150,113], HAIRM=[72,53,38], HAIRL=lum(...HAIRM);          /* the model's own: face, hands, hair */
 const inside=(x,y)=>y>745||y>606&&x<138;                                                         /* mouth, teeth and eyes: never repainted or moved */
 const FLAT={crop:1,buzz:.80,bald:0}, STRAIGHT={long:1,tied:1,bun:1}, CLOSE={bald:1,buzz:1,crop:1,tied:1,bun:1};                                                          /* styles painted on the scalp, and how thickly */
+/* His photo has wisps of long hair down the neck to the collar. Below the hairline: clean skin, from the bare sides of the neck. */
+function cleanNape(d,close,bald){
+  const side=[190,794].map(x0=>{ const rows=[]; for(let y=430;y<640;y++){ const a=[0,0,0]; let n=0; for(let v=Math.max(446,y-9);v<=Math.max(464,Math.min(590,y+9));v++) for(let x=x0;x<x0+40;x+=2){ const i=(v*N+x)*4; for(let c=0;c<3;c++) a[c]+=d[i+c]; n++; } rows.push(a.map(q=>q/n)); } return rows; });
+  for(let y=330;y<614;y++) for(let e=0;e<222;e++) for(const x of [e,N-1-e]){ if(inside(x,y)) continue; const w=sm(-6,4,y-napeAt(x,close)+(bald?60:0))*sm(222,190,e)*sm(612,598,y), r=Math.max(0,y-430); if(!w) continue;
+    const i=(y*N+x)*4, k=x<512?0:1, own=.5+.5*sm(0,120,e), g=1+(hash(x,y)-.5)*.035+(hash(x>>2,y>>2)-.5)*.02; for(let c=0;c<3;c++) d[i+c]=mix(d[i+c],mix(side[1-k][r][c],side[k][r][c],own)*g,w); }
+}
 /* light and dark strands of a new hair color: gentler for light hair, and the skin showing through at the hairline doesn't glow */
 const strand=(l,avg,soft)=>mix(Math.min(l/avg,1.6)*(1-.4*sm(95,150,l)),1,soft), softOf=c=>.55*sm(50,150,lum(...c));
 function headPaint(src,o){
   const id=pixels(src.image), d=id.data, skin=o.skin==null?null:rgb(o.skin), k=[0,1,2].map(c=>skin?skin[c]/SKINH[c]:1), hc=o.hair==null?HAIRM:rgb(o.hair), bc=o.beardC==null?hc:rgb(o.beardC);
   const soft=softOf(hc), flat=FLAT[o.hairStyle], scalp=SKINH.map((v,c)=>v*k[c]*.98), [thick]=BEARD[o.beard]||BEARD.none;
+  const close=!!CLOSE[o.hairStyle], soften=flat===0?45:9; cleanNape(d,close,flat===0);
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){
     if(inside(x,y)) continue;
     const i=(y*N+x)*4, r=d[i], g=d[i+1], b=d[i+2], l=lum(r,g,b); if(l<4&&y>560&&x>150&&x<874) continue;
-    const bare=flat!=null&&flat<1, h=bare?Math.max(hairAt(x,y,Math.max(0,l-(flat?12:45))),flat===0&&(o.beard==='none'||o.beard==='mustache'||o.beard==='goatee')?sm(38,26,Math.abs(Math.abs(x-514)-200))*sm(285,310,y)*sm(440,405,y)*sm(140,118,l):0):hairAt(x,y,l), v=hash(x>>1,y>>2), v2=hash(x,y>>1), brow=(oval(x,y,436,258,52,24)<1||oval(x,y,588,258,52,24)<1)?sm(125,88,l):0;
+    const bare=flat!=null&&flat<1, h=bare?Math.max(hairAt(x,y,Math.max(0,l-(flat?12:45)),close,soften),flat===0&&(o.beard==='none'||o.beard==='mustache'||o.beard==='goatee')?sm(38,26,Math.abs(Math.abs(x-514)-200))*sm(285,310,y)*sm(440,405,y)*sm(140,118,l):0):hairAt(x,y,l,close), v=hash(x>>1,y>>2), v2=hash(x,y>>1), brow=(oval(x,y,436,258,52,24)<1||oval(x,y,588,258,52,24)<1)?sm(125,88,l):0;
     const be=thick?beardAt(o.beard,x,y)*thick:0;
     for(let c=0;c<3;c++){ let p=d[i+c]; if(skin) p*=k[c];
       if(brow&&o.hair!=null) p=mix(p,hc[c]*(.35+.25*l/HAIRL),brow);
@@ -160,7 +170,7 @@ function hatOf(kind,col,out){
     const g=new THREE.Group(); g.add(crown(m,.013,.022,1.712)); const s=kind==='cap'?-1:1, z0=kind==='cap'?-.012-.122-.006:-.012+.095+.006;
     const y0=1.712+hatTilt(s)+.004;
     /* the peak: two skins joined at the edge, curved down at the sides */
-    const peak=(dy)=>sheet(16,6,(u,t)=>{ const a=(u-.5)*2, x=a*.074*(1-.05*t), edge=Math.sqrt(Math.max(0,1-a*a*.93)); const b=ringAt(kind==='cap'?Math.PI-a*1.02:a*1.02,1.715,.010), zz=mix(b[2],z0+s*.078*edge,t); return [mix(b[0]*(kind==='cap'?1:1),x,t),y0-.010*t-.016*a*a+dy*(1-.6*t),zz]; });
+    const peak=(dy)=>sheet(16,6,(u,t)=>{ const a=(u-.5)*2, x=a*.074*(1-.05*t), edge=Math.sqrt(Math.max(0,1-a*a*.93)); const b=ringAt(kind==='cap'?Math.PI-a*1.02:a*1.02,1.715,.0125), zz=mix(b[2],z0+s*.078*edge,t); return [mix(b[0]*(kind==='cap'?1:1),x,t),mix(1.7135+hatTilt(s*Math.cos(a*1.02)),y0-.010-.016*a*a,sm(0,1,t*.75+.25*t*t))+dy*(1-.6*t)*(1-a*a*a*a),zz]; });
     g.add(new THREE.Mesh(peak(.004),m),new THREE.Mesh(peak(-.002),dark));
     const but=new THREE.Mesh(new THREE.SphereGeometry(.007,10,8),m); but.scale.y=.6; but.position.set(0,1.831,-.012); g.add(but);
     /* seams of the panels, and the band round the bottom */
@@ -212,7 +222,7 @@ function dress(J,spec,order){
   const o=norm(spec); let hm=null; const hat=o.hat!=='none'&&o.hat!=='band', gone=[];
   J.model.traverse(m=>{ if(!m.isSkinnedMesh) return; const mt=m.material, src=mt.map, nm=mt.name; if(!src||!src.image) return;
     if(/opacity/i.test(nm)){ if(o.hairStyle!=='curly'||o.hat!=='none') gone.push(m); else if(o.hair!=null){ mt.map=kept('hair',js(o,['hair']),()=>hairPaint(src,o)); m.geometry=kept('locks','1',((g)=>()=>locks(g))(m.geometry)); evenLight(mt); } }
-    else if(/head/i.test(nm)){ hm=m; const plain=o.skin==null&&o.hair==null&&o.beard==='none'&&FLAT[o.hairStyle]==null&&!STRAIGHT[o.hairStyle];
+    else if(/head/i.test(nm)){ hm=m; const plain=o.hairStyle==='curly'&&o.hat==='none'&&o.skin==null&&o.hair==null&&o.beard==='none'&&FLAT[o.hairStyle]==null&&!STRAIGHT[o.hairStyle];
       if(!plain) mt.map=kept('head',js(o,['skin','hair','beard','beardC'])+(FLAT[o.hairStyle]==null?STRAIGHT[o.hairStyle]?'straight':'':o.hairStyle),()=>headPaint(src,o));
       const g=m.geometry; m.geometry=kept('geo',js(o,['hairStyle','beard'])+(hat?1:o.hat==='band'?2:0),()=>{ const n=headGeo(g,o); if(n===g) n.isSource=true; return n; }); }
     else if(o.skin!=null||o.top!=null||o.pants!=null||o.shoes!=null) mt.map=kept('body',js(o,['skin','top','pants','shoes']),()=>bodyPaint(src,o)); });
