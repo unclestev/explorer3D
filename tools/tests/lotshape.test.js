@@ -1,0 +1,27 @@
+/* js/enh/lotshape.js: pavement, grass and curbs of parking lots from one line. Run: node --test tools/tests/lotshape.test.js */
+'use strict';
+const test=require('node:test'), A=require('node:assert');
+require('../../js/enh/lotshape.js'); const {tile,ISL}=globalThis.LOTSHAPE;
+const run=g=>{ const it=tile(0,0,Object.assign({paved:[],stalls:[],green:[],roads:[]},g)); for(;;){ const r=it.next(); if(r.done) return r.value; } };
+const box=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]];
+const area=r=>{ let a=0; for(let i=1;i<r.length;i++) a+=r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1]; return a/2; }, total=ps=>ps.reduce((s,p)=>s+p.reduce((t,r)=>t+area(r),0),0);
+const inR=(r,x,y)=>{ let c=false; for(let i=0,j=r.length-1;i<r.length;j=i++) if((r[i][1]>y)!==(r[j][1]>y)&&x<(r[j][0]-r[i][0])*(y-r[i][1])/(r[j][1]-r[i][1])+r[i][0]) c=!c; return c; };
+const has=(ps,x,y)=>ps.some(p=>inR(p[0],x,y)&&!p.slice(1).some(h=>inR(h,x,y)));
+const lot=box(5,5,59,59);
+test('a plain lot keeps its size, with straight edges',()=>{ const s=run({paved:[lot]}); A.ok(Math.abs(total(s.pave)-54*54)<4,total(s.pave)); A.strictEqual(s.grass.length,0); A.strictEqual(s.curbs.length,1);
+  for(const [x,y] of s.curbs[0]) A.ok(Math.min(Math.abs(x-5),Math.abs(x-59),Math.abs(y-5),Math.abs(y-59))<.6); });
+test('an island is one piece with rounded corners, a hole in the pavement and one closed curb',()=>{ const s=run({paved:[lot],green:[box(20,20,26,31)]});
+  A.strictEqual(s.grass.length,1); A.strictEqual(s.pave.length,1); A.strictEqual(s.pave[0].length,2); A.strictEqual(s.curbs.length,2);
+  const a=total(s.grass), want=66-(4-Math.PI)*ISL*ISL; A.ok(a<want+.1&&a>want-2.5,a+' '+want)   /* the .5 m grid cuts corners a little rounder */; A.ok(!has(s.grass,20.1,20.1)&&has(s.grass,20.5,20.5)); });
+test('back-to-back islands join: no curb between them',()=>{ const s=run({paved:[lot],green:[box(20,20,25.4,23),box(25.5,20,31,23)]}); A.strictEqual(s.grass.length,1); A.ok(has(s.grass,25.45,21.5)); A.strictEqual(s.curbs.length,2); });
+test('islands of two rows that end a little apart have no waist',()=>{ const s=run({paved:[lot],green:[box(20,20,24,25.4),box(21.2,25.4,25.2,31)]}); A.strictEqual(s.grass.length,1); A.ok(has(s.grass,20.75,26.1)); });
+test('slivers and spikes are paved',()=>{ const s=run({paved:[lot],green:[box(20,20,21.2,40),[[30,30],[45,30.2],[45,31.2],[30,30]]]}); A.strictEqual(s.grass.length,0); A.strictEqual(s.curbs.length,1); });
+test('grass stays off stalls and lanes',()=>{ const s=run({paved:[lot],green:[box(20,20,30,30)],stalls:[box(20,20,24,30)],roads:[{a:[35,10],b:[25,58],half:2.5}]});
+  A.ok(s.grass.length>=1); A.ok(!has(s.grass,22,25)); A.ok(!has(s.grass,31.2,28)); A.ok(has(s.grass,26,24)); });
+test('the curb beside a slanted lane has no gaps',()=>{ const s=run({paved:[box(-20,-20,30,90)],roads:[{a:[20,-20],b:[45,90],half:2.45}]}), near=s.curbs.filter(l=>l.some(p=>p[0]>32&&p[1]>20&&p[1]<50)); A.strictEqual(near.length,1); });
+test('a thin strip between a lot and a road is paved, a wide verge stays grass',()=>{ const s=run({paved:[box(5,5,30,59)],roads:[{a:[35,-20],b:[35,90],half:3}]}); A.ok(has(s.pave,31,30));
+  const w=run({paved:[box(5,5,30,59)],roads:[{a:[42,-20],b:[42,90],half:3}]}); A.ok(!has(w.pave,33,30)); A.ok(w.curbs.some(l=>l.some(p=>Math.abs(p[0]-30)<.1))); });
+test('neighbouring tiles agree at the seam',()=>{ const g={paved:[box(5,5,120,59)],stalls:[],green:[box(60,20,69,27)],roads:[]}, go=x=>{ const it=tile(x,0,g); for(;;){ const r=it.next(); if(r.done) return r.value; } }, a=go(0), b=go(64);
+  for(let y=1;y<63;y+=.7) if(Math.abs(y-20)>.2&&Math.abs(y-27)>.2) A.strictEqual(has(a.pave,63.99,y),has(b.pave,64.01,y),'y='+y); A.ok(has(a.grass,63,23)&&has(b.grass,66,23)); });
+test('no lot near: nothing',()=>A.strictEqual(run({roads:[{a:[0,0],b:[60,60],half:4}]}),null));
+test('a busy tile is quick',()=>{ const st=[]; for(let i=0;i<120;i++) st.push(box(6+(i%20)*2.5,8+Math.floor(i/20)*8,8.4+(i%20)*2.5,13+Math.floor(i/20)*8)); const t=performance.now(); run({paved:[lot,...st],stalls:st,green:[box(56,8,59,13)]}); const ms=performance.now()-t; console.log('busy tile ms',ms.toFixed(1)); A.ok(ms<1500); });

@@ -1,0 +1,92 @@
+/* One clean line between pavement and grass in and around parking lots (owner 2026-12-22: "make sure that these always render
+   cleanly so there are not unexpected shapes mixed in... aren't the corners of those typically rounded?").
+   js/enh/parking.js hands over everything it knows in local metres; this answers, per square tile, with the pavement, the grass
+   inside the lot and the curb, all three cut from ONE line, so they can't disagree. How: every cell of a .5 m grid holds its
+   distance to that line (exact distances to the real edges, so straight edges stay straight), and the line is then
+   - closed by OUT m: a strip of grass between a lot and a road (or two lots) narrower than 2 x OUT is paved, not left as a sliver;
+   - joined: pavement slivers under 1.6 m between two grass areas become grass (back-to-back islands are one island);
+   - opened by ISL m: grass narrower than 2 x ISL is paved over, and every grass corner that is left is an arc of ISL m.
+   Tiles work with PAD m around them, more than any step reaches, so neighbours agree at the seam.
+   Pure geometry, no map: tools/tests/lotshape.test.js. */
+(()=>{
+'use strict';
+const H=.5, T=64, PAD=7, OUT=2.25, JOIN=.8, ISL=.8, ROWS=1.8, REACH=6, FAR=7;
+const NC=T/H+1, NP=PAD/H, N=NC+2*NP;                               // cells across the tile (one shared with the next), the margin, all
+function field(v){ return new Float32Array(N*N).fill(v); }
+/* lowers F to (distance to segment a-b) - half, for the cells within `far` of it */
+function seg(F,ox,oy,ax,ay,bx,by,half,far){ const m=half+far, dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy||1e-9;
+  const i0=Math.max(0,Math.ceil((Math.min(ax,bx)-m-ox)/H)), i1=Math.min(N-1,Math.floor((Math.max(ax,bx)+m-ox)/H)), j0=Math.max(0,Math.ceil((Math.min(ay,by)-m-oy)/H)), j1=Math.min(N-1,Math.floor((Math.max(ay,by)+m-oy)/H));
+  for(let j=j0;j<=j1;j++){ const y=oy+j*H-ay; for(let i=i0;i<=i1;i++){ const x=ox+i*H-ax; let t=(x*dx+y*dy)/L2; t=t<0?0:t>1?1:t;
+      const ex=x-dx*t, ey=y-dy*t, d=Math.sqrt(ex*ex+ey*ey)-half, k=j*N+i; if(d<F[k]) F[k]=d; } } }
+/* lowers F to the signed distance to a ring (negative inside) */
+const D=field(FAR);
+function ring(F,ox,oy,r){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of r){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  const W=(N-1)*H; if(x1<ox-FAR||x0>ox+W+FAR||y1<oy-FAR||y0>oy+W+FAR) return;
+  const n=r.length, b=v=>Math.max(0,Math.min(N-1,v)), i0=b(Math.floor((x0-FAR-ox)/H)), i1=b(Math.ceil((x1+FAR-ox)/H)), j0=b(Math.floor((y0-FAR-oy)/H)), j1=b(Math.ceil((y1+FAR-oy)/H));   // only the cells round it: a tile has a hundred stalls
+  for(let j=j0;j<=j1;j++) D.fill(FAR,j*N+i0,j*N+i1+1);
+  for(let i=0,j=n-1;i<n;j=i++) if(r[i][0]!==r[j][0]||r[i][1]!==r[j][1]) seg(D,ox,oy,r[j][0],r[j][1],r[i][0],r[i][1],0,FAR);
+  for(let j=j0;j<=j1;j++){ const y=oy+j*H, xs=[]; if(y>=y0&&y<=y1) for(let i=0,k=n-1;i<n;k=i++) if((r[i][1]>y)!==(r[k][1]>y)) xs.push((r[k][0]-r[i][0])*(y-r[i][1])/(r[k][1]-r[i][1])+r[i][0]);
+    xs.sort((a,b)=>a-b);
+    for(let q=0;q+1<xs.length;q+=2) for(let i=Math.max(0,Math.ceil((xs[q]-ox)/H));i<=Math.min(N-1,Math.floor((xs[q+1]-ox)/H));i++) D[j*N+i]*=-1; }
+  for(let j=j0;j<=j1;j++) for(let k=j*N+i0;k<=j*N+i1;k++) if(D[k]<F[k]) F[k]=D[k]; }
+/* the line F=0 as short pieces [x0,y0,x1,y1] in cells, the inside (negative) on the left */
+function pieces(F,i0,j0,i1,j1,out){ const c=(a,b)=>a/(a-b);
+  for(let j=j0;j<j1;j++) for(let i=i0;i<i1;i++){ const k=j*N+i, a=F[k], b=F[k+1], d=F[k+N], e=F[k+N+1], m=(a<0?1:0)|(b<0?2:0)|(e<0?4:0)|(d<0?8:0); if(m===0||m===15) continue;
+    const S=()=>[i+c(a,b),j], E=()=>[i+1,j+c(b,e)], U=()=>[i+c(d,e),j+1], W=()=>[i,j+c(a,d)], p=(q,w)=>out.push(q[0],q[1],w[0],w[1]);
+    switch(m){ case 1:p(S(),W());break; case 2:p(E(),S());break; case 3:p(E(),W());break; case 4:p(U(),E());break; case 6:p(U(),S());break; case 7:p(U(),W());break;
+      case 8:p(W(),U());break; case 9:p(S(),U());break; case 11:p(E(),U());break; case 12:p(W(),E());break; case 13:p(S(),E());break; case 14:p(W(),S());break;
+      case 5: if(a+b+d+e<0){ p(S(),E()); p(U(),W()); } else { p(S(),W()); p(U(),E()); } break;
+      case 10: if(a+b+d+e<0){ p(W(),S()); p(E(),U()); } else { p(E(),S()); p(W(),U()); } break; } }
+  return out; }
+/* F again as true distances to its own zero line (up to `far`), sign kept */
+function redist(F,far){ const q=pieces(F,0,0,N-1,N-1,[]), D=field(far); for(let i=0;i<q.length;i+=4) seg(D,0,0,q[i]*H,q[i+1]*H,q[i+2]*H,q[i+3]*H,0,far);
+  for(let k=0;k<N*N;k++) if(F[k]<0) D[k]=-D[k]; return D; }
+/* pieces chained into lines: closed ones repeat their first point */
+function chain(q){ const key=(x,y)=>Math.round(x*4096)*1048576+Math.round(y*4096), at=new Map(), n=q.length/4, used=new Uint8Array(n), ends=new Set();
+  for(let i=0;i<n;i++){ const k=key(q[i*4],q[i*4+1]); const l=at.get(k); if(l) l.push(i); else at.set(k,[i]); ends.add(key(q[i*4+2],q[i*4+3])); }
+  const out=[], go=i=>{ const l=[[q[i*4],q[i*4+1]]]; for(;;){ used[i]=1; const x=q[i*4+2], y=q[i*4+3]; l.push([x,y]); const nx=(at.get(key(x,y))||[]).find(o=>!used[o]); if(nx===undefined) break; i=nx; } out.push(l); };
+  for(let i=0;i<n;i++) if(!used[i]&&!ends.has(key(q[i*4],q[i*4+1]))) go(i);        // open ones from their start
+  for(let i=0;i<n;i++) if(!used[i]) go(i);
+  return out; }
+function thin(l,tol){ if(l.length<4) return l; const keep=new Uint8Array(l.length); keep[0]=keep[l.length-1]=1; const st=[];
+  const closed=l[0][0]===l[l.length-1][0]&&l[0][1]===l[l.length-1][1];
+  if(closed){ let f=0,fd=-1; for(let i=1;i<l.length-1;i++){ const d=Math.hypot(l[i][0]-l[0][0],l[i][1]-l[0][1]); if(d>fd){ fd=d; f=i; } } keep[f]=1; st.push([0,f],[f,l.length-1]); } else st.push([0,l.length-1]);
+  while(st.length){ const [a,b]=st.pop(), dx=l[b][0]-l[a][0], dy=l[b][1]-l[a][1], L=Math.hypot(dx,dy)||1e-9; let m=-1,md=tol;
+    for(let i=a+1;i<b;i++){ const d=Math.abs((l[i][0]-l[a][0])*dy-(l[i][1]-l[a][1])*dx)/L; if(d>md){ md=d; m=i; } } if(m>0){ keep[m]=1; st.push([a,m],[m,b]); } }
+  return l.filter((_,i)=>keep[i]); }
+const area=r=>{ let a=0; for(let i=1;i<r.length;i++) a+=r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1]; return a/2; };
+const inR=(r,x,y)=>{ let c=false; for(let i=0,j=r.length-1;i<r.length;j=i++) if((r[i][1]>y)!==(r[j][1]>y)&&x<(r[j][0]-r[i][0])*(y-r[i][1])/(r[j][1]-r[i][1])+r[i][0]) c=!c; return c; };
+/* the part of the tile where F<0 as polygons [[outer,...holes],...] in metres */
+function polys(F,ox,oy,min){ const G=F.slice(), lo=NP, hi=NP+NC-1;
+  for(let j=lo;j<=hi;j++) for(let i=lo;i<=hi;i++){ const k=j*N+i; if(G[k]<0&&G[k]>-1e-3) G[k]=-1e-3; }
+  const edge=(k,q)=>{ G[k]=G[q]<0?-15*G[q]:1; };                      // closes the shapes 3 cm past the tile's edge: no gap at the seam, and nothing reaches into the neighbour's grass
+  for(let i=lo;i<=hi;i++){ edge((lo-1)*N+i,lo*N+i); edge((hi+1)*N+i,hi*N+i); edge(i*N+lo-1,i*N+lo); edge(i*N+hi+1,i*N+hi); }
+  for(const j of [lo-1,hi+1]) for(const i of [lo-1,hi+1]) G[j*N+i]=1;
+  const rs=chain(pieces(G,lo-1,lo-1,hi+1,hi+1,[])).map(l=>thin(l.map(p=>[ox+p[0]*H,oy+p[1]*H]),.03)).filter(l=>l.length>3), outs=[], holes=[];
+  for(const r of rs){ const a=area(r); if(a>min) outs.push({a,p:[r]}); else if(a<-.05) holes.push(r); }
+  outs.sort((x,y)=>x.a-y.a);
+  for(const h of holes){ const x=(h[0][0]+h[1][0])/2, y=(h[0][1]+h[1][1])/2, o=outs.find(v=>inR(v.p[0],x,y)); if(o) o.p.push(h); }
+  return outs.map(o=>o.p); }
+/* one tile with its corner at (tx,ty). g = {paved: rings (lots, extra asphalt, stalls), stalls: rings no grass may cover, green: rings
+   that should be grass, roads: [{a,b,half}]}, all near this tile. A generator: the caller spreads it over frames. */
+function* tile(tx,ty,g){ const ox=tx-PAD, oy=ty-PAD, n2=N*N;
+  const A=field(FAR); for(const r of g.paved) ring(A,ox,oy,r); yield;
+  const R=field(FAR); for(const s of g.roads) seg(R,ox,oy,s.a[0],s.a[1],s.b[0],s.b[1],s.half,FAR);
+  let near=false; for(let k=0;k<n2;k++) if(A[k]<1){ near=true; break; } if(!near) return null; yield;
+  // the grass outside: thin strips go
+  let F=field(0); for(let k=0;k<n2;k++) F[k]=OUT-Math.min(A[k],R[k]);
+  F=redist(F,5); for(let k=0;k<n2;k++) F[k]=Math.min(F[k]-OUT,Math.max(-Math.min(A[k],R[k]),REACH-A[k])); yield;
+  // the grass inside: islands, kept off the stalls and the lanes
+  if(g.green.length){ let I=field(FAR); const K=field(FAR); for(const r of g.green) ring(I,ox,oy,r);
+    for(let k=0;k<n2;k++) I[k]-=ROWS; I=redist(I,4); for(let k=0;k<n2;k++) I[k]+=ROWS; yield;      // the islands of two rows that end a little apart: one shape without a waist
+    for(const r of g.stalls) ring(K,ox,oy,r);
+    for(let k=0;k<n2;k++){ const v=Math.max(I[k],-R[k],-K[k]); if(v<F[k]) F[k]=v; } yield; }
+  for(let k=0;k<n2;k++) F[k]-=JOIN; F=redist(F,3.5); yield;
+  for(let k=0;k<n2;k++) F[k]+=JOIN+ISL; F=redist(F,3.5); yield;
+  const V=field(0), W=field(0); for(let k=0;k<n2;k++){ F[k]-=ISL; V[k]=Math.max(-F[k],A[k]-REACH-.2); W[k]=Math.max(F[k],A[k]); }
+  const curbs=[]; let q=pieces(F,NP,NP,NP+NC-1,NP+NC-1,[]), w=[];
+  for(let i=0;i<q.length;i+=4){ const k=Math.round((q[i+1]+q[i+3])/2)*N+Math.round((q[i]+q[i+2])/2); if(A[k]<REACH&&R[k]>-.7) w.push(q[i],q[i+1],q[i+2],q[i+3]); }
+  for(const l of chain(w)) if(l.length>2) curbs.push(thin(l.map(p=>[ox+p[0]*H,oy+p[1]*H]),.03));
+  return {pave:polys(V,ox,oy,.3),grass:polys(W,ox,oy,.6),curbs}; }
+(typeof window==='object'?window:globalThis).LOTSHAPE={tile,T,PAD,ISL,OUT};
+})();

@@ -76,6 +76,7 @@ function* build(){
   const back=(x,y)=>[lng0+x/kx,lat0+y/ky], put=(t,type,c,p)=>out.push({type:'Feature',properties:Object.assign({t},p),geometry:{type,coordinates:c}});
   const LB=(window.PARKING?PARKING.state.polys:[]).map(o=>o.b).filter(b=>(b[0]-lng0)*kx<R&&(b[2]-lng0)*kx>-R&&(b[1]-lat0)*ky<R&&(b[3]-lat0)*ky>-R);   // the lots near you
   const inLot=(x,y)=>LB.some(b=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3])&&PARKING.at(x,y);
+  const beside=(x,y)=>inLot(x,y)||!!(LB.length&&window.PARKING.paved&&(PARKING.paved(x,y)||PARKING.curbAt(x,y)));   // paved as part of a lot, or the lot's own curb runs here (js/enh/lotshape.js)
   const CX=1.2e-4, CY=9e-5; let n=0;                                               // about 10 m squares of ground, one chance each
   for(const f of fs){ if(++n%200===0) yield; const p=f.properties||{}, half=low?0:HALF[p.class]; if(p.class==='service'&&!p.brunnel){ yield* skin(f,p); continue; } if(!half||p.brunnel==='tunnel'||+p.ramp===1) continue;
     const c=f.geometry.coordinates; if(f.geometry.type!=='LineString') continue;
@@ -92,12 +93,14 @@ function* build(){
         const e=run[run.length-1]; if(!e||q===m||Math.hypot(x-e[0],y-e[1])>4) run.push([x,y,ux,uy]);
         const g0=Math.floor((lng0+x/kx)/CX), g1=Math.floor((lat0+y/ky)/CY), g=g0+','+g1; if(g!==cell){ flush(); cell=g; } walk.push([x,y,ux,uy,g0,g1]); } }
     endRun(); flush(); }
-  /* a lane through a lot: plain asphalt over it and its curbs, as far as it runs inside the lot */
-  function* skin(f,p){ const c=f.geometry.coordinates, aisle=p.service==='parking_aisle'; if(f.geometry.type!=='LineString') return; let run=[], k=0;
-    const end=()=>{ if(run.length>1) put('skin','LineString',run,{w:aisle?4.6:6}); run=[]; };
-    for(let i=1;i<c.length;i++){ const dx=(c[i][0]-c[i-1][0]), dy=(c[i][1]-c[i-1][1]), m=Math.max(1,Math.ceil(Math.hypot(dx*kx,dy*ky)/1.5));
-      for(let q=0;q<m;q++){ if(++k%25===0) yield; const x=c[i-1][0]+dx*(q+.5)/m, y=c[i-1][1]+dy*(q+.5)/m; if(Math.abs(x-lng0)*kx>R||Math.abs(y-lat0)*ky>R||!(aisle||inLot(x,y))){ end(); continue; }
-        if(!run.length) run.push([c[i-1][0]+dx*q/m,c[i-1][1]+dy*q/m]); const e=[c[i-1][0]+dx*(q+1)/m,c[i-1][1]+dy*(q+1)/m]; if(q&&run.length>1) run[run.length-1]=e; else run.push(e); } }
+  /* a lane through or along a lot: plain asphalt over it and its curbs, where the lot is paved up to it or its curb runs there;
+     where that is so on one side only, just that side's curb goes and the other keeps it against the grass */
+  function* skin(f,p){ const c=f.geometry.coordinates, aisle=p.service==='parking_aisle'; if(f.geometry.type!=='LineString') return; let run=[], is=0, k=0;
+    const end=()=>{ if(run.length>1){ if(is===3) put('skin','LineString',run.map(q=>[q[0],q[1]]),{w:aisle?4.6:4.82}); else { const s=is===1?1.71:-1.71; put('skin','LineString',run.map(q=>[q[0]+q[2]*s/kx,q[1]+q[3]*s/ky]),{w:1.4}); } } run=[]; };
+    for(let i=1;i<c.length;i++){ const dx=(c[i][0]-c[i-1][0]), dy=(c[i][1]-c[i-1][1]), l=Math.hypot(dx*kx,dy*ky)||1, nx=dy*ky/l, ny=-dx*kx/l, m=Math.max(1,Math.ceil(l/1.5));
+      for(let q=0;q<m;q++){ if(++k%25===0) yield; const x=c[i-1][0]+dx*(q+.5)/m, y=c[i-1][1]+dy*(q+.5)/m, far=Math.abs(x-lng0)*kx>R||Math.abs(y-lat0)*ky>R,
+          now=far?0:aisle?3:(beside(x+nx*2.6/kx,y+ny*2.6/ky)?1:0)|(beside(x-nx*2.6/kx,y-ny*2.6/ky)?2:0); if(now!==is){ end(); is=now; } if(!now) continue;
+        if(!run.length) run.push([c[i-1][0]+dx*q/m,c[i-1][1]+dy*q/m,nx,ny]); const e=[c[i-1][0]+dx*(q+1)/m,c[i-1][1]+dy*(q+1)/m,nx,ny]; if(q&&run.length>1) run[run.length-1]=e; else run.push(e); } }
     end(); }
   function place(w,half,lots,cls){ const [x,y,ux,uy,a,b]=w[w.length>>1]; lots*=.35+1.1*hash(Math.floor(a/45),Math.floor(b/45),9);   // some neighbourhoods were repaved lately (about 450 m squares)
     const r=k=>hash(a,b,k), W=half-.35, at=(s,o)=>back(x+ux*s+uy*o,y+uy*s-ux*o), roll=r(1),
@@ -170,6 +173,6 @@ onTick(600,function roadWearTick(){ if(!RW.on||flying()) return;
   if(sn!==RW.snow){ RW.snow=sn; safe('snow on lot lanes',()=>{ map.setPaintProperty('rw-skin-snow','line-opacity',sn); map.setLayoutProperty('rw-skin-snow','visibility',sn&&RW.look?'visible':'none'); }); }
   if(!RW.fw&&map.getLayer('rs-fw')){ RW.fw=true; safe('soil by the mapped walks',RW.walks); RW.apply(RW.look); }               // the mapped sidewalks' layer comes a little later
   { const k=(map.getLayer('drive-pads')?1:0)+(map.getLayer('gas-pad')?2:0)+(map.getLayer('glf-path')?4:0); if(k!==RW.pk){ RW.pk=k; safe('pad grain',RW.pads); RW.apply(RW.look); } }   // these come when there are any
-  const list=window.CORNERS&&CORNERS.list, lots=window.PARKING?PARKING.state.polys.length:0, moved=RW.at?meters(RW.at[1],RW.at[0],S.lat,S.lng):1e9; if(moved<50&&RW.keys===SMOOTH.keys&&RW.list===list&&RW.lots===lots) return;
+  const list=window.CORNERS&&CORNERS.list, lots=window.PARKING?PARKING.state.polys.length+':'+(PARKING.state.shapeN||0):0, moved=RW.at?meters(RW.at[1],RW.at[0],S.lat,S.lng):1e9; if(moved<50&&RW.keys===SMOOTH.keys&&RW.list===list&&RW.lots===lots) return;
   RW.at=[S.lng,S.lat]; RW.keys=SMOOTH.keys; RW.list=list; RW.lots=lots; job('road wear',build,true); });
 })();

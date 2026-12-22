@@ -32,6 +32,8 @@ test('a lane through a lot gets the lot\'s own asphalt over its curbs, as far as
   c.PARKING={state:{polys:[{b:lot}]},at:(x,y)=>x>lot[0]&&x<lot[2]&&y>lot[1]&&y<lot[3]};
   for(const ql of [0,2]){ const r=of(build([road('service',0),road('service',60)],{ql}),'skin'); A.strictEqual(r.length,1); const q=pts(r[0]).map(X); A.ok(Math.abs(Math.min(...q)+30)<1.6&&Math.abs(Math.max(...q)-40)<1.6,q.join()); }
   const s=of(build([road('service',60,{service:'parking_aisle'})]),'skin'); A.strictEqual(s.length,1); delete c.PARKING; });
+test('a lane along a lot loses only the curb on the lot\'s side',()=>{ const e=at(0,62.4)[1]; c.PARKING={state:{polys:[{b:[-180,-90,180,90]}]},at:()=>false,curbAt:()=>false,paved:(x,y)=>y>e};   // the lane runs at 60 m, the lot starts just north of it
+  const r=of(build([road('service',60)]),'skin'); A.strictEqual(r.length,1); A.strictEqual(r[0].properties.w,1.4); delete c.PARKING; });
 test('driveway pads and field paint stay above the lot lanes',()=>{ for(const f of ['js/enh/buildings.js','js/enh/fields.js']) A.ok(read(f).includes('road_service_track$|^rw-skin'),f); });
 test('curbs are a real width, and the gutter fits inside them',()=>{ const src=read('js/enh/roads.js'), w=new Function(src.match(/const EDGE_W=.*;/)[0]+src.match(/const ROAD_W=[\s\S]*?\]\];/)[0]+'return {EDGE_W,ROAD_W};')();
   for(const [id,edge] of [['road_minor_casing',.45],['road_secondary_tertiary_casing',.45],['road_service_track_casing',.15],['road_link_casing',.15],['road_motorway_casing',.7],['bridge_street_casing',.7]]) A.strictEqual(w.EDGE_W(id)/2,edge,id);
