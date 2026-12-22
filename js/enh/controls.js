@@ -60,7 +60,8 @@ const A=[
   {id:'walk',    g:'Getting around', label:'Get out and walk / back in', t:'press', run:()=>window.WALK&&WALK.toggle&&WALK.toggle()},
   {id:'jump',    g:'Getting around', label:'Jump', t:'press', run:()=>window.WALK&&WALK.jump&&WALK.jump(), note:'On foot, on land. Space, or the controller A / wheel ✕. Space still swings or shoots in golf, bowling, hockey and the gym'},
   {id:'shoot',   g:'Getting around', label:'Shoot: puck, basketball, dart or golf swing (hold)', t:'hold', note:'Hockey rinks, school gyms, bar dart boards; shares its button with the handbrake'},
-  {id:'grab',    g:'Getting around', label:'Pick up / put down ball, play darts, golf: check in / address the ball', t:'press', run:()=>(window.GOLF&&GOLF.act())||(window.PLAY&&PLAY.act()), note:'Indoors on foot, or on a golf course'},
+  {id:'grab',    g:'Getting around', label:'Pick up / put down ball, play darts, golf: check in / address the ball', t:'press', run:()=>(window.GOLF&&GOLF.act())||(window.RINK&&RINK.act())||(window.PLAY&&PLAY.act()), note:'Indoors on foot, or on a golf course. On a hockey rink: the next game (free skate, shootout, 1-on-1)'},
+  {id:'deke',    g:'Getting around', label:'Hockey: deke (pull the puck across)', t:'press', run:()=>window.RINK&&RINK.deke(), note:'On a hockey rink'},
   {id:'glider',  g:'Getting around', label:'Hang glider',   t:'press', run:()=>typeof toggleGlider==='function'&&toggleGlider()},
   {id:'park',    g:'Car', label:'Park Assist (Explorer / Expedition): tap to scan, hold to park', t:'hold'},
   {id:'plowL',   g:'Snow plow', label:'Turn the blade left (hold)',  t:'hold'},
@@ -92,7 +93,7 @@ const ACT={}; for(const a of A) ACT[a.id]=a;
    left, 23 Enter (middle of the dial), 24 PS; D-pad = one "hat" axis. */
 const DEFAULTS={
   keyboard:{
-    steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],jump:['Space'],grab:['Enter'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
+    steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],jump:['Space'],grab:['Enter'], deke:['KeyE'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
     engine:['KeyI'], carmenu:['Digit2'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
     jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
@@ -101,12 +102,12 @@ const DEFAULTS={
   wheel:{
     steer:[{axis:0}], gas:[{pedal:'gas'}], brake:[{pedal:'brake'}],
     gearD:[{shift:12}], gearR:[{shift:13},{shift:18}], gearN:[{shift:14},{shift:15},{shift:16},{shift:17}], gearToggle:[{b:[4,5]}],
-    shoot:[{b:0}], jump:[{b:0}], grab:[{b:3}], bowlHookL:[{b:5}], bowlHookR:[{b:4}], bowlCosmic:[{b:2}], engine:[{b:23}], horn:[{b:0}], wipers:[{b:6}], washer:[{b:10}], lights:[{b:1}],
+    shoot:[{b:0}], jump:[{b:0}], grab:[{b:3}], deke:[{b:4}], bowlHookL:[{b:5}], bowlHookR:[{b:4}], bowlCosmic:[{b:2}], engine:[{b:23}], horn:[{b:0}], wipers:[{b:6}], washer:[{b:10}], lights:[{b:1}],
     sigL:[{b:5}], sigR:[{b:4}], hazard:[{b:8}],
     jetUp:[{b:4}], jetDown:[{b:5}], jetGear:[{b:1}], view:[{b:2}], hud:[{b:11}], recenter:[{b:3}], look:[{hat:1}],
     music:[{b:7}], next:[{b:21}], prev:[{b:22}], volUp:[{b:19}], volDn:[{b:20}], voice:[{b:9}], park:[{b:24}] },
   pad:{
-    steer:[{axis:0}], gas:[{b:7}], brake:[{b:6}], handbrake:[{b:1}], shoot:[{b:0}], jump:[{b:0}], grab:[{b:2}], bowlHookL:[{b:4}], bowlHookR:[{b:5}], bowlCosmic:[{b:3}],
+    steer:[{axis:0}], gas:[{b:7}], brake:[{b:6}], handbrake:[{b:1}], shoot:[{b:0}], jump:[{b:0}], grab:[{b:2}], deke:[{b:5}], bowlHookL:[{b:4}], bowlHookR:[{b:5}], bowlCosmic:[{b:3}],
     gearToggle:[{b:3}], jetGear:[{b:1}],
     engine:[{b:2}], horn:[{b:0}], wipers:[{b:12}], washer:[{b:13}], lights:[{b:10}],
     sigL:[{b:4}], sigR:[{b:5}], hazard:[{b:[4,5]}],
@@ -163,7 +164,7 @@ addEventListener('blur',()=>keys.clear());
 const NOJET=new Set(['sigL','sigR','hazard','lights','wipers','washer','horn','walk','glider','garage','park','gearToggle','hud','grab','drive','recenter']);
 /* while you're bowling, the car's buttons under your thumbs do nothing */
 const NOBOWL=new Set(['engine','gearToggle','sigL','sigR','hazard','lights','view','recenter','wipers','washer','garage','park','drive','horn']);
-function fire(a,src){ if(NOBOWL.has(a.id)&&window.BOWLING&&BOWLING.playing()) return; const inJet=typeof mode!=='undefined'&&mode==='jet'; if(inJet?NOJET.has(a.id)&&!(a.id==='recenter'&&src==='wheel'):a.jet) return; try{ a.run(src); }catch(err){ console.warn('control',a.id,err); } }
+function fire(a,src){ if(NOBOWL.has(a.id)&&(window.BOWLING&&BOWLING.playing()||a.id!=='view'&&window.RINK&&RINK.playing())) return; const inJet=typeof mode!=='undefined'&&mode==='jet'; if(inJet?NOJET.has(a.id)&&!(a.id==='recenter'&&src==='wheel'):a.jet) return; try{ a.run(src); }catch(err){ console.warn('control',a.id,err); } }
 
 /* ---------- gamepads (js/enh/wheel.js calls poll every frame with the wheel or controller in use) ---------- */
 const padState={wheel:{down:[],combo:null,L:null,id:null}, pad:{down:[],combo:null,L:null,id:null}};

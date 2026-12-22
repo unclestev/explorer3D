@@ -20,7 +20,7 @@
 const {safe}=YD;
 const btn=document.getElementById('walkBtn');
 const PK={mode:null,lat:0,lng:0,hdg:0};                          // the parked vehicle while you're on foot
-const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medium:null,vx:0,vy:0,push:0,swing:0,jumpY:0,jumpV:0,sport:false,view:null,gv:0,step:0,bank:0,posed:true};   // medium: null (land), 'swim', 'ice' (skating); view: null (the usual view), 'fp', 'chase'
+const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medium:null,vx:0,vy:0,push:0,swing:0,jumpY:0,jumpV:0,sport:false,view:null,gv:0,step:0,bank:0,posed:true,edge:0,sk:0,stop:0,side:.35,wind:0,swingQ:0};   // medium: null (land), 'swim', 'ice' (skating); view: null (the usual view), 'fp', 'chase'
 const WALKV=1.4, RUNV=5.4, BACKV=.9;                              // m/s on the speedometer (3.1 / 12 / 2 mph)
 /* ⚙️ Player → Walking pace: 'quick' (the usual: outdoors the ground goes by 3x, like driving) or 'real' (outdoors like indoors: the feet match the ground exactly) */
 let PACE='quick'; try{ if(localStorage.getItem('ydPace')==='real') PACE='real'; }catch(e){}
@@ -32,7 +32,7 @@ const shade=new THREE.Mesh(new THREE.PlaneGeometry(.95,.75),shadow.material); sh
 PEOPLE.attach(person); scene.add(person);
 /* Indoors the walls round you never hide you: the whole figure is drawn in the nearest sliver of the depth range, so it is in front of the room and
    still in front of itself (with the depth test simply off, a far arm or a pair of glasses showed through the body). */
-const nearOn=r=>{ if(IN.rec) r.getContext().depthRange(0,.004); }, nearOff=r=>{ if(IN.rec) r.getContext().depthRange(0,1); };
+const nearOn=r=>{ if(IN.rec&&W.medium!=='ice') r.getContext().depthRange(0,.004); }, nearOff=r=>{ if(IN.rec&&W.medium!=='ice') r.getContext().depthRange(0,1); };
 function inFront(){ person.traverse(o=>{ if(o.name==='personFig') o.traverse(q=>{ if(q.isMesh){ q.onBeforeRender=nearOn; q.onAfterRender=nearOff; } }); }); }
 // the water round a swimmer: a translucent pool of blue drawn over the lower body, with two ripple rings that spread and fade
 const swimFx=(()=>{ const g=new THREE.Group(); g.visible=false; person.add(g);
@@ -1042,7 +1042,7 @@ function blendCam(dt,tz){
   const cl=Math.cos(S.lat*DEGR), PITc=RE?RE.pit:CAMX.pit0, fovC=RE?42:36.87, fovF=FPV.fov, fov=lerpN(fovC,fovF,e);
   const mmC=78271.517*cl/Math.pow(2,CAMX.z), DpxC=.5*H/Math.tan(fovC*DEGR/2), prC=PITc*DEGR;
   const hC=RE?RE.h:DpxC*mmC*Math.cos(prC), dC=RE?RE.d:DpxC*mmC*Math.sin(prC);                      // the chase camera's eye: height and distance behind you (m)
-  const h=lerpN(hC,eyeH(),e), d=lerpN(dC,0,e), pit=lerpN(PITc,Math.min(86,85),e), padTop=RE?0:lerpN(H*.34,0,e), sd=RE?lerpN(RE.side||0,0,e):0;
+  const h=lerpN(hC,eyeH(),e), d=lerpN(dC,0,e), pit=lerpN(PITc,Math.min(86,85),e), padTop=RE?0:lerpN(H*(ice?.22:.34),0,e), sd=RE?lerpN(RE.side||0,0,e):0;
   const Dpx=.5*H/Math.tan(fov*DEGR/2), pr=pit*DEGR, z=Math.min(24,Math.log2(78271.517*cl/(h/(Dpx*Math.cos(pr))))), mm=78271.517*cl/Math.pow(2,z), F=Dpx*mm*Math.sin(pr);
   S.zoom=z; CAMX.d=d;
   const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*(4+10*e)));
@@ -1208,7 +1208,7 @@ function setMedium(m){
   if(m===W.medium) return; const was=W.medium; W.medium=m;
   if(m==='swim'){ swimFx.g.visible=true; W.jumpY=0; W.jumpV=0; toast('🏊 Swimming: you can cross the water, slowly',2600); }
   else swimFx.g.visible=false;
-  if(m==='ice'){ W.vx=Math.sin(rad(S.hdg))*W.v; W.vy=Math.cos(rad(S.hdg))*W.v; toast(IN.rec?'⛸️ On the ice: hockey skates on. Shoot with the 🏒 button':'⛸️ Frozen water: hockey skates on (gas pushes off, brake stops)',3000); }
+  if(m==='ice'){ W.vx=Math.sin(rad(S.hdg))*W.v; W.vy=Math.cos(rad(S.hdg))*W.v; toast(IN.rec?'⛸️ On the ice: hockey skates on':'⛸️ Frozen water: hockey skates on (gas pushes off, brake stops)',3000); }
   else if(was==='ice'){ W.v=Math.min(Math.abs(W.v),RUNV)*Math.sign(W.v); W.vx=W.vy=0; toast('Skates off',1200); }
   else if(was==='swim') toast('Out of the water',1200);
   pose(); }
@@ -1216,6 +1216,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(window.PLAY&&PLAY.locked()){ st=0; gas=0; W.v=0; }             /* at the dart line: your feet stay put and the keys aim */
   if(every('wmed',.1)) setMedium(mediumNow());
   const swim=W.medium==='swim', skate=W.medium==='ice';
+  if(skate){ if(IN.rec&&window.RINK&&RINK.steer){ const q=safe('aim',()=>RINK.steer(st,gas,dt)); if(q){ st=q[0]; gas=q[1]; } } W.edge+=(st-W.edge)*(1-Math.exp(-dt*9)); }      /* on a rink, SHOOT borrows the steering to aim */
   // speed: any press walks, the upper part of the pedal jogs and runs; brake steps backwards
   let tv=0;
   if(gas>.05) tv=gas<=.55?WALKV:WALKV+(Math.min(gas,.85)-.55)/.3*(RUNV-WALKV);
@@ -1225,19 +1226,11 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(!tv&&Math.abs(W.v)<.03) W.v=0;
   // turning: on the spot or on the move (a bit wider when running)
   let sp=Math.abs(W.v);
-  S.hdg=(S.hdg+st*(skate?150/(1+sp*.3):sp>3?110:160)*dt+360)%360;
+  S.hdg=(S.hdg+(skate?HOCKEY.turnRate(W.edge,sp):st*(sp>3?110:160))*dt+360)%360;
   let h=rad(S.hdg);
   let dm=W.v*dt*worldK();                                     // indoors at real walking speed (rooms are small)
   if(skate){                                                       // a velocity vector: gliding, blades grip sideways, brake = hockey stop
-    const fx=Math.sin(h), fy=Math.cos(h), lx=fy, ly=-fx;
-    let vf=W.vx*fx+W.vy*fy, vl=W.vx*lx+W.vy*ly;
-    W.push=gas>.05?Math.min(1,gas):0;
-    if(gas>.05&&vf<9.5) vf+=Math.min(1,gas)*(vf<0?9:4.6)*dt;                   // pushing off
-    const stop=gas<-.05;
-    if(stop){ if(vf>.9) vf*=Math.exp(-dt*2.4); else vf=Math.max(-5.5,vf-(vf>0?5:3.4)*dt); }     // hockey stop, then push off backwards: smooth, up to about 12 mph
-    else vf*=Math.exp(-dt*.09);
-    vl*=Math.exp(-dt*(stop?3.6:2.4)); if(stop&&Math.abs(vl)>2.5) vl*=Math.exp(-dt*1.5);
-    W.vx=vf*fx+vl*lx; W.vy=vf*fy+vl*ly; W.v=vf; sp=Math.hypot(W.vx,W.vy);
+    const was=W.stop; W.v=HOCKEY.glide(W,Math.sin(h),Math.cos(h),gas,W.edge,dt); W.stop=was+(W.stop-was)*(1-Math.exp(-dt*10)); sp=Math.hypot(W.vx,W.vy);      /* carving, crossovers, hockey stops: js/enh/hockey.js */
     h=sp>.05?Math.atan2(W.vx,W.vy):h; dm=sp*dt*worldK();
     if(sp<.04){ W.vx=W.vy=0; dm=0; } }
   else W.push=0;
@@ -1245,7 +1238,8 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   const recs=safe('doors',()=>recsNear(S.lat,S.lng))||[];
   safe('inside',()=>updInside(recs)); peekTick(recs); safe('stairs',stairTick);
   if(dm){
-    const n=offsetPt(S.lat,S.lng,h,0,dm), probe=offsetPt(n[0],n[1],h,0,Math.sign(dm)*.3);
+    let n=offsetPt(S.lat,S.lng,h,0,dm); if(skate&&IN.rec&&window.RINK&&RINK.guide){ const q=safe('boards glide',()=>RINK.guide(IN.rec,n,W)); if(q&&q!==n){ n=q; sp=Math.hypot(W.vx,W.vy); h=sp>.05?Math.atan2(W.vx,W.vy):h; } }      /* along the boards you keep gliding */
+    const probe=offsetPt(n[0],n[1],h,0,Math.sign(dm)*.3);
     if(!landCache.at||every('landcache',3)||meters(landCache.at[1],landCache.at[0],S.lat,S.lng)>400) safe('land',rebuildLandCache);
     let thru=null; if(!LVL) for(const r of recs){ if(doorCross(r,[S.lat,S.lng],probe)){ thru=r; break; } }   // through a doorway: in or out
     const wall=!thru&&IN.rec&&!inRec(IN.rec,probe[0],probe[1]);                                     // inside: its walls keep you in
@@ -1285,7 +1279,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   W.amp+=((moving?.4+.42*W.run:0)-W.amp)*Math.min(1,dt*8);
   if(swim){ W.phase+=dt*(2.2+1.3*Math.abs(W.v)); const t=now/1000;                             // arms keep turning slowly even when treading water
     swimFx.rings.forEach((m,i)=>{ const k=((t*.45+i*.5)%1); m.scale.set(.55+k*.75,1,(.55+k*.75)*1.7); m.material.opacity=.55*(1-k)*(Math.abs(W.v)>.1?1:.5); }); }
-  else if(skate){ W.phase+=dt*(1.2+Math.abs(W.v)*.9)*(W.push>0||Math.abs(W.v)>1.5?1:.25)*(W.v<-.4?-1:1); W.swing=Math.max(0,W.swing-dt); }
+  else if(skate){ W.sk+=((W.push||(W.v<-.3&&W.held>0)?1:0)-W.sk)*(1-Math.exp(-dt*4)); if(W.sk<.01) W.sk=0; W.phase+=dt*(4.4+.35*Math.abs(W.v))*(W.sk?1:0); W.swing=Math.max(0,W.swing-dt); }
   else {
     /* the steps (js/enh/gait.js). gv = the speed the legs show: the ground's own speed at 1x, so a planted foot stays put; at the quick outdoor pace no
        legs could keep up, so they only step a little brisker. It lags a stop, which gives the last short step in. */
@@ -1323,9 +1317,9 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(indoorChase) CAMX.fromRoom=true; else if(!IN.rec||CAMX.u>=1) CAMX.fromRoom=false;
   if(ROOM.g&&ROOM.g.userData.ce) ROOM.g.userData.ce.visible=!chaseIn;   /* ice chase looks in from above; indoor chase stays under the ceiling */
   let camMoved=true;
-  const wantFP=wantFirst(), tzc=Math.min(22.4,(chaseIn?21.9:21.2)+zoomOff);
+  const wantFP=wantFirst(), tzc=Math.min(22.4,(chaseIn?21.95:21.2)+zoomOff);
   CAMX.inst=chaseIn&&!!IN.rec;
-  if(CAMX.u===0&&wantFP) CAMX.pit0=(IN.rec&&CAMX.fromRoom)?roomEye().pit:viewPitch(68);                                  // the chase pitch it glides from
+  if(CAMX.u===0&&wantFP) CAMX.pit0=(IN.rec&&CAMX.fromRoom)?roomEye().pit:viewPitch(chaseIn?62:68);                                  // the chase pitch it glides from
   CAMX.u=Math.max(0,Math.min(1,CAMX.hold!=null?CAMX.hold:CAMX.u+(wantFP?dt/.9:-dt/.75)));   /* CAMX.hold: a test can freeze the glide at any point */
   hideSync();
   if(wantFP&&CAMX.u>=1) fpCam(dt);                                  /* inside: through your own eyes (see fpCam); in an ice arena the chase camera stays (the rink) */
@@ -1336,8 +1330,8 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(FPV.on) fpOff();
   // camera: closer than driving, follows where you face
   const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*4));
-  const gv=window.GOLF&&GOLF.view, tz=gv?gv.z:Math.min(22.4,(chaseIn?21.9:21.2)+zoomOff);   /* closer than before: the person is real size now; over a golf ball (js/enh/golfplay.js) closer still */ S.zoom+=(tz-S.zoom)*Math.min(1,dt*2.5);
-  const Wd=innerWidth,H=innerHeight,padTop=H*(gv?gv.pad:.34), cm0=step.cam||{}, PIT=viewPitch(68);
+  const gv=window.GOLF&&GOLF.view, tz=gv?gv.z:Math.min(22.4,(chaseIn?21.95:21.2)+zoomOff);   /* closer than before: the person is real size now; over a golf ball (js/enh/golfplay.js) closer still */ S.zoom+=(tz-S.zoom)*Math.min(1,dt*2.5);
+  const Wd=innerWidth,H=innerHeight,padTop=H*(gv?gv.pad:chaseIn?.22:.34), cm0=step.cam||{}, PIT=viewPitch(chaseIn?62:68);                       /* on a rink you look down more, to see your stick and the puck */
   camMoved=dirty||Wd!==cm0.W||H!==cm0.H||PIT!==cm0.p||Math.abs(S.lng-cm0.lng)>1e-8||Math.abs(S.lat-cm0.lat)>1e-8||Math.abs(S.camB-cm0.b)>.005||Math.abs(S.zoom-cm0.z)>.0003;
   if(camMoved){ step.cam={lng:S.lng,lat:S.lat,b:S.camB,z:S.zoom,W:Wd,H,p:PIT};
     map.jumpTo({center:[S.lng,S.lat],bearing:S.camB,zoom:S.zoom,pitch:PIT,padding:{top:padTop,bottom:0,left:0,right:0}}); }
@@ -1355,7 +1349,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&!chaseIn&&(FPV.on||indoorChase||CAMX.fromRoom)?IN.rec:null;
     let me=null; if(rec){ const q=loc(rec,S.lat,S.lng); me={x:q[0],y:q[1],eye:eyeH(),hdg:rad(S.camB),pitch:FPV.on?rad(Math.max(30,Math.min(160,86+LOOK.pitch*.6))-90):0, chase:!FPV.on, phase:W.phase, amp:W.amp, v:W.gv}; if(ROOM.g.updateWorldMatrix) ROOM.g.updateWorldMatrix(true,true); }
     playing=!!safe('play',()=>PLAY.step(dt,rec,me)); if(PLAY.bodyShown&&PLAY.bodyShown()) person.visible=false; }
-  W.sport=playing||!!(window.GOLF&&GOLF.state&&GOLF.state())||!!(window.BOWLING&&BOWLING.playing&&BOWLING.playing())||!!(document.getElementById('shootBtn')&&document.getElementById('shootBtn').style.display==='block');
+  W.sport=playing||!!(window.GOLF&&GOLF.state&&GOLF.state())||!!(window.BOWLING&&BOWLING.playing&&BOWLING.playing())||!!(window.RINK&&RINK.playing&&RINK.playing());
   switchNear();
   const dx=(PK.lng-S.lng)*111320*cosLat(), dy=(PK.lat-S.lat)*111320, f=dx*sb+dy*cb, r=dx*cb-dy*sb;
   /* inside a building the parked car isn't (its front is a flat photo drawn over the scene, so it showed on the walls between you and it); on the glide in/out it stays */
@@ -1395,7 +1389,6 @@ function jump(){
   if(window.BOWLING&&BOWLING.playing&&BOWLING.playing()) return false;
   if(window.PLAY&&PLAY.locked&&PLAY.locked()) return false;
   if(window.PLAY&&PLAY.busy&&PLAY.busy()) return false;      /* a ball in your hands: Space / A only shoots */
-  const shoot=document.getElementById('shootBtn'); if(shoot&&shoot.style.display==='block') return false;
   W.jumpV=4.3; W.jumpY=.001; return true;
 }
 window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (portals.js: back from another game) */

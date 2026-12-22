@@ -54,7 +54,8 @@ onReady(function names(){
   const b=document.getElementById('namesBtn'); if(b){ b.classList.toggle('on',NM.on); b.addEventListener('click',e=>{ e.stopPropagation(); setOn(!NM.on); }); }
   // every frame: stand each sign over its roof, in the car layer's frame (scene units: pixels, the car at the origin)
   FRAME_HOOKS.push(function nameSigns(){
-    if(!NM.on||!NM.list.length||flying()){ if(NM.group.visible&&(!NM.on||flying())){ NM.group.visible=false; return true; } return false; }
+    const ice=!!(window.RINK&&RINK.playing&&RINK.playing());        /* the hockey camera looks down from where the arena's own sign hangs */
+    if(!NM.on||!NM.list.length||flying()||ice){ if(NM.group.visible&&(!NM.on||flying()||ice)){ NM.group.visible=false; return true; } return false; }
     NM.group.visible=true;
     const m=mpp(S.lat,S.zoom), b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b), kx=111320*Math.cos(S.lat*Math.PI/180), e0=terrainOn?(map.transform.elevation||0):0;
     for(const o of NM.list){

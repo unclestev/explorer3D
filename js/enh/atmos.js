@@ -162,6 +162,7 @@ function cutCkBeams(b){ if(!b||!b.userData.ck||!window.COCKPIT||!COCKPIT.blocksA
       if(COCKPIT.blocksAt(lng,lat).some(g=>contains(g.geometry,lng,lat))){ f=Math.max(.06,(dz-2)/u.L); break; } } }catch(e){}
   if(Math.abs(f-u.len)<.01) return; u.len=f; b.scale.y=f; b.position.z=-(u.front+u.L*f/2); b.material.map.repeat.y=f; b.material.map.offset.y=0; dirty=true; }
 AT.apply=()=>applyAtmos();
+window.ATMOS={again:()=>{ AT.lastKey=''; safe('light again',applyAtmos); }};
 function applyAtmos(){
   const W=AT.wx, sp=sunPos(nowDate(),S.lat,S.lng), alt=sp.alt;
   const k=clamp01((6-alt)/14);                                    // 0 in daylight (sun >6 deg), 1 by nautical dusk (-8 deg)
@@ -192,8 +193,8 @@ function applyAtmos(){
   setWindows(k>.6&&!POWER);                                         // textured buildings cost more to draw
   // the SUV: dimmer, cooler light on the model at night; headlights and brighter tail lights
   safe('carlight',()=>{
-    const hemi=scene.children.find(o=>o&&o.isHemisphereLight); if(hemi) hemi.intensity=.85-.5*k-.2*cl*(1-k);
-    sun.intensity=.9*(1-k)*(1-.5*cl)+.08;
+    const hemi=scene.children.find(o=>o&&o.isHemisphereLight), rink=!!(window.RINK&&RINK.playing&&RINK.playing()); if(hemi) hemi.intensity=rink?.85:.85-.5*k-.2*cl*(1-k);        /* under an arena's lights it is always day (js/enh/rink.js asks again on the way in and out) */
+    sun.intensity=rink?.7:.9*(1-k)*(1-.5*cl)+.08;
     headM.color.setHex(lightsOn()?0xfffbe6:0xf4f8ff); tailOff.color.setHex(lightsOn()?0xc01820:0x8a1216);
     if(!AT.beams) AT.beams=makeBeams();
   });

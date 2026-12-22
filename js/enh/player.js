@@ -12,7 +12,7 @@ const hash=(x,y)=>{ let h=(x*374761393+y*668265263)|0; h=Math.imul(h^(h>>>13),12
 const LIST={
   hairStyle:[['curly','Curly'],['short','Short'],['crop','Cropped'],['buzz','Buzz cut'],['swept','Swept back'],['afro','Afro'],['long','Long'],['tied','Ponytail'],['bun','Bun'],['bald','Bald']],
   beard:[['none','None'],['stubble','Stubble'],['mustache','Mustache'],['goatee','Goatee'],['short','Short beard'],['full','Full beard']],
-  hat:[['none','None'],['cap','Cap'],['capback','Cap, backwards'],['beanie','Beanie'],['bucket','Bucket hat'],['cowboy','Cowboy hat'],['band','Headband']],
+  hat:[['none','None'],['cap','Cap'],['capback','Cap, backwards'],['beanie','Beanie'],['bucket','Bucket hat'],['cowboy','Cowboy hat'],['band','Headband'],['helmet','Hockey helmet']],
   glasses:[['none','None'],['square','Square'],['round','Round'],['sun','Sunglasses'],['aviator','Aviators']]
 };
 const COLORS={
@@ -178,6 +178,13 @@ function hatOf(kind,col,out){
     out.add(g); }
   else if(kind==='beanie'){ const g=crown(m,.012,.030,1.702,64); /* ribs */ const P=g.geometry.attributes.position; for(let i=0;i<P.count;i++){ const u=i%65, k=1+(u%2?.012:-.004); P.setX(i,P.getX(i)*k); P.setZ(i,-.012+(P.getZ(i)+.012)*k); } g.geometry.computeVertexNormals(); out.add(g);
     out.add(new THREE.Mesh(sheet(64,5,(u,t)=>{ const a=u*TAU, y=1.702+hatTilt(Math.cos(a))+t*.040, b=ringAt(a,1.725,.014+.005*Math.sin(Math.PI*clamp(t*1.02,0,1))+(Math.round(u*64)%2?.0012:0)); return [b[0],y,b[2]]; }),m)); }
+  else if(kind==='helmet'){                                     /* a shell down over the ears, vents, ear guards, a clear visor and a chin strap */
+    const rim=a=>{ const f=-Math.cos(a), k=Math.abs(Math.sin(a)); return f>0?1.742-.080*sm(.74,.99,k):1.662-.020*sm(0,1,-f); };
+    out.add(new THREE.Mesh(sheet(40,12,(u,t)=>{ const a=u*TAU, base=rim(a), e=t*Math.PI/2, w=Math.pow(Math.max(0,Math.cos(e)),.50), b=ringAt(a,1.72,.020); return [b[0]*w,base+(1.834-base)*Math.pow(Math.sin(e),.92),-.012+(b[2]+.012)*w]; }),m));
+    out.add(new THREE.Mesh(sheet(40,1,(u,t)=>{ const a=u*TAU, b=ringAt(a,1.72,.0215); return [b[0],rim(a)-.003+t*.012,b[2]]; }),dark));
+    for(const s of [-1,1]) for(let i=0;i<3;i++){ const v=new THREE.Mesh(new THREE.BoxGeometry(.012,.004,.034),dark); v.position.set(s*(.030+.018*i),1.834-.006*i-.004*i*i,-.03+.012*i); v.rotation.z=-s*(.15+.18*i); out.add(v); }
+    out.add(new THREE.Mesh(sheet(20,4,(u,t)=>{ const a=Math.PI+(u-.5)*2.3, b=ringAt(a,1.70,.030+.006*t); return [b[0],1.738-t*.075,b[2]]; }),mat(0xcfe3f2,{side:THREE.DoubleSide,opacity:.28,roughness:.1,depthWrite:false})));
+    out.add(tube([[-.088,1.665,-.02],[-.070,1.600,-.055],[0,1.562,-.098],[.070,1.600,-.055],[.088,1.665,-.02]],.0022,dark,32)); }
   else if(kind==='bucket'){ out.add(new THREE.Mesh(sheet(40,12,(u,t)=>{ const a=u*TAU, base=1.742+hatTilt(Math.cos(a)); if(t<.5){ const k=t/.5, b=ringAt(a,1.715,mix(.050,.014,k)); return [b[0],base-.050*(1-k),b[2]]; }
       const k=(t-.5)/.5, b=ringAt(a,1.715,.014), h=Math.min(1,k/.62), w=k<.62?mix(1,.86,h):mix(.86,0,(k-.62)/.38); return [b[0]*w,base+.082*Math.pow(h,.9)+.004*(k>.62?1:0),-.012+(b[2]+.012)*w]; }),m));
     out.add(new THREE.Mesh(sheet(40,1,(u,t)=>{ const a=u*TAU, b=ringAt(a,1.715,.0155); return [b[0]*(1-.02*t),1.742+hatTilt(Math.cos(a))+.002+t*.014,-.012+(b[2]+.012)*(1-.02*t)]; }),dark)); }
@@ -214,8 +221,10 @@ function hairOf(style,col,hat,out){
 
 /* ---------- putting it on a figure ----------
    The pictures and head shapes are kept for the look in use (every figure of the player shares them) and dropped when it changes. */
-const KEEP={body:{},head:{},hair:{},geo:{},locks:{}};
-function kept(kind,key,make){ const K=KEEP[kind]; if(K.key===key) return K.val; const old=K.val; K.key=key; K.val=make(); if(old&&old!==K.src&&old.dispose&&!old.isSource) setTimeout(()=>old.dispose(),0); return K.val; }
+const KEEP={body:[],head:[],hair:[],geo:[],locks:[]};
+/* the last two of each are kept: yours, and the other hockey player's */
+function kept(kind,key,make){ const K=KEEP[kind], i=K.findIndex(q=>q.key===key); if(i>=0){ const q=K.splice(i,1)[0]; K.push(q); return q.val; }
+  const val=make(); K.push({key,val}); if(K.length>2){ const old=K.shift().val; if(old&&old.dispose&&!old.isSource&&!K.some(q=>q.val===old)) setTimeout(()=>old.dispose(),0); } return val; }
 const js=(o,ks)=>JSON.stringify(ks.map(k=>o[k]));
 function norm(o){ const w=Object.assign({},o); for(const k in LIST) if(!LIST[k].some(a=>a[0]===w[k])) w[k]=LIST[k][0][0]; return w; }
 function dress(J,spec,order){

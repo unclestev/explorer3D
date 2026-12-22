@@ -465,29 +465,38 @@ function swimSkin(J,st){
   stroke('L',ph); stroke('R',ph+Math.PI);
   placeWrist(J);
 }
+/* Skating. st: v speed (m/s), phase (one turn = a push with each leg), sk 0..1 how hard he is striding, edge -1..1 the carve (+ = right), stop 0..1 a
+   hockey stop, side -1..1 where the blade is (backhand .. forehand), wind 0..1 the stick drawn back, swing the time left of a shot (.36 s). */
 function skateSkin(J,st){
   resetSkin(J); if(J.skates) for(const s of J.skates) s.visible=true;
-  const v=Math.min(1,Math.abs(st.v||0)/7), stride=Math.min(1,.15+(st.push||0)*.9+v*.5);
-  const sw=Math.sin((st.phase||0)*.55), cw=Math.cos((st.phase||0)*.55);
-  J.fig.position.y=-.16-.05*v;
-  const pit=figAxis(J.fig,1,0,0);
-  addWorldRot(J.spine2,pit,-.35-.2*v);
+  const TAU=Math.PI*2, k=mk(J), sp=Math.abs(st.v||0), v=Math.min(1,sp/8), amp=(st.sk||0)*(.55+.45*v), stop=st.stop||0, edge=st.edge||0, bank=edge*Math.min(1,sp/5)*.34, ph=(st.phase||0)/TAU, back=(st.v||0)<-.3;
+  const side=st.side==null?.35:st.side, wind=st.wind||0, sw=(st.swing||0)>0?1-st.swing/.36:-1, yaw=-stop*1.05, A=ank(J)+.045, ease=t=>{ t=t<0?0:t>1?1:t; return t*t*(3-2*t); };
+  J.fig.rotation.set(0,yaw,-bank); J.fig.updateWorldMatrix(true,true);
+  /* each leg: a long push out to the side and back on the edge, then in under him again just off the ice */
+  const leg=[-1,1].map(s=>{ const p=((ph+(s>0?.5:0))%1+1)%1, e=(.5-.5*Math.cos(TAU*Math.pow(p,.85)))*amp, up=p>.5?Math.sin((p-.5)*TAU)*amp:0, outer=edge*s<0?Math.min(1,Math.abs(edge)*v*1.5):0;
+    return {s,e,x:s*(.10+.05*(1-amp)+.05*stop+.27*e)-s*outer*up*.24,z:(back?-1:1)*(-.05+.40*e)-outer*up*.18+s*.07*(1-amp)*(1-stop),y:.075*up,out:s*(.18+.55*e)*(1-stop)}; });
+  const sway=(leg[1].e-leg[0].e)*-.085, low=.115+.07*v+.09*stop+.03*Math.abs(bank)+.05*wind;
+  shiftHips(J,sway,-low*k,.05*v+.05*stop);
+  const pit=figAxis(J.fig,1,0,0), up=figAxis(J.fig,0,1,0), rol=figAxis(J.fig,0,0,1), tw=(sw>=0?-.55*Math.sin(Math.min(1,sw*1.15)*Math.PI)*-1:0)-wind*.55;
+  addWorldRot(J.pelvis,pit,-.20-.10*v); addWorldRot(J.pelvis,rol,sway*-.8);
+  addWorldRot(J.spine,pit,-.12-.10*v); addWorldRot(J.spine2,pit,-.12-.08*v); addWorldRot(J.spine1,up,tw*.5-yaw*.45); addWorldRot(J.spine2,up,tw*.5-yaw*.45); addWorldRot(J.spine,rol,bank*.35);
+  addWorldRot(J.neck,pit,.38+.22*v); addWorldRot(J.neck,up,-tw*.8);
   J.fig.updateWorldMatrix(true,true);
-  const k=mk(J), ay=ank(J);
-  legToSkin(J,'L',-.14*k,ay, -.08+sw*.22*stride, .05);
-  legToSkin(J,'R',.14*k,ay, -.08-sw*.22*stride, .05);
-  armToSkin(J,'L',-.24*k,.95*k,-.18*k+sw*.08*stride);
-  armToSkin(J,'R',.22*k,.92*k,-.22*k-sw*.06*stride);
-  if(J.stick){ J.stick.visible=true;
-    const sweep=(st.swing||0)>0?Math.sin((1-(st.swing||0)/.32)*Math.PI):0;
+  const sb=Math.sin(bank), cb=Math.cos(bank);
+  for(const l of leg){ const n=l.s<0?'L':'R', y=(A*k+l.y+l.x*k*sb)/cb; legToSkin(J,n,l.x*k,y,l.z*k,0,[l.x*k*1.15+l.s*.05,y+.3,l.z*k-.6]); footTo(J,n,l.y*-3.2); addWorldRot(J['ankle'+n],figAxis(J.fig,0,1,0),-l.out); }
+  if(J.stick){ J.stick.visible=true; const root=J.root||J.fig.parent||J.fig, u=unitOf(J), W=(x,y,z)=>root.localToWorld(new THREE.Vector3(x,y,z)), mixP=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t);
+    /* the blade on the ice ahead; drawn back for a big shot; through the puck and up to where the shot went */
+    const ice=[.12+.42*side+.075*Math.tanh((side+.15)*5),.035,-1.08], drawn=[.95,.30+.55*wind,.30], thru=[-.30,.50+.45*(st.swingQ||0),-1.10]; let b=mixP(ice,drawn,ease(wind));
+    if(sw>=0){ const q=st.swingQ||0, from=q>.5?mixP(ice,[.95,.30+1.1*(q-.5),.30],ease((q-.5)*2)):[.62,.05,-.55]; b=sw<.32?mixP(from,[.40,.035,-1.08],ease(sw/.32)):sw<.72?mixP([.40,.035,-1.08],thru,ease((sw-.32)/.4)):mixP(thru,ice,ease((sw-.72)/.28)); }
     J.fig.updateWorldMatrix(true,true);
-    /* top hand in front of the left hip, the blade on the ice ahead and to the right */
-    const top=figWorld(J.fig,(-.06+sweep*.1)*k,1.14*k,(-.18+sw*.04*stride)*k), blade=figWorld(J.fig,.30+sweep*.3,.18,-1.0+sweep*.3);
-    const dir=blade.sub(top).normalize(), across=figAxis(J.fig,1,0,0);
-    const u=unitOf(J), a=shaftHand(J,'L',top.clone().addScaledVector(dir,.07*u),dir,across,figWorld(J.fig,-.55*k,1.0*k,.05),.014);
-    const from=a?gripPoint(a,.014).addScaledVector(dir,-.07*u):top;
-    shaftHand(J,'R',from.clone().addScaledVector(dir,.23*u),dir,across.clone().negate(),figWorld(J.fig,.55*k,.9*k,.1),.012);
-    stickAt(J,J.stick,from,dir); }
+    const blade=W(b[0],b[1],b[2]), lift=Math.max(0,b[1]-.1), grip=W(-.02+.20*side*(1-wind)-.12*wind,(1.00-.10*v-.06*stop)*k+.12*lift,(-.34-.05*v)*k), dir=blade.clone().sub(grip).normalize(), top=blade.clone().addScaledVector(dir,-1.40*u);
+    const across=figAxis(J.fig,1,0,0), a=shaftHand(J,'L',top.clone().addScaledVector(dir,.07*u),dir,across,figWorld(J.fig,-.60*k,.95*k,.10),.014), from=a?gripPoint(a,.014).addScaledVector(dir,-.07*u):top;
+    shaftHand(J,'R',from.clone().addScaledVector(dir,.36*u),dir,across.clone().negate(),figWorld(J.fig,.65*k,.85*k,.15),.012);
+    stickAt(J,J.stick,from,dir);
+    /* the blade lies flat along the ice, its toe pointing the way the shaft leans */
+    const Y=dir.clone().negate(), F=W(0,0,-1).sub(W(0,0,0)); F.y=0; const T=dir.clone(); T.y=0; T.normalize().addScaledVector(F.normalize(),.5).normalize(); const Z=T.clone().addScaledVector(Y,-T.dot(Y)).normalize().negate(), X=new THREE.Vector3().crossVectors(Y,Z);
+    J.wrR.updateWorldMatrix(true,false); J.stick.quaternion.copy(J.wrR.getWorldQuaternion(_q()).invert()).multiply(_q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)));
+    const bl=J.stick.children[1]; if(bl) bl.rotation.x=-Math.acos(Math.max(-1,Math.min(1,-Z.dot(T)))); }
   else { relax(J,'L',.6); relax(J,'R',.6); }
 }
 /* put a stick or club (built hanging down -y from its top) along a line, wherever the wrist it hangs on happens to be */
@@ -568,14 +577,21 @@ function bowlSkin(J,o){
   return [hand.x,hand.y,-hand.z];
 }
 
+let _boot=null;
+function bootGeo(){                                          /* a hockey skate's boot from the side, big enough to cover the shoe */
+  if(_boot) return _boot; const q=new THREE.Shape(); q.moveTo(-.088,-.092); q.lineTo(.185,-.092); q.quadraticCurveTo(.218,-.088,.212,-.055); q.quadraticCurveTo(.195,-.022,.125,-.006); q.quadraticCurveTo(.070,.010,.058,.085); q.lineTo(-.060,.105); q.quadraticCurveTo(-.066,.02,-.090,-.03); q.closePath();
+  const g=new THREE.ExtrudeGeometry(q,{depth:.080,bevelEnabled:true,bevelThickness:.018,bevelSize:.012,bevelSegments:3,curveSegments:6}); g.translate(0,0,-.040); g.rotateY(-Math.PI/2); return _boot=g; }
 function addGear(J,player){
   const M=player?playerMats():{skate:lambert(0x1a1c20,1),steel:lambert(0xc9ced4,1),wood:lambert(0x8a6a3d,1),tape:lambert(0x15171a,1)};
   J.skates=[];
   for(const foot of [J.ankleL,J.ankleR]){
     const sk=new THREE.Group(); sk.visible=false; foot.add(sk); J.skates.push(sk);
-    const cuff=box(.11,.12,.14,M.skate); cuff.position.set(0,.02,.04); sk.add(cuff);
-    const hold=box(.028,.06,.24,M.skate); hold.position.set(0,-.06,.08); sk.add(hold);
-    const bl=box(.01,.022,.32,M.steel); bl.position.set(0,-.10,.08); sk.add(bl);
+    /* +y up and +z to the toe, whatever way this skeleton's own foot axes run */
+    const toe=foot===J.ankleL?J.toeL:J.toeR; if(toe){ foot.updateWorldMatrix(true,false); toe.updateWorldMatrix(true,false); const z=worldOf(toe).sub(worldOf(foot)); z.y=0; z.normalize(); const y=new THREE.Vector3(0,1,0), x=new THREE.Vector3().crossVectors(y,z);
+      sk.quaternion.copy(foot.getWorldQuaternion(_q()).invert()).multiply(_q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z))); }
+    sk.add(new THREE.Mesh(bootGeo(),M.skate));
+    const hold=box(.022,.032,.23,M.white||(M.white=lambert(0xf4f1ea,1))); hold.position.set(0,-.118,.055); sk.add(hold);
+    const bl=box(.006,.020,.30,M.steel); bl.position.set(0,-.137,.06); sk.add(bl);
   }
   J.wrR=new THREE.Group(); J.handR.add(J.wrR);
   J.stick=new THREE.Group(); J.stick.visible=false; J.wrR.add(J.stick);
@@ -1078,9 +1094,9 @@ function fpArms(){
 function dispose(root){ const i=live.indexOf(root); if(i>=0) live.splice(i,1); dropFig(root); }
 
 /* another person of their own (js/enh/crowd.js): any height, not tied to ⚙️ Player, null until the model has loaded */
-function extra(female,height){
+function extra(female,height,o){                       /* o: {gear: skates and a stick, look: his clothes} (the other team, js/enh/rink.js) */
   const src=female?SRC_F:SRC, met=female?FEMALE:MALE; if(!src) return null;
-  const root=new THREE.Group(), fig=buildSkin({model:female?'female':'male'},{},src,met), s=height/met.h; fig.scale.set(s,s,s); root.add(fig);
+  const root=new THREE.Group(), fig=buildSkin(Object.assign({},o&&o.look,{model:female?'female':'male'}),{gear:!!(o&&o.gear)},src,met), s=height/met.h; fig.scale.set(s,s,s); root.add(fig);
   const J=fig.userData; J.root=root; root.userData=J; standSkin(J); return root;
 }
 /* sitting on a seat `seat` metres up, feet on the floor, hands in front */

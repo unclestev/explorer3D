@@ -119,7 +119,8 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `ice.js` — water freezes at 32 °F or below (from the real weather) so you can skate on it
   - `playkit.js`, `hoops.js`, `darts.js` — games indoors on foot: shoot baskets in school gyms (ball cart, 2s and 3s on the scoreboard), darts in bars (501, 301, Cricket, Around the clock, Count-up). In first person the arms are the player model's
   - `bowling.js`, `bowlingcore.js` — bowling alleys: lanes in any business mapped as one (real lane count where known), ten-pin scoring for 1-4 players, an animated bowler, a TV over each pair (YouTube on yours), rooftop signs, cosmic bowling, and walled off inside shared buildings; `node tools/test-bowling.js` checks the scoring, pin physics and lane fitting
-  - `rink.js` — ice arenas get a hockey rink inside, with a puck and nets
+  - `hockey.js` — hockey as plain numbers: skating (carves, hockey stops), aimed shots, the puck's flight, the goalie and the other skater
+  - `rink.js` — ice arenas get a hockey rink inside: goalies, stick handling, aimed shots, and free skate, shootout or 1-on-1
   - `names.js` — business names (shops, restaurants, fuel…) on signs over nearby buildings' roofs; ⚙️ View → Business names
   - `boot.js` — starts the modules; must load last
 

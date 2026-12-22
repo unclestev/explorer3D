@@ -147,7 +147,7 @@ function build(g,rec,o){
     const grad=x.createLinearGradient(0,0,0,128); grad.addColorStop(0,'#2a1458'); grad.addColorStop(1,'#0d2a5c'); x.fillStyle=grad; x.fillRect(0,0,2048,128);
     x.textAlign='center'; x.textBaseline='middle';
     for(let i=0;i<L.lanes.length;i++){ const u=L.lanes[i].x/W*2048, wd=D.LANE/W*2048; x.strokeStyle='#ff4fa3'; x.lineWidth=4; x.strokeRect(u-wd*.42,14,wd*.84,100);
-      x.save(); x.translate(u,66); x.scale(Math.min(1,wd/70),1); x.fillStyle='#ffd23f'; x.font='bold 70px Arial'; x.fillText(String(i+1),0,0); x.restore(); }
+      /* the number keeps its true shape on the sign (the picture is stretched to the wall) and stays well inside its box */ const n=String(i+1); x.save(); x.font='bold 70px Arial'; const ax=(2048/W)/(128/mh), k=Math.min(.9,wd*.84*.68/(x.measureText(n).width*ax)); x.translate(u,66); x.scale(ax*k,k); x.fillStyle='#ffd23f'; x.fillText(n,0,0); x.restore(); }
     const mk=new THREE.Mesh(new THREE.PlaneGeometry(W,mh),new THREE.MeshBasicMaterial({map:texOf(mc)})); mk.position.set(W/2,.78+mh/2,-(len-.42)); G.add(mk);
     for(const [y,c] of [[.77,0xff4fa3],[top,0x35d6ff]]){ const n=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:c})); n.position.set(W/2,y,-(len-.4)); n.scale.set(W,.03,.03); G.add(n); } }
   /* seats behind the approach: a bench facing the lanes and a little table for each pair */
