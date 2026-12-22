@@ -508,6 +508,12 @@ const CARS={
   // slow: a diesel, 0-60 in ~15 s, governed to 75 mph; the amber light bar flashes while the engine runs (js/enh/plow.js)
   snowplow:{name:'Snow plow',paint:0xe2730e,model:'models/snowplow.glb?v=12',W:2.44,lamp:1.15,front:4.85,sound:'jd68',
     vmax:75/2.237,perf:{t60:15,top:75,a0:2.8}},   // owner 2026-11-23: "a little more faster" — was 65 mph, 0-60 in 20 s
+  // two front-load garbage trucks (owner 2026-12-22: "find a garbage truck 3d model we can add … lets make both"): downloaded
+  // models with all maker's, hauler's and city marks removed (tools/make-garbage-trucks.py). Diesel, slow, 65 mph.
+  garbage:{name:'Garbage truck',paint:0x1e6f57,model:'models/garbage.glb?v=1',W:2.5,lamp:.78,front:4.31,sound:'jd68',vmax:65/2.237,perf:{t60:18,top:65,a0:2.5},
+    sig:{rear:[.97,1.27,-4.36,.10,.10,Math.PI], front:[1.16,1.36,4.14,.10,.14,.72], side:[1.21,1.30,-.22,.14,.08,Math.PI/2]}},
+  garbage2:{name:'Garbage truck (green)',paint:0x496328,model:'models/garbage2.glb?v=1',W:2.7,lamp:.94,front:4.38,sound:'jd68',vmax:65/2.237,perf:{t60:18,top:65,a0:2.5},
+    sig:{rear:[.91,.95,-2.78,.12,.08,Math.PI], front:[.94,.97,4.34,.28,.07,.12], side:[1.39,1.41,-3.48,.12,.10,Math.PI/2]}},
   // the farm tractor as its own choice (owner 2026-11-20: "just another car option… don't change to the tractor automatically
   // when you enter a farm field"): drives in tractor mode (its 3D model, 75% speed, diesel sound) wherever you take it
   tractor:{name:'Farm tractor',tractor:true,paint:0x367c2b,W:3.2,lamp:.3,front:2.45,sound:'jd68'},

@@ -16,7 +16,8 @@ OUT = os.path.join(ROOT, 'models', 'traffic')
 PICS = os.path.join(ROOT, 'tools', '_ref', 'traffic')
 CARS = {'explorer': 'explorer-st.glb', 'explorerxlt': 'explorer-xlt.glb', 'raptor': 'raptor.glb', 'escalade': 'escalade.glb', 'navi19': 'navigator-2019.glb',
         'navi23': 'navigator-2023.glb', 'aviator': 'aviator.glb', 'javelin3d2': 'javelin-amx-v3.glb', 'muscle70': 'muscle-70s.glb',
-        'modely': 'model-y.glb', 'modelx': 'model-x.bin', 'expedition': 'expedition.glb', 'snowplow': 'snowplow.glb'}
+        'modely': 'model-y.glb', 'modelx': 'model-x.bin', 'expedition': 'expedition.glb', 'snowplow': 'snowplow.glb',
+        'garbage': 'garbage.glb', 'garbage2': 'garbage2.glb'}
 NEAR = (16000, 1100)        # triangles: whole car, each wheel
 FAR = (5000, 260)
 

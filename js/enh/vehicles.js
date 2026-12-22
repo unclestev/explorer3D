@@ -166,6 +166,8 @@ const REAL={
   modelx:{lo:'luxury',colors:PAINTS,len:5.05,wid:2.0,ext:'.bin'},
   javelin3d2:{lo:'classic',colors:[0x141518,0x141518,0x141518,0xc2410c,0x15803d,0x1e3a8a,0x8b1a1a,0xf1f1ee],len:5.0,wid:1.96},   // mostly black like the owner's; the gold stripe stays
   muscle70:{lo:'classic',colors:[0x1e3a8a,0xb91c1c,0xf1f1ee,0x15803d,0x141518,0x5b2a6e],len:5.0,wid:1.96},
+  garbage:{lo:'big',colors:[0x1e6f57],len:9.3,wid:2.6,slow:.6},
+  garbage2:{lo:'big',colors:[0x496328],len:8.9,wid:2.7,slow:.6},
   snowplow:{lo:'big',colors:[0xe2730e],len:9.7,wid:2.6,slow:.55,snow:true},
 };
 const RM={};                                        // file (key or key-far) -> {parts, wheels, r, wb, paint:{metal,rough}} once loaded; 'loading' / 'fail'
