@@ -37,10 +37,14 @@ function lotPic(){ const N=256, im=new ImageData(N,N), o=im.data, big=noiseIn(N,
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const d=plain(big(x,y),mid(x,y),fine(x,y),hash(x,y,84)), a=Math.min(.6,Math.abs(d)), v=d>0?196:8, j=(y*N+x)*4; o[j]=67*(1-a)+v*a; o[j+1]=69*(1-a)+v*a; o[j+2]=72*(1-a)+(v-4)*a; o[j+3]=255; } return im; }
 const plain=(b,m,f,h)=>b*.09+m*.08+f*.12+(h-.5)*.16+.045;
 /* concrete, w metres wide: grain, stains, joints every `joint` metres, and edges the grass has crept over */
-function concrete(rgb,W,H,w,joint,rag,seed){ const im=new ImageData(W,H), o=im.data, pm=H/w, big=noiseIn(W,H,8,2,seed), mid=noiseIn(W,H,Math.round(W/12),Math.max(2,Math.round(H/12)),seed+1), e1=noiseIn(W,1,Math.round(W/7),1,seed+2), e2=noiseIn(W,1,Math.round(W/22),1,seed+3), n=joint?Math.round(W/pm/joint):0;
+/* sh: how dark the very edge is, over `rag` metres or so */
+function concrete(rgb,W,H,w,joint,rag,seed,sh=.16){ const im=new ImageData(W,H), o=im.data, pm=H/w, big=noiseIn(W,H,8,2,seed), mid=noiseIn(W,H,Math.round(W/12),Math.max(2,Math.round(H/12)),seed+1), e1=noiseIn(W,1,Math.round(W/7),1,seed+2), e2=noiseIn(W,1,Math.round(W/22),1,seed+3), n=joint?Math.round(W/pm/joint):0;
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const s=y<H/2?0:311, q=(x+s)%W, edge=(Math.min(y,H-1-y)+.5)/pm, cut=rag*Math.max(0,.55+e1(q,0)*1.3+e2(q,0)*1.5), j=(y*W+x)*4;
-    let l=1+big(x,y)*.12+mid(x,y)*.09+(hash(x,y,seed+4)-.5)*.10-.16*Math.exp(-edge/(rag*1.6)); if(n&&x*n%W<n*Math.max(1.5,pm*.03)) l*=.78;
+    let l=1+big(x,y)*.12+mid(x,y)*.09+(hash(x,y,seed+4)-.5)*.10-sh*Math.exp(-edge/(rag*1.6)); if(n&&x*n%W<n*Math.max(1.5,pm*.03)) l*=.78;
     o[j]=rgb[0]*l; o[j+1]=rgb[1]*l; o[j+2]=rgb[2]*l; o[j+3]=255*Math.max(0,Math.min(1,(edge-cut)*pm+.5)); } return im; }
+/* the same grain with nothing under it, for paving that has its own colour (driveways, gas stations): c = concrete, else asphalt */
+function grain(c,seed){ const N=128, im=new ImageData(N,N), o=im.data, big=noiseIn(N,N,3,3,seed), mid=noiseIn(N,N,10,10,seed+1), fine=noiseIn(N,N,64,64,seed+2);
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const h=hash(x,y,seed+3), d=c?big(x,y)*.14+mid(x,y)*.10+(h-.5)*.12:plain(big(x,y),mid(x,y),fine(x,y),h), j=(y*N+x)*4; o[j]=o[j+1]=o[j+2]=d>0?(c?255:196):8; o[j+3]=255*Math.min(.6,Math.abs(d)); } return im; }
 function strip(k,seed){
   const pm=TALL/k.w, D=new Float32Array(LONG*TALL);   // lighter (+) or darker (-)
   const noise=(n,m,s)=>noiseIn(LONG,TALL,n,m,s);
@@ -110,7 +114,10 @@ function layers(){
   const IM={minor:0,second:0,main:0,motor:0,link:0,service:0}; let s=300;
   for(const k in IM) map.addImage('rw-'+k,strip(KINDS[k],s+=10),{pixelRatio:1});
   map.addImage('rw-lot',lotPic(),{pixelRatio:1});
-  map.addImage('rw-walk',concrete([180,179,172],512,64,1.6,0,.035,91),{pixelRatio:1}); map.addImage('rw-curb',concrete([154,154,148],512,128,9.4,3,.06,95),{pixelRatio:1}); map.addImage('rw-slab',concrete([180,179,172],128,128,3.6,0,.0001,99),{pixelRatio:1});
+  map.addImage('rw-walk',concrete([180,179,172],512,64,1.6,0,.035,91),{pixelRatio:1}); map.addImage('rw-curb',concrete([168,167,159],512,128,8.9,3,.02,95),{pixelRatio:1}); map.addImage('rw-slab',concrete([180,179,172],128,128,3.6,0,.0001,99),{pixelRatio:1});
+  map.addImage('rw-gut',concrete([128,127,121],512,128,8.6,3,.05,103,.55),{pixelRatio:1});          // its dark rim is the curb's shadow
+  map.addImage('rw-curbc',concrete([168,167,159],128,128,3.6,0,.0001,107),{pixelRatio:1}); map.addImage('rw-gutc',concrete([128,127,121],128,128,3.6,0,.0001,109),{pixelRatio:1});
+  map.addImage('rw-padc',grain(true,111),{pixelRatio:1}); map.addImage('rw-pada',grain(false,115),{pixelRatio:1});
   map.addImage('rw-yellow',paint([222,176,52],41)); map.addImage('rw-white',paint([222,223,218],42));
   for(const id of ['mk-dy-l','mk-dy-r']) if(map.getLayer(id)) safe('worn paint',()=>map.setPaintProperty(id,'line-pattern','rw-yellow'));
   if(map.getLayer('mk-cy')) safe('worn paint',()=>{ map.setPaintProperty('mk-cy','line-color','#dcae34'); map.setPaintProperty('mk-cy','line-opacity',.85); });
@@ -119,11 +126,10 @@ function layers(){
   const before=map.getLayer('mk-dy-l')?'mk-dy-l':map.getLayer('building')?'building':undefined, is=t=>['==',['get','t'],t];
   const add=l=>map.addLayer(Object.assign({source:SRC,minzoom:16},l),before);
   add({id:'rw-dust',type:'line',filter:is('dust'),layout:{'line-join':'round'},paint:{'line-color':'#8b8374','line-opacity':.34,'line-width':mz(.95),'line-blur':mz(.6)}});
-  add({id:'rw-patch',type:'fill',filter:is('patch'),paint:{'fill-color':['case',['==',['get','d'],1],'#17181a','#8a8a85'],'fill-opacity':['case',['==',['get','d'],1],.42,.26]}});
-  add({id:'rw-patch-rim',type:'line',filter:is('patch'),paint:{'line-color':'#111214','line-opacity':.5,'line-width':mz(.05)}});
+  const two=['match',['get','t'],['patch','hole'],true,false], H=(a,b)=>['case',['==',['get','t'],'hole'],a,b], dark=['==',['get','d'],1];    // patches and manholes share layers: every layer is drawn once more per map tile
+  add({id:'rw-patch',type:'fill',filter:two,paint:{'fill-color':H('#2a2826',['case',dark,'#17181a','#8a8a85']),'fill-opacity':H(.9,['case',dark,.42,.26])}});
+  add({id:'rw-patch-rim',type:'line',filter:two,paint:{'line-color':H('#85817a','#111214'),'line-opacity':H(.75,.5),'line-width':mz(.055)}});
   add({id:'rw-crack',type:'line',filter:is('crack'),layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#131416','line-opacity':.72,'line-width':YD.mzE(['get','w'])}});
-  add({id:'rw-hole',type:'fill',filter:is('hole'),paint:{'fill-color':'#2a2826','fill-opacity':.9}});
-  add({id:'rw-hole-rim',type:'line',filter:is('hole'),paint:{'line-color':'#85817a','line-opacity':.75,'line-width':mz(.06)}});
   add({id:'rw-edge',type:'line',filter:is('edge'),layout:{'line-join':'round'},paint:{'line-pattern':['match',['get','y'],1,'rw-yellow','rw-white'],'line-width':mz(.13,.6)}});
   /* lanes in lots: over the service roads, under driveway pads and sidewalks (buildings.js padLayer keeps those above) */
   const L=map.getStyle().layers, sv=L.findIndex(l=>l.id==='tx-asph-road_service_track'), up=sv<0?before:(L[sv+1]||{}).id, W=YD.mzE(['get','w']);
@@ -131,26 +137,39 @@ function layers(){
   map.addLayer({id:'rw-skin-snow',type:'line',source:SRC,minzoom:15,filter:is('skin'),layout:{'line-join':'round'},paint:{'line-color':'#f3f6fa','line-opacity':0,'line-width':W}},up);   // the snow on the lot (js/enh/snowcover.js snow-ground) lies under the roads: the lanes need their own
   /* soil and thin grass beside the concrete, under every road and sidewalk */
   const first=(L.find(l=>/^(road|tunnel|bridge)_/.test(l.id)&&l.type==='line')||{}).id, soil=(id,l,w)=>map.addLayer(Object.assign({id,type:'line',minzoom:16,layout:{'line-join':'round'},paint:{'line-color':'#4d4a2c','line-opacity':.55,'line-width':w,'line-blur':mz(.55)}},l),first);
-  soil('rw-soil-road',{source:'roads-smooth',filter:['match',['get','class'],['minor','tertiary','secondary','primary','trunk','motorway'],['!',['has','brunnel']],false]},YD.mzE(['match',['get','class'],['tertiary','secondary'],12.5,['primary','trunk'],14.5,'motorway',16.5,10.5]));
+  soil('rw-soil-road',{source:'roads-smooth',filter:['match',['get','class'],['minor','tertiary','secondary','primary','trunk','motorway'],['!',['has','brunnel']],false]},YD.mzE(['match',['get','class'],['tertiary','secondary'],12,['primary','trunk'],14,'motorway',16.5,10]));
+  /* the gutter: over every curb, under every road, so junctions stay clear */
+  const cs=L.map(l=>l.id).filter(i=>/^road_.*_casing$/.test(i)).pop(), ov=(L[L.findIndex(l=>l.id===cs)+1]||{}).id;
+  map.addLayer({id:'rw-gutter',type:'line',source:'roads-smooth',minzoom:15,filter:['all',['match',['get','class'],['minor','tertiary','secondary','primary','trunk'],true,false],['!',['has','brunnel']],['!=',['coalesce',['get','ramp'],0],1]],
+    layout:{'line-join':'round'},paint:{'line-color':'#807f79','line-width':YD.mzE(['match',['get','class'],['tertiary','secondary'],10.6,['primary','trunk'],12.6,8.6])}},ov);
+  /* grain over paving that brings its own colour: driveways, gas stations */
+  const DARK=['match',['get','c'],['#62656a','#3b3e43','#4b4e53','#4c4e51','#434548','#3f4144'],'rw-pada','rw-padc'];
+  RW.pads=()=>{ const l=map.getStyle().layers.map(q=>q.id), after=i=>l[l.indexOf(i)+1], put=(id,src,f,b)=>{ if(!map.getLayer(id)) map.addLayer({id,type:'fill',source:src,minzoom:16,filter:f,paint:{'fill-pattern':DARK,'fill-antialias':false}},b); };
+    if(map.getLayer('drive-pads')) put('rw-pad-drive','drive-pads',['has','pad'],map.getLayer('rc-walk')?'rc-walk':map.getLayer('road_link')?'road_link':'road_minor');
+    if(map.getLayer('gas-pad')) put('rw-pad-gas','gas-ext',map.getFilter('gas-pad'),after('gas-pad')); };
   RW.walks=()=>soil('rw-soil-fw',{source:'roads-smooth',filter:map.getFilter('rs-fw')},mz(2.6));
   if(map.getSource('roadside')) soil('rw-soil-walk',{source:'roadside',filter:['==',['get','k'],'walk']},mz(2.5));
-  RW.ids=['rw-skin','rw-skin-snow','rw-soil-road','rw-soil-fw','rw-soil-walk','rw-dust','rw-patch','rw-patch-rim','rw-crack','rw-hole','rw-hole-rim','rw-edge'];
+  RW.ids=['rw-gutter','rw-pad-drive','rw-pad-gas','rw-skin','rw-soil-road','rw-soil-fw','rw-soil-walk','rw-dust','rw-patch','rw-patch-rim','rw-crack','rw-edge'];
   RW.on=true; if(window.ROADSIDE&&ROADSIDE.paint) ROADSIDE.paint(); else RW.apply(true);          // paint -> apply
 }
 /* called by ⚙️ Asphalt roads (js/enh/roadside.js): off = the map's own pale roads with the plain grain, as before */
 RW.apply=v=>{ RW.look=v; for(const l of map.getStyle().layers) if(/^tx-asph-/.test(l.id)) safe('road strip',()=>map.setPaintProperty(l.id,'line-pattern',v?'rw-'+kindOf(l.id):'tx-asphalt'));
-  for(const id of RW.ids) safe('road wear',()=>{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',v&&(QL>0||/^rw-skin/.test(id))?'visible':'none'); });
+  for(const id of RW.ids) safe('road wear',()=>{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',v&&(QL>0||/^rw-(skin|gutter)/.test(id))?'visible':'none'); });
+  RW.snow=null;                                                      // the tick shows rw-skin-snow again if there is snow
+  if(map.getLayer('rw-skin-snow')) safe('road wear',()=>map.setLayoutProperty('rw-skin-snow','visibility','none'));
   const c=v&&QL>0, pic=(id,k,p)=>safe('concrete',()=>{ if(map.getLayer(id)) map.setPaintProperty(id,k,c?p:undefined); });
   for(const id of ['rs-walk','rs-mwalk','rs-fw']) pic(id,'line-pattern','rw-walk');
-  for(const id of ['road_service_track_casing','road_minor_casing','road_link_casing','road_secondary_tertiary_casing','road_trunk_primary_casing']) pic(id,'line-pattern','rw-curb');
+  for(const id of ['road_service_track_casing','road_minor_casing','road_link_casing','road_secondary_tertiary_casing','road_trunk_primary_casing','road_motorway_casing','road_motorway_link_casing']) pic(id,'line-pattern','rw-curb');
+  pic('rw-gutter','line-pattern','rw-gut'); pic('rc-gut','fill-pattern','rw-gutc'); pic('rc-curb','fill-pattern','rw-curbc'); pic('glf-path','line-pattern','rw-walk');
   pic('rc-walk','fill-pattern','rw-slab'); pic('rs-wslab','line-opacity',.35); };
 SCALE.on(()=>{ YD.cancel('road wear'); RW.at=null; });
 onReady(function roadWear(){ if(window.SMOOTH&&SMOOTH.on) layers(); });
 onTick(600,function roadWearTick(){ if(!RW.on||flying()) return;
   if(RW.q!==QL){ RW.q=QL; RW.at=null; RW.apply(RW.look); }
   const sg=map.getLayer('snow-ground'), sn=sg&&map.getLayoutProperty('snow-ground','visibility')!=='none'?+map.getPaintProperty('snow-ground','fill-opacity')||0:0;
-  if(sn!==RW.snow){ RW.snow=sn; safe('snow on lot lanes',()=>map.setPaintProperty('rw-skin-snow','line-opacity',sn)); }
+  if(sn!==RW.snow){ RW.snow=sn; safe('snow on lot lanes',()=>{ map.setPaintProperty('rw-skin-snow','line-opacity',sn); map.setLayoutProperty('rw-skin-snow','visibility',sn&&RW.look?'visible':'none'); }); }
   if(!RW.fw&&map.getLayer('rs-fw')){ RW.fw=true; safe('soil by the mapped walks',RW.walks); RW.apply(RW.look); }               // the mapped sidewalks' layer comes a little later
+  { const k=(map.getLayer('drive-pads')?1:0)+(map.getLayer('gas-pad')?2:0)+(map.getLayer('glf-path')?4:0); if(k!==RW.pk){ RW.pk=k; safe('pad grain',RW.pads); RW.apply(RW.look); } }   // these come when there are any
   const list=window.CORNERS&&CORNERS.list, lots=window.PARKING?PARKING.state.polys.length:0, moved=RW.at?meters(RW.at[1],RW.at[0],S.lat,S.lng):1e9; if(moved<50&&RW.keys===SMOOTH.keys&&RW.list===list&&RW.lots===lots) return;
   RW.at=[S.lng,S.lat]; RW.keys=SMOOTH.keys; RW.list=list; RW.lots=lots; job('road wear',build,true); });
 })();

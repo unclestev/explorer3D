@@ -169,7 +169,7 @@ window.TXLOT={name:lotImg, apply(){ const img=lotImg();
   for(const id of ['pk-stalls','pk-padtx']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-pattern',img); });
   const on=img!=='tx-parking';
   for(const id of ['pk-base','pk-pad']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-color',on?'#434548':'#5f6368'); });
-  safe('lot-curb',()=>{ if(map.getLayer('pk-curb')) map.setPaintProperty('pk-curb','line-color',on?'#9a9a94':'#b9bcc0'); }); }};
+  for(const [id,c] of [['pk-curb','#b9bcc0'],['pk-gcurb','#c9c7c0'],['pk-icurb','#c9c7c0']]) safe('lot-curb',()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'line-color',on?'#a8a79f':c); }); }};
 
 /* the style's own ground fills that our opaque textures cover completely (same source layer, same classes): they were drawn
    first and then painted over, every frame and once per terrain tile (~6 ms and ~90k triangles a frame in Yorkville).

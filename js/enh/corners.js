@@ -9,7 +9,7 @@
 (()=>{
 'use strict';
 const {onReady,onTick,safe,job}=YD, SRC='corners', K={minor:'m',tertiary:'s',secondary:'s',primary:'p',trunk:'p'}, RANK={m:0,s:1,p:2};
-const LAY={m:'road_minor',s:'road_secondary_tertiary',p:'road_trunk_primary'}, RAD={m:5.5,s:7.6,p:9.5}, IDS=['rc-walk','rc-curb','rc-asph','rc-grain'];
+const LAY={m:'road_minor',s:'road_secondary_tertiary',p:'road_trunk_primary'}, RAD={m:5.5,s:7.6,p:9.5}, IDS=['rc-walk','rc-curb','rc-gut','rc-asph','rc-grain'];
 const C={at:null,keys:'',busy:false,n:0,ms:0,list:[],feats:[],rs:null}; window.CORNERS=C;
 /* half a road's drawn width, metres (its style width at zoom 24) */
 function half(id){ const e=map.getLayer(id)&&map.getPaintProperty(id,'line-width'); if(!Array.isArray(e)) return 0; const i=e.indexOf(24,3); return i<0?0:e[i+1]*40075016.7*Math.cos(S.lat*Math.PI/180)/(512*2**24)/2; }
@@ -48,8 +48,8 @@ function* build(){
         const off=(v,t)=>{ const Q=along(v.l,v.s+v.dir*(t+(X[0]-v.A[0])*v.u[0]+(X[1]-v.A[1])*v.u[1])); return Math.abs((Q[0]-X[0])*v.u[1]-(Q[1]-X[1])*v.u[0]); }; if(off(a,ta)<.4&&off(b,tb)<.4){ ok=true; break; } }   // both roads still straight that far out
       if(!ok) continue;
       const O=[X[0]+a.u[0]*ta-a.u[1]*(wa+r),X[1]+a.u[1]*ta+a.u[0]*(wa+r)], e=Math.min(r*.8,(E[a.l.k]-wa+E[b.l.k]-wb)/2);   // the arc's middle, and the curb's width
-      const ring=rr=>{ const g0=Math.atan2(-a.u[0],a.u[1]), sw=-(Math.PI-th), m=Math.max(4,Math.ceil(Math.abs(sw)/.16)), P=[back(X[0],X[1])]; for(let z=0;z<=m;z++){ const g=g0+sw*z/m; P.push(back(O[0]+Math.cos(g)*rr,O[1]+Math.sin(g)*rr)); } P.push(P[0]); return [P]; };
-      out.push({type:'Feature',properties:{t:0,k},geometry:{type:'Polygon',coordinates:ring(r-e)}},{type:'Feature',properties:{t:1,k},geometry:{type:'Polygon',coordinates:ring(r)}}); list.push({at:back(X[0],X[1]),mid:back(O[0],O[1]),r,th,k:a.l.k+b.l.k,arms:N,kx,x:Math.hypot(X[0]-O[0],X[1]-O[1]),u:[(X[0]-O[0]),(X[1]-O[1])],ua:a.u,ub:b.u,wa,wb}); } }
+      const gut=(E[a.l.k]-wa+E[b.l.k]-wb)/2>.35&&r>.8; const ring=rr=>{ const g0=Math.atan2(-a.u[0],a.u[1]), sw=-(Math.PI-th), m=Math.max(4,Math.ceil(Math.abs(sw)/.16)), P=[back(X[0],X[1])]; for(let z=0;z<=m;z++){ const g=g0+sw*z/m; P.push(back(O[0]+Math.cos(g)*rr,O[1]+Math.sin(g)*rr)); } P.push(P[0]); return [P]; };
+      out.push({type:'Feature',properties:{t:0,k},geometry:{type:'Polygon',coordinates:ring(r-e)}},...(gut?[{type:'Feature',properties:{t:3,k},geometry:{type:'Polygon',coordinates:ring(r-.3)}}]:[]),{type:'Feature',properties:{t:1,k},geometry:{type:'Polygon',coordinates:ring(r)}}); list.push({at:back(X[0],X[1]),mid:back(O[0],O[1]),r,th,k:a.l.k+b.l.k,arms:N,kx,x:Math.hypot(X[0]-O[0],X[1]-O[1]),u:[(X[0]-O[0]),(X[1]-O[1])],ua:a.u,ub:b.u,wa,wb}); } }
   C.feats=out; C.list=list; C.n=list.length; C.rs=null; map.getSource(SRC).setData({type:'FeatureCollection',features:out}); C.ms=performance.now()-t0; dirty=true;
   /* something was put down before its corner was known: place those again (they ask clear() below) */
   const inC=(x,y)=>C.near(x/MLNG,y/MLAT).c<0, RS=window.ROADSIDE&&ROADSIDE.state;
@@ -78,14 +78,14 @@ function segD(x,y,ax,ay,bx,by){ const dx=bx-ax, dy=by-ay, L=dx*dx+dy*dy, t=L?Mat
 /* the roads' own colours (asphalt or the map's), grain on or off with theirs */
 const plain=(v,d)=>typeof v==='string'?v:Array.isArray(v)?[...v].reverse().find(x=>typeof x==='string'&&/^(#|rgb|hsl)/.test(x))||d:d;
 function paint(){ if(!map.getLayer('rc-curb')) return; const col=(suf,d)=>['match',['get','k'],'s',plain(map.getPaintProperty(LAY.s+suf,'line-color'),d),'p',plain(map.getPaintProperty(LAY.p+suf,'line-color'),d),plain(map.getPaintProperty(LAY.m+suf,'line-color'),d)];
-  safe('corner colours',()=>{ map.setPaintProperty('rc-asph','fill-color',col('','#434548')); map.setPaintProperty('rc-curb','fill-color',col('_casing','#9a9a94')); });
+  safe('corner colours',()=>{ map.setLayoutProperty('rc-gut','visibility',!window.ROADSIDE||ROADSIDE.state.asphalt?'visible':'none'); map.setPaintProperty('rc-asph','fill-color',col('','#434548')); map.setPaintProperty('rc-curb','fill-color',col('_casing','#9a9a94')); });
   if(map.getLayer('rs-walk')) safe('corner walks',()=>map.setPaintProperty('rc-walk','fill-color',map.getPaintProperty('rs-walk','line-color')));
   const g='tx-asph-road_minor'; if(map.getLayer('rc-grain')&&map.getLayer(g)) safe('corner grain',()=>{ map.setPaintProperty('rc-grain','fill-opacity',map.getPaintProperty(g,'line-opacity')*(window.ROADWEAR&&ROADWEAR.on&&ROADWEAR.look?.22:1)); map.setLayoutProperty('rc-grain','visibility',map.getLayoutProperty(g,'visibility')||'visible'); }); }
 C.paint=paint;
 SCALE.on(()=>{ YD.cancel('street corners'); C.at=null; });          // the roads are resized (js/scale.js)
 function layers(){ if(!map.getLayer('road_minor')||map.getSource(SRC)) return !!map.getSource(SRC); map.addSource(SRC,{type:'geojson',data:YD.EMPTY,maxzoom:19,tolerance:.05});
   const before=map.getLayer('road_link')?'road_link':'road_minor', add=(id,t,p)=>map.addLayer({id,type:'fill',source:SRC,minzoom:15,filter:['==',['get','t'],t],paint:Object.assign({'fill-antialias':false},p)},before);
-  add('rc-walk',2,{'fill-color':'#b4b3ac'}); add('rc-curb',0,{'fill-color':'#9a9a94'}); add('rc-asph',1,{'fill-color':'#434548'}); if(map.hasImage('tx-asphalt')) add('rc-grain',1,{'fill-pattern':'tx-asphalt','fill-opacity':.22}); paint(); return true; }
+  add('rc-walk',2,{'fill-color':'#b4b3ac'}); add('rc-curb',0,{'fill-color':'#9a9a94'}); add('rc-gut',3,{'fill-color':'#807f79'}); add('rc-asph',1,{'fill-color':'#434548'}); if(map.hasImage('tx-asphalt')) add('rc-grain',1,{'fill-pattern':'tx-asphalt','fill-opacity':.22}); paint(); return true; }
 /* over the sidewalks (buildings.js lifts those after us), under the streets */
 function order(){ const L=map.getStyle().layers.map(l=>l.id), top=Math.max(...['rs-walk','rs-wjoint','rs-mwj','rs-fwj','road_path_pedestrian'].map(i=>L.indexOf(i))), me=L.indexOf('rc-walk'), b=L.indexOf('road_link')>=0?'road_link':'road_minor';
   if(me<top||me>L.indexOf(b)) for(const i of IDS) if(map.getLayer(i)) map.moveLayer(i,b); }

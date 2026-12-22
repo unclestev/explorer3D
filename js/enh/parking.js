@@ -283,11 +283,11 @@ function layers(){ safe('parking layers',()=>{
   if(!map.getSource('pk-green')) map.addSource('pk-green',{type:'geojson',data:{type:'FeatureCollection',features:P.green}});
   if(!map.getLayer('pk-grass')&&map.hasImage('tx-lawn')) map.addLayer({id:'pk-grass',type:'fill',source:'pk-green',minzoom:14,paint:{'fill-pattern':'tx-lawn','fill-opacity':1}},before);
   if(!map.getLayer('pk-gcurb')) map.addLayer({id:'pk-gcurb',type:'line',source:'pk-green',minzoom:15,layout:{'line-join':'round'},
-    paint:{'line-color':'#c9c7c0','line-width':['interpolate',['exponential',2],['zoom'],15,.3,22,20],'line-opacity':.95}},before);
+    paint:{'line-color':'#c9c7c0','line-width':['interpolate',['exponential',2],['zoom'],15,.17,22,11],'line-opacity':.95}},before);
   if(!map.getSource('pk-isl')) map.addSource('pk-isl',{type:'geojson',data:EMPTY,tolerance:0});
   if(!map.getLayer('pk-igrass')&&map.hasImage('tx-lawn')) map.addLayer({id:'pk-igrass',type:'fill',source:'pk-isl',minzoom:14,paint:{'fill-pattern':'tx-lawn','fill-opacity':1}},before);
   if(!map.getLayer('pk-icurb')) map.addLayer({id:'pk-icurb',type:'line',source:'pk-isl',minzoom:15,layout:{'line-join':'round'},
-    paint:{'line-color':'#c9c7c0','line-width':['interpolate',['exponential',2],['zoom'],15,.3,22,20],'line-opacity':.95}},before);
+    paint:{'line-color':'#c9c7c0','line-width':['interpolate',['exponential',2],['zoom'],15,.17,22,11],'line-opacity':.95}},before);
   if(!map.getSource('pk-edge')) map.addSource('pk-edge',{type:'geojson',data:EMPTY,tolerance:0});
   if(map.getLayer('pk-curb')&&map.getLayer('pk-curb').source!=='pk-edge') map.removeLayer('pk-curb');
   if(!map.getLayer('pk-curb')) map.addLayer({id:'pk-curb',type:'line',source:'pk-edge',minzoom:14,layout:{'line-join':'round','line-cap':'round'},

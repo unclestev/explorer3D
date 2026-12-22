@@ -33,3 +33,7 @@ test('a lane through a lot gets the lot\'s own asphalt over its curbs, as far as
   for(const ql of [0,2]){ const r=of(build([road('service',0),road('service',60)],{ql}),'skin'); A.strictEqual(r.length,1); const q=pts(r[0]).map(X); A.ok(Math.abs(Math.min(...q)+30)<1.6&&Math.abs(Math.max(...q)-40)<1.6,q.join()); }
   const s=of(build([road('service',60,{service:'parking_aisle'})]),'skin'); A.strictEqual(s.length,1); delete c.PARKING; });
 test('driveway pads and field paint stay above the lot lanes',()=>{ for(const f of ['js/enh/buildings.js','js/enh/fields.js']) A.ok(read(f).includes('road_service_track$|^rw-skin'),f); });
+test('curbs are a real width, and the gutter fits inside them',()=>{ const src=read('js/enh/roads.js'), w=new Function(src.match(/const EDGE_W=.*;/)[0]+src.match(/const ROAD_W=[\s\S]*?\]\];/)[0]+'return {EDGE_W,ROAD_W};')();
+  for(const [id,edge] of [['road_minor_casing',.45],['road_secondary_tertiary_casing',.45],['road_service_track_casing',.15],['road_link_casing',.15],['road_motorway_casing',.7],['bridge_street_casing',.7]]) A.strictEqual(w.EDGE_W(id)/2,edge,id);
+  const wide=id=>w.ROAD_W.find(([re])=>re.test(id))[1], g=layers.find(l=>l.id==='rw-gutter').paint['line-width'];      // ['match',class,[..],w,[..],w,w]
+  for(const [id,at] of [['road_secondary_tertiary',3],['road_trunk_primary',5],['road_minor',6]]) A.ok(Math.abs(g[at]-wide(id)-.6)<1e-9,id); });

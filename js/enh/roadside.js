@@ -28,7 +28,7 @@ const ROADRE=/^(road|bridge)_/, SKIP=/rail|hatching|transit|arrow|path|pedestria
 /* road_service_track is the style's layer for service roads (parking aisles, driveways, alleys) AND farm tracks: it gets the asphalt colour
    for service roads only, so lots and driveways read like the streets (they were left the map's white) */
 function roadLayers(){ return map.getStyle().layers.filter(l=>(l['source-layer']==='transportation'||l.source==='roads-smooth')&&l.type==='line'&&ROADRE.test(l.id)&&!SKIP.test(l.id)&&(!/track/.test(l.id)||/service_track/.test(l.id))); }
-function asphaltColour(id){ if(/_casing$/.test(id)) return /motorway|trunk/.test(id)?'#8a8b86':'#9a9a94';   // concrete curb / shoulder
+function asphaltColour(id){ if(/_casing$/.test(id)) return /motorway|trunk/.test(id)&&!/^road_trunk/.test(id)?'#8a8b86':'#a8a79f';   // concrete shoulder / curb
   return /motorway/.test(id)?'#36383b':/trunk|primary/.test(id)?'#3b3d40':/secondary|tertiary/.test(id)?'#3f4144':'#434548'; }
 function applyAsphalt(){ if(!map.isStyleLoaded||!map.getStyle()) return;
   for(const l of roadLayers()){ const id=l.id;
