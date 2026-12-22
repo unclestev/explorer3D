@@ -1205,7 +1205,7 @@ function setMedium(m){
   else if(was==='ice'){ W.v=Math.min(Math.abs(W.v),RUNV)*Math.sign(W.v); W.vx=W.vy=0; toast('Skates off',1200); }
   else if(was==='swim') toast('Out of the water',1200);
   pose(); }
-function walkStep(dt,st,gas,now){
+function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in slices of a slow frame (game.js step): only the last one draws
   if(window.PLAY&&PLAY.locked()){ st=0; gas=0; W.v=0; }             /* at the dart line: your feet stay put and the keys aim */
   if(every('wmed',.1)) setMedium(mediumNow());
   const swim=W.medium==='swim', skate=W.medium==='ice';
@@ -1283,6 +1283,8 @@ function walkStep(dt,st,gas,now){
   else if(W.amp<.02) W.phase=0;
   if(W.jumpV||W.jumpY){ W.jumpV-=18*dt; W.jumpY+=W.jumpV*dt; if(W.jumpY<=0){ W.jumpY=0; W.jumpV=0; } }
   W.air=W.jumpY;
+  if(!fin) return;
+  dt=tot;
   const anim=W.amp>.004||!!W.medium||W.jumpY>0; if(anim) pose(); else if(W.air||person.position.y) pose();
 
   // HUD + background jobs (same as driving)
@@ -1382,7 +1384,7 @@ function jump(){
   W.jumpV=4.3; W.jumpY=.001; return true;
 }
 window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (portals.js: back from another game) */
-  inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now)=>{ try{ walkStep(dt,st,gas,now); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
+  inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now,fin,tot)=>{ try{ walkStep(dt,st,gas,now,fin,tot); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
   parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), jump:()=>safe('jump',jump), view:()=>safe('view',view), setView:v=>safe('view',()=>setView(v)), firstPerson:()=>wantFirst(), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
   insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),
   perf:PERF, camx:CAMX, fpv:FPV,

@@ -3703,7 +3703,7 @@ CK.view=function(dt){
   const v=S.v||0, lon=dt>0?(v-(CK.pv==null?v:CK.pv))/dt:0, lat=v*v*Math.tan(S.steer||0)/WB; CK.pv=v;
   const H0=CK.head||(CK.head={x:0,z:0,vx:0,vz:0});
   const tx=clamp(-lat/9.8,-1,1)*.045, tz=clamp(-lon/9.8,-1.2,1.2)*.05;
-  H0.vx+=((tx-H0.x)*60-H0.vx*11)*dt; H0.vz+=((tz-H0.z)*60-H0.vz*11)*dt; H0.x+=H0.vx*dt; H0.z+=H0.vz*dt;
+  for(let i=0,n=Math.max(1,Math.ceil(dt/.05-1e-6)),d=dt/n;i<n;i++){ H0.vx+=((tx-H0.x)*60-H0.vx*11)*d; H0.vz+=((tz-H0.z)*60-H0.vz*11)*d; H0.x+=H0.vx*d; H0.z+=H0.vz*d; }   // (a slow frame in slices: the spring would fly apart)
   const ex=P.eye[0]+.1*Math.sin(yr)+H0.x, ez=P.eye[2]+.1*(1-Math.cos(yr))-H0.z, eh=P.eye[1]+(S.by||0)*.5-Math.abs(H0.z)*.15;
   const Dpx=.5*H/Math.tan(fov*DEG/2), pr=pitch*DEG, m=eh/(Dpx*Math.cos(pr)), z=Math.min(24,Math.log2(78271.517*Math.cos(S.lat*DEG)/m));
   const mm=78271.517*Math.cos(S.lat*DEG)/Math.pow(2,z);              // the zoom may have been capped: use what the map will draw

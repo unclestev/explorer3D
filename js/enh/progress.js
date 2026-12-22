@@ -52,13 +52,26 @@ function penalty(kind,pts,msg){
   pop(msg+'  −'+pts,2400); emit('violation',{kind}); save(true);
 }
 const watch=new Map();                                              // stop sign / light -> what happened as you passed it
-let tickT=Date.now();
+let tickT=Date.now(), ctlSeen=null, redT=0;
 onTick(100,function drivingTick(){
   const now=Date.now(), dt=Math.min(1,(now-tickT)/1000); tickT=now;
   if(!driving()){ watch.clear(); speedT=0; wasSmashing=false; return; }
   const x=S.lng*MLNG, y=S.lat*MLAT, mph=Math.abs(S.v)*2.237, OX=YD.OX;
   // stop signs and lights you drive over (within a few metres of the post's spot on your road)
-  if(OX){ const check=(list,kind)=>{ for(const o of list){ const d=Math.hypot(o.x-x,o.y-y); let w=watch.get(o);
+  /* the signs and lights the game shows, one per approach (traffic.js): what counts is how you cross into the junction from that side
+     (3 m short of its middle), and only your own approach's light, not the cross street's */
+  const C=window.TRAFFIC&&TRAFFIC.approaches?TRAFFIC.approaches():null, L=C?C.unmatched:OX;
+  if(ctlSeen!==(C&&C.controls)){ ctlSeen=C&&C.controls; watch.clear(); }
+  if(C){ const h=rad(S.hdg), sg=S.v<0?-1:1, hx=Math.sin(h)*sg, hy=Math.cos(h)*sg;
+    for(const c of C.controls){ const s=c.seg, dx=x-s.b.x, dy=y-s.b.y; if(Math.abs(dx)>60||Math.abs(dy)>60){ watch.delete(c); continue; }
+      if(hx*s.ux+hy*s.uy<.7||Math.abs(dx*s.uy-dy*s.ux)>9){ watch.delete(c); continue; }
+      const f=dx*s.ux+dy*s.uy; let w=watch.get(c); if(!w){ w={f,minV:mph}; watch.set(c,w); }
+      if(f>-30&&f<0) w.minV=Math.min(w.minV,mph);
+      if(w.f<-3&&f>=-3){
+        if(c.k==='sig'){ if(mph>5&&lightState(c.ph)==='r'&&now-redT>4000){ redT=now; penalty('red',8,'🚦 Ran a red light'); } }
+        else if(w.minV>3) penalty('stop',5,'🛑 Rolled through a stop sign'); }
+      w.f=f; } }
+  if(L){ const check=(list,kind)=>{ for(const o of list){ const d=Math.hypot(o.x-x,o.y-y); let w=watch.get(o);
       if(d>45){ if(w) watch.delete(o); continue; }
       if(!w){ w={minD:d,minV:mph,red:false,done:false}; watch.set(o,w); } if(w.done) continue;
       if(d<w.minD) w.minD=d; if(d<30) w.minV=Math.min(w.minV,mph);
@@ -66,7 +79,7 @@ onTick(100,function drivingTick(){
       if(d>w.minD+8){ w.done=true;
         if(kind==='sig'&&w.minD<6&&w.red) penalty('red',8,'🚦 Ran a red light');
         else if(kind==='stop'&&w.minD<4.5&&w.minV>3) penalty('stop',5,'🛑 Rolled through a stop sign'); } } };
-    check(OX.stops||[],'stop'); check(OX.sigs||[],'sig'); }
+    check(L.stops||[],'stop'); check(L.sigs||[],'sig'); }
   // speeding: more than 5 mph over the limit
   const lim=YD.limit;
   if(lim&&mph>lim+5){ speedT+=dt; P.safe.speed+=dt;

@@ -77,10 +77,10 @@ function hit(nLng,nLat,h,NOSE){
   const sg=S.v<0?-1:1, sh=Math.sin(h), ch=Math.cos(h), sp=Math.abs(S.v);
   const cx=nLng*MLNG, cy=nLat*MLAT, nx=cx+sh*NOSE*sg, ny=cy+ch*NOSE*sg;
   // trees: the trunk stops the nose; a trunk off to one side is a glancing blow that knocks speed off and shoves the car away
-  const R=1.5, tp=window.PARKWAY&&PARKWAY.pts.length?treePts.concat(PARKWAY.pts):treePts; let seen=-1;
-  for(let i=0;i<tp.length;i+=2){
-    const dx=tp[i]-nx; if(dx>R||dx<-R) continue; const dy=tp[i+1]-ny; if(dy>R||dy<-R||dx*dx+dy*dy>R*R) continue;
-    const fx=tp[i]-cx, fy=tp[i+1]-cy, fwd=(fx*sh+fy*ch)*sg, lat=fx*ch-fy*sh;      // lat > 0: trunk to the car's right
+  const R=1.5, n0=treePts.length, pk=window.PARKWAY?PARKWAY.pts:[], N=n0+pk.length; let seen=-1;   // two lists read as one, without copying them every frame
+  for(let i=0;i<N;i+=2){ const tp=i<n0?treePts:pk, j=i<n0?i:i-n0;
+    const dx=tp[j]-nx; if(dx>R||dx<-R) continue; const dy=tp[j+1]-ny; if(dy>R||dy<-R||dx*dx+dy*dy>R*R) continue;
+    const fx=tp[j]-cx, fy=tp[j+1]-cy, fwd=(fx*sh+fy*ch)*sg, lat=fx*ch-fy*sh;      // lat > 0: trunk to the car's right
     if(fwd<=0) continue;                                           // behind the way you're going: you can always pull away
     seen=i;
     if(Math.abs(lat)>.75){ if(lastTree===i) continue; lastTree=i;   // glancing: once per tree

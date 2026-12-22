@@ -266,6 +266,18 @@ function bridge(n,seg){ const out=[], cx=Math.floor(n.x), cy=Math.floor(n.y);
   return out; }
 function turnCap(s1,s2){ const c=s1.ux*s2.ux+s1.uy*s2.uy; return c>.95?1e9:c>.7?mph2w(22):c>.2?mph2w(15):mph2w(10); }
 
+/* You on foot (owner 2026-12-21, code review: cars drove straight through you): a car stops short of you if you're in its lane, or
+   will have walked into it by the time it arrives. Looks along the lane it will really take, bends and turns included.
+   Returns the fastest it may go now. */
+function laneAt(a,d){ let i=0, s=a.s+d; while(i<a.path.length-1&&s>a.path[i].len){ s-=a.path[i].len; i++; }
+  return pos(i?{path:a.path.slice(i,i+2),prev:a.path[i-1],s}:{path:a.path,prev:a.prev,s}); }
+function forWalker(a,px,py,pv,ph,B,mine){
+  const R=Math.min(90,a.v*a.v/(2*B)+14+mine), RR=2.1*2.1; if(Math.hypot(px-a.px,py-a.py)>R+6) return 1e9;
+  const vx=Math.sin(ph)*pv, vy=Math.cos(ph)*pv;
+  for(let d=0;d<=R;d+=1.5){ const p=laneAt(a,d), dx=px-p[0], dy=py-p[1], t=Math.min(1.2,d/Math.max(a.v,2)), ex=dx+vx*t, ey=dy+vy*t;
+    if(dx*dx+dy*dy<RR||ex*ex+ey*ey<RR) return Math.sqrt(2*B*Math.max(0,d-3.2-mine)); }
+  return 1e9; }
+
 function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   // plan the road ahead far enough to brake for anything on it
   const LA=Math.max(60,a.v*a.v/(2*B)+40);
@@ -298,9 +310,11 @@ function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   const gap=(ox,oy,ohx,ohy,ov,theirs)=>{ const dx=ox-x, dy=oy-y, fd=dx*hx+dy*hy, lat=Math.abs(dx*hy-dy*hx);
     if(fd>0&&fd<70&&lat<3.2&&(ohx*hx+ohy*hy)>.5) allow=Math.min(allow,Math.sqrt(Math.max(0,ov*ov*.8+2*B*Math.max(0,fd-11-mine-(theirs||0))))); };
   for(const o of T.agents) if(o!==a&&o.path) gap(o.px,o.py,Math.sin(o.hd),Math.cos(o.hd),o.v,long(o));
-  gap(px,py,Math.sin(ph),Math.cos(ph),Math.max(0,pv));
+  let brk=1.6;
+  if(mode==='walk'){ if(!(window.WALK&&WALK.inside&&WALK.inside.rec)){ const w=forWalker(a,px,py,pv,ph,B,mine); if(w<allow){ allow=w; brk=3; } } }   // brakes hard for a person
+  else gap(px,py,Math.sin(ph),Math.cos(ph),Math.max(0,pv));
   if(a.hold>0){ a.hold-=dt; allow=0; }                             // just been in a bump with you (js/enh/feel.js): stay put a moment
-  a.v=a.v<allow?Math.min(allow,a.v+ACC*dt):Math.max(allow,a.v-B*1.6*dt); if(a.v<.05&&allow<.3) a.v=0;
+  a.v=a.v<allow?Math.min(allow,a.v+ACC*dt):Math.max(allow,a.v-B*brk*dt); if(a.v<.05&&allow<.3) a.v=0;
   a.s+=a.v*dt/mv;                                                  // in a bend the lane is a little shorter/longer than the road it rounds
   while(a.path.length&&a.s>a.path[0].len){ a.s-=a.path[0].len; a.prev=a.path.shift(); }
   if(!a.path.length) return false;
@@ -392,13 +406,14 @@ function frame(dt){
   const now=performance.now(), doOcc=now-occT>(POWER?600:250); if(doOcc) occT=now;
   const sc=EXAG/m, night=tailOff.color.r>.7;
   T.parts.tail.color.setHex(night?0xd01c24:0x8a1216); T.parts.head.color.setHex(night?0xfffbe0:0xe8ecf2);
-  let any=false; const near=[];
+  let any=false; const near=[], DN=Math.max(1,Math.ceil(dt/.05-1e-6));      // a slow frame is driven in slices of 50 ms at most
   while(T.agents.length<MAXCARS()){ const a={mesh:carMesh()}; T.agents.push(a); if(spawn(a,60,420)) a.f=a.mesh.userData.slow; else a.path=null; }
   while(T.agents.length>MAXCARS()){ const a=T.agents.pop(); T.group.remove(a.mesh); }
   for(const a of T.agents){
     if(!a.path){ if(!spawn(a,180,420)){ a.mesh.visible=false; continue; }
       T.group.remove(a.mesh); a.mesh=carMesh(); a.fade=0; a.prevHd=null; a.f=a.mesh.userData.slow; }   // a different car each trip
-    if(!drive(a,dt,px,py,pv,ph)||Math.hypot(a.px-px,a.py-py)>560){ a.path=null; a.mesh.visible=false; continue; }
+    let going=true; for(let i=0;i<DN&&going;i++) going=drive(a,dt/DN,px,py,pv,ph);
+    if(!going||Math.hypot(a.px-px,a.py-py)>560){ a.path=null; a.mesh.visible=false; continue; }
     if(doOcc) a.occ=hiddenByBuilding(a,camX,camY,camH);
     const g=a.mesh; g.visible=!a.occ; if(a.occ) continue;
     const dx=a.px-px, dy=a.py-py, f=dx*sb+dy*cb, r=dx*cb-dy*sb;          // metres ahead / to the right of the camera's view
@@ -446,5 +461,8 @@ function hiddenGeo(a,camX,camY,camH){ const dx=camX-a.px, dy=camY-a.py, D=Math.h
   for(let s=4;s<Math.min(D,260);s+=7){ const qx=a.px+ux*s, qy=a.py+uy*s, lng=qx/MLNG, lat=qy/MLAT, line=1+(camH-1)*s/D;
     for(const f of geoBlocks(lng,lat)){ const pr=f.properties||{}, h=+(pr.render_height??pr.height??6)||6; if(h>line&&contains(f.geometry,lng,lat)) return true; } }
   return false; }
-window.TRAFFIC={occMesh:()=>OCC.mesh,occRebuild:()=>{ OCC.dirty=true; OCC.job=null; safe('building blockers',buildOcc); },rescale:(r)=>{ for(const sg of T.segs||[]) sg.v*=r; for(const a of T.agents||[]) a.v*=r; },hidden:(o,x,y,h)=>{ try{ return hiddenByBuilding(o,x,y,h); }catch(e){ return false; } }, frame:(dt)=>{ try{ return frame(dt); }catch(e){ console.warn('traffic',e); return false; } }, state:T, setOn};
+/* the signs and lights as they stand, one per approach ({k,ph,seg,…}), or null while there are none for the current map data: signs.js
+   draws these, so anything that judges a light (autopilot.js, progress.js) must read the same ones */
+const approaches=()=>T.controls&&YD.OX&&T.oxAt===YD.OX.at?T:null;
+window.TRAFFIC={approaches,occMesh:()=>OCC.mesh,occRebuild:()=>{ OCC.dirty=true; OCC.job=null; safe('building blockers',buildOcc); },rescale:(r)=>{ for(const sg of T.segs||[]) sg.v*=r; for(const a of T.agents||[]) a.v*=r; },hidden:(o,x,y,h)=>{ try{ return hiddenByBuilding(o,x,y,h); }catch(e){ return false; } }, frame:(dt)=>{ try{ return frame(dt); }catch(e){ console.warn('traffic',e); return false; } }, state:T, setOn};
 })();

@@ -1113,7 +1113,7 @@ const mapEl=document.getElementById('map');
 const LEFT_CC=new Set(('gb ie im je gg mt cy jp au nz za in pk bd lk np bt th my sg id bn tl hk mo ke ug tz zm zw mw mz bw na sz ls mu sc '+
   'jm tt bb bs gy sr ag dm gd kn lc vc ky vg vi bm tc ai ms fk sh pn fj pg sb to ws ki tv nr ck nu nf mv').split(' '));
 let COUNTRY='';
-function driveSide(){ let p='auto'; try{ p=localStorage.getItem('ydSide')||'auto'; }catch(e){}
+function driveSide(){ let p=driveSide.p; if(!p){ p='auto'; try{ p=localStorage.getItem('ydSide')||'auto'; }catch(e){} driveSide.p=p; }   /* asked many times a frame: read once (settings.js updates it) */
   if(p==='right') return 1; if(p==='left') return -1; return LEFT_CC.has(COUNTRY)?-1:1; }
 /* ---------- TOWN / COUNTY ---------- */
 let gLat=null,gLng=null,gBusy=false,gTime=0;
@@ -1557,17 +1557,27 @@ function updateRoadX(){ if(!roadxEl) return; const H=['N','NE','E','SE','S','SW'
     if(xnextEl.textContent!==tx){ xnextEl.textContent=tx; xnextEl.style.display=tx?'':'none'; } } }
 const xnextEl=document.getElementById('xnext');
 function every(k,sec){ const t=last/1000; if(tick[k]===undefined||t-tick[k]>=sec){ tick[k]=t; return true; } return false; }
-let lastStep=0;
+let lastStep=0, capDue=0;
 function loop(now){
   if(window.PORTAL&&PORTAL.open){ last=now; requestAnimationFrame(loop); return; }   /* another experience is open on top (js/enh/portals.js): this game rests */
-  if(CAP30() && now-lastStep<30){ if(window.QUAL) QUAL.frame(now,false,0); requestAnimationFrame(loop); return; }   // ~30 fps (Low; Medium on touch devices)
+  /* ~30 fps (Low; Medium on touch devices), kept against a running clock: "at least 30 ms since the last frame" gave only 25 fps on
+     50 and 75 Hz screens, and Auto could then never step up. A frame within 4 ms of its due time counts as on time (even pacing). */
+  if(CAP30()){
+    if(now<capDue-3.5&&capDue-now<100){ if(window.QUAL) QUAL.frame(now,false,0); requestAnimationFrame(loop); return; }
+    capDue=Math.abs(now-capDue)<4?now+1000/30:Math.max(capDue+1000/30,now+16); }
   lastStep=now; const t0=performance.now();
   try{ step(now); }catch(e){ if(!loop.err){loop.err=1; const d=document.createElement('pre'); d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#7f1d1d;color:#fff;font:12px monospace;padding:10px;white-space:pre-wrap;border-radius:8px'; d.textContent='LOOP ERROR: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,4).join('\n'); document.body.appendChild(d);} }
   if(window.QUAL) QUAL.frame(now,true,performance.now()-t0);     // frame timing for auto quality + the ?fps=1 meter (js/enh/quality.js)
   requestAnimationFrame(loop);
 }
+/* One drawn frame. The world moves by the real time that passed, in slices of at most 50 ms: a slow frame used to count as 50 ms, so
+   below 20 fps the whole game ran in slow motion. Only the last slice (fin) draws; tot = the whole frame's time, for everything
+   that is only looked at once per frame. Over 0.6 s is a pause (hidden tab, a freeze), not driving time. */
 function step(now){
-  const dt=Math.min((now-last)/1000,.05); last=now; frame++;
+  const el=(now-last)/1000, tot=el>.6?.05:Math.max(0,Math.min(el,.4)), n=Math.max(1,Math.ceil(tot/.05-1e-6)); last=now; frame++;
+  step.dm=0; for(let i=1;i<=n;i++) stepPart(now,tot/n,i===n,tot);
+}
+function stepPart(now,dt,fin,tot){
   // inputs (keyboard eases like an analog stick)
   const ease=(v,p,n)=>{ if(p)v+=dt*4; else if(n)v-=dt*4; else v*=Math.exp(-dt*8); return Math.max(-1,Math.min(1,v)); };
   kS=ease(kS,KH('steerR'),KH('steerL')); kG=ease(kG,KH('gas'),KH('brake'));
@@ -1592,9 +1602,9 @@ function step(now){
   if(window.IGN&&!IGN.drive()&&(mode==='car'||mode==='tractor')){ if(window.AUTO&&AUTO.on) AUTO.takeover(); gas=S.v>.5?Math.min(0,gas):S.v<-.5?Math.max(0,gas):0; }
   if(window.GOLF){ const gi=GOLF.input(st,gas,dt); if(gi){ st=gi[0]; gas=gi[1]; } }   /* standing over a golf ball (js/enh/golfplay.js): steering aims */
   S.gas=gas; S.stIn=st;                                            // pedal + steering input for add-ons (engine sound, cockpit wheel)
-  if(mode==='glider'){ glideStep(dt,st,gas,now); return; }
-  if(mode==='jet'&&window.JET){ JET.step(dt,now,{WH,kS,tSteer,tGas}); return; }
-  if(mode==='walk'&&window.WALK){ WALK.step(dt,st,gas,now); return; }   // on foot (js/enh/walk.js)
+  if(mode==='glider'){ if(fin) glideStep(tot,st,gas,now); return; }
+  if(mode==='jet'&&window.JET){ if(fin) JET.step(tot,now,{WH,kS,tSteer,tGas}); return; }
+  if(mode==='walk'&&window.WALK){ WALK.step(dt,st,gas,now,fin,tot); return; }   // on foot (js/enh/walk.js)
 
   // longitudinal
   let a=0, braking=false;
@@ -1730,6 +1740,9 @@ function step(now){
       if(!(step.shoreT>performance.now())){ step.shoreT=performance.now()+6000; toast('🏝️ Shore ahead: pick a car (or the tractor) in ⚙️ Car to drive on land',3500); } } }
   smashing=inBuilding||step.crashT>0;
   if(!blocked){ S.lat=nLat; S.lng=nLng; }
+  S.dist+=S.v*dt; step.dm+=dm;
+  if(!fin) return;                                               // more slices of this frame to come: nothing to draw yet
+  dt=tot;
 
   // road detection
   if(every('place',1)) updatePlace(); if(every('house',.25)) updateHouseFilter(false);
@@ -1829,7 +1842,6 @@ function step(now){
   if(tractorG.visible) dimModel(TRAC);
   if(boat){ boatG.rotation.z=-S.roll*1.6+Math.sin(now/420)*.03;   /* a planing boat banks INTO the turn (a car rolls out of it) */ boatG.rotation.x=S.pitch+Math.sin(now/510)*.025; boatG.position.y=-.1+Math.sin(now/360)*.05;
     if(Math.abs(S.v)>3 && every('wake',.035)) spawn(0,Math.min(3,1+Math.floor(Math.abs(S.v)/15)),1,0xf4fbff); }
-  S.dist+=S.v*dt;
   if(mode==='car') wheels.forEach(w=>{ w.spin.rotation.x=-S.dist/.38; if(w.front) w.pivot.rotation.y=-S.steer; });
   else if(mode==='tractor'){
     tWheels.forEach(w=>{ w.spin.rotation.x=S.dist/w.r; if(w.front) w.pivot.rotation.y=-S.steer; });
@@ -1839,7 +1851,7 @@ function step(now){
   tails.forEach(t=>t.material=braking?tailOn:carDark()?tailDark:tailOff);
   placePhoto(braking);
   const trafficMoving=(window.TRAFFIC?TRAFFIC.frame(dt):false)|runFrameHooks(dt);   // AI cars (js/enh/traffic.js) + add-ons
-  const live=updateFx(dt,dm,car.rotation.y);
+  const live=updateFx(dt,step.dm,car.rotation.y);
   const settling=Math.abs(tRoll-S.roll)>1e-3||Math.abs(tPitch-S.pitch)>1e-3||Math.abs(S.steer-(step.pst||0))>1e-4||braking!==step.pbr||Math.abs(S.sp)>1e-3&&!terrainOn;
   step.pst=S.steer; step.pbr=braking;
   const bob=boat&&(!POWER||frame%2===0);                         // parked boat still bobs, at half rate in saver

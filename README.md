@@ -9,6 +9,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
 - `manifest.webmanifest`, `favicon.ico`, `icons/` — app name and icons (Yorkville Foxes logo) for the home-screen app and browser tab
 - `css/style.css` — HUD, controls and overlay styles
 - `js/errors.js` — on-screen error overlay (phones have no console)
+- `js/store.js` — safe saving: when the browser's storage is full, drops saved map lookups and tries again
 - `js/update.js` — picks up new versions without reinstalling the home-screen app (compares the `?v=` numbers in a fresh index.html)
 - `js/lib/GLTFLoader.js` — three.js r128 model loader (vendored; MapLibre and three.js themselves come from CDNs)
 - `js/game.js` — map, player vehicles (`CARS`: Explorer ST, Explorer XLT, Escalade, F-150 Raptor R, Navigator, 2019 Navigator, Aviator, Expedition, Javelin AMX, 70's Muscle Car, Model Y, Model X, Time Machine, tractor, snow plow, snowmobile, boat, hang glider), physics and steering, camera, compass, pedals, trees, graphics levels, road data, Overpass queue, building hides (`applyHides`), and putting map images back if the map loses them

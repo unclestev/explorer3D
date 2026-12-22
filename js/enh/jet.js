@@ -318,7 +318,7 @@ function readout(now){
 /* ---------- one frame (game.js step) ---------- */
 function frameStep(dt,now,I){
   const c=inputs(dt,I);
-  fly(dt,c);
+  for(let i=0,n=Math.max(1,Math.ceil(dt/.05-1e-6));i<n;i++) fly(dt/n,c);       // a slow frame in slices
   G.alt=J.alt;                                     // the level of detail while flying (js/enh/glidelod.js) reads it
   S.v=0; S.gas=0;
   if(J.view==='hud'){ hudCam(dt); hud.style.display='block'; drawHud(); bar.classList.remove('on'); }

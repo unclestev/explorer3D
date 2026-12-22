@@ -7,7 +7,7 @@ const {ENH,safe,onTick,psd}=YD;
 const btn=document.getElementById('navAuto');
 const B=6;                                      // planned braking, game m/s^2 (full brakes are ~28)
 const CAN=()=>mode==='car'||mode==='tractor';
-const A={on:false,i:0,route:null,oxAt:null,stops:[],passed:new Set(),waitT:0,lastTarget:0,
+const A={on:false,i:0,route:null,oxAt:null,ctl:null,stops:[],passed:new Set(),waitT:0,lastTarget:0,
   lane:1.6,laneT:0,off:0,pass:0,passCar:null,blockT:0,why:'',sig:0,sigEnd:0,sigDone:-1,sigT:0};
 
 /* Traffic (owner 2026-11-20: "sometimes gets stuck behind a car and it just stops there… navigate around other cars").
@@ -67,15 +67,24 @@ function pointAt(s,hint){ const c=YD.NAV.cum, P=YD.NAV.pts; let j=Math.max(0,Mat
 function findStops(){
   const N=YD.NAV, P=N.pts, OX=YD.OX||{stops:[],sigs:[]}, out=[];
   const bb=[1e18,1e18,-1e18,-1e18]; for(const p of P){ if(p[0]<bb[0])bb[0]=p[0]; if(p[1]<bb[1])bb[1]=p[1]; if(p[0]>bb[2])bb[2]=p[0]; if(p[1]>bb[3])bb[3]=p[1]; }
+  // the signs and lights the game shows, one per approach (traffic.js): only those facing the way the route arrives count
+  const C=ctlNow(), same=A.route===P, was=same?A.stops.filter(s=>A.passed.has(s.id)):[];
+  if(C) for(const c of C.controls){ const n=c.seg.b; if(n.x<bb[0]-9||n.x>bb[2]+9||n.y<bb[1]-9||n.y>bb[3]+9) continue;
+    let bd=7, at=-1; for(let i=0;i<P.length-1;i++){ const [d,t]=psd(n.x,n.y,P[i][0],P[i][1],P[i+1][0],P[i+1][1]); if(d>=bd) continue;
+      const s=N.cum[i]+t*(N.cum[i+1]-N.cum[i]), p=pointAt(Math.max(0,s-9),i), q=pointAt(Math.max(0,s-1.5),i), l=Math.hypot(q[0]-p[0],q[1]-p[1]);
+      if(l>.5&&((q[0]-p[0])*c.seg.ux+(q[1]-p[1])*c.seg.uy)/l>.7){ bd=d; at=s; } }
+    if(at>=0) out.push({id:c.k+Math.round(n.x)+','+Math.round(n.y)+'@'+Math.round(at),kind:c.k,at,ph:c.ph}); }
   const scan=(list,kind)=>{ for(const o of list){ if(o.x<bb[0]-5||o.x>bb[2]+5||o.y<bb[1]-5||o.y>bb[3]+5) continue;
     let bd=1e9, at=0; for(let i=0;i<P.length-1;i++){ const [d,t]=psd(o.x,o.y,P[i][0],P[i][1],P[i+1][0],P[i+1][1]); if(d<bd){ bd=d; at=N.cum[i]+t*(N.cum[i+1]-N.cum[i]); } }
     if(bd<3.5) out.push({id:kind+o.id,kind,at,ph:hash(Math.round(o.x/60),Math.round(o.y/60))<.5?0:1}); } };
-  scan(OX.stops||[],'stop'); scan(OX.sigs||[],'sig');
+  const L=C?C.unmatched:OX; scan(L.stops||[],'stop'); scan(L.sigs||[],'sig');      // mapped points that match no junction (or all of them with traffic off)
   out.sort((a,b)=>a.at-b.at);
   // one stop per intersection: signals are often mapped on every approach
   A.stops=out.filter((s,k)=>k===0||s.at-out[k-1].at>12||s.kind!==out[k-1].kind);
-  A.route=N.pts; A.oxAt=OX.at; A.passed.clear();
+  A.route=N.pts; A.oxAt=OX.at; A.ctl=C&&C.controls; A.passed.clear();
+  for(const s of A.stops) if(was.some(o=>Math.abs(o.at-s.at)<12)) A.passed.add(s.id);      // same route, fresh map data: what was dealt with stays dealt with
 }
+function ctlNow(){ return window.TRAFFIC&&TRAFFIC.approaches?TRAFFIC.approaches():null; }
 /* Turn signals (owner 2026-11-21: "when auto drive is on, make the turning signals go on automatically when there's a
    turn"). Looks along the route for the next real turn (the road's heading swings more than ~35° within 20 m: a corner,
    not a gentle bend), puts that signal on ~5 s (at least 45 m) before it, and switches it off once the turn is done. It
@@ -100,7 +109,7 @@ function lightState(ph){ const t=(Date.now()/1000)%30, a=t<12?'g':t<15?'y':'r', 
 function control(dt){
   const N=YD.NAV;
   if(!N.pts||!CAN()){ stop(N.pts?'Autopilot only drives the SUV and tractor':null); return {st:0,gas:0}; }
-  if(A.route!==N.pts||A.oxAt!==(YD.OX&&YD.OX.at)) { if(A.route!==N.pts) A.sigDone=-1; findStops(); A.i=0; }
+  const cn=ctlNow(); if(A.route!==N.pts||A.oxAt!==(YD.OX&&YD.OX.at)||A.ctl!==(cn&&cn.controls)) { if(A.route!==N.pts) A.sigDone=-1; findStops(); A.i=0; }
   const P=N.pts, x=S.lng*MLNG, y=S.lat*MLAT;
   // where are we along the route?
   let bi=A.i, bd=1e18, bt=0;

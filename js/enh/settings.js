@@ -74,10 +74,10 @@ mapEl.addEventListener('pointerup',lift); mapEl.addEventListener('pointercancel'
   show(); }
 // ⚙️ Driving side: Auto (by country), Right or Left (game.js driveSide)
 { const pk=document.getElementById('sidePick'), st=document.getElementById('sideStat');
-  const show=()=>{ let v='auto'; try{ v=localStorage.getItem('ydSide')||'auto'; }catch(e){}
+  const show=()=>{ let v='auto'; try{ v=(typeof driveSide==='function'&&driveSide.p)||localStorage.getItem('ydSide')||'auto'; }catch(e){}
     if(pk) for(const b of pk.querySelectorAll('button')) b.classList.toggle('on',b.dataset.side===v);
     if(st) st.textContent=v==='auto'?'Auto follows the country you\'re in · now '+(typeof driveSide==='function'&&driveSide()<0?'left':'right'):'Traffic keeps '+v+' everywhere'; };
-  if(pk) pk.addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button[data-side]'); if(!b) return; try{ localStorage.setItem('ydSide',b.dataset.side); }catch(_){} show(); });
+  if(pk) pk.addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button[data-side]'); if(!b) return; try{ localStorage.setItem('ydSide',b.dataset.side); }catch(_){} driveSide.p=b.dataset.side; show(); });
   show(); setInterval(show,5000); }
 // ⚙️ tabs: one group of settings at a time; the last tab you picked is remembered on this device
 { const bar=document.getElementById('setTabs'), grps=[...panel.querySelectorAll('.setGrp')]; let cur='';
