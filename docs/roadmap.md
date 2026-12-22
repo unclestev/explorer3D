@@ -22,7 +22,7 @@ Whiteboard: https://claude.ai/artifact/HguUw74PvxY81LL7WyVz1y. The owner wants t
 - Known costs: draw calls on phones (~1,974 on an iPhone at Low, 29 fps); 3D terrain on weak PCs (every ground layer drawn again per terrain tile).
 
 **Questions for the owner**
-- Which machines to benchmark? **Answered 2026-12-21:** the main PC is like the one Claude Code runs on (i5-8250U, Intel UHD 620, 16 GB) but with half the memory, so about 8 GB. The owner expects to replace it very soon with a gaming PC with much more memory and a proper graphics card. So: benchmark the current main PC (the "weak PC" mark, and what the game must still run on) and the iPhone now, the gaming PC when it arrives. Judge steps 1c, 2 and 3 on the gaming PC; 0 and 1a need not wait for it.
+- Which machines to benchmark? **Answered 2026-12-21:** the main PC is like the one Claude Code runs on (i5-8250U, Intel UHD 620, 16 GB) but with half the memory, so about 8 GB. The owner expects to replace it very soon with a gaming PC with much more memory and a proper graphics card. So: benchmark the current main PC (the "weak PC" mark, and what the game must still run on) and the iPhone 16 Pro (also a device in regular use) now, the gaming PC when it arrives. Judge steps 1c, 2 and 3 on the gaming PC; 0 and 1a need not wait for it.
 - Must the phone keep every new visual? (Working guess: the PC gets extras, the phone stays smooth.)
 
 ## Known gaps and ideas, not built
