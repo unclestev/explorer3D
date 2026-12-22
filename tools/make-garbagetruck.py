@@ -104,15 +104,17 @@ for sx in (1, -1):
     box(lamps, 'Reflect', (sx*.95, 1.0, zr-.2), (.2, .1, .02))
     box(trim, 'Flap', (sx*(HW-.1)+(-.0), .52, -3.95), (.04, .5, .5))
 box(trim, 'Plate', (0, .70, zr-.06), (.46, .22, .02))
-# ---------- lift arches over the cab (two big green hoops, as in the screenshot) ----------
-def arch(z, r, ry, cy, t=.11, n=26, mat='Green'):                                      # an oval hoop: half-width r, rise ry above cy
-    pts = [np.array((r*math.cos(math.pi*k/n), cy+ry*math.sin(math.pi*k/n), z)) for k in range(n+1)]
+# ---------- lift arms: one tall hoop each side of the cab, in the plane of the truck's side (as in the screenshot) ----------
+AZ, AR, AY, AH, AX = 2.75, 1.40, .95, 3.75, 1.45                                         # hoop centre z, half-length, foot height, rise, x
+def side_arch(sx, n=30, t=.14, mat='Green'):
+    pts = [np.array((sx*AX, AY+AH*math.sin(math.pi*k/n), AZ+AR*math.cos(math.pi*k/n))) for k in range(n+1)]
     for a, b in zip(pts[:-1], pts[1:]): cyl(body, mat, a, b, t, 10, caps=False)
-    for a in pts[1:-1]: cyl(body, mat, a-np.array((0, 0, .001)), a+np.array((0, 0, .001)), t*1.02, 10, caps=True)   # round the joints
-    for sx in (1, -1): cyl(body, mat, (sx*r, cy, z), (sx*r, .75, z), t, 10)             # the legs down to the frame
-for z in (3.1, 2.3): arch(z, 1.5, 2.6, 1.1, t=.14)
-for k in range(1, 6):                                                                    # cross-ties between the two hoops
-    a = math.pi*k/6; cyl(body, 'Green', (1.5*math.cos(a), 1.1+2.6*math.sin(a), 3.1), (1.5*math.cos(a), 1.1+2.6*math.sin(a), 2.3), .06, 8)
+    for a in pts[1:-1]: cyl(body, mat, a-np.array((.001, 0, 0)), a+np.array((.001, 0, 0)), t*1.02, 10, caps=True)   # round the joints
+    for ez in (AZ+AR, AZ-AR): cyl(body, mat, (sx*AX, AY, ez), (sx*AX, .75, ez), t, 10)                 # the legs down to the frame
+for sx in (1, -1): side_arch(sx)
+cyl(body, 'Green', (-AX, AY+AH, AZ), (AX, AY+AH, AZ), .12, 10)                         # cross beam over the cab roof joining the two hoops
+box(body, 'GreenDark', (0, AY+AH-.25, AZ+.7), (2*AX-.1, .07, 1.2))                      # a curved cab-roof canopy piece, as in the picture
+for sx in (1, -1): cyl(body, 'GreenDark', (sx*AX, 1.05, AZ+AR), (sx*1.2, 1.05, AZ+AR+.05), .1, 10)   # arm from each hoop's front leg to the tray
 # ---------- front hopper tray in the lifting arms: an open box with a lip, green, with reflective tape ----------
 HZ0, HZ1, HY0, HY1 = 3.92, 5.1, .66, 1.85
 box(body, 'GreenDark', (0, HY0+.04, (HZ0+HZ1)/2), (2.3, .08, HZ1-HZ0))                  # floor
@@ -121,19 +123,17 @@ for sx in (1, -1): box(body, 'Green', (sx*1.15, (HY0+HY1)/2, (HZ0+HZ1)/2), (.08,
 box(body, 'Green', (0, (HY0+HY1)/2+.15, HZ0), (2.3, HY1-HY0-.3, .08))                   # back wall (shorter, towards the cab)
 box(trim, 'GreenDark', (0, HY1+.02, HZ1), (2.34, .06, .12))                             # front lip
 for k in range(8): box(body, 'Reflect' if k % 2 == 0 else 'ReflectW', (-.98+k*.28+.14, HY0+.28, HZ1+.045), (.28, .14, .01))
-for sx in (1, -1):                                                                       # lifting arms: beams outside the cab to the tray
-    cyl(body, 'GreenDark', (sx*1.5, 1.0, 2.3), (sx*1.20, 1.15, HZ0+.1), .1, 10)
 for x in (-.85, -.28, .28, .85): box(trim, 'Yellow', (x, .62, CF+.17), (.5, .22, .22))   # yellow / black bumper blocks across the cab front
 for x in (-.56, 0, .56): box(trim, 'Hazard', (x, .62, CF+.17), (.06, .23, .23))
 for sx in (1, -1):                                                                       # dark green lower cab band and a cream wedge on the body, as in the screenshot
     box(body, 'Green', (sx*(HW+.012), .98, (CF+CR)/2), (.012, .36, CF-CR))
     prism(body, 'Cream', [np.array(q) for q in ((sx*(HW+.03), 1.1, zf-.1), (sx*(HW+.03), 3.3, zf-.1), (sx*(HW+.03), 3.3, zf-.9), (sx*(HW+.03), 2.2, zf-1.9), (sx*(HW+.03), 1.1, zf-2.4))], (1, 0, 0), .01)
 # details from the screenshot: red extinguisher, hose arm, grey gas tank, a driver in a hi-vis vest, tray bumper blocks
-cyl(trim, 'Red', (HW+.09, 1.25, 1.55), (HW+.09, 1.72, 1.55), .075, 14)
-box(trim, 'Frame', (HW+.09, 1.78, 1.55), (.06, .06, .06))
-cyl(trim, 'Hose', (HW+.12, 2.7, 1.8), (HW+.55, 1.2, 2.55), .055, 10)
+cyl(trim, 'Red', (-HW-.09, 1.25, 1.55), (-HW-.09, 1.72, 1.55), .075, 14)
+box(trim, 'Frame', (-HW-.09, 1.78, 1.55), (.06, .06, .06))
+cyl(trim, 'Hose', (-HW-.12, 2.7, 1.8), (-HW-.55, 1.2, 2.55), .055, 10)
 cyl(trim, 'Tank', (-1.0, .82, .9), (1.0, .82, .9), .36, 24)
-box(body, 'Vest', (.6, 1.62, CF-.95), (.44, .52, .26)); box(body, 'Skin', (.6, 2.02, CF-.95), (.2, .22, .2)); box(body, 'GreenDark', (.6, 2.17, CF-.95), (.24, .07, .26))
+box(body, 'Vest', (-.6, 1.62, CF-.95), (.44, .52, .26)); box(body, 'Skin', (-.6, 2.02, CF-.95), (.2, .22, .2)); box(body, 'GreenDark', (-.6, 2.17, CF-.95), (.24, .07, .26))
 for sx in (1, -1): box(trim, 'Yellow', (sx*1.0, .58, HZ1+.2), (.42, .22, .26)); box(trim, 'Hazard', (sx*1.0, .58, HZ1+.2), (.05, .23, .27))
 # ---------- tank, exhaust and fuel ----------
 cyl(trim, 'Frame', (-1.22, .62, 0.2), (-1.22, .62, -.9), .30, 18)                        # fuel tank
