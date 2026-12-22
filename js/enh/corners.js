@@ -82,6 +82,7 @@ function paint(){ if(!map.getLayer('rc-curb')) return; const col=(suf,d)=>['matc
   if(map.getLayer('rs-walk')) safe('corner walks',()=>map.setPaintProperty('rc-walk','fill-color',map.getPaintProperty('rs-walk','line-color')));
   const g='tx-asph-road_minor'; if(map.getLayer('rc-grain')&&map.getLayer(g)) safe('corner grain',()=>{ map.setPaintProperty('rc-grain','fill-opacity',map.getPaintProperty(g,'line-opacity')); map.setLayoutProperty('rc-grain','visibility',map.getLayoutProperty(g,'visibility')||'visible'); }); }
 C.paint=paint;
+SCALE.on(()=>{ YD.cancel('street corners'); C.at=null; });          // the roads are resized (js/scale.js)
 function layers(){ if(!map.getLayer('road_minor')||map.getSource(SRC)) return !!map.getSource(SRC); map.addSource(SRC,{type:'geojson',data:YD.EMPTY,maxzoom:19,tolerance:.05});
   const before=map.getLayer('road_link')?'road_link':'road_minor', add=(id,t,p)=>map.addLayer({id,type:'fill',source:SRC,minzoom:15,filter:['==',['get','t'],t],paint:Object.assign({'fill-antialias':false},p)},before);
   add('rc-walk',2,{'fill-color':'#b4b3ac'}); add('rc-curb',0,{'fill-color':'#9a9a94'}); add('rc-asph',1,{'fill-color':'#434548'}); if(map.hasImage('tx-asphalt')) add('rc-grain',1,{'fill-pattern':'tx-asphalt','fill-opacity':.22}); paint(); return true; }

@@ -285,5 +285,6 @@ onReady(function holidayPick(){
   if(pk) pk.addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button[data-xmas]'); if(!b) return; level=b.dataset.xmas; try{ localStorage.setItem('ydXmas',level); }catch(_){} H.cache.clear(); was=''; paint(); });
   paint();
 });
+SCALE.on(r=>{ if(H.o) H.o[0]*=r; });
 window.HOLIDAY={wants,inSeason,state:H,build,get level(){ return level; },setLevel(v){ if(v in RATE){ level=v; H.cache.clear(); was=''; } }};
 })();

@@ -137,13 +137,14 @@ function layers(){
   if(map.getSource(SRC)) return;
   map.addSource(SRC,{type:'geojson',data:{type:'FeatureCollection',features:[]},tolerance:0,buffer:16});
   map.addSource(SRCN,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  const b=beforeId(), k=z=>Math.pow(2,z)/(156543.03*Math.cos(rad(S.lat)))/.72;   // pixels per metre of digit height at a zoom
+  const b=beforeId(), k=z=>Math.pow(2,z)/(156543.03*Math.cos(rad(S.lat)))/.72, size=h=>['interpolate',['exponential',2],['zoom'],10,h*k(10),24,h*k(24)];   // pixels per metre of digit height at a zoom
+  SCALE.on(()=>{ for(const [id,h] of [[NUM,12],[NUM+'-s',9]]) if(map.getLayer(id)) map.setLayoutProperty(id,'text-size',size(h)); });
   map.addLayer({id:FILL,type:'fill',source:SRC,minzoom:12,paint:{'fill-color':['get','c'],'fill-opacity':1,'fill-antialias':false}},b);
   /* the digits: one layer per height, sized by zoom alone (a size that mixes zoom and a per-feature height drew them ~4x too small) */
   for(const [id,h,flt] of [[NUM,12,['>=',['get','h'],10]],[NUM+'-s',9,['<',['get','h'],10]]])
     map.addLayer({id,type:'symbol',source:SRCN,minzoom:14,filter:flt,layout:{'text-field':['get','t'],'text-font':font(),'text-rotation-alignment':'map','text-pitch-alignment':'map','text-rotate':['get','rot'],
       'text-allow-overlap':true,'text-ignore-placement':true,'text-keep-upright':false,'text-line-height':1.05,
-      'text-size':['interpolate',['exponential',2],['zoom'],10,h*k(10),24,h*k(24)]},paint:{'text-color':COL.mark}},b);
+      'text-size':size(h)},paint:{'text-color':COL.mark}},b);
 }
 
 /* ---------- Overpass (best effort): real width / surface / lit tags, remembered ---------- */
@@ -218,5 +219,6 @@ onTick(3000,function airportTick(){
   if(sg==='0:0'||sg===''){ if(A.n) { O=[S.lng,S.lat]; K=[111320*Math.cos(rad(S.lat)),111320]; clear(); } A.sig=sg; return; }
   if(sg===A.sig&&moved<1200) return;
   A.sig=sg; A.at=[S.lng,S.lat]; O=[S.lng,S.lat]; K=[111320*Math.cos(rad(S.lat)),111320]; safe('airports',build); });
+SCALE.on(r=>{ if(NL.o) NL.o[0]*=r; });
 window.AIRPORTS={state:A,rebuild:()=>{ A.sig=''; A.at=null; },lights:NL};
 })();

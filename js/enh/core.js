@@ -5,12 +5,15 @@ window.YD=(()=>{
 'use strict';
 const ENH={};
 const EMPTY={type:'FeatureCollection',features:[]};
-const PXM=1/mpp(START.lat,20);                                   // screen px per metre at zoom 20
+let PXM=1/mpp(SCALE.lat,20);                                     // screen px per metre at zoom 20, for the latitude band you are in (js/scale.js)
+const MZ=new Map();                                              // every size handed out, so the layers can be resized when that band changes
 // width/offset in real metres -> zoom-scaled pixels (optional minimum pixel size)
 // metres -> pixels at every zoom; the cockpit's camera sits at zoom 22.5–24 (eye height), so the scale runs to 24 —
 // stopping at 22 drew every road and marking narrower than life from the driver's seat
-function mz(m,min){ min=min||0; const f=v=>Math.sign(m)*Math.max(min,Math.abs(v)); return ['interpolate',['exponential',2],['zoom'],14,f(m*PXM/64),24,f(m*PXM*16)]; }
-function mzE(e){ return ['interpolate',['exponential',2],['zoom'],14,['*',e,PXM/64],24,['*',e,PXM*16]]; }
+function mz(m,min){ min=min||0; const f=v=>Math.sign(m)*Math.max(min,Math.abs(v)), e=['interpolate',['exponential',2],['zoom'],14,f(m*PXM/64),24,f(m*PXM*16)]; MZ.set(JSON.stringify(e),()=>mz(m,min)); return e; }
+function mzE(e){ const x=['interpolate',['exponential',2],['zoom'],14,['*',e,PXM/64],24,['*',e,PXM*16]]; MZ.set(JSON.stringify(x),()=>mzE(e)); return x; }
+SCALE.on(()=>{ PXM=1/mpp(SCALE.lat,20); let L=[]; try{ L=map.getStyle().layers; }catch(e){}      // roads stay their real width in metres
+  for(const l of L) if(l.type==='line') for(const p of ['line-width','line-offset','line-blur','line-gap-width']){ const v=l.paint&&l.paint[p], f=Array.isArray(v)&&MZ.get(JSON.stringify(v)); if(f) safe('resize '+l.id,()=>map.setPaintProperty(l.id,p,f())); } });
 function safe(name,fn){ try{ return fn(); }catch(e){ console.warn('['+name+']',e&&e.message||e); } }
 const UNDER='building';                                          // our ground layers sit just below the buildings
 function addUnder(l){ if(!map.getLayer(l.id)) map.addLayer(l,map.getLayer(UNDER)?UNDER:undefined); }
@@ -55,5 +58,5 @@ function rrect(x,a,b,w,h,r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b
 const ISZ=['interpolate',['linear'],['zoom'],15,.2,17,.3,19.3,.47,22,1.2];   // floor on size so far signs stay legible
 const BILL={'icon-anchor':'bottom','icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport','icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-z-order':'viewport-y'};
 
-return {ENH,EMPTY,PXM,UNDER,mz,mzE,safe,addUnder,srcName,img,addImg,onReady,onTick,job,jobs,jobStat,cancel,drain,pump,inits,ticks,psd,polyDist,segX,abbr,post,octa,rrect,ISZ,BILL};
+return {ENH,EMPTY,get PXM(){ return PXM; },UNDER,mz,mzE,safe,addUnder,srcName,img,addImg,onReady,onTick,job,jobs,jobStat,cancel,drain,pump,inits,ticks,psd,polyDist,segX,abbr,post,octa,rrect,ISZ,BILL};
 })();

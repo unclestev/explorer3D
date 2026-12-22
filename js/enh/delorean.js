@@ -118,7 +118,7 @@ function fireData(){ return {type:'FeatureCollection',features:FIRE&&FIRE.pts.le
 const LAYERS=[['tm-fire-glow','#ff5a00',1.7,.6],['tm-fire','#ffb01c',.55,1],['tm-fire-core','#fff6c8',.24,1]];   /* id, colour, width m, opacity */
 function fireDraw(){ try{
   if(!map.getSource('tm-fire')){ map.addSource('tm-fire',{type:'geojson',data:fireData()});
-    for(const [id,color,w] of LAYERS){ const px=z=>w*Math.pow(2,z)*512/(40075016*.747);   /* metres -> screen pixels near 41.7 N */
+    for(const [id,color,w] of LAYERS){ const px=z=>w*Math.pow(2,z)*512/(40075016*Math.cos(S.lat*Math.PI/180));   /* metres -> screen pixels */
       map.addLayer({id,type:'line',source:'tm-fire',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':['interpolate',['exponential',2],['zoom'],14,px(14),23,px(23)],'line-blur':id==='tm-fire-glow'?6:1}}); } }
   else map.getSource('tm-fire').setData(fireData()); }catch(e){ console.warn('fire trails',e); FIRE=null; } }
 function fireFade(k){ for(const [id,,,op] of LAYERS) if(map.getLayer(id)) map.setPaintProperty(id,'line-opacity',op*k*(.82+.18*Math.random())); }

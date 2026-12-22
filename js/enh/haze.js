@@ -40,7 +40,7 @@ FRAME_HOOKS.push(function haze(){
   const on=active(), O=window.TRAFFIC&&TRAFFIC.occMesh(); let ch=false; if(bg.visible!==on){ bg.visible=on; T0.value=on?1:0; ch=true; if(AT.apply) AT.apply(); }
   if(O){ if(O.material!==bMat) plain=O.material; const w=on?bMat:plain; if(w&&O.material!==w){ O.material=w; ch=true; } }
   if(!on) return ch;
-  const now=performance.now(); if(now-tT>1000&&window.TRAFFIC){ tT=now; tint(TRAFFIC.state.group); }   /* each second: the detailed models arrive after their car */
+  const now=performance.now(); if(now-tT>1000&&window.TRAFFIC&&TRAFFIC.state.group){ tT=now; tint(TRAFFIC.state.group); }   /* each second: the detailed models arrive after their car */
   const v=sight(), k=v.toFixed(0)+(AT.hor||''); U.uM.value=mpp(S.lat,S.zoom);
   if(k!==key){ key=k; ch=true; U.uV.value=v; if(AT.hor) U.uC.value.set(AT.hor); U.uK.value=v<600?3:v<1800?7:14; U.uE.value=v<1000?v*4:4000; }
   return ch; });

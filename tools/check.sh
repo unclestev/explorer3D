@@ -2,19 +2,25 @@
 # Pre-commit / pre-push checks for Yorkville Driver.
 #   bash tools/check.sh            compare against origin/main
 #   bash tools/check.sh <ref>      compare against another ref
-# 1. node --check on every JS file
+# 1. every JS file parses
 # 2. every JS/CSS file changed since <ref> (committed or not) has a new ?v= in index.html
-# 3. warns about "//" comments followed by more code on the same line (the one-liner pitfall)
+# 3. the automated tests (tools/tests)
+# 4. warns about "//" comments followed by more code on the same line (the one-liner pitfall)
 set -u
 cd "$(dirname "$0")/.." || exit 1
 BASE="${1:-origin/main}"
 fail=0
 
-echo "== node --check"
-for f in js/*.js js/enh/*.js js/lib/*.js; do
-  [ -f "$f" ] || continue
-  node --check "$f" 2>&1 || { echo "  FAIL $f"; fail=1; }
-done
+# the tests run while the other checks do (tools/tests: distances, saving, traffic, bowling)
+tlog=$(mktemp)
+node --test tools/tests/*.test.js >"$tlog" 2>&1 &
+tpid=$!
+
+echo "== syntax of every JS file"
+node -e '
+const fs=require("fs"), vm=require("vm"); let bad=0, n=0;
+for(const d of ["js","js/enh","js/lib"]) for(const f of fs.readdirSync(d)) if(f.endsWith(".js")){ n++; try{ new vm.Script(fs.readFileSync(d+"/"+f,"utf8"),{filename:d+"/"+f}); }catch(e){ bad++; console.log("  FAIL "+(e.stack||e).split("\n").slice(0,5).join("\n       ")); } }
+console.log("  "+(n-bad)+" of "+n+" files fine"); process.exit(bad?1:0);' || fail=1
 
 echo "== ?v= bumps vs $BASE"
 if ! git rev-parse -q --verify "$BASE" >/dev/null; then
@@ -44,5 +50,10 @@ if git rev-parse -q --verify "$BASE" >/dev/null; then
   hits=$(git diff -U0 "$BASE" -- '*.js' | grep '^+[^+]' | grep -E '[;{}]\s*//[^/].*;\s*\S' | grep -vE "https?://" | head -20)
   if [ -n "$hits" ]; then printf '%s\n' "$hits"; echo "  ^ check these: a // comment swallows everything after it on the line"; else echo "  none"; fi
 fi
+
+echo "== tests"
+if wait $tpid; then echo "  $(grep -c '^ok' "$tlog") passed"
+else grep -E "^ *not ok|error:" "$tlog"; echo "  FAIL (all of it: node --test tools/tests/*.test.js)"; fail=1; fi
+rm -f "$tlog"
 
 [ $fail = 0 ] && echo "ALL OK" || { echo "PROBLEMS FOUND"; exit 1; }

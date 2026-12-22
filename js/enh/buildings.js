@@ -635,7 +635,7 @@ const GLASS='#27313e', FRAME='#eef0f1', DOORS=['#6b2f2a','#2f3e55','#3a3a3c','#5
    zoom; widths there are in real metres), from road_<class>. roadGeo's own half widths are wider (a margin for driving and for
    placing trees and signs), and pads aimed at them stopped ~1.5 m short of the asphalt (owner 2026-11-30: "make sure the
    driveways extend to the road line"). */
-const DRAWN={};
+const DRAWN={}; SCALE.on(r=>{ for(const k in DRAWN) delete DRAWN[k]; if(LG.o) LG.o[0]*=r; });
 function drawnHalf(cls,lat){ return styleHalf(/motorway/.test(cls)?'road_motorway':/trunk|primary/.test(cls)?'road_trunk_primary':/secondary|tertiary/.test(cls)?'road_secondary_tertiary':/link/.test(cls)?'road_link':'road_minor',lat); }
 function styleHalf(id,lat){
   if(!(id in DRAWN)){ let w=null; try{ const e=map.getPaintProperty(id,'line-width'); if(Array.isArray(e)&&e[0]==='interpolate'){ for(let i=3;i+1<e.length;i+=2) if(e[i]===24&&typeof e[i+1]==='number') w=e[i+1]; } else if(typeof e==='number') w=null; }catch(_){}

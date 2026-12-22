@@ -34,6 +34,7 @@ onTick(1000,function timeTick(){
   const days=Object.keys(P.time.days); if(days.length>90) for(const d of days.sort().slice(0,days.length-90)) delete P.time.days[d];
   save();
 });
+SCALE.on(r=>{ if(lastPos) lastPos[0]*=r; });
 onTick(250,function distTick(){
   const x=S.lng*MLNG, y=S.lat*MLAT;
   if(lastPos){ const d=Math.hypot(x-lastPos[0],y-lastPos[1]);

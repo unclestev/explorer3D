@@ -109,5 +109,6 @@ onTick(900,function parkTick(){
   if(P.dirty) safe('parkway trees',draw);
 });
 function setExtra(trees,shrubs){ P.extra=trees; P.extraShrubs=shrubs; P.dirty=true; }
+SCALE.on(r=>{ for(let i=0;i<P.pts.length;i+=2) P.pts[i]*=r; });
 window.PARKWAY={offer,setShrubs,setExtra,state:P,get trees(){ return P.trees; },get pts(){ return P.pts; },get ver(){ return P.ver; }};
 })();

@@ -10,6 +10,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
 - `css/style.css` — HUD, controls and overlay styles
 - `js/errors.js` — on-screen error overlay (phones have no console)
 - `js/store.js` — safe saving: when the browser's storage is full, drops saved map lookups and tries again
+- `js/scale.js` — metres on the map: how long a degree of longitude is where you are (`MLNG`, `SCALE`)
 - `js/update.js` — picks up new versions without reinstalling the home-screen app (compares the `?v=` numbers in a fresh index.html)
 - `js/lib/GLTFLoader.js` — three.js r128 model loader (vendored; MapLibre and three.js themselves come from CDNs)
 - `js/game.js` — map, player vehicles (`CARS`: Explorer ST, Explorer XLT, Escalade, F-150 Raptor R, Navigator, 2019 Navigator, Aviator, Expedition, Javelin AMX, 70's Muscle Car, Model Y, Model X, Time Machine, tractor, snow plow, snowmobile, boat, hang glider), physics and steering, camera, compass, pedals, trees, graphics levels, road data, Overpass queue, building hides (`applyHides`), and putting map images back if the map loses them
@@ -122,5 +123,6 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
 When a JS or CSS file changes, bump the `?v=` number on its tag in `index.html` so phones don't keep an old cached copy.
 
 ## Running it and testing switches
-- Run locally: `python3 -m http.server 8000` in this folder, then open http://localhost:8000/. Before committing: `bash tools/check.sh`.
+- Run locally: `python3 -m http.server 8000` in this folder, then open http://localhost:8000/. Before committing: `bash tools/check.sh`. It also runs the automated tests in `tools/tests/`.
+- What changed when: `docs/changelog.md`. What could come next: `docs/roadmap.md`.
 - `?hour=21.5` fixes the clock; `?wx=63` fixes the weather (WMO code: 63 rain, 73 snow, 45 fog, 95 storm, 66 freezing rain); `?temp=20` fixes the temperature (°F); `?fps=1` shows a frame meter; `?hide=buildings,roofs,trees,…` hides parts for cost testing. More in `CLAUDE.md` §4.

@@ -23,5 +23,6 @@ FRAME_HOOKS.push(function skidMarks(){
   if(show&&o){ const m=mpp(S.lat,S.zoom), b=S.camB*Math.PI/180, sb=Math.sin(b), cb=Math.cos(b), dx=o[0]-x, dy=o[1]-y;
     M.position.set((dx*cb-dy*sb)/m,0,-(dx*sb+dy*cb)/m); M.rotation.set(0,b,0); M.scale.setScalar(1/m); }
   return false; });
+SCALE.on(r=>{ if(o) o[0]*=r; });
 window.MARKS={get count(){ return used; },mesh:M,clear(){ used=n=0; last=null; geo.setDrawRange(0,0); dirty=true; }};
 })();

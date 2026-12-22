@@ -304,5 +304,6 @@ onTick(700,function roadsideTick(){
   const k=YD.AT?(YD.AT.k||0):0, lit=k>.5?1:0;
   if(lit!==RS.k&&map.getLayer('rs-3d')){ RS.k=lit; safe('lamps',()=>map.setPaintProperty('rs-3d','fill-extrusion-color',lit?['case',['==',['get','k'],'lamp'],'#ffd58a',['get','c']]:['get','c'])); }
 });
+SCALE.on(r=>{ for(const o of RS.obs||[]) o[0]*=r; });
 window.ROADSIDE={build:()=>YD.drain(build()),state:RS,setAsphalt};
 })();

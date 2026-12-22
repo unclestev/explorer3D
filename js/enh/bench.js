@@ -191,5 +191,6 @@ bind();
 onReady(function bench(){ const m=(location.search.match(/[?&]bench=(\w+)/)||[])[1]; if(!m) return;
   try{ history.replaceState(null,'',location.pathname); }catch(e){}         // a later reload starts normally (time/weather were read at load)
   setTimeout(()=>begin(m==='std'?'Yorkville (Heartland Dr), 1 pm, clear':'Here: '+S.lat.toFixed(4)+','+S.lng.toFixed(4)),1500); });
+SCALE.on(r=>{ for(const p of B.pts||[]) p[0]*=r; });
 window.BENCH={begin,stop,state:B,route:buildRoute,text:()=>lastText};
 })();

@@ -32,6 +32,10 @@ async function loadExtras(){
   }catch(e){ console.warn('osm extras',e); OX.failT=Date.now(); OX.at=[cx,cy]; }
   finally{ OX.busy=false; }
 }
+/* stored in metres: keep them where they are when the east-west scale changes (js/scale.js) */
+SCALE.on(r=>{ for(const L of [OX.stops,OX.sigs,OX.xings,blades,PTS]) for(const o of L) o.x*=r;
+  for(const w of OX.speeds){ for(const p of w.pts) p[0]*=r; w.bb[0]*=r; w.bb[2]*=r; }
+  if(YD.cancel('street names')) ENH.bladesStale=true; YD.cancel('street signs'); ENH.signsDirty=true; ENH.prevXY=null; SG.dirty=CS.dirty=true; CS.at=null; });
 onTick(2000,function extrasTick(){
   if(OX.busy) return;
   const moved=OX.at?meters(OX.at[1],OX.at[0],S.lat,S.lng):1e9;

@@ -28,9 +28,10 @@ function setLine(id,coords){ const s=map.getSource(id); if(s) s.setData(coords&&
 function setDest(p){ const d=p?{type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}:EMPTY;
   const s=map.getSource('nav-dest'); if(s) s.setData(d); const m=ENH.miniOk&&mini.getSource('nav-dest'); if(m) m.setData(d); }
 function clearRoute(){ Object.assign(NAV,{dest:null,pts:null,cumT:null,steps:[],coords:null,arrT:0,off:0,drawAt:null,etaTxt:''}); navEtaEl.textContent=''; navEl.classList.remove('on'); setLine('nav-route',null); setDest(null); }
+SCALE.on(r=>{ if(NAV.pts) for(const p of NAV.pts) p[0]*=r; });
 function setRoute(rt){
   const c=rt.geometry.coordinates, pts=c.map(p=>[p[0]*MLNG,p[1]*MLAT]), cum=[0];
-  for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+meters(c[i-1][1],c[i-1][0],c[i][1],c[i][0]));   // real metres all the way, however far north or south it goes
   const steps=[]; let vi=0;
   for(const lg of rt.legs||[]) for(const s of lg.steps||[]){ const m=s.maneuver||{}, L=m.location; if(!L) continue;
     const lx=L[0]*MLNG, ly=L[1]*MLAT; let best=vi, bd=1e18;

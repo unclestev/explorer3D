@@ -77,6 +77,7 @@ const START=(()=>{
   try{ const p=JSON.parse(localStorage.getItem('ydPos')||'null');
     if(p&&[p.lng,p.lat,p.hdg].every(Number.isFinite)&&Math.abs(p.lat)<85&&Math.abs(p.lng)<=180) return {lng:p.lng,lat:p.lat,hdg:p.hdg}; }catch(e){}
   return HOME; })();
+SCALE.fit(START.lat);                                             // metres per degree where you are (js/scale.js)
 /* ---------- MAP ---------- */
 const map = new maplibregl.Map({ pixelRatio:mapPR(),
   container:'map', style:'https://tiles.openfreemap.org/styles/liberty',
@@ -1168,7 +1169,7 @@ function updateCompass(){
 /* ---------- TREES + POI PINS (built from the map's own data around the car) ---------- */
 let decorTimer=null, decorAt=null, decorN=0, decorT=0, pois=[];
 let treePts=[];                                                   // trunk positions [x,y,x,y,...] in local metres (lng*MLNG, lat*MLAT), for js/enh/feel.js
-const MLAT=111320, MLNG=111320*Math.cos(41.64*Math.PI/180);
+SCALE.on(r=>{ for(let i=0;i<treePts.length;i+=2) treePts[i]*=r; cloudAt=null; });      // MLAT, MLNG: js/scale.js
 const TREEC=['#2f6b2f','#3d7a35','#4a8a3c','#2c5e34','#5b8f3a','#35703a'];
 const POIC={fuel:'#dc2626',restaurant:'#f97316',fast_food:'#f97316',cafe:'#f97316',bar:'#f97316',beer:'#f97316',ice_cream:'#f97316',
   shop:'#a855f7',grocery:'#a855f7',clothing_store:'#a855f7',school:'#2563eb',college:'#2563eb',place_of_worship:'#f5f5f4',
@@ -1272,11 +1273,13 @@ function buildDecor(){
         const bb=bboxOf(pl[0]);
         const x0=Math.max(bb[0],wx0), x1=Math.min(bb[2],wx1), y0=Math.max(bb[1],wy0), y1=Math.min(bb[3],wy1);
         if(x0>=x1||y0>=y1) continue;
-        const ix0=Math.floor(x0*MLNG/step), ix1=Math.floor(x1*MLNG/step), iy0=Math.floor(y0*MLAT/step), iy1=Math.floor(y1*MLAT/step);
+        const iyA=Math.floor(y0*MLAT/step), iyB=Math.floor(y1*MLAT/step);
+        for(let iy0=iyA,iy1;iy0<=iyB;iy0=iy1+1){ const K=SCALE.lng(iy0*step/MLAT); iy1=iy0; while(iy1<iyB&&SCALE.lng((iy1+1)*step/MLAT)===K) iy1++;   // each row's own scale, so a tree keeps its spot wherever you come from
+        const ix0=Math.floor(x0*K/step), ix1=Math.floor(x1*K/step);
         for(let ix=ix0;ix<=ix1;ix++) for(let iy=iy0;iy<=iy1;iy++){
           const key=step+':'+ix+','+iy; if(seenT.has(key)) continue;
           const r1=hash(ix,iy); if(r1>dens) continue;
-          const lng=(ix+hash(iy+11,ix))*step/MLNG, lat=(iy+hash(ix+7,iy+3))*step/MLAT;   // same spot every time
+          const lng=(ix+hash(iy+11,ix))*step/K, lat=(iy+hash(ix+7,iy+3))*step/MLAT;   // same spot every time
           if(!inPoly(lng,lat,pl)) continue;
           seenT.add(key);
           if(inWet(lng,lat)) continue;                                           // landcover/park polygons run out over lakes and ponds: no trees in open water (islands have holes in the water polygon, so they keep theirs)
@@ -1286,7 +1289,7 @@ function buildDecor(){
           treeFeats(lng,lat,hash(ix+3,iy+9),1,dn,feats,list===wood&&hash(ix+5,iy+2)<.3?'spruce':null);
           tp.push(lng*MLNG,lat*MLAT);
           if(++trees>=TMAX || performance.now()-t0>35) break outer;
-        }
+        } }
       }
     }
   }catch(e){ console.warn('trees',e); }
@@ -1589,7 +1592,7 @@ function loop(now){
    below 20 fps the whole game ran in slow motion. Only the last slice (fin) draws; tot = the whole frame's time, for everything
    that is only looked at once per frame. Over 0.6 s is a pause (hidden tab, a freeze), not driving time. */
 function step(now){
-  const el=(now-last)/1000, tot=el>.6?.05:Math.max(0,Math.min(el,.4)), n=Math.max(1,Math.ceil(tot/.05-1e-6)); last=now; frame++;
+  const el=(now-last)/1000, tot=el>.6?.05:Math.max(0,Math.min(el,.4)), n=Math.max(1,Math.ceil(tot/.05-1e-6)); last=now; frame++; SCALE.fit(S.lat,!!(window.YD&&YD.jobs.size));
   step.dm=0; for(let i=1;i<=n;i++) stepPart(now,tot/n,i===n,tot);
 }
 function stepPart(now,dt,fin,tot){

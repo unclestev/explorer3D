@@ -18,6 +18,7 @@ onTick(100,function policeTrail(){
   if(!a||Math.hypot(x-a[0],y-a[1])>3) T.trail.push([x,y]);
   let L=0; for(let i=T.trail.length-1;i>0;i--){ L+=Math.hypot(T.trail[i][0]-T.trail[i-1][0],T.trail[i][1]-T.trail[i-1][1]); if(L>900){ T.trail.splice(0,i-1); break; } }
 });
+SCALE.on(r=>{ for(const p of T.trail) p[0]*=r; });
 // the point `back` metres behind you along that path, and the direction of travel there
 function behind(back){
   const tr=T.trail, x=S.lng*MLNG, y=S.lat*MLAT; let px=x, py=y, left=back;

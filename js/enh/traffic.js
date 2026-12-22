@@ -145,6 +145,13 @@ function resnap(){ if(!T.agents.length||!T.segs.length) return;
       const o=s.off*sd, lx=s.a.x+s.uy*o, ly=s.a.y-s.ux*o, t=Math.max(0,Math.min(s.len,(a.px-lx)*s.ux+(a.py-ly)*s.uy)), d=Math.hypot(lx+s.ux*t-a.px,ly+s.uy*t-a.py);
       if(d<bd){ bd=d; best=s; bt=t; } }
     if(best&&best!==a.path[0]){ a.path=[best]; a.s=bt; a.prev=null; a.stopDone=null; a.yN=null; a.inN=null; a.jn=null; a.jHeld=null; } } }
+/* the east-west scale changed (js/scale.js): the streets and cars stay where they are, in the new metres */
+function newScale(r){ if(YD.cancel('traffic roads')) T.tilesDirty=true; for(const k in HALFC) delete HALFC[k];
+  const g=new Map(); for(const n of T.nodes||[]){ n.x*=r; const k=Math.floor(n.x)+','+Math.floor(n.y), a=g.get(k); if(a) a.push(n); else g.set(k,[n]); } if(T.nodes) T.grid=g;
+  for(const s of T.segs||[]){ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, L=Math.hypot(dx,dy)||1e-6; s.len=L; s.ux=dx/L; s.uy=dy/L; s._cn=s._jw=null; }
+  for(const c of T.controls||[]) c.x*=r; for(const a of T.agents){ if(a.px!=null) a.px*=r; a.pass=null; }
+  if(OCC.o) OCC.o[0]*=r; OCC.job=null; OCC.dirty=true; }
+SCALE.on(newScale);
 function nearNode(x,y,r){ if(!T.grid) return null; const cx=Math.floor(x), cy=Math.floor(y), k=Math.ceil(r); let best=null, bd=r;
   for(let i=-k;i<=k;i++) for(let j=-k;j<=k;j++){ const a=T.grid.get((cx+i)+','+(cy+j)); if(a) for(const n of a){ const d=Math.hypot(n.x-x,n.y-y); if(d<bd){ bd=d; best=n; } } }
   return best; }
