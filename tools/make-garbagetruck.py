@@ -116,15 +116,22 @@ cyl(body, 'Green', (-AX, AY+AH, AZ), (AX, AY+AH, AZ), .12, 10)                  
 box(body, 'GreenDark', (0, AY+AH-.25, AZ+.7), (2*AX-.1, .07, 1.2))                      # a curved cab-roof canopy piece, as in the picture
 for sx in (1, -1): cyl(body, 'GreenDark', (sx*AX, 1.05, AZ+AR), (sx*1.35, 1.05, AZ+AR+.05), .12, 10)   # arm from each hoop's front leg to the tray
 # ---------- front hopper tray in the lifting arms: an open box with a lip, green, with reflective tape ----------
-HZ0, HZ1, HY0, HY1 = 3.92, 5.1, .66, 2.05
+HZ0, HZ1, HY0, HY1 = 3.92, 5.1, .66, 1.6
 box(body, 'GreenDark', (0, HY0+.04, (HZ0+HZ1)/2), (2.7, .08, HZ1-HZ0))                  # floor
+box(body, 'Hose', (0, HY0+.1, (HZ0+HZ1)/2), (2.55, .04, HZ1-HZ0-.2))                    # black inside, as in the screenshot
+box(body, 'Hose', (0, (HY0+HY1)/2, HZ1-.07), (2.55, HY1-HY0-.05, .03))
+for sx in (1, -1): box(body, 'Hose', (sx*1.28, (HY0+HY1)/2, (HZ0+HZ1)/2), (.03, HY1-HY0-.05, HZ1-HZ0-.2))
 box(body, 'Green', (0, (HY0+HY1)/2, HZ1), (2.7, HY1-HY0, .08))                          # front wall
 for sx in (1, -1): box(body, 'Green', (sx*1.35, (HY0+HY1)/2, (HZ0+HZ1)/2), (.08, HY1-HY0, HZ1-HZ0))
 box(body, 'Green', (0, (HY0+HY1)/2+.4, HZ0), (2.7, HY1-HY0+.5, .08))                   # back wall (shorter, towards the cab)
+box(body, 'Hose', (0, HY1+.7, HZ0-.12), (2.7, 1.6, .05))                                # the dark flap standing up behind the tub, as in the screenshot
 box(trim, 'GreenDark', (0, HY1+.02, HZ1), (2.74, .06, .12))                             # front lip
 for k in range(9): box(body, 'Reflect' if k % 2 == 0 else 'ReflectW', (-1.2+k*.3+.15, HY0+.28, HZ1+.045), (.3, .14, .01))
 for x in (-.85, -.28, .28, .85): box(trim, 'Yellow', (x, .62, CF+.17), (.5, .22, .22))   # yellow / black bumper blocks across the cab front
 for x in (-.56, 0, .56): box(trim, 'Hazard', (x, .62, CF+.17), (.06, .23, .23))
+for sx in (1, -1):                                                                       # green lower door with a rising cream wedge, as in the reference trucks
+    prism(body, 'Green', [np.array((sx*(HW+.02), y, z)) for y, z in ((CB, CF-.02), (1.5, CF-.02), (1.5, CR+.02), (CB, CR+.02))], (1, 0, 0), .012)
+    prism(body, 'Cream', [np.array((sx*(HW+.03), y, z)) for y, z in ((CB+.02, CF-.06), (1.38, CF-.06), (CB+.02, CF-1.1))], (1, 0, 0), .012)
 for sx in (1, -1):                                                                       # dark green lower cab band and a cream wedge on the body, as in the screenshot
     box(body, 'Green', (sx*(HW+.012), .98, (CF+CR)/2), (.012, .36, CF-CR))
     prism(body, 'Cream', [np.array((sx*(HW+.03), y, z)) for y, z in ((1.1, zf-.1), (2.0, zf-.1), (2.0, zr+4.3), (3.3, zr+1.5), (3.3, zr+.1), (1.1, zr+.1))], (1, 0, 0), .01)   # cream at the REAR, rising to the top, as in the screenshot
@@ -244,6 +251,12 @@ ATL = Image.new('RGBA', (1024, 896), (0, 0, 0, 0))
 logo(ATL, 0, (22, 66, 40, 255)); logo(ATL, 256, (238, 226, 190, 255))
 dd = ImageDraw.Draw(ATL); dd.text((128, 640), '27', font=ImageFont.truetype(FONT, 210), fill=(22, 66, 40, 255), anchor='mm')
 dd.text((512, 832), 'Powered by Natural Gas', font=ImageFont.truetype(FONT, 70), fill=(22, 66, 40, 255), anchor='mm')
+import random as _r
+_g = _r.Random(27)
+for _ in range(330):                                             # rust and dirt speckles, drawn into the free corner of the atlas
+    x = _g.randint(262, 1018); y = _g.randint(518, 762); r = _g.choice((1, 1, 1, 2, 2, 3))
+    col = _g.choice(((176, 100, 44, 150), (160, 90, 40, 130), (205, 150, 80, 110), (95, 70, 50, 90)))
+    dd.ellipse([x-r, y-r*_g.choice((1, 1, 2)), x+r, y+r*_g.choice((1, 2, 3))], fill=col)
 buf = io.BytesIO(); ATL.save(buf, 'PNG'); PNG = buf.getvalue()
 DEC = {'P': [], 'UV': [], 'I': []}
 def decal(c, right, up, w, h, rect, flip=False):                 # a quad centred c, width along `right`, height along y; rect = atlas (x0, y0, x1, y1) in pixels
@@ -257,6 +270,15 @@ for sx in (1, -1):                                               # right = the v
     decal((sx*(HW+.06), 1.85, zr+1.45), rt, None, 1.25, .16, (0, 768, 1024, 896), flip=(sx < 0))
     decal((sx*(HW+.04), 1.36, 3.02), rt, None, .26, .26, (0, 512, 256, 768), flip=(sx < 0))
 decal((0, 1.52, HZ1+.05), (1, 0, 0), None, 1.7, .425, (0, 256, 1024, 512))
+_g2 = _r.Random(5)
+def rust(c, right, w, h):                                        # a weathered patch laid over a panel
+    x0 = _g2.randint(262, 1024-260); y0 = _g2.randint(518, 770-96)
+    decal(c, right, None, w, h, (x0, y0, x0+250, y0+90))
+for sx in (1, -1):
+    for z, y, w, h in ((-1.0, 2.2, 2.2, .9), (-3.0, 2.6, 1.6, .8), (-4.2, 1.3, 1.4, .6), (1.8, 3.7, 1.4, .6), (.2, 1.1, 1.4, .5)):
+        rust((sx*(HW+.07), y, z), (0, 0, -sx), w, h)
+rust((0, 1.0, HZ1+.06), (1, 0, 0), 2.4, .8)
+rust((0, 1.3, HZ1+.062), (1, 0, 0), 1.8, .5)
 matnames = list(MATS)
 J = dict(asset=dict(version='2.0', generator='explorer3d tools/make-garbagetruck.py'), scene=0, scenes=[dict(nodes=[0])],
          nodes=[dict(name='Garbage_Truck', children=[])], meshes=[], accessors=[], bufferViews=[], buffers=[],
