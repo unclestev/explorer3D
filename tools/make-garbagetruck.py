@@ -127,7 +127,7 @@ for x in (-.85, -.28, .28, .85): box(trim, 'Yellow', (x, .62, CF+.17), (.5, .22,
 for x in (-.56, 0, .56): box(trim, 'Hazard', (x, .62, CF+.17), (.06, .23, .23))
 for sx in (1, -1):                                                                       # dark green lower cab band and a cream wedge on the body, as in the screenshot
     box(body, 'Green', (sx*(HW+.012), .98, (CF+CR)/2), (.012, .36, CF-CR))
-    prism(body, 'Cream', [np.array(q) for q in ((sx*(HW+.03), 1.1, zf-.1), (sx*(HW+.03), 3.3, zf-.1), (sx*(HW+.03), 3.3, zf-.9), (sx*(HW+.03), 2.2, zf-1.9), (sx*(HW+.03), 1.1, zf-2.4))], (1, 0, 0), .01)
+    prism(body, 'Cream', [np.array((sx*(HW+.03), y, z)) for y, z in ((1.1, zf-.1), (2.0, zf-.1), (2.0, zr+4.3), (3.3, zr+1.5), (3.3, zr+.1), (1.1, zr+.1))], (1, 0, 0), .01)   # cream at the REAR, rising to the top, as in the screenshot
 # details from the screenshot: red extinguisher, hose arm, grey gas tank, a driver in a hi-vis vest, tray bumper blocks
 cyl(trim, 'Red', (-HW-.09, 1.25, 1.55), (-HW-.09, 1.72, 1.55), .075, 14)
 box(trim, 'Frame', (-HW-.09, 1.78, 1.55), (.06, .06, .06))
@@ -253,8 +253,8 @@ def decal(c, right, up, w, h, rect, flip=False):                 # a quad centre
     DEC['I'] += [n, n+1, n+2, n, n+2, n+3] if not flip else [n, n+2, n+1, n, n+3, n+2]
 for sx in (1, -1):                                               # right = the viewer's right when looking at that side from outside
     rt = (0, 0, -sx)
-    decal((sx*(HW+.06), 2.12, .95), rt, None, 1.65, .41, (0, 0, 1024, 256), flip=(sx < 0))
-    decal((sx*(HW+.06), 1.66, .85), rt, None, 1.25, .16, (0, 768, 1024, 896), flip=(sx < 0))
+    decal((sx*(HW+.06), 2.5, zr+1.45), rt, None, 1.65, .41, (0, 0, 1024, 256), flip=(sx < 0))
+    decal((sx*(HW+.06), 1.85, zr+1.45), rt, None, 1.25, .16, (0, 768, 1024, 896), flip=(sx < 0))
     decal((sx*(HW+.04), 1.36, 3.02), rt, None, .26, .26, (0, 512, 256, 768), flip=(sx < 0))
 decal((0, 1.52, HZ1+.05), (1, 0, 0), None, 1.7, .425, (0, 256, 1024, 512))
 matnames = list(MATS)
