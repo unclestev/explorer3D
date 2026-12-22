@@ -13,13 +13,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
-<script>window.maplibregl||document.write('<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/3.6.2/maplibre-gl.js"><\/script>')</script>
-<script>window.maplibregl||document.write('<script crossorigin="anonymous" src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"><\/script>')</script>
-<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet">
-<link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/3.6.2/maplibre-gl.css" rel="stylesheet">
-<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>window.THREE||document.write('<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script crossorigin="anonymous" integrity="sha384-3WUbXI7T+/GIrWP/5MDMjhzLyHQ+0utF3PnJ7ozD7UeN1/bbZ96Hk+Vvd024VYfW" src="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+<script>window.maplibregl||document.write('<script crossorigin="anonymous" integrity="sha384-3WUbXI7T+/GIrWP/5MDMjhzLyHQ+0utF3PnJ7ozD7UeN1/bbZ96Hk+Vvd024VYfW" src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"><\/script>')</script>
+<link rel="stylesheet" crossorigin="anonymous" integrity="sha384-p5cy4wHtKSqjnLUNjQ+8ffCwUp0vlLS+6lg1lc3qqXax2E1EmVCMCAimU+R0MOZH" href="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css'">
+<script crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
 <link href="css/style.css?v=44" rel="stylesheet">
 </head>
 <body>
@@ -107,9 +105,9 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="pedal gas" id="sp"><div class="fill"></div><span>GAS</span></div>
   </div>
 </div>
-<script src="js/errors.js?v=4"></script>
+<script src="js/errors.js?v=5"></script>
 <script src="js/update.js?v=4"></script>
-<script src="js/game.js?v=161"></script>
+<script src="js/game.js?v=162"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */

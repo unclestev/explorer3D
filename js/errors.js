@@ -11,7 +11,7 @@
     once('ERROR: '+e.message+(e.filename?' @ '+e.filename.split('/').slice(-3).join('/')+':'+e.lineno+':'+e.colno:'')+(e.message==='Script error.'?' (hidden by the browser: it came from a library on another domain; check the console for details)':'')+(e.lineno?' (line '+e.lineno+')':'')+(e.error&&e.error.stack?'\n'+e.error.stack.split('\n').slice(0,5).join('\n'):''));});
   window.addEventListener('unhandledrejection',function(e){once('PROMISE: '+(e.reason&&e.reason.message||e.reason));});
   window.addEventListener('load',function(){
-    if(typeof maplibregl==='undefined')show('MapLibre failed to load from jsdelivr, cdnjs and unpkg. Check your network or ad blocker.');
+    if(typeof maplibregl==='undefined')show('MapLibre failed to load from jsdelivr and unpkg. Check your network or ad blocker.');
     if(typeof THREE==='undefined')show('Three.js failed to load from cdnjs.cloudflare.com');
   });
 })();

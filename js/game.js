@@ -614,7 +614,7 @@ window.gltfReady=function(){
     const next=()=>{ if(typeof THREE.GLTFLoader==='function') return res();
       if(i>0) console.warn('GLTFLoader: '+srcs[i-1]+' did not define it'+(i<srcs.length?', trying '+srcs[i]:''));
       if(i>=srcs.length){ gltfReady.p=null; return rej(new Error('GLTFLoader unavailable')); }
-      const s=document.createElement('script'); if(/^https:/.test(srcs[i])) s.crossOrigin='anonymous'; s.src=srcs[i++]; s.onload=s.onerror=next; document.head.appendChild(s); };
+      const s=document.createElement('script'); if(/^https:/.test(srcs[i])) { s.crossOrigin='anonymous'; s.integrity='sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E'; } s.src=srcs[i++]; s.onload=s.onerror=next; document.head.appendChild(s); };
     next(); }); };
 /* Models whose licence forbids offering the file itself (the Model X) are shipped packed (tools/pack-model.js): gzip + AES-GCM,
    unlocked here in memory. .glb files load as they always did. */
@@ -1348,9 +1348,9 @@ function inAny(list,lng,lat){ for(const q of list){ const b=q.bb; if(lng<b[0]||l
 let towers=[], towerAt=null, towerBusy=false, miniReady=false, towerRetry=0;
 const towerSeen=new Set();
 // OpenStreetMap's Overpass servers (water towers, stop signs, lights, speed limits, town limits). On 2026-11-21 the main
-// one and kumi failed or timed out from the owner's connection while mail.ru answered (slowly), so: four mirrors, 40 s each,
+// one and kumi failed or timed out from the owner's connection so: several mirrors, 40 s each,
 // starting with the one that answered last time (remembered).
-const OVERPASS=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 // One question at a time (2026-11-23: at start-up the signs, water towers and parking lots all asked at once; the mirrors
 // turn away several questions at once from one address (429), so the parking lots and stop signs often never came).
 // A mirror that says "busy" (429 / 503 / 504) is asked again once after a short wait before moving on to the next.
