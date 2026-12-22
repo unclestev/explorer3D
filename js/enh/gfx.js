@@ -10,7 +10,6 @@ const ROWS=[
  ['fps','Frame limit','Lower saves battery and heat',[[30,'30'],[60,'60'],[0,'No limit']]],
  ['res','Sharpness','How much of the screen\'s own resolution is drawn · lower is faster and a little softer',[[.6,'60%'],[.8,'80%'],[1,'Full']]],
  ['bld','Building distance','How far away buildings are drawn',[[0,'Near'],[1,'Medium'],[2,'Far']]],
- ['traf','Traffic','How many other cars are around you',[[0,'Light'],[1,'Normal'],[2,'Busy']]],
  ['tree','Trees','How many, and how far out they are detailed',[[0,'Few'],[1,'Medium'],[2,'Many']]],
  ['ppl','Detailed people','How many people near you are drawn in full detail',[[0,'Few'],[1,'Normal'],[2,'Many']]],
  ['mir','Mirrors','How often the cockpit mirrors are redrawn',[[0,'Slow'],[1,'Medium'],[2,'Smooth']]],
@@ -18,7 +17,7 @@ const ROWS=[
 const nearest=(v,o)=>o.reduce((b,x)=>Math.abs(x[0]-v)<Math.abs(b-v)?x[0]:b,o[0][0]);
 const save=()=>{ try{ localStorage.setItem('ydGfx',JSON.stringify(GFX)); }catch(e){} };
 /* every row filled in from the level in use */
-function fill(){ const d=Math.min(devicePixelRatio||1,2.5); GFX.base=QL; for(const k in GDEF) GFX[k]=GDEF[k][QL]; GFX.res=nearest(map.getPixelRatio?map.getPixelRatio()/d:1,ROWS[2][3]); save(); }
+function fill(){ const d=Math.min(devicePixelRatio||1,2.5); GFX.base=QL; for(const k in GDEF) if(k!=='traf') GFX[k]=GDEF[k][QL]; GFX.res=nearest(map.getPixelRatio?map.getPixelRatio()/d:1,ROWS[2][3]); save(); }
 box.innerHTML=ROWS.map(([k,t,s,o])=>'<div class="setRow carRow"><span>'+t+'<small>'+s+'</small></span><div class="seg" data-k="'+k+'">'+o.map(([v,l])=>'<button data-v="'+v+'">'+l+'</button>').join('')+'</div></div>').join('');
 function paint(){ const on=QMODE==='custom'; box.style.display=on?'':'none'; if(!on) return;
   for(const seg of box.querySelectorAll('.seg')){ const k=seg.dataset.k; for(const b of seg.children) b.classList.toggle('on',+b.dataset.v===(k==='base'?QL:k==='res'?GFX.res:gfx(k))); } }

@@ -156,8 +156,9 @@ FRAME_HOOKS.push(function engineSound(dt){
     if(Math.abs(g-A.gainNow[k])>.001){ P.get('gain').setTargetAtTime(g,t,g>A.gainNow[k]?.15:.25); A.gainNow[k]=g; }
   }
   // let the phone rest when there's nothing to play
-  if(!want&&!H.on&&A.ctx.state==='running'){ clearTimeout(A.sus); A.sus=setTimeout(()=>{ if(!wanted()&&A.ctx) A.ctx.suspend().catch(()=>{}); },800); }
-  else if(want&&A.ctx.state==='suspended'){ clearTimeout(A.sus); A.ctx.resume().catch(()=>{}); }
+  const hold=!!(A.hold&&A.hold());                                 // rain, thunder or passing traffic to hear with the engine off (js/enh/ambience.js)
+  if(!want&&!hold&&!H.on&&A.ctx.state==='running'){ clearTimeout(A.sus); A.sus=setTimeout(()=>{ if(!wanted()&&!(A.hold&&A.hold())&&A.ctx) A.ctx.suspend().catch(()=>{}); },800); }
+  else if((want||hold)&&A.ctx.state==='suspended'){ clearTimeout(A.sus); A.ctx.resume().catch(()=>{}); }
   return false;
 });
 document.addEventListener('visibilitychange',()=>{ if(!A.ctx) return; if(document.hidden) A.ctx.suspend().catch(()=>{}); else if(wanted()) A.ctx.resume().catch(()=>{}); });

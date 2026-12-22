@@ -21,7 +21,7 @@ let QMODE='auto', QL=LOWSTART?0:1, QAUTO={lvl:LOWSTART?0:1,cap:QMAX_AUTO};
 /* Graphics > Custom: a base level for everything, and these on their own (js/enh/gfx.js draws the controls). GDEF: what each level uses.
    gfx(key) = the choice in force: the player's in Custom, the level's otherwise. */
 const GDEF={fps:[30,COARSE?30:0,0],bld:[0,1,2],traf:[0,1,1],tree:[0,1,2],ppl:[0,1,1],mir:[1,2,2],shd:[0,1,1]};
-let GFX={base:1}; try{ const g=JSON.parse(localStorage.getItem('ydGfx')||'null'); if(g&&typeof g==='object'){ for(const k of ['base','fps','res','bld','traf','tree','ppl','mir','shd']) if(typeof g[k]==='number'&&isFinite(g[k])) GFX[k]=g[k]; } GFX.base=Math.max(0,Math.min(2,GFX.base|0)); }catch(e){}
+let GFX={base:1}; try{ const g=JSON.parse(localStorage.getItem('ydGfx')||'null'); if(g&&typeof g==='object'){ for(const k of ['base','fps','res','bld','tree','ppl','mir','shd']) if(typeof g[k]==='number'&&isFinite(g[k])) GFX[k]=g[k]; } GFX.base=Math.max(0,Math.min(2,GFX.base|0)); }catch(e){}
 const gfx=k=>QMODE==='custom'&&GFX[k]!=null?GFX[k]:GDEF[k][QL];
 try{ let m=localStorage.getItem('ydQual');
   if(!m){ const v=localStorage.getItem('ydPower'); m = v==='0' ? 'high' : (v==='1'&&!COARSE) ? 'low' : 'auto'; }   // carry over an old saver choice
@@ -216,7 +216,6 @@ map.on('data',e=>{ if(e&&e.dataType==='source'&&e.tile) okAt=Date.now(); });
 setInterval(()=>{ const d=document.getElementById('maperr'); if(!d||otherErr||okAt<=errAt||Date.now()-errAt<8000) return;
   d.remove(); for(const k in seen) delete seen[k]; nSeen=0; },2000);
 map.on('load',()=>{ try{ initMini();
-  try{ map.setSky({'sky-color':'#7ab8ea','horizon-color':'#eaf3fb','fog-color':'#eaf3fb','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.4}); }catch(e){}
   const layers = map.getStyle().layers;
   const src = layers.find(l=>l['source-layer']==='building')?.source || 'openmaptiles';
   if(!map.getLayer('building-3d') && map.getSource(src)){
@@ -845,6 +844,7 @@ function updateFx(dt,dm,carRotY){
       if(m.position.y<q.sz*.5&&q.vy<0){ m.position.y=q.sz*.5; q.vy*=-.35; q.vx*=.7; q.vz*=.7; } }
     m.position.x+=q.vx*dt+sy*k; m.position.y+=q.vy*dt; m.position.z+=q.vz*dt+cy*k;
   }
+  if(window.CALM) shake=0;                                         // ⚙️ Reduced motion (js/enh/comfort.js)
   if(shake>0){ shake=Math.max(0,shake-dt*2.2); const a=shake*9, tx=(Math.random()-.5)*a, ty=(Math.random()-.5)*a;
     mapEl.style.transform=cv.style.transform='translate('+tx+'px,'+ty+'px)'; }
   else if(shake===0 && updateFx.on){ mapEl.style.transform=cv.style.transform=''; updateFx.on=false; }
@@ -1710,7 +1710,7 @@ function stepPart(now,dt,fin,tot){
 
   // move, with collision against buildings & water
   const dm=S.v*dt*SPEEDUP, h=rad(S.hdg)-(S.slip||0);                  // a sliding snowmobile goes where it's heading less its slide
-  const nLat=S.lat+Math.cos(h)*dm/111320, nLng=S.lng+Math.sin(h)*dm/(111320*Math.cos(rad(S.lat)));
+  let nLat=S.lat+Math.cos(h)*dm/111320, nLng=S.lng+Math.sin(h)*dm/(111320*Math.cos(rad(S.lat)));
   let blocked=false, inBuilding=false; const CKP=!!(window.COCKPIT&&COCKPIT.on), QG=QGEO();   // QG: answer from the map data, not the screen   // cockpit view (js/enh/cockpit.js): the car is under the camera, off screen
   // realistic driving: buildings, trees and traffic are solid. The car is drawn larger than life (EXAG), so its nose is too.
   const SOLID=REAL&&(mode==='car'||mode==='tractor'), NOSE=(mode==='tractor'?3.6:2.4)*(SOLID?Math.max(1,EXAG*.85):1);
@@ -1720,16 +1720,20 @@ function stepPart(now,dt,fin,tot){
     let gg=mode==='car'&&window.WASH?WASH.gate(S.lat,S.lng,nLat,nLng,ahead):null;           // car washes (js/enh/carwash.js): the lane through a tunnel
     if(!gg&&mode==='car'&&window.DRIVETHRU) gg=DRIVETHRU.gate(S.lat,S.lng,nLat,nLng,ahead);          // drive-through openings (js/enh/drivethru.js)
     if(!gg&&mode==='car'&&window.GARAGE) gg=GARAGE.gate(S.lat,S.lng,nLat,nLng,ahead);
-    const p=gg?null:map.project(ahead);
+    /* the whole car against the walls (js/enh/walls.js): a glancing touch slides along, square on stops below */
+    const wl=!gg&&SOLID&&window.WALLS&&!(window.WASH&&WASH.ride)?WALLS.touch(S.lng,S.lat,nLng,nLat,h,NOSE,S.v,dt):null;
+    if(wl&&!wl.stop){ const sp=Math.abs(S.v); if(window.FEEL) FEEL.scrape(sp,wl.into); nLng=wl.lng; nLat=wl.lat; S.v=wl.v; S.hdg+=wl.turn; step.bid=null; }
+    else if(wl){ blocked=true; step.bid=null; }
+    const p=gg||wl?null:map.project(ahead);
     // tall extrusions overlap the car on screen, so candidates are filtered by real footprint under the car's nose.
     // A small box is enough: fill-extrusion queries hit the whole projected prism, including its base footprint.
-    const bh=gg?[]:(QG?geoBlocks(ahead[0],ahead[1]):hit(p.x,p.y,6,blockIds)).filter(f=>contains(f.geometry,ahead[0],ahead[1]));   /* cockpit: the nose can be off screen */
+    const bh=gg||wl?[]:(QG?geoBlocks(ahead[0],ahead[1]):hit(p.x,p.y,6,blockIds)).filter(f=>contains(f.geometry,ahead[0],ahead[1]));   /* cockpit: the nose can be off screen */
     if(gg==='wall'){ blocked=true; step.bid=null; }
     else if(bh.length&&SOLID&&!bh.some(f=>contains(f.geometry,S.lng,S.lat))){ blocked=true; step.bid=null; }   // a wall stops you
     else if(bh.length){ inBuilding=true;                            // realistic driving off (or already inside one): you plow through
       const b0=bh[0], bid=b0.id!=null?b0.id:JSON.stringify(bboxOf(partsOf(b0.geometry)[0]?.[0]||[[0,0]]));
       if(bid!==step.bid){ step.bid=bid; step.newHit=true; } }
-    else step.bid=null;
+    else if(!wl) step.bid=null;
   }
   smashCool-=dt;
   if(inBuilding){
@@ -1746,7 +1750,7 @@ function stepPart(now,dt,fin,tot){
       if(window.FEEL) FEEL.impact(sp,'wall'); else shake=Math.max(shake,.5); if(sp>4) step.crashT=.6; }
     S.v=-Math.sign(S.v)*Math.min(sp*.25,3); }
   else if(SOLID&&window.FEEL&&Math.abs(S.v)>.05){ const c=FEEL.hit(nLng,nLat,h,NOSE);   // trees and traffic
-    if(c){ S.v=c.v; S.hdg+=c.turn||0; blocked=!!c.stop; } }
+    if(c){ S.v=c.v; S.hdg+=c.turn||0; blocked=!!c.stop; if(c.push){ nLng+=c.push[0]/(111320*Math.cos(rad(S.lat))); nLat+=c.push[1]/111320; } } }
   if(boat&&!blocked&&landCache.water.length&&Math.abs(S.v)>.05){       // the boat stops at the shore (pick a car to go on land)
     const h2=Math.sign(S.v)*3, bLng=nLng+Math.sin(h)*h2/(111320*Math.cos(rad(S.lat))), bLat=nLat+Math.cos(h)*h2/111320;
     if(!inAny(landCache.water,bLng,bLat)){ blocked=true; S.v=-Math.sign(S.v)*Math.min(Math.abs(S.v)*.2,1.5);

@@ -682,7 +682,7 @@ function renderMirror(dt){ if(!MIR.rt) return; MIR.t-=dt; if(MIR.t>0) return; MI
   const c=MIR.cam; c.position.set(e.r/mm,(e.h+.05)/mm,-e.f/mm); c.near=.5/mm; c.far=900/mm; c.up.set(0,1,0);
   c.lookAt(c.position.x+bx*100,c.position.y-1.2,c.position.z+bz*100); c.updateProjectionMatrix();
   const bg=scene.background, vis=car.visible; scene.background=MIR.bgT; car.visible=false;
-  renderer.setRenderTarget(MIR.rt); renderer.clear(); renderer.render(scene,c); renderer.setRenderTarget(null);
+  if(window.HAZE) HAZE.hold(true); renderer.setRenderTarget(MIR.rt); renderer.clear(); renderer.render(scene,c); renderer.setRenderTarget(null); if(window.HAZE) HAZE.hold(false);
   scene.background=bg; car.visible=vis; }
 /* ---------- backup camera + parking sensors (owner 2026-11-21: "when backing up ... the screen in the explorer show a backup
    camera showing what is behind you and give audible beeps like a real car would make if you are about to hit something
@@ -771,7 +771,7 @@ function backupCam(dt){ const p=CK.cab&&CK.cab.parts&&CK.cab.parts.screen; if(!p
   const occ=window.TRAFFIC&&TRAFFIC.occMesh&&TRAFFIC.occMesh(), om=occ&&occ.material, ov=occ&&occ.visible;
   if(!MIR.bgT){ MIR.tex(); mirrorBackdrop(); }
   const bg=scene.background, vis=car.visible; scene.background=MIR.bgT; car.visible=false; if(occ){ occ.material=BC.bmat; occ.visible=true; }
-  renderer.setRenderTarget(p.bc.rt); renderer.clear(); renderer.render(scene,c); renderer.setRenderTarget(null);
+  if(window.HAZE) HAZE.hold(true); renderer.setRenderTarget(p.bc.rt); renderer.clear(); renderer.render(scene,c); renderer.setRenderTarget(null); if(window.HAZE) HAZE.hold(false);
   scene.background=bg; car.visible=vis; if(occ){ occ.material=om; occ.visible=ov; }
   // guide lines and the warning
   const gap=BC.d, key=gap==null?'-':gap.toFixed(1); if(key===p.bc.key) return; p.bc.key=key;
@@ -3697,12 +3697,14 @@ CK.view=function(dt){
   // picture (its own canvas, under ours) slides down to match; past the windshield's top edge only the sky shows anyway
   const tilt=clamp(want-99,0,72), drop=Math.round(.5*H/Math.tan(fov*DEG/2)*Math.tan(tilt*DEG));
   if(drop!==(CK.drop||0)){ CK.drop=drop; map.getCanvas().style.transform=drop?'translateY('+drop+'px)':''; }   // only the picture moves: the map panel still covers the screen and gets your taps (moving the whole panel left the top of the screen dead, so the overhead keys never got a real tap)
-  try{ if(Math.abs(map.transform.fov-fov)>.01) map.transform.fov=fov; }catch(e){}
+  /* MapLibre caps its view angle at 60°; a tall or narrow window needs more (82° at 9:8), and with the cap the street stood ~30% bigger than
+     the traffic, signs and haze drawn over it (found 2026-12-21). Set past the cap here, in the cockpit only. */
+  try{ const t=map.transform; if(Math.abs(t.fov-fov)>.01){ if(fov<=60) t.fov=fov; else { t._unmodified=false; t._fov=fov*DEG; t._calcMatrices(); } } }catch(e){}
   // the eye turns about the neck (10 cm behind the eyes); bumps lift the head a little
   // your head moves with the car: sways out in corners, pitches forward braking / back accelerating (a damped spring)
   const v=S.v||0, lon=dt>0?(v-(CK.pv==null?v:CK.pv))/dt:0, lat=v*v*Math.tan(S.steer||0)/WB; CK.pv=v;
   const H0=CK.head||(CK.head={x:0,z:0,vx:0,vz:0});
-  const tx=clamp(-lat/9.8,-1,1)*.045, tz=clamp(-lon/9.8,-1.2,1.2)*.05;
+  const calm=window.CALM?0:1, tx=clamp(-lat/9.8,-1,1)*.045*calm, tz=clamp(-lon/9.8,-1.2,1.2)*.05*calm;
   for(let i=0,n=Math.max(1,Math.ceil(dt/.05-1e-6)),d=dt/n;i<n;i++){ H0.vx+=((tx-H0.x)*60-H0.vx*11)*d; H0.vz+=((tz-H0.z)*60-H0.vz*11)*d; H0.x+=H0.vx*d; H0.z+=H0.vz*d; }   // (a slow frame in slices: the spring would fly apart)
   const ex=P.eye[0]+.1*Math.sin(yr)+H0.x, ez=P.eye[2]+.1*(1-Math.cos(yr))-H0.z, eh=P.eye[1]+(S.by||0)*.5-Math.abs(H0.z)*.15;
   const Dpx=.5*H/Math.tan(fov*DEG/2), pr=pitch*DEG, m=eh/(Dpx*Math.cos(pr)), z=Math.min(24,Math.log2(78271.517*Math.cos(S.lat*DEG)/m));

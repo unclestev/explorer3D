@@ -161,12 +161,13 @@ function cutCkBeams(b){ if(!b||!b.userData.ck||!window.COCKPIT||!COCKPIT.blocksA
     for(let dz=4;dz<=u.L;dz+=4){ const ah=u.front+dz, lng=S.lng+Math.sin(h)*ah/kx, lat=S.lat+Math.cos(h)*ah/111320;
       if(COCKPIT.blocksAt(lng,lat).some(g=>contains(g.geometry,lng,lat))){ f=Math.max(.06,(dz-2)/u.L); break; } } }catch(e){}
   if(Math.abs(f-u.len)<.01) return; u.len=f; b.scale.y=f; b.position.z=-(u.front+u.L*f/2); b.material.map.repeat.y=f; b.material.map.offset.y=0; dirty=true; }
+AT.apply=()=>applyAtmos();
 function applyAtmos(){
   const W=AT.wx, sp=sunPos(nowDate(),S.lat,S.lng), alt=sp.alt;
   const k=clamp01((6-alt)/14);                                    // 0 in daylight (sun >6 deg), 1 by nautical dusk (-8 deg)
   const gold=alt>-4&&alt<10?1-Math.abs(alt-3)/7:0;                 // warm light around sunrise and sunset
   const wet=W.type?W.int:0, cl=Math.max(AT.cloud,W.fog*.8,wet*.8);
-  const key=[k.toFixed(2),gold.toFixed(2),cl.toFixed(2),W.fog.toFixed(2),W.code,POWER?1:0].join();
+  const key=[k.toFixed(2),gold.toFixed(2),cl.toFixed(2),W.fog.toFixed(2),W.code,POWER?1:0,window.HAZE&&HAZE.active()?1:0].join();
   AT.k=k; AT.sun=sp; hudLine();
   if(key===AT.lastKey) return; AT.lastKey=key;
   // map darkness and colour
@@ -181,10 +182,10 @@ function applyAtmos(){
   let sky=mix('#7ab8ea','#0b1a3a',k), hor=mix('#eaf3fb','#1e2d4f',k);
   if(gold>0){ hor=mix(hor,'#f6a35c',gold*.8*(1-cl)); sky=mix(sky,'#6d7fc4',gold*.3); }
   sky=mix(sky,mix(grey,'#141b2a',k),cl*.75); hor=mix(hor,mix('#dde3ea','#1c2433',k),cl*.75);
-  safe('sky',()=>map.setSky({'sky-color':sky,'horizon-color':hor,'fog-color':hor,'sky-horizon-blend':.6,'horizon-fog-blend':.7+.3*W.fog,'fog-ground-blend':.4-.3*W.fog}));
+  AT.hor=hor;                                                       // the haze's colour (js/enh/haze.js draws it: this MapLibre has no setSky)
   if(document.body) document.body.style.background=sky;
   // fog bank toward the horizon
-  if(fogEl){ fogEl.style.opacity=String(Math.min(.8,W.fog+wet*.25)); fogEl.style.filter=k>.05?`brightness(${(1-.72*k).toFixed(2)})`:''; }
+  if(fogEl){ fogEl.style.opacity=String(window.HAZE&&HAZE.active()?0:Math.min(.8,W.fog+wet*.25)); fogEl.style.filter=k>.05?`brightness(${(1-.72*k).toFixed(2)})`:''; }
   // buildings lit from the real sun direction; moonlight-blue and dim at night
   safe('light',()=>map.setLight({anchor:'map',position:[1.15,sp.az,Math.max(12,Math.min(80,90-Math.max(alt,8)))],
     color:k>.5?'#a9b8ff':mix('#ffffff','#ffc58a',gold*.7),intensity:.45-.2*k}));
@@ -270,7 +271,7 @@ function wxFrame(now){
   if(W.thunder){                                                  // a flash every 6-20 s, sometimes a double
     if(!WX.nextBolt) WX.nextBolt=now+4000+Math.random()*8000;
     if(now>WX.nextBolt){ WX.flash=.55+Math.random()*.3; WX.nextBolt=now+(Math.random()<.3?180:6000+Math.random()*14000); }
-    if(WX.flash>0){ WX.flash=Math.max(0,WX.flash-dt*2.6); } flashEl.style.opacity=WX.flash.toFixed(2); }
+    if(WX.flash>0){ WX.flash=Math.max(0,WX.flash-dt*2.6); } flashEl.style.opacity=window.CALM?'0':WX.flash.toFixed(2); }
   else if(flashEl.style.opacity!=='0') flashEl.style.opacity='0';
   requestAnimationFrame(wxFrame);
 }

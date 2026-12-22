@@ -18,7 +18,7 @@
 <link rel="stylesheet" crossorigin="anonymous" integrity="sha384-p5cy4wHtKSqjnLUNjQ+8ffCwUp0vlLS+6lg1lc3qqXax2E1EmVCMCAimU+R0MOZH" href="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css'">
 <script crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE||document.write('<script crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
-<link href="css/style.css?v=44" rel="stylesheet">
+<link href="css/style.css?v=45" rel="stylesheet">
 </head>
 <body>
 <div id="load">Loading map…</div>
@@ -42,7 +42,9 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 </div>
 <div id="settings" role="dialog" aria-label="Settings">
   <div class="setHead"><b>Settings</b><button id="setX" aria-label="Close settings">✕</button></div>
+  <input id="setFind" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" enterkeyhint="search">
   <div class="setTabs" id="setTabs" role="tablist"></div>
+  <div id="setNone" class="pgNote" style="display:none">No setting matches that</div>
   <div class="setGrp" data-tab="Vehicle">
     <div class="setRow carRow"><span>Car</span><button id="garOpen">🚘 Open Garage</button><div class="seg" id="carPick"><button data-car="explorer">Explorer</button><button data-car="explorerxlt">Explorer XLT</button><button data-car="escalade">Escalade</button><button data-car="raptor">Raptor R</button><button data-car="javelin3d2">Javelin</button><button data-car="muscle70">70's Muscle Car</button><button data-car="navigator">Navigator</button><button data-car="navi19">2019 Navigator</button><button data-car="navi23">2023 Navigator</button><button data-car="modelx">Model X</button><button data-car="modely">Model Y</button><button data-car="aviator">Aviator</button><button data-car="expedition">Expedition</button><button data-car="explorerphoto">Explorer (photo)</button><button data-car="timemachine">Time Machine</button><button data-car="snowplow">Snow plow</button><button data-car="tractor">Tractor</button><button data-car="snowmobile" style="display:none">🛷 Snowmobile</button><button data-car="boat">🚤 Boat</button></div></div>
     <div class="setRow" id="startSndRow"><span>Start-up sound<small id="startSndStat">None — just the engine</small></span><div class="stepper"><button id="startSndBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Choose file</button><button id="startSndReset" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Remove</button></div><input type="file" id="startSndFile" accept="audio/*,video/*" hidden></div>
@@ -58,9 +60,10 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow"><span>Regenerative braking<small id="regenStat">Model Y: how strongly it slows when you lift off</small></span><div class="seg" id="regenPick"><button data-regen="low">Low</button><button data-regen="standard">Standard</button></div></div>
     <div class="setRow"><span>Realistic driving<small>Real acceleration and top speed · grip and bumps by surface and weather · solid buildings, trees and traffic</small></span><button id="realBtn" class="switch" aria-label="Realistic driving"></button></div>
     <div class="setRow" id="ctrlRow" style="display:none"><span>Controls<small>What every key, wheel button and controller button does · / key</small></span><div class="stepper"><button id="ctrlBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Show</button></div></div>
-    <div class="setRow"><span>Traffic<small>Other cars on the road</small></span><button id="trafficBtn" class="switch" aria-label="Traffic"></button></div>
+    <div class="setRow carRow"><span>Traffic<small>Other cars on the road · more at rush hour, fewer at night</small></span><div class="seg" id="trafficPick"><button data-tl="off">Off</button><button data-tl="light">Light</button><button data-tl="normal">Normal</button><button data-tl="busy">Busy</button></div><button id="trafficBtn" hidden></button></div>
   </div>
   <div class="setGrp" data-tab="View">
+    <div class="setRow carRow"><span>Distance haze<small>Far things fade into the air · fog and rain close in with the weather · on Battery graphics only in fog</small></span><div class="seg" id="hazePick"><button data-h="off">Off</button><button data-h="light">Light</button><button data-h="full">Full</button></div></div>
     <div class="setRow carRow"><span>Holiday lights<small id="xmasStat">Shows Thanksgiving to January 15 · after dark</small></span><div class="seg" id="xmasPick"><button data-xmas="off">Off</button><button data-xmas="some">Some</button><button data-xmas="typical">Typical</button><button data-xmas="lots">Lots</button></div></div>
     <div class="setRow"><span>Person<small>Height and build · the same person walks, golfs and bowls</small></span><div class="stepper"><button id="personBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Appearance</button></div></div>
     <div class="setRow"><span>View<small>Chase camera, or first person · C key. On foot that is your own eyes; in a car it is the seat</small></span><div class="seg" id="viewPick"><button data-view="chase">Chase</button><button data-view="cockpit">Cockpit</button></div></div>
@@ -72,6 +75,12 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow"><span>Pop-ups<small>New landmarks, driving mistakes, milestones</small></span><button id="popBtn" class="switch" aria-label="Pop-ups"></button></div>
     <div class="setRow"><span>Students any time<small>Kids are in the schools weekdays 8–3 by the game clock · on: they are there at any hour</small></span><button id="stuBtn" class="switch" aria-label="Students any time"></button></div>
     <div class="setRow"><span>Business names<small>Shop and restaurant names over nearby buildings</small></span><button id="namesBtn" class="switch" aria-label="Business names"></button></div>
+  </div>
+  <div class="setGrp" data-tab="Comfort">
+    <div class="setRow"><span>Reduced motion<small id="calmStat">No shaking, bumps or lightning flashes</small></span><div class="seg" id="calmPick"><button data-m="auto">Auto</button><button data-m="on">On</button><button data-m="off">Off</button></div></div>
+    <div class="setRow"><span>Text size<small>The driving card, messages and panels</small></span><div class="seg" id="textPick"><button data-z="100">Normal</button><button data-z="115">Large</button><button data-z="130">Largest</button></div></div>
+    <div class="setRow"><span>High contrast<small>Solid black panels with white text</small></span><button id="contrastBtn" class="switch" aria-label="High contrast"></button></div>
+    <div class="setRow"><span>Saved data<small>Settings, progress, records and saved places as one file, to keep or move to another device</small></span><div class="stepper"><button id="bakSave" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Back up</button><button id="bakLoad" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Restore</button><input id="bakFile" type="file" accept="application/json,.json" style="display:none"></div></div>
   </div>
   <div class="setGrp" data-tab="Map">
     <div class="setRow"><span>Asphalt roads<small>Dark asphalt with concrete curbs instead of the map colours</small></span><button id="asphaltBtn" class="switch" aria-label="Asphalt roads"></button></div>
@@ -86,6 +95,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow"><span>Benchmark<small>A 2-minute test drive that measures how smoothly this device runs the game · Yorkville is the same drive everywhere, Here starts where you are</small></span><div class="stepper"><button id="benchStd" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Yorkville</button><button id="benchHere" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Here</button></div></div>
     <div class="setRow"><span>Sound<small>Engine, tyres, wind and bumps · starts on your first tap</small></span><button id="audioBtn" class="switch" aria-label="Sound"></button></div>
     <div class="setRow"><span>Engine volume<small>0 is silent, 10 is a little louder than before · the engine only (not the horn, tyres or music)</small></span><span class="vol"><input id="engVol" type="range" min="0" max="10" step="1" value="6" aria-label="Engine volume"><b id="engVolN">6</b></span></div>
+    <div class="setRow"><span>Weather and traffic volume<small>Rain, thunder, wet roads and passing cars · 0 is silent</small></span><span class="vol"><input id="ambVol" type="range" min="0" max="10" step="1" value="6" aria-label="Weather and traffic volume"><b id="ambVolN">6</b></span></div>
     <div class="setRow"><span>Store greeter<small>The greeter inside Meijer and Walmart doors says welcome when you walk in · off keeps them quiet</small></span><button id="greetBtn" class="switch" aria-label="Store greeter"></button></div>
     <div class="setRow"><span>Furnishings<small>Tables, counters and kitchens inside restaurants and shops · off gives plain rooms (lighter on slow devices)</small></span><button id="furnBtn" class="switch" aria-label="Furnishings"></button></div>
   </div>
@@ -110,7 +120,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/errors.js?v=5"></script>
 <script src="js/update.js?v=4"></script>
 <script src="js/store.js?v=1"></script>
-<script src="js/game.js?v=165"></script>
+<script src="js/game.js?v=166"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -131,7 +141,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/roads.js?v=11"></script>
 <script src="js/enh/signs.js?v=22"></script>
 <script src="js/enh/nav.js?v=13"></script>
-<script src="js/enh/atmos.js?v=43"></script>
+<script src="js/enh/atmos.js?v=44"></script>
 <script src="js/enh/textures.js?v=16"></script>
 <script src="js/enh/lakes.js?v=2"></script>
 <script src="js/enh/parking.js?v=17"></script>
@@ -141,7 +151,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/teleport.js?v=5"></script>
 <script src="js/enh/autopilot.js?v=18"></script>
 <script src="js/enh/vehicles.js?v=26"></script>
-<script src="js/enh/traffic.js?v=48"></script>
+<script src="js/enh/traffic.js?v=49"></script>
 <script src="js/enh/settings.js?v=30"></script>
 <script src="js/enh/progress.js?v=21"></script>
 <script src="js/enh/challenges.js?v=17"></script>
@@ -149,7 +159,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/satellite.js?v=5"></script>
 <script src="js/enh/credits.js?v=15"></script>
 <script src="js/enh/towers.js?v=31"></script>
-<script src="js/enh/sound.js?v=26"></script>
+<script src="js/enh/sound.js?v=27"></script>
 <script src="js/enh/jetsound.js?v=1"></script>
 <script src="js/enh/jet.js?v=2"></script>
 <script src="js/enh/people.js?v=44"></script>
@@ -177,10 +187,14 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/washfx.js?v=4"></script>
 <script src="js/enh/savepos.js?v=6"></script>
 <script src="js/enh/quality.js?v=5"></script>
-<script src="js/enh/gfx.js?v=1"></script>
+<script src="js/enh/gfx.js?v=2"></script>
 <script src="js/enh/bench.js?v=3"></script>
-<script src="js/enh/feel.js?v=10"></script>
-<script src="js/enh/cockpit.js?v=190"></script>
+<script src="js/enh/feel.js?v=11"></script>
+<script src="js/enh/walls.js?v=1"></script>
+<script src="js/enh/marks.js?v=1"></script>
+<script src="js/enh/ambience.js?v=1"></script>
+<script src="js/enh/comfort.js?v=1"></script>
+<script src="js/enh/cockpit.js?v=191"></script>
 <script src="js/enh/roadside.js?v=18"></script>
 <script src="js/enh/music.js?v=15"></script>
 <script src="js/enh/gymaudio.js?v=6"></script>
@@ -207,6 +221,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/rink.js?v=6"></script>
 <script src="js/enh/airports.js?v=3"></script>
 <script src="js/enh/sky.js?v=1"></script>
+<script src="js/enh/haze.js?v=1"></script>
 <script src="js/enh/names.js?v=5"></script>
 <script src="js/enh/cull.js?v=5"></script>
 <script src="js/enh/indoorcam.js?v=1"></script>

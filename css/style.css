@@ -253,3 +253,18 @@ body.cockpit #compass{left:var(--cx,var(--sl));top:var(--st);bottom:auto;transfo
 #tpFx.dim{background:rgba(6,9,28,.25)}
 #tpFx .tpMsg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:none;color:#e0f2fe;font:600 17px system-ui,sans-serif;text-align:center;padding:12px 18px;border-radius:12px;background:rgba(8,10,30,.7);max-width:80vw}
 #tpFx.msg .tpMsg{display:block}
+
+/* ---------- ⚙️ Comfort (js/enh/comfort.js): text size, high contrast, reduced motion, settings search ---------- */
+#setFind{display:block;width:100%;box-sizing:border-box;margin:2px 0 8px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.1);color:#fff;-webkit-user-select:text;user-select:text}
+#setFind::placeholder{color:var(--muted)}
+#settings.srch .setTabs,#settings .setGrp.nohit,#settings .setRow.nohit{display:none!important}
+#settings.srch .setGrp{display:block}
+#settings.srch .setGrp::before{content:attr(data-tab);display:block;font-size:11px;font-weight:800;letter-spacing:.7px;color:var(--muted);padding:8px 0 4px}
+.bigtext #hud,.bigtext #toast,.bigtext #nav,.bigtext #settings,.bigtext #progPanel,.bigtext #findPanel{zoom:var(--tz,1)}
+.bigtext #settings{top:calc((var(--st) + var(--btn) + var(--gap))/var(--tz));right:calc(var(--sr)/var(--tz));width:min(calc((100vw - 2*var(--gap))/var(--tz)),330px);max-height:calc((100vh - var(--st) - var(--btn) - 3*var(--gap))/var(--tz))}
+.bigtext #progPanel{top:calc((var(--st) + var(--btn) + var(--gap))/var(--tz));right:calc(var(--sr)/var(--tz));width:min(calc((100vw - 2*var(--gap))/var(--tz)),360px);max-height:calc((100vh - var(--st) - var(--btn) - 3*var(--gap))/var(--tz))}
+.bigtext #findPanel{top:calc(var(--st)/var(--tz));width:min(calc((100vw - 2*var(--gap))/var(--tz)),440px)}
+.bigtext #hud{top:calc(var(--st)/var(--tz));left:calc(var(--sl)/var(--tz));max-width:min(calc(58vw/var(--tz)),300px)}
+.solid{--panel:#000;--panel-solid:#000;--line:rgba(255,255,255,.55);--txt:#fff;--muted:#e2e8f0}
+.solid .switch{outline:2px solid #fff;outline-offset:1px}
+.calm #settings,.calm #toast,.calm #load,.calm .switch,.calm .switch::after,.calm .pedal,.calm #phone,.calm .sheet{transition:none!important;animation:none!important}

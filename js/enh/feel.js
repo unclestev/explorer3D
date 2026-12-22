@@ -38,7 +38,7 @@ const SURF={
 // map land classes -> surface when you're off the road (anything else: grass)
 const LANDS={wood:'woods',sand:'sand',beach:'sand',wetland:'mud',rock:'rock',quarry:'rock',ice:'ice',farmland:'dirt',farmyard:'dirt',
   commercial:'lot',retail:'lot',industrial:'lot',school:'lot',hospital:'lot',university:'lot',college:'lot',stadium:'lot',railway:'gravel',military:'lot'};
-const F={surf:SURF.paved,mu:1,SURF,hit,impact};
+const F={surf:SURF.paved,mu:1,SURF,hit,impact,scrape,rub:0};      // rub: 0..1 while the car scrapes along something (the sound follows it)
 let rough=0, ph=0, jolt=0, joltT=0, dustT=0, lastKey='paved', fxCool=0, lastTree=-1;
 
 function pick(){
@@ -71,6 +71,11 @@ function impact(sp,kind){
   shake=Math.max(shake,Math.min(1,.15+k*.85)); jolt=Math.max(jolt,.35+k*.65); joltT=0;
   buzz(Math.round(25+k*110)); thump(k,kind);
 }
+/* sliding along a wall or down another car's side: a scrape, some sparks and grit; a bump the moment it starts */
+function scrape(sp,into){ if(sp<.4) return; const k=Math.min(1,sp/18);
+  if(F.rub<.05&&sp*into>1.2) impact(sp*Math.max(.25,into),'wall');
+  F.rub=Math.max(F.rub,Math.min(1,.25+k)); if(sp>3&&rubT<=0){ spawn(1,1,S.v>=0?1:-1,0xcfd3d8); rubT=.12; } }
+let rubT=0;
 /* Trees and traffic. Called with where the car is about to be (nLng,nLat), its heading h (radians) and the distance from
    the car's centre to its nose. Returns null, or {v: new speed, turn: degrees to add to the heading, stop: don't move}. */
 function hit(nLng,nLat,h,NOSE){
@@ -96,11 +101,15 @@ function hit(nLng,nLat,h,NOSE){
     if(!a.path||!(a.fade>.5)) continue;
     const u=a.mesh&&a.mesh.userData||{}, TL=(u.len||4.8)/2*E, TW=(u.wid||1.8)/2;   // the other car's own half length and width
     const dx=a.px-cx, dy=a.py-cy, D2=dx*dx+dy*dy; if(D2>(HL+TL+PR)*(HL+TL+PR)) continue;
-    const ah=Math.sin(a.hd), ac=Math.cos(a.hd); let touch=false;
+    const ah=Math.sin(a.hd), ac=Math.cos(a.hd); let touch=false, side=0, deep=0;
     for(const o of [1.5*E,0,-1.5*E]){ const qx=cx+sh*o-a.px, qy=cy+ch*o-a.py, f=qx*ah+qy*ac, l=qx*ac-qy*ah;
-      const ox=Math.max(-TL,Math.min(TL,f)), oy=Math.max(-TW,Math.min(TW,l)); if(Math.hypot(f-ox,l-oy)<PR){ touch=true; break; } }
+      const ox=Math.max(-TL,Math.min(TL,f)), oy=Math.max(-TW,Math.min(TW,l)); const q=Math.hypot(f-ox,l-oy); if(q<PR){ touch=true; if(Math.abs(f)<TL&&PR-q>deep){ side=Math.sign(l)||1; deep=PR-q; } else if(Math.abs(f)>=TL){ side=0; deep=0; break; } } }
     if(!touch) continue;
     const D=Math.sqrt(D2)||1, ux=dx/D, uy=dy/D, mine=pvx*ux+pvy*uy, closing=mine-(ah*a.v*ux+ac*a.v*uy);
+    /* down its side, both going more or less the same line (either way): a sideswipe. You're eased apart and scrape past; it brakes and is nudged over */
+    if(side&&Math.abs(ah*sh+ac*ch)>.8){ const push=Math.min(.6,deep+.03), rx=ac*side, ry=-ah*side, rel=Math.abs(sp-(ah*sh+ac*ch)*a.v/SPEEDUP);
+      scrape(Math.max(rel,1),.3); a.v*=.96; const away=(rx*ch-ry*sh)>0?1:-1;
+      return {v:S.v*.985,turn:away*sg*Math.min(1.2,.3+deep*2),stop:false,push:[rx*push,ry*push]}; }
     if(closing<=.5) continue;                                      // drifting apart: let go
     const imp=closing/SPEEDUP, same=(ah*sh+ac*ch)*sg;                // same > 0: it's going your way
     if(imp>1.5) fx_('car',imp,sg);
@@ -175,7 +184,7 @@ function thump(k,kind){
 
 /* ---------- every frame ---------- */
 FRAME_HOOKS.push(function feel(dt){
-  dt=dt||.016; fxCool-=dt;
+  dt=dt||.016; fxCool-=dt; rubT-=dt; F.rub*=Math.exp(-dt*7); if(F.rub<.02) F.rub=0;
   const surf=pick(), spd=Math.abs(S.v||0), drive=mode==='car'||mode==='tractor';
   F.surf=surf; F.mu+=(surf.mu-F.mu)*Math.min(1,dt*4);
   const key=surf.name;
@@ -190,7 +199,7 @@ FRAME_HOOKS.push(function feel(dt){
   S.by=amp*.07*(vn(ph)+.6*vn(ph*2.3+5))+jolt*.07*Math.abs(js);
   S.bx=amp*.02*vn(ph*.9+37)+jolt*.045*js;
   S.bz=amp*.028*vn(ph*1.3+71);
-  S.bj=jolt;
+  S.bj=jolt; if(window.CALM) S.bx=S.by=S.bz=S.bj=0;
   // what the tyres throw up: dust on loose ground, smoke from a skid, spray on a wet road
   dustT-=dt;
   if(dustT<=0&&spd>4&&mode==='car'){

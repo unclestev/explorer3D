@@ -18,7 +18,9 @@ try{ T.on=localStorage.getItem('ydTraffic')!=='0'; }catch(e){}
 const BUSY_HR=[.2,.15,.12,.12,.2,.4,.7,1,1,.8,.7,.75,.85,.8,.75,.85,1,1,.85,.7,.55,.45,.35,.28];
 function busy(){ try{ if(localStorage.getItem('ydTrafficTime')==='0') return 1; const d=window.AT&&AT.now?AT.now():new Date(), h=d.getHours(), we=d.getDay()%6===0; let f=BUSY_HR[h]; if(we) f=Math.min(f,.4+f*.3); return f; }catch(e){ return 1; } }
 let busyF=1, busyT=0;
-const MAXCARS=()=>{ const now=performance.now(); if(now-busyT>5000){ busyT=now; busyF=busy(); } const n=[5,12,20][gfx('traf')]; return Math.max(2,Math.round(n*busyF)); };
+const DENS={light:.5,normal:1,busy:1.8};                           // ⚙️ Driving > Traffic (ydTrafLvl): on top of what the graphics level allows and the time of day
+try{ T.lvl=localStorage.getItem('ydTrafLvl')||'normal'; }catch(e){} if(!DENS[T.lvl]) T.lvl='normal';
+const MAXCARS=()=>{ const now=performance.now(); if(now-busyT>5000){ busyT=now; busyF=busy(); } const n=[5,12,20][gfx('traf')]*(DENS[T.lvl]||1); return Math.max(2,Math.round(n*busyF)); };
 const mph2w=m=>m/2.237*SPEEDUP;                                   // mph on the speedo -> world metres per second
 const BB=()=>6*SPEEDUP, ACCF=()=>2.6*SPEEDUP;                     // planning braking / acceleration, world m/s^2 (SPEEDUP can change: cockpit real speed)
 
@@ -55,13 +57,44 @@ function* buildJob(){
           const key=prev.id<n.id?prev.id+'-'+n.id:n.id+'-'+prev.id;
           if(!seen.has(key)){ seen.add(key); prev.deg++; n.deg++;
             const add=(a,b)=>{ const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy); if(L<.3) return;
-              const s={a,b,len:L,ux:dx/L,uy:dy/L,off:ow?0:w/4,v:mph2w(mph),mph,est:mph,cls,stop:false,sig:null}; a.out.push(s); segs.push(s); };
+              const s={a,b,len:L,ux:dx/L,uy:dy/L,off:ow?0:w/4,v:mph2w(mph),mph,est:mph,cls,stop:false,sig:null}; if(p.brunnel) s.lv=p.brunnel; a.out.push(s); segs.push(s); };
             if(ow>=0) add(prev,n); if(ow<=0) add(n,prev); } }
         prev=n; } } }
-  yield; yield* joinDeadEnds(nodes,grid,segs); yield;
+  yield; yield* joinCrossings(nodes,grid,segs); yield; yield* joinDeadEnds(nodes,grid,segs); yield;
   T.nodes=nodes; T.grid=grid; T.segs=segs; T.builtAt=at; T.builtT=performance.now();
   markControls(); resnap(); return segs.length>0;
 }
+/* two streets that cross on the level but share no point in the (simplified) tiles, joined where they cross (2026-12-21: cars from the two
+   drove straight through each other there, 25 places round one spot in Oswego). Bridges, tunnels and motorways are left alone. Within 2 m
+   of an end the crossing uses that end's point. A point that lies on another road's line joins it too, and where that leaves two copies of
+   one piece (overlapping tile edges made tiny loops: cars went in, swung round and met the car behind) one is dropped. */
+function* joinCrossings(nodes,grid,segs){
+  const C=60, cells=new Map(), E=new Map(); let n=0;
+  for(const s of segs){ if(s.lv||s.cls==='motorway') continue; const k=s.a.id<s.b.id?s.a.id+'-'+s.b.id:s.b.id+'-'+s.a.id; let e=E.get(k); if(e){ e.all.push(s); continue; }
+    e={s,all:[s],cuts:[]}; E.set(k,e); const x0=Math.floor(Math.min(s.a.x,s.b.x)/C), x1=Math.floor(Math.max(s.a.x,s.b.x)/C), y0=Math.floor(Math.min(s.a.y,s.b.y)/C), y1=Math.floor(Math.max(s.a.y,s.b.y)/C);
+    for(let i=x0;i<=x1;i++) for(let j=y0;j<=y1;j++){ const c=i+','+j, L=cells.get(c); if(L) L.push(e); else cells.set(c,[e]); }
+    if(++n%200===0) yield; }
+  const done=new Set(); let found=0;
+  for(const L of cells.values()){ if(++n%12===0) yield;
+    for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const s=L[i].s, t=L[j].s; if(s.a===t.a||s.a===t.b||s.b===t.a||s.b===t.b) continue;
+      const d=s.ux*t.uy-s.uy*t.ux; if(Math.abs(d)<.26) continue;                      // under 15 degrees: running alongside
+      const rx=t.a.x-s.a.x, ry=t.a.y-s.a.y, u=(rx*t.uy-ry*t.ux)/d, v=(rx*s.uy-ry*s.ux)/d; if(u<0||v<0||u>s.len||v>t.len) continue;
+      const key=s.a.id+'-'+s.b.id+'x'+t.a.id+'-'+t.b.id; if(done.has(key)) continue; done.add(key);
+      const su=u<2?s.a:s.len-u<2?s.b:null, sv=v<2?t.a:t.len-v<2?t.b:null; if(su&&sv) continue;
+      let m=su||sv; if(!m){ const x=s.a.x+s.ux*u, y=s.a.y+s.uy*u; m={x,y,out:[],deg:0,sig:null,stop:false,id:nodes.length}; nodes.push(m); const k=Math.floor(x)+','+Math.floor(y), a=grid.get(k); if(a) a.push(m); else grid.set(k,[m]); }
+      if(!su) L[i].cuts.push([u,m]); if(!sv) L[j].cuts.push([v,m]); found++; } }
+  yield;
+  { const flat=new Set(); for(const e of E.values()){ flat.add(e.s.a); flat.add(e.s.b); } let q=0;
+    for(const m of flat){ if(++q%250===0) yield; for(const e of cells.get(Math.floor(m.x/C)+','+Math.floor(m.y/C))||[]){ const s=e.s; if(s.a===m||s.b===m) continue;
+      const dx=m.x-s.a.x, dy=m.y-s.a.y, u=dx*s.ux+dy*s.uy; if(u<.5||u>s.len-.5||Math.abs(dx*s.uy-dy*s.ux)>.8) continue; e.cuts.push([u,m]); found++; } } }
+  if(!found) return 0; const gone=new Set(), have=new Set(); for(const e of E.values()) if(!e.cuts.length) for(const o of e.all) have.add(o.a.id+'>'+o.b.id);
+  for(const e of E.values()){ if(!e.cuts.length) continue; e.cuts.sort((p,q)=>p[0]-q[0]);
+    const ch=[e.s.a]; for(const [,m] of e.cuts) if(!ch.includes(m)&&m!==e.s.b) ch.push(m); ch.push(e.s.b);
+    for(const o of e.all){ gone.add(o); o.a.out=o.a.out.filter(q=>q!==o); const c=o.a===e.s.a?ch:ch.slice().reverse();
+      for(let i=1;i<c.length;i++){ const a=c[i-1], b=c[i], hk=a.id+'>'+b.id; if(have.has(hk)) continue; have.add(hk); const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1e-6, s={a,b,len,ux:dx/len,uy:dy/len,off:o.off,v:o.v,mph:o.mph,est:o.est,cls:o.cls,stop:false,sig:null}; a.out.push(s); segs.push(s); } } }
+  let w=0; for(const s of segs) if(!gone.has(s)) segs[w++]=s; segs.length=w;
+  for(const m of nodes) m.deg=0; const und=new Set(); for(const s of segs){ const k=s.a.id<s.b.id?s.a.id+'-'+s.b.id:s.b.id+'-'+s.a.id; if(und.has(k)) continue; und.add(k); s.a.deg++; s.b.deg++; }
+  return found; }
 /* side streets that end on another road's line, joined to it (owner 2026-12-01: "they frequently run into an intersection and then
    just turn around and go back the way they came"): the tiles are simplified, so a side street's last point often lands on the
    main road's line where the main road has no point of its own. The two never shared a node, the side street looked like a dead
@@ -111,7 +144,7 @@ function resnap(){ if(!T.agents.length||!T.segs.length) return;
       const mx=(s.a.x+s.b.x)/2, my=(s.a.y+s.b.y)/2; if(Math.abs(mx-a.px)>s.len/2+25||Math.abs(my-a.py)>s.len/2+25) continue;
       const o=s.off*sd, lx=s.a.x+s.uy*o, ly=s.a.y-s.ux*o, t=Math.max(0,Math.min(s.len,(a.px-lx)*s.ux+(a.py-ly)*s.uy)), d=Math.hypot(lx+s.ux*t-a.px,ly+s.uy*t-a.py);
       if(d<bd){ bd=d; best=s; bt=t; } }
-    if(best&&best!==a.path[0]){ a.path=[best]; a.s=bt; a.prev=null; a.stopDone=null; a.yN=null; } } }
+    if(best&&best!==a.path[0]){ a.path=[best]; a.s=bt; a.prev=null; a.stopDone=null; a.yN=null; a.inN=null; a.jn=null; a.jHeld=null; } } }
 function nearNode(x,y,r){ if(!T.grid) return null; const cx=Math.floor(x), cy=Math.floor(y), k=Math.ceil(r); let best=null, bd=r;
   for(let i=-k;i<=k;i++) for(let j=-k;j<=k;j++){ const a=T.grid.get((cx+i)+','+(cy+j)); if(a) for(const n of a){ const d=Math.hypot(n.x-x,n.y-y); if(d<bd){ bd=d; best=n; } } }
   return best; }
@@ -180,7 +213,8 @@ function light(ph){ const t=(Date.now()/1000)%30, a=t<12?'g':t<15?'y':'r', b=t<1
 // vehicle designs live in js/enh/vehicles.js
 function makeParts(){ return YD.VEH.mats(); }
 function carMesh(){ const g=YD.VEH.build(shadow.material); g.visible=false; T.group.add(g); return g; }
-function place(a,seg,s){ a.hold=0; a.path=[seg]; a.prev=null; a.s=s; a.v=seg.v; a.stopDone=null; a.waitT=0; a.yN=null; a.yT=0;
+let ids=0;
+function place(a,seg,s){ a.hold=0; a.path=[seg]; a.prev=null; a.s=s; a.v=seg.v; a.stopDone=null; a.waitT=0; a.yN=null; a.yT=0; a.lat=0; a.pass=null; a.stuck=0; a.arr=0; a.jT=0; a.jHeld=null; a.inN=null; a.jn=null; if(!a.id) a.id=++ids;
   const p=pos(a); a.px=p[0]; a.py=p[1]; a.hd=Math.atan2(p[2],p[3]); a.fade=0; }
 /* bends (owner 2026-11-23: "make the computer controlled vehicles adhere to the new curved roads so they turn smoothly
    around curves"): the road is drawn with every corner rounded (js/enh/smooth.js: a quadratic bend from d before the
@@ -249,9 +283,10 @@ function spawn(a,minD,maxD){
     if(busyF>=.85&&(s.cls==='service'||s.cls==='minor')&&Math.random()<.5) continue;   /* rush hour: more cars on the main roads */
     const d=Math.hypot((s.a.x+s.b.x)/2-px,(s.a.y+s.b.y)/2-py); if(d<minD||d>maxD) continue;
     if(T.agents.some(o=>o!==a&&o.path&&Math.hypot(o.px-s.a.x,o.py-s.a.y)<25)) continue;
-    place(a,s,Math.random()*s.len); a.f=1; return true; }   // right on the limit
+    place(a,s,Math.random()*s.len); a.f=1; if(T.agents.some(o=>o!==a&&o.path&&Math.hypot(o.px-a.px,o.py-a.py)<16)){ a.path=null; continue; } return true; }   // right on the limit
   return false;
 }
+const stub=o=>{ if(o._st!==undefined) return o._st; let L=o.len, c=o; for(let i=0;i<8&&L<35;i++){ const n=c.b.out.filter(q=>q.b!==c.a); if(c.b.deg>=3||n.length>1) return o._st=false; if(!n.length) return o._st=true; c=n[0]; L+=c.len; } return o._st=false; };   // runs dead within 35 m
 function nextSeg(seg){
   let n=seg.b; if(n.out===undefined||!T.nodes||T.nodes[n.id]!==n){ n=nearNode(seg.b.x,seg.b.y,1.2); if(!n) return null; }   // graph was rebuilt
   let outs=n.out.filter(o=>Math.hypot(o.b.x-seg.a.x,o.b.y-seg.a.y)>.9);                          // no U-turns...
@@ -259,6 +294,7 @@ function nextSeg(seg){
   if(!outs.length){ const back=n.out.find(o=>Math.hypot(o.b.x-seg.a.x,o.b.y-seg.a.y)<=.9);       // a dead end on a two-way road (a cul-de-sac): turn round (owner 2026-11-30: cars shrank away right in front of you)
     if(back) return back; }
   if(!outs.length) return null;                                                                   // ...a one-way dead end / edge of the loaded map ends the trip
+  if(outs.length>1){ const real=outs.filter(o=>!stub(o)); if(real.length) outs=real; }   // not into a dead-end stub a few metres long: cars dived in and swung round into the one behind (2026-12-21)
   const w=outs.map(o=>{ const c=o.ux*seg.ux+o.uy*seg.uy; return c>.87?5:c>-.2?1:.15; });         // mostly straight on
   let r=Math.random()*w.reduce((x,y)=>x+y,0); for(let i=0;i<outs.length;i++){ r-=w[i]; if(r<=0) return outs[i]; } return outs[0];
 }
@@ -273,12 +309,84 @@ function turnCap(s1,s2){ const c=s1.ux*s2.ux+s1.uy*s2.uy; return c>.95?1e9:c>.7?
    Returns the fastest it may go now. */
 function laneAt(a,d){ let i=0, s=a.s+d; while(i<a.path.length-1&&s>a.path[i].len){ s-=a.path[i].len; i++; }
   return pos(i?{path:a.path.slice(i,i+2),prev:a.path[i-1],s}:{path:a.path,prev:a.prev,s}); }
-function forWalker(a,px,py,pv,ph,B,mine){
-  const R=Math.min(90,a.v*a.v/(2*B)+14+mine), RR=2.1*2.1; if(Math.hypot(px-a.px,py-a.py)>R+6) return 1e9;
+function forWalker(a,px,py,pv,ph,B,mine,rr,tm){                    /* rr, tm: your moving car instead, across or in its lane (its radius, and how far ahead to guess) */
+  const R=Math.min(90,a.v*a.v/(2*B)+14+mine), RR=rr?rr*rr:2.1*2.1, stop=rr?5.5:3.2; if(Math.hypot(px-a.px,py-a.py)>R+6) return 1e9;
   const vx=Math.sin(ph)*pv, vy=Math.cos(ph)*pv;
-  for(let d=0;d<=R;d+=1.5){ const p=laneAt(a,d), dx=px-p[0], dy=py-p[1], t=Math.min(1.2,d/Math.max(a.v,2)), ex=dx+vx*t, ey=dy+vy*t;
-    if(dx*dx+dy*dy<RR||ex*ex+ey*ey<RR) return Math.sqrt(2*B*Math.max(0,d-3.2-mine)); }
+  for(let d=0;d<=R;d+=1.5){ const p=laneAt(a,d), dx=px-p[0], dy=py-p[1], t=Math.min(rr?tm:1.2,d/Math.max(a.v,2)), ex=dx+vx*t, ey=dy+vy*t;
+    if(dx*dx+dy*dy<RR||ex*ex+ey*ey<RR) return Math.sqrt(2*B*Math.max(0,d-stop-mine)); }
   return 1e9; }
+
+/* Right of way between the cars themselves (owner 2026-12-21, "start phase 3"; before this they ignored each other at crossings). At each
+   intersection every car knows its way through it (jWay: its lane line in, round and out). Two ways that never come within 2.3 m don't
+   matter to each other. Otherwise: whoever is in the intersection finishes; a stop sign gives way to a road without one; at an all-way stop
+   the first to stop goes first; with no signs the bigger road goes, then the road that carries on over the one that ends there, then the car
+   from the right (left where they drive on the left); a car turning across gives way to one coming straight at it, on a green light too.
+   Only a car that would really be there in time holds anyone up, and after ~8 s at the line a car goes when the intersection is empty,
+   so nobody is stuck for good. a.jn: the intersections ahead, nearest first [{n, s: piece in, nx: piece out, d: metres to it}] (as far as it
+   takes to stop; the map often splits one crossing into two nodes a few metres apart, so ways are compared up to 16 m from node to node);
+   a.inN: the one it is in. */
+function nextJn(a){ const out=[]; let d=a.path[0].len-a.s; for(let i=0;i<a.path.length-1;i++){ const s=a.path[i]; if(i) d+=s.len; if(d>110) break;
+    if(s.b.deg>=3) out.push({n:s.b,s,nx:a.path[i+1],d}); } return out; }
+function jWay(s,nx){ const sd=SIDE(); let m=s._jw; if(!m||s._jws!==sd){ m=s._jw=new Map(); s._jws=sd; } let w=m.get(nx); if(w) return w;
+  w=[]; for(let u=Math.max(0,s.len-9);u<s.len;u+=1.5) w.push(pos({path:[s,nx],prev:null,s:u}));
+  for(let u=0;u<Math.min(nx.len,14);u+=1.5) w.push(pos({path:[nx],prev:s,s:u}));
+  w.x=new Map(); m.set(nx,w); return w; }
+function cross(A,B){ let r=A.x.get(B); if(r===undefined){ r=A.some(p=>B.some(q=>(p[0]-q[0])**2+(p[1]-q[1])**2<5.3)); A.x.set(B,r); B.x.set(A,r); } return r; }
+const goesOn=s=>s.b.out.some(o=>o.ux*s.ux+o.uy*s.uy>.87);                       // the road carries on straight over the intersection
+const turnsAcross=j=>(j.s.ux*j.nx.uy-j.s.uy*j.nx.ux)*SIDE()>.4;                   // a left turn (right where they drive on the left)
+const stopAt=j=>!!(j.s.stop||j.n.stop);
+function hasWay(o,k,a,j){                                                        // does o (at k) go before a (at j)?
+  const face=j.s.ux*k.s.ux+j.s.uy*k.s.uy, sg=j.s.sig||j.n.sig, so=k.s.sig||k.n.sig;
+  if(sg||so){ if(so&&light(so.ph)==='r') return false; return face<-.7&&turnsAcross(j)&&!turnsAcross(k); }
+  const as=stopAt(j), os=stopAt(k);
+  if(as!==os) return as;
+  if(as){ if(!o.arr) return false; return !a.arr||o.arr<a.arr||(o.arr===a.arr&&o.id<a.id); }
+  if(face<-.7) return turnsAcross(j)&&!turnsAcross(k);
+  const ra=RANK[j.s.cls]||0, ro=RANK[k.s.cls]||0; if(ra!==ro) return ro>ra;
+  const ta=goesOn(j.s), to=goesOn(k.s); if(ta!==to) return to;
+  return (j.s.ux*k.s.uy-j.s.uy*k.s.ux)*SIDE()>0; }                                // it comes from the right
+const near16=(p,q)=>Math.abs(p.x-q.x)<16&&Math.abs(p.y-q.y)<16, other=(s,t)=>s!==t&&s.ux*t.ux+s.uy*t.uy<.8;   // coming in from another road (behind me on mine: the gap keeping)
+function heldUp(a,j){                                                            // someone goes first here
+  const w=jWay(j.s,j.nx), B=BB(), far=j.d+13, tc=a.v<2?Math.sqrt(2*far/ACCF()):far/a.v;
+  for(const o of T.agents){ if(o===a||!o.path) continue;
+    const q=o.inN; if(q&&near16(q.n,j.n)&&other(q.s,j.s)&&cross(w,jWay(q.s,q.nx))&&!(o.v<.3&&a.jT>15)) return true;
+    if(!o.jn||a.jT>8+(a.id%5)) continue;
+    for(const k of o.jn){ if(!near16(k.n,j.n)||!other(k.s,j.s)||!hasWay(o,k,a,j)||!cross(w,jWay(k.s,k.nx))) continue;
+      if(stopAt(k)&&o.arr&&k===o.jn[0]) return true;                              // stopped before me: after you
+      if(o.v<1&&k.d>9) continue;                                                  // standing in a queue further back
+      if(k.d/Math.max(o.v,2*SPEEDUP)<tc+.8) return true; } }
+  return false; }
+
+/* Things standing in the lane (owner 2026-12-21): your vehicle, parked while you walk or just stopped, at whatever angle, and a car that has
+   pulled out round it. A car stops short of it; when it's your vehicle it waits a moment, looks for oncoming traffic and goes round it
+   (a.lat: metres off its lane line toward the middle of the road; a.pass: what it is going round). */
+let still=[];
+function standing(px,py,ph,pv){ const out=[], add=(x,y,h,mine)=>out.push({x,y,s:Math.sin(h),c:Math.cos(h),L:mode==='tractor'?2.7:2.5,W:1.05,mine});
+  if(mode==='walk'){ const P=window.WALK&&WALK.parkedAt; if(P&&P.mode&&isFinite(P.lat)&&P.lat) add(P.lng*MLNG,P.lat*MLAT,rad(P.hdg),true); }
+  else if((mode==='car'||mode==='tractor')&&Math.abs(pv)<.5) add(px,py,ph,true);
+  for(const o of T.agents) if(o.path&&Math.abs(o.lat||0)>.8){ const u=o.mesh.userData; out.push({x:o.px,y:o.py,s:Math.sin(o.hd),c:Math.cos(o.hd),L:(u.len||4.8)/2,W:(u.wid||1.8)/2,o}); }
+  return out; }
+const boxAt=(b,x,y,r)=>{ const dx=x-b.x, dy=y-b.y; return Math.hypot(Math.max(0,Math.abs(dx*b.s+dy*b.c)-b.L),Math.max(0,Math.abs(dx*b.c-dy*b.s)-b.W))<r; };
+const offLane=(p,lat)=>{ const k=lat*SIDE(); return [p[0]-p[3]*k,p[1]+p[2]*k]; };
+function forThings(a,dt,B,mine){ let best=1e9; const R=Math.min(80,a.v*a.v/(2*B)+18+mine); let seen=false;
+  if(a.pass){ const b=a.pass.b, n=still.find(q=>q.mine), f=n?(n.x-a.px)*Math.sin(a.hd)+(n.y-a.py)*Math.cos(a.hd):-1e9;
+    if(!n||Math.hypot(n.x-b.x,n.y-b.y)>1.5||f<-(b.L+mine+4.5)) a.pass=null; }
+  const lat=a.pass?a.pass.off:0;
+  for(const b of still){ if(b.o===a||Math.hypot(b.x-a.px,b.y-a.py)>R+8) continue;
+    if(b.o&&(b.s*Math.sin(a.hd)+b.c*Math.cos(a.hd))>.5) continue;                  // going my way: the gap keeping has it
+    for(let d=1.5;d<=R;d+=1.5){ const p=laneAt(a,d), q=offLane(p,lat); if(!boxAt(b,q[0],q[1],1.2)) continue;
+      best=Math.min(best,Math.sqrt(2*B*Math.max(0,d-9-mine)));
+      if(b.mine&&d<15+mine&&a.v<1&&!a.pass){ seen=true; a.stuck=(a.stuck||0)+dt; if(a.stuck>(mode==='walk'?2:4)) goRound(a,b,p); }
+      break; } }
+  if(!seen) a.stuck=0; return best; }
+function goRound(a,b,p){ const nx=-p[3]*SIDE(), ny=p[2]*SIDE(); let lo=1e9, hi=-1e9;       // how much of the lane it takes, measured toward the middle of the road
+  for(const f of [-b.L,b.L]) for(const w of [-b.W,b.W]){ const x=b.x+b.s*f+b.c*w-p[0], y=b.y+b.c*f-b.s*w-p[1], l=x*nx+y*ny; lo=Math.min(lo,l); hi=Math.max(hi,l); }
+  const inner=hi+1.6, outer=lo-1.6; if(outer>-1.3){ a.pass={b,off:outer}; a.stuck=0; return; }   // just a little to the side
+  if(inner>4.6) return;                                                            // right across the road: wait
+  const hx=Math.sin(a.hd), hy=Math.cos(a.hd);
+  for(const o of T.agents){ if(o===a||!o.path) continue; const dx=o.px-a.px, dy=o.py-a.py, f=dx*hx+dy*hy, l=dx*nx+dy*ny;
+    if(f>-6&&f<30+o.v*4&&l>inner-3.4&&l<inner+4&&Math.sin(o.hd)*hx+Math.cos(o.hd)*hy<.5) return; }   // someone is coming
+  a.pass={b,off:inner}; a.stuck=0; }
 
 function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   // plan the road ahead far enough to brake for anything on it
@@ -288,7 +396,7 @@ function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   const seg=a.path[0]; let allow=seg.v*a.f; a.endIn=1e9;
   let dist=seg.len-a.s;
   if(a.prev){ const k=corner(a.prev,seg); if(k&&a.s<k.d) allow=Math.min(allow,k.cap); }     // still in the bend just taken
-  let held=false;
+  let held=false, stopAhead=false;
   for(let i=0;i<a.path.length;i++){
     const s=a.path[i], nx=a.path[i+1], end=s.b;
     if(nx){ const k=corner(s,nx), cap=Math.min(k?(k.turn?Math.min(k.cap,turnCap(s,nx)):k.cap):turnCap(s,nx),nx.v*a.f);
@@ -299,11 +407,20 @@ function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
     if(!sg&&end.deg>=3&&!held&&dist<70){
       const atLine=dist<9&&a.v<1, canStop=a.yN===end||dist-6>a.v*a.v/(2*B*2);     // already slowing for you here: keep at it
       if((atLine||canStop)&&yieldTo(a,s,nx,dist,px,py,ph,pv)){ held=true;
-        allow=Math.min(allow,Math.sqrt(2*B*1.5*Math.max(0,dist-6)));
+        allow=Math.min(allow,Math.sqrt(2*B*1.5*Math.max(0,dist-7.5)));
         if(a.yN!==end){ a.yN=end; a.yT=0; } if(atLine) a.yT+=dt; } }
-    if(stopSign){ allow=Math.min(allow,Math.sqrt(2*B*Math.max(0,dist-5)));
-      if(i===0&&dist<9&&a.v<1&&!held){ a.waitT+=dt; if(a.waitT>1.3){ a.stopDone=end; a.waitT=0; } } }
-    if(sg){ const st=light(sg.ph); if(st==='r'||(st==='y'&&dist>a.v*a.v/(2*B)+4)) allow=Math.min(allow,Math.sqrt(2*B*Math.max(0,dist-6))); }
+    // and to the other cars
+    const j=end.deg>=3&&nx&&!held&&a.jn?a.jn.find(q=>q.s===s&&q.nx===nx):null;
+    if(j){ const line=j===a.jn[0]&&dist<10&&a.v<1; j.d=dist;
+      if(line&&!a.arr) a.arr=performance.now();
+      const canStop=a.jHeld===end||line||dist-6>a.v*a.v/(2*B*1.8);
+      if(canStop&&!(sg&&light(sg.ph)==='r')&&heldUp(a,j)){ held=true; a.jHeld=end; if(line) a.jT+=dt;
+        allow=Math.min(allow,Math.sqrt(2*B*Math.max(0,dist-7.5))); }
+      else if(a.jHeld===end) a.jHeld=null; }
+    if(stopSign){ allow=Math.min(allow,Math.sqrt(2*B*Math.max(0,dist-7)));
+      const first=!stopAhead; stopAhead=true;                          // the first stop ahead, even when the last pieces before it are only a few metres long: such a car never finished its stop and stood there for good (2026-12-21)
+      if(first&&dist<10&&a.v<1&&!held){ a.waitT+=dt; if(a.waitT>1.3){ a.stopDone=end; a.waitT=0; } } }
+    if(sg){ const st=light(sg.ph); if(st==='r'||(st==='y'&&dist>a.v*a.v/(2*B)+4)) allow=Math.min(allow,Math.sqrt(2*B*Math.max(0,dist-7)));  }
     dist+=nx?nx.len:0; if(!nx||dist>LA) break;
   }
   // keep a gap to anyone ahead in the same lane (other cars and you)
@@ -313,16 +430,21 @@ function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
     if(fd>0&&fd<70&&lat<3.2&&(ohx*hx+ohy*hy)>.5) allow=Math.min(allow,Math.sqrt(Math.max(0,ov*ov*.8+2*B*Math.max(0,fd-11-mine-(theirs||0))))); };
   for(const o of T.agents) if(o!==a&&o.path) gap(o.px,o.py,Math.sin(o.hd),Math.cos(o.hd),o.v,long(o));
   let brk=1.6;
+  const ob=forThings(a,dt,B,mine); if(ob<allow){ allow=ob; brk=2.2; }
+  if(a.pass||Math.abs(a.lat)>.4) allow=Math.min(allow,mph2w(12));
   if(mode==='walk'){ if(!(window.WALK&&WALK.inside&&WALK.inside.rec)){ const w=forWalker(a,px,py,pv,ph,B,mine); if(w<allow){ allow=w; brk=3; } } }   // brakes hard for a person
-  else gap(px,py,Math.sin(ph),Math.cos(ph),Math.max(0,pv));
+  else if(Math.abs(pv)>=.5&&(mode==='car'||mode==='tractor')){ gap(px,py,Math.sin(ph),Math.cos(ph),Math.max(0,pv));
+    const par=Math.sin(ph)*hx+Math.cos(ph)*hy; if(par<.6){ const w=forWalker(a,px,py,pv,ph,B,mine,2.5,par<-.6?0:.5); if(w<allow){ allow=w; brk=3; } } }   // you pulling out in front of it, or coming at it in its lane
   if(a.hold>0){ a.hold-=dt; allow=0; }                             // just been in a bump with you (js/enh/feel.js): stay put a moment
   a.v=a.v<allow?Math.min(allow,a.v+ACC*dt):Math.max(allow,a.v-B*brk*dt); if(a.v<.05&&allow<.3) a.v=0;
+  if(a.inN){ a.inN.d-=a.v*dt; if(a.inN.d<-(9+mine)) a.inN=null; }
   a.s+=a.v*dt/mv;                                                  // in a bend the lane is a little shorter/longer than the road it rounds
-  while(a.path.length&&a.s>a.path[0].len){ a.s-=a.path[0].len; a.prev=a.path.shift(); }
+  while(a.path.length&&a.s>a.path[0].len){ a.s-=a.path[0].len; a.prev=a.path.shift(); if(a.prev.b.deg>=3&&a.path[0]){ a.inN={n:a.prev.b,s:a.prev,nx:a.path[0],d:0}; a.arr=0; a.jT=0; a.jHeld=null; } }
   if(!a.path.length) return false;
   if(a.yN&&a.prev&&a.prev.b===a.yN){ a.yN=null; a.yT=0; }          // through the intersection it gave way at
-  const p=pos(a), k=Math.min(1,dt*14); a.px+=(p[0]-a.px)*k; a.py+=(p[1]-a.py)*k;          // the lane is continuous now; this only softens a corner too tight to round
-  const th=Math.atan2(p[2],p[3]); let dh=th-a.hd; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); a.hd+=dh*Math.min(1,dt*12);
+  const want=a.pass?a.pass.off:0, dl=Math.max(-.6*a.v*dt,Math.min(.6*a.v*dt,want-a.lat)); a.lat+=dl; if(!a.pass&&Math.abs(a.lat)<.02) a.lat=0;
+  const p=pos(a), k=Math.min(1,dt*14); if(a.lat){ const q=offLane(p,a.lat); p[0]=q[0]; p[1]=q[1]; } a.px+=(p[0]-a.px)*k; a.py+=(p[1]-a.py)*k;          // the lane is continuous now; this only softens a corner too tight to round
+  const th=Math.atan2(p[2],p[3])-(a.v>.5&&dt>0?Math.atan2(dl/dt,a.v)*SIDE():0); let dh=th-a.hd; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); a.hd+=dh*Math.min(1,dt*12);
   return true;
 }
 
@@ -354,13 +476,13 @@ function hiddenByBuilding(a,camX,camY,camH){
    ground is flat there). ---------- */
 const OCC={mesh:null,at:null,t:0,o:null,dirty:true,ter:null};
 function occFeatures(){ const out=[]; const add=(src,sl,hk,bk)=>{ let fs=[]; try{ fs=map.getSource(src)?map.querySourceFeatures(src,sl?{sourceLayer:sl}:{}):[]; }catch(e){} for(const f of fs) out.push([f,hk,bk]); };
-  add(bSrc,'building','b','b'); add('rebuilt',null,'h','b'); add('roofs',null,'h','b'); add('inrest',null,'b','b'); add('trj',null,'t','b');            // footprints, redrawn buildings, and the houses' pitched roofs (stacked slices)
+  add(bSrc,'building','b','b'); add('rebuilt',null,'h','b'); add('roofs',null,'h','b'); add('inrest',null,'b','b'); add('trj',null,'t','b'); add('decor',null,'tree','b');            // trees, footprints, redrawn buildings, and the houses' pitched roofs (stacked slices)
   return out; }
 // built a slice at a time, ~4 ms a frame (owner 2026-11-22: downtown LA froze for ~150 ms each time it rebuilt in one go);
 // the old blockers stay up until the new set is finished
 function buildOcc(){ OCC.t=performance.now(); OCC.at=[S.lng,S.lat]; OCC.dirty=false; OCC.ter=terrainOn; OCC.job=occJob(); }
 function* occJob(){
-  const ox=S.lng*MLNG, oy=S.lat*MLAT, R=700, pos=[], idx=[], seen=new Set(), e0=terrainOn?(map.transform.elevation||0):0; let n=0;
+  const ox=S.lng*MLNG, oy=S.lat*MLAT, RB=700, pos=[], idx=[], seen=new Set(), e0=terrainOn?(map.transform.elevation||0):0; let n=0;
   const ir=window.WALK&&WALK.inside&&WALK.inside.rec;                                               // the building you're inside (js/enh/walk.js): not a blocker
   const pk=window.WALK&&WALK.peek&&WALK.peek.r, recs=[ir,pk].filter(Boolean);                       /* nor the one you look into through an open door: its room's own shell blocks instead */
   const mine=ring=>{ if(!recs.length) return false; let x=0,y=0; const n=ring.length-1; for(let i=0;i<n;i++){ x+=ring[i][0]; y+=ring[i][1]; } return recs.some(q=>WALK.inRec(q.parent||q,y/n,x/n)); };   /* a shop in a strip (js/enh/interiors.js units): the whole building */
@@ -368,6 +490,7 @@ function* occJob(){
     const pr=f.properties||{}; let h,h0;
     if(hk!=='b'&&recs.some(q=>pr.bk===q.key||(q.keys||[]).includes(pr.bk))) continue;   /* a store's entrance pieces count as the store */
     if(hk==='b'){ h=+(pr.render_height??pr.height??6)||6; h0=+(pr.render_min_height??pr.min_height??0)||0; } else { h=+pr.h||0; h0=+pr.b||0; }
+    const R=hk==='tree'?150:RB; if(hk==='tree'&&pr.k!=='crown'&&pr.k!=='trunk') continue;   /* trees only near you: there are thousands */
     if(h<=h0) continue;
     for(const pl of polys){ const ring=pl[0]; if(!ring||ring.length<4||(hk!=='h'&&mine(ring))||(hk==='b'&&window.TRJ&&TRJ.skip&&TRJ.skip(ring))) continue;
       const key=hk+ring.length+':'+ring[0][0].toFixed(6)+','+ring[0][1].toFixed(6)+':'+h0; if(seen.has(key)) continue; seen.add(key);   // the same piece from overlapping tiles
@@ -379,12 +502,13 @@ function* occJob(){
       for(const q of P){ pos.push(q.x,h0+el,-q.y, q.x,h+el,-q.y); }                              // a floor and a top point per corner
       for(let i=0;i<P.length;i++){ const j=(i+1)%P.length, a=base+2*i, b=base+2*j; idx.push(a,b,a+1, b,b+1,a+1); }   // walls
       let tri=[]; try{ tri=THREE.ShapeUtils.triangulateShape(P,[]); }catch(e){}
-      for(const t of tri) idx.push(base+2*t[0]+1,base+2*t[1]+1,base+2*t[2]+1); } }                       // top
+      for(const t of tri){ idx.push(base+2*t[0]+1,base+2*t[1]+1,base+2*t[2]+1);                          // top
+        if(h0>.5) idx.push(base+2*t[0],base+2*t[1],base+2*t[2]); } } }                                    // underside of eaves and canopies: you look up at them from the driver's seat
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setIndex(idx);
   if(!OCC.mesh){ OCC.mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide})); OCC.mesh.renderOrder=-10; OCC.mesh.frustumCulled=false; scene.add(OCC.mesh); }
   else { OCC.mesh.geometry.dispose(); OCC.mesh.geometry=geo; }
   OCC.o=[ox,oy]; }
-const wantOcc=()=>!!(window.HOLIDAY&&HOLIDAY.wants());   /* the Christmas lights need the blockers even with traffic off */
+const wantOcc=()=>!!(window.HOLIDAY&&HOLIDAY.wants()||window.HAZE&&HAZE.active());   /* the Christmas lights and the haze need the blockers even with traffic off */
 function placeOcc(px,py,m,b){
   if(OCC.job){ const t=performance.now(); try{ while(performance.now()-t<4){ if(OCC.job.next().done){ OCC.job=null; break; } } }catch(e){ console.warn('building blockers',e); OCC.job=null; } }
   if(!((T.on||wantOcc())&&!flying())){ if(OCC.mesh) OCC.mesh.visible=false; return; }
@@ -411,6 +535,8 @@ function frame(dt){
   let any=false; const near=[], DN=Math.max(1,Math.ceil(dt/.05-1e-6));      // a slow frame is driven in slices of 50 ms at most
   while(T.agents.length<MAXCARS()){ const a={mesh:carMesh()}; T.agents.push(a); if(spawn(a,60,420)) a.f=a.mesh.userData.slow; else a.path=null; }
   while(T.agents.length>MAXCARS()){ const a=T.agents.pop(); T.group.remove(a.mesh); }
+  for(const a of T.agents) if(a.path&&a.path.length) a.jn=nextJn(a);
+  still=standing(px,py,ph,pv);
   for(const a of T.agents){
     if(!a.path){ if(!spawn(a,180,420)){ a.mesh.visible=false; continue; }
       T.group.remove(a.mesh); a.mesh=carMesh(); a.fade=0; a.prevHd=null; a.f=a.mesh.userData.slow; }   // a different car each trip
@@ -443,7 +569,7 @@ function realDetail(near){
 
 onReady(function trafficInit(){
   T.parts=makeParts(); T.group=new THREE.Group(); scene.add(T.group);
-  map.on('sourcedata',e=>{ if(e.sourceId===bSrc&&e.tile){ T.tilesDirty=true; OCC.dirty=true; } else if(e.sourceId==='roofs'||e.sourceId==='rebuilt') OCC.dirty=true; });
+  map.on('sourcedata',e=>{ if(e.sourceId===bSrc&&e.tile){ T.tilesDirty=true; OCC.dirty=true; } else if(e.sourceId==='roofs'||e.sourceId==='rebuilt'||e.sourceId==='decor') OCC.dirty=true; });
 });
 // rebuild the road graph as you drive into new map tiles
 onTick(1500,function trafficGraph(){
@@ -454,9 +580,13 @@ onTick(1500,function trafficGraph(){
 });
 function setOn(on){ T.on=on; try{ localStorage.setItem('ydTraffic',on?'1':'0'); }catch(e){}
   if(!on){ for(const a of T.agents){ T.group&&T.group.remove(a.mesh); } T.agents.length=0; } else T.builtAt=null;
-  const b=document.getElementById('trafficBtn'); if(b) b.classList.toggle('on',on); dirty=true; }
-const btn=document.getElementById('trafficBtn');
-if(btn){ btn.classList.toggle('on',T.on); btn.addEventListener('click',e=>{ e.stopPropagation(); setOn(!T.on); }); }
+  paintPick(); dirty=true; }
+/* ⚙️ Driving > Traffic: Off, Light, Normal, Busy */
+function setLevel(v){ if(v==='off') return setOn(false); if(!DENS[v]) return; T.lvl=v; try{ localStorage.setItem('ydTrafLvl',v); }catch(e){} if(!T.on) setOn(true); else { paintPick(); dirty=true; } }
+const tp=document.getElementById('trafficPick'), tb=document.getElementById('trafficBtn');       /* trafficBtn: hidden; voice.js presses it ("traffic off") */
+if(tb) tb.addEventListener('click',e=>{ e.stopPropagation(); setOn(!T.on); });
+function paintPick(){ if(tb) tb.classList.toggle('on',T.on); if(tp) for(const b of tp.children) b.classList.toggle('on',b.dataset.tl===(T.on?T.lvl:'off')); }
+if(tp){ paintPick(); tp.addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button[data-tl]'); if(b) setLevel(b.dataset.tl); }); }
 // the same test from the map data: walk from the car toward the camera; a building footprint on the way that is taller
 // than the line of sight there hides it
 function hiddenGeo(a,camX,camY,camH){ const dx=camX-a.px, dy=camY-a.py, D=Math.hypot(dx,dy)||1, ux=dx/D, uy=dy/D;
@@ -466,5 +596,5 @@ function hiddenGeo(a,camX,camY,camH){ const dx=camX-a.px, dy=camY-a.py, D=Math.h
 /* the signs and lights as they stand, one per approach ({k,ph,seg,…}), or null while there are none for the current map data: signs.js
    draws these, so anything that judges a light (autopilot.js, progress.js) must read the same ones */
 const approaches=()=>T.controls&&YD.OX&&T.oxAt===YD.OX.at?T:null;
-window.TRAFFIC={approaches,buildGraph:()=>safe('traffic graph',build),occMesh:()=>OCC.mesh,occRebuild:()=>{ OCC.dirty=true; OCC.job=null; safe('building blockers',buildOcc); },rescale:(r)=>{ for(const sg of T.segs||[]) sg.v*=r; for(const a of T.agents||[]) a.v*=r; },hidden:(o,x,y,h)=>{ try{ return hiddenByBuilding(o,x,y,h); }catch(e){ return false; } }, frame:(dt)=>{ try{ return frame(dt); }catch(e){ console.warn('traffic',e); return false; } }, state:T, setOn};
+window.TRAFFIC={approaches,buildGraph:()=>safe('traffic graph',build),occMesh:()=>OCC.mesh,occRebuild:()=>{ OCC.dirty=true; OCC.job=null; safe('building blockers',buildOcc); },rescale:(r)=>{ for(const sg of T.segs||[]) sg.v*=r; for(const a of T.agents||[]) a.v*=r; },hidden:(o,x,y,h)=>{ try{ return hiddenByBuilding(o,x,y,h); }catch(e){ return false; } }, frame:(dt)=>{ try{ return frame(dt); }catch(e){ console.warn('traffic',e); return false; } }, state:T, setOn, setLevel};
 })();

@@ -25,6 +25,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `signs.js` — street signs, stop signs, traffic lights, rail crossings, speed limits
   - `nav.js` — route navigation to a 🔍 search result and the breadcrumb trail (hidden by default)
   - `atmos.js` — real time of day and live weather
+  - `haze.js` — distance haze and real fog: ground, sky, buildings and traffic each fade by how far away they are (⚙️ View)
   - `sky.js` — the real sky over the car: sun, moon with its phase, planets and the naked-eye stars (data/stars.json, Yale Bright Star Catalogue), worked out on the device; dimmed by twilight, moonlight, town lights and cloud
   - `textures.js` — code-drawn ground textures and building colours
   - `teleport.js` — ⚡ teleport from the 🔍 search: lands in front of an address, or somewhere interesting inside a town or region
@@ -36,8 +37,9 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `vehicles.js` — original low-poly traffic designs (luxury SUV, full-size SUV, off-road pickup, 1970s muscle coupe), wheels that spin and steer; the nearest few traffic cars use the real Expedition / Model Y / Javelin / muscle-car models
   - `teslaparts.js` — the two Teslas' opening doors (the Model X's falcon wings too), front and rear trunks, charge port and light show, worked from the phone's Tesla app
   - `sound.js`, `engine-worklet.js` — synthesized engine sounds per car (the Model Y's motor whine, regen and pedestrian-warning hum too)
+  - `ambience.js` — rain, thunder, wet-road hiss, traffic passing on its own side, wall scrape (⚙️ A/V: Weather and traffic volume)
   - `cockpit.js` — the cockpit view: each car's interior (the Model X: the cabin from its own licensed model, shipped encrypted, see `tools/pack-model.js`; the Model Y: centre screen instead of gauges, glass roof, ⚙️ seat colour)
-  - `traffic.js` — AI cars on the real road network (lanes on the correct side, one-ways, curves, yielding, stop signs, red lights); `OCC` depth-only building blockers hide what's behind buildings
+  - `traffic.js` — AI cars on the real road network (lanes on the correct side, one-ways, curves, right of way between them, stop signs, red lights, driving round a parked car; Light / Normal / Busy); `OCC` depth-only building blockers hide what's behind buildings
   - `settings.js` — ⚙️ panel (tabs: Vehicle · Driving · View · Map · A/V · Places) and pinch-to-zoom
   - `progress.js` — play time, miles, safe-driver score, streets and landmarks, the 🏆 panel
   - `challenges.js` — time trials and glider challenges (only when started from 🏆)
@@ -93,10 +95,13 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `ignition.js` — engine start / stop: the G29's red-dial Enter button (or one set in ⚙️), the I key or ⏻; starter crank, catch and idle in the engine sound, gas off while stopped
   - `savepos.js` — remembers where you are (`ydPos`) so the game reopens there
   - `quality.js` — ⚙️ Graphics (Auto / Battery / Balanced / Quality = levels Low / Medium / High in the code), Auto's speed test, Realistic driving switch, `?fps=1` frame meter
-  - `gfx.js` — ⚙️ Graphics → Custom: overall detail, frame limit, sharpness, building distance, traffic, trees, people, mirrors and cockpit shadows, each on its own (`ydGfx`)
+  - `gfx.js` — ⚙️ Graphics → Custom: overall detail, frame limit, sharpness, building distance, trees, people, mirrors and cockpit shadows, each on its own (`ydGfx`)
   - `bench.js` — ⚙️ A/V → Benchmark: a fixed test drive that measures smoothness and names the slowest pieces (`?bench=std`)
   - `cull.js` — cuts draw calls: hides the map layers of idle GeoJSON data sources (nothing in them, or nothing within 400 m), drops far map tiles on Low/Medium, hides the redundant background; `ydCull=0` turns it off
   - `feel.js` — driving feel: surface grip, drag and bumps, solid trees / traffic, impact sounds
+  - `walls.js` — a glancing touch slides the car along a building instead of stopping it dead
+  - `marks.js` — skid marks
+  - `comfort.js` — ⚙️ Comfort: reduced motion (`window.CALM`), text size, high contrast, settings search, back up / restore saved data
   - `roadside.js` — sidewalks, curbs, poles and street lights near the car; ⚙️ Asphalt roads
   - `parktrees.js` — right-of-way trees between curb and sidewalk on residential streets (clear of corners, driveways, lamps), bare branches in winter, and front-yard evergreens
   - `holiday.js` — Christmas lights from Thanksgiving to January 15 (roofs, windows, garages, porches, wrapped trees) and yard uplights all year; ⚙️ View → Holiday lights
