@@ -4,14 +4,14 @@
 <body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../js/lib/GLTFLoader.js"></script>
-<script>document.write('<script src="../js/enh/people.js?t='+Date.now()+'"><\/script>');</script>
+<script>document.write('<script src="../js/enh/gait.js?t='+Date.now()+'"><\/script><script src="../js/enh/player.js?t='+Date.now()+'"><\/script><script src="../js/enh/people.js?t='+Date.now()+'"><\/script>');</script>
 <script>
 /* every pose a person takes, each from two sides, with a close-up of the hands: show(['stand','walk']) */
 const R=new THREE.WebGLRenderer({antialias:true}); const sheet=document.createElement('canvas'); sheet.style.width='100%'; document.body.appendChild(sheet);
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb0c2);
 scene.add(new THREE.HemisphereLight(0xdfeeff,0x556070,.85)); const sun=new THREE.DirectionalLight(0xfff2dd,.8); sun.position.set(-4,8,3); scene.add(sun);
 const POSES={
-  stand:r=>PEOPLE.pose(r,{amp:0}), walk:r=>PEOPLE.pose(r,{phase:1.1,amp:.7}), run:r=>PEOPLE.pose(r,{phase:.4,amp:1,run:.85}),
+  stand:r=>PEOPLE.pose(r,{amp:0}), walk:r=>PEOPLE.pose(r,{phase:1.1,gv:1.4}), run:r=>PEOPLE.pose(r,{phase:.4,gv:5}),
   jump:r=>PEOPLE.pose(r,{air:.34}), swim:r=>PEOPLE.pose(r,{medium:'swim',phase:.4,amp:.7}), skate:r=>PEOPLE.pose(r,{medium:'ice',phase:2,v:4,push:.6}),
   wave:r=>PEOPLE.wave(r,1.2,1), golfAddress:r=>PEOPLE.golf(r,0), golfBack:r=>PEOPLE.golf(r,-2), golfThrough:r=>PEOPLE.golf(r,2),
   bowlStart:r=>PEOPLE.bowl(r,{hip:.93,lean:.14,swing:.35,bend:1}), bowlBack:r=>PEOPLE.bowl(r,{hip:.9,lean:.55,swing:-1.5}), bowlRelease:r=>PEOPLE.bowl(r,{hip:.74,lean:.56,swing:.3,bal:1,lf:[0,0,.38],rf:[-.34,.14,-.6]})
@@ -28,5 +28,15 @@ window.show=(names,o)=>{ o=o||{}; const W=300,H=375; R.setSize(W,H); sheet.width
     const views=[[[0,1.1,-4],[0,.9,0]],[[4,1.1,0],[0,.9,0]],['R'],['L']];
     views.forEach((v,i)=>{ if(v.length===1){ const at=hand(v[0]); cam.position.set(at.x+(v[0]==='R'?.45:-.45)*SC,at.y+.12*SC,at.z-.4*SC); cam.lookAt(at); } else { cam.position.set(...v[0]).multiplyScalar(SC); cam.lookAt(new THREE.Vector3(...v[1]).multiplyScalar(SC)); }
       R.render(scene,cam); g.drawImage(R.domElement,i*W,j*H); g.fillStyle='#000'; g.font='14px sans-serif'; g.fillText(n+['  front','  side','  right hand','  left hand'][i],i*W+6,j*H+16); }); }); };
+/* gaits as a strip: strip([{amp:.7,phase:0},…],['front','side','back']) draws a row per view, a column per state */
+const SIDES={front:[0,1,-4],side:[4,1,0],back:[0,1,4],q:[-2.6,1.2,-3]};
+window.strip=(states,views,o)=>{ o=o||{}; const W=o.w||200, H=o.h||400; R.setSize(W,H); cam.aspect=W/H; cam.fov=o.fov||28; cam.updateProjectionMatrix(); sheet.width=W*states.length; sheet.height=H*views.length; const g=sheet.getContext('2d');
+  states.forEach((st,i)=>{ PEOPLE.pose(rig,st); scene.updateMatrixWorld(true); views.forEach((v,j)=>{ const c=SIDES[v]||v; cam.position.set(c[0]*(o.d||1),c[1],c[2]*(o.d||1)).multiplyScalar(SC); cam.lookAt(new THREE.Vector3(0,o.y||.92,0).multiplyScalar(SC));
+    R.render(scene,cam); g.drawImage(R.domElement,i*W,j*H); }); }); cam.aspect=.8; cam.fov=30; cam.updateProjectionMatrix(); };
+/* the same as numbers: where each joint is, in metres from the person's middle (x right, y up, z minus = ahead) */
+window.where=st=>{ PEOPLE.pose(rig,st); scene.updateMatrixWorld(true); const J=rig.userData, out={}; for(const k of ['shL','elL','handL','finL','shR','elR','handR','finR','hipL','kneeL','ankleL','toeL','hipR','kneeR','ankleR','toeR','pelvis','spine2','head']){ const p=J[k].getWorldPosition(new THREE.Vector3()); room.worldToLocal(p); out[k]=[p.x,p.y,p.z].map(v=>+v.toFixed(3)); } return out; };
+/* heads: heads([{hairStyle:'afro'},…]) draws each look from four sides */
+window.heads=(looks,W)=>{ W=W||300; const vs=[[0,1.68,-1.1],[1.1,1.68,0],[0,1.72,1.1],[-.7,1.95,-.75]]; R.setSize(W,W); cam.aspect=1; cam.fov=24; cam.updateProjectionMatrix(); sheet.width=W*4; sheet.height=W*looks.length; const g=sheet.getContext('2d'), base=PEOPLE.look();
+  looks.forEach((l,j)=>{ PEOPLE.mount(rig,Object.assign({},base,l),{gear:true,order:1}); PEOPLE.pose(rig,{gv:0}); vs.forEach((c,i)=>{ cam.position.set(...c).multiplyScalar(SC); cam.lookAt(new THREE.Vector3(0,1.66,0).multiplyScalar(SC)); R.render(scene,cam); g.drawImage(R.domElement,i*W,j*W); }); }); cam.aspect=.8; cam.fov=30; cam.updateProjectionMatrix(); };
 </script>
 </body></html>

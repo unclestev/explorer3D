@@ -128,7 +128,7 @@ function clubStrip(){
     strip.appendChild(b); });
   const on=strip.querySelector('.on'); if(on&&on.scrollIntoView) on.scrollIntoView({inline:'center',block:'nearest'}); }
 
-/* ---------- the golfer: the same person (js/enh/people.js), in golf clothes, club in the hands ---------- */
+/* ---------- the golfer: the player as he is (js/enh/people.js), club in the hands ---------- */
 let gf=null;
 function dropGolfer(){ if(!gf) return; scene.remove(gf.g); if(window.PEOPLE) PEOPLE.dispose(gf.rig); gf=null; }
 function clubMesh(wr){
@@ -141,7 +141,7 @@ function clubMesh(wr){
 }
 function golferMesh(){
   if(gf) return gf;
-  const look=window.PEOPLE?PEOPLE.look():{}, rig=PEOPLE.build(Object.assign({},look,{top:0x1f6b43,pants:0xcbb892,shoes:0xf4f4f4,cap:0xf7f7f5}),{order:18});
+  const look=window.PEOPLE?PEOPLE.look():{}, rig=PEOPLE.build(look,{order:18});
   const g=new THREE.Group(); g.add(rig); if(rig.userData.wrR) rig.userData.club=clubMesh(rig.userData.wrR);
   gf={g,rig,phi:0}; g.visible=false; g.traverse(o=>{ if(o.isMesh) o.renderOrder=18; }); scene.add(g); return gf; }
 if(window.PEOPLE) PEOPLE.onChange(()=>{ if(gf) dropGolfer(); });

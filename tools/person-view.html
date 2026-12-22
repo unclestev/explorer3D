@@ -4,7 +4,9 @@
 <body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../js/lib/GLTFLoader.js"></script>
-<script src="../js/enh/people.js?v=8"></script>
+<script src="../js/enh/gait.js"></script>
+<script src="../js/enh/player.js"></script>
+<script src="../js/enh/people.js"></script>
 <script>
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(1); document.body.appendChild(renderer.domElement);
@@ -26,8 +28,8 @@ function show(x, spec, fn){
 function poseAll(){ for(const f of figs) f.fn(f.rig); frame([0,1.2,9.4],[0,1,0]); }
 const look=PEOPLE.look();
 show(-4.6, look, r=>PEOPLE.pose(r,{amp:0}));
-show(-3.1, look, r=>{ PEOPLE.pose(r,{phase:1.1,amp:.7,run:0}); });
-show(-1.6, look, r=>{ PEOPLE.pose(r,{phase:0.4,amp:1,run:.85}); });
+show(-3.1, look, r=>{ PEOPLE.pose(r,{phase:1.1,gv:1.4}); });
+show(-1.6, look, r=>{ PEOPLE.pose(r,{phase:0.4,gv:5}); });
 show(-0.1, look, r=>PEOPLE.wave(r,1.2,1));
 show(1.5, look, r=>PEOPLE.golf(r,-1.7));
 show(3.1, look, r=>PEOPLE.bowl(r,{hip:.9,lean:.35,swing:.4,bend:.8,bal:.2,lf:[-.1,0,.15],rf:[.12,0,-.1]}));

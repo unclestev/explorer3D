@@ -234,7 +234,7 @@ function step(dt,rec,me,io){
     const up=clamp((b[1]-HOLD[1])/(SET[1]-HOLD[1]),0,1);
     /* chase view shows all of you: knees dip as you gather, then drive up onto your toes */
     const dip=C.st==='charge'?.05+.09*Math.sin(Math.min(1,C.t/.62)*Math.PI/2)*(1-up*.6):C.st==='push'?.07*(1-roll)-.05*roll:C.st==='follow'?-.05:.02;
-    if(C.A.body) C.A.body(chase,{dip:drib?.05:dip,phase:me.phase,amp:C.st==='hold'?me.amp:0});
+    if(C.A.body) C.A.body(chase,{dip:drib?.05:dip,phase:me.phase,amp:C.st==='hold'?me.amp:0,v:C.st==='hold'?me.v:0});
     const R=C.A.R, L=C.A.L, ePole=[.20,-.75,-.22], gPole=[-.55,-.55,-.15];
     if(drib&&R.hold&&L.pose){ R.hold(drib.hand,BR,[0,1,0],[-.08,-.18,-1],[.62,-.45,.25]); L.pose(level([-.30,-.80,-.10]),[0,-1,-.15],[1,0,0],gPole,.3); }
     else { if(inHand){ if(R.hold) R.hold(b,BR,mix([.75,-.52,.42],[.48,-.40,.78],up),[-.12,1,-.10],ePole);

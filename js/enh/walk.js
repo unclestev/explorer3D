@@ -20,13 +20,20 @@
 const {safe}=YD;
 const btn=document.getElementById('walkBtn');
 const PK={mode:null,lat:0,lng:0,hdg:0};                          // the parked vehicle while you're on foot
-const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medium:null,vx:0,vy:0,push:0,swing:0,jumpY:0,jumpV:0,sport:false,view:null};   // medium: null (land), 'swim', 'ice' (skating); view: null (the usual view), 'fp', 'chase'
+const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medium:null,vx:0,vy:0,push:0,swing:0,jumpY:0,jumpV:0,sport:false,view:null,gv:0,step:0,bank:0,posed:true};   // medium: null (land), 'swim', 'ice' (skating); view: null (the usual view), 'fp', 'chase'
 const WALKV=1.4, RUNV=5.4, BACKV=.9;                              // m/s on the speedometer (3.1 / 12 / 2 mph)
+/* ⚙️ Player → Walking pace: 'quick' (the usual: outdoors the ground goes by 3x, like driving) or 'real' (outdoors like indoors: the feet match the ground exactly) */
+let PACE='quick'; try{ if(localStorage.getItem('ydPace')==='real') PACE='real'; }catch(e){}
+const worldK=()=>IN.rec||PACE==='real'?1:SPEEDUP;
 
 /* ---------- the person (js/enh/people.js: rigged body, front = -z, feet on y = 0) ---------- */
 const person=new THREE.Group(); person.visible=false;
 const shade=new THREE.Mesh(new THREE.PlaneGeometry(.95,.75),shadow.material); shade.rotation.x=-Math.PI/2; shade.position.y=.02; person.add(shade);
 PEOPLE.attach(person); scene.add(person);
+/* Indoors the walls round you never hide you: the whole figure is drawn in the nearest sliver of the depth range, so it is in front of the room and
+   still in front of itself (with the depth test simply off, a far arm or a pair of glasses showed through the body). */
+const nearOn=r=>{ if(IN.rec) r.getContext().depthRange(0,.004); }, nearOff=r=>{ if(IN.rec) r.getContext().depthRange(0,1); };
+function inFront(){ person.traverse(o=>{ if(o.name==='personFig') o.traverse(q=>{ if(q.isMesh){ q.onBeforeRender=nearOn; q.onAfterRender=nearOff; } }); }); }
 // the water round a swimmer: a translucent pool of blue drawn over the lower body, with two ripple rings that spread and fade
 const swimFx=(()=>{ const g=new THREE.Group(); g.visible=false; person.add(g);
   const pool=new THREE.Mesh(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({color:0x3f86b8,transparent:true,opacity:.5,depthTest:false,depthWrite:false}));
@@ -39,8 +46,8 @@ setOrder(12);
 
 // walk / run / swim / skate: the shared rig (js/enh/people.js) bends at the hips, knees, ankles, shoulders and elbows
 function pose(){ PEOPLE.pose(person,W); }
-pose();
-PEOPLE.onChange(()=>{ const n=W.order; W.order=-1; setOrder(n); pose(); });
+pose(); inFront();
+PEOPLE.onChange(()=>{ const n=W.order; W.order=-1; setOrder(n); inFront(); pose(); dirty=true; });
 
 /* ---------- helpers ---------- */
 const cosLat=()=>Math.cos(rad(S.lat));
@@ -1081,7 +1088,6 @@ function setInside(r){
   LVL=0; LVLCD=false; IN.rec=r; IN.key=r?r.key:null; if(r) PEEK.r=null;
   hideSync();                                                                                  // the map's own shape: now in a car, when the camera reaches the door on foot
   safe('inside draw',()=>tm('draw',()=>drawInterior(r)));
-  tm('person',()=>person.traverse(o=>{ if(o.isMesh&&o.material!==shadow.material) o.material.depthTest=!r; }));   // never hidden by the walls round you
   if(window.TRAFFIC&&TRAFFIC.occRebuild) tm('occ',()=>TRAFFIC.occRebuild());                                    // and drop it from the car layer's building blockers
   step.cam=null; dirty=true; step.surf=null;
   if(r&&window.STORES&&STORES.own){ const st=STORES.own(r); if(st) safe('greeter',()=>STORES.greet(st)); }   // "Welcome to Meijer" / "Welcome to Walmart"
@@ -1221,7 +1227,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   let sp=Math.abs(W.v);
   S.hdg=(S.hdg+st*(skate?150/(1+sp*.3):sp>3?110:160)*dt+360)%360;
   let h=rad(S.hdg);
-  let dm=W.v*dt*(IN.rec?1:SPEEDUP);                                // indoors at real walking speed (rooms are small)
+  let dm=W.v*dt*worldK();                                     // indoors at real walking speed (rooms are small)
   if(skate){                                                       // a velocity vector: gliding, blades grip sideways, brake = hockey stop
     const fx=Math.sin(h), fy=Math.cos(h), lx=fy, ly=-fx;
     let vf=W.vx*fx+W.vy*fy, vl=W.vx*lx+W.vy*ly;
@@ -1232,7 +1238,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
     else vf*=Math.exp(-dt*.09);
     vl*=Math.exp(-dt*(stop?3.6:2.4)); if(stop&&Math.abs(vl)>2.5) vl*=Math.exp(-dt*1.5);
     W.vx=vf*fx+vl*lx; W.vy=vf*fy+vl*ly; W.v=vf; sp=Math.hypot(W.vx,W.vy);
-    h=sp>.05?Math.atan2(W.vx,W.vy):h; dm=sp*dt*(IN.rec?1:SPEEDUP);
+    h=sp>.05?Math.atan2(W.vx,W.vy):h; dm=sp*dt*worldK();
     if(sp<.04){ W.vx=W.vy=0; dm=0; } }
   else W.push=0;
   // move; buildings stop you (unless you're already inside one, e.g. got out in a building); water doesn't any more: you swim or skate
@@ -1280,13 +1286,21 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(swim){ W.phase+=dt*(2.2+1.3*Math.abs(W.v)); const t=now/1000;                             // arms keep turning slowly even when treading water
     swimFx.rings.forEach((m,i)=>{ const k=((t*.45+i*.5)%1); m.scale.set(.55+k*.75,1,(.55+k*.75)*1.7); m.material.opacity=.55*(1-k)*(Math.abs(W.v)>.1?1:.5); }); }
   else if(skate){ W.phase+=dt*(1.2+Math.abs(W.v)*.9)*(W.push>0||Math.abs(W.v)>1.5?1:.25)*(W.v<-.4?-1:1); W.swing=Math.max(0,W.swing-dt); }
-  else if(moving) W.phase+=dt*2*Math.PI*(.95+.24*Math.abs(W.v))*Math.sign(W.v);
-  else if(W.amp<.02) W.phase=0;
+  else {
+    /* the steps (js/enh/gait.js). gv = the speed the legs show: the ground's own speed at 1x, so a planted foot stays put; at the quick outdoor pace no
+       legs could keep up, so they only step a little brisker. It lags a stop, which gives the last short step in. */
+    const want=W.v*(worldK()>1?1.15:1), slow=Math.abs(want)<Math.abs(W.gv); W.gv=slow?W.gv+(want-W.gv)*Math.min(1,dt*6):want;
+    if(Math.abs(W.gv)<.02&&!want) W.gv=0;
+    const spin=!W.gv&&Math.abs(st)>.15?1:0; W.step+=(spin-W.step)*Math.min(1,dt*9); if(!spin&&W.step<.01) W.step=0;      /* turning on the spot: small steps round */
+    W.bank+=(st*.10*W.run-W.bank)*Math.min(1,dt*6); if(Math.abs(W.bank)<.002&&!st) W.bank=0;                                 /* leaning into a turn at a run */
+    if(W.gv||W.step) W.phase+=dt*2*Math.PI*Math.max(W.step*.95,W.gv?GAIT.cadence(Math.abs(W.gv)):0)*(W.gv<0?-1:1);
+    else W.phase=Math.PI*.62; }
   if(W.jumpV||W.jumpY){ W.jumpV-=18*dt; W.jumpY+=W.jumpV*dt; if(W.jumpY<=0){ W.jumpY=0; W.jumpV=0; } }
   W.air=W.jumpY;
   if(!fin) return;
   dt=tot;
-  const anim=W.amp>.004||!!W.medium||W.jumpY>0; if(anim) pose(); else if(W.air||person.position.y) pose();
+  /* one more pose after the last moving one, so he always ends up standing properly however slow the frames are */
+  const anim=!!(W.gv||W.step||W.bank)||!!W.medium||W.jumpY>0; if(anim||W.posed) pose(); W.posed=anim;
 
   // HUD + background jobs (same as driving)
   if(every('place',1)) updatePlace(); if(every('house',.25)) updateHouseFilter(false);
@@ -1339,7 +1353,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   /* baskets and darts (js/enh/playkit.js): in first person, after the camera is aimed; `me` is your eyes in the room */
   let playing=false;
   if(window.PLAY){ const rec=IN.rec&&ROOM.g&&ROOM.r&&ROOM.r.key===IN.rec.key&&!chaseIn&&(FPV.on||indoorChase||CAMX.fromRoom)?IN.rec:null;
-    let me=null; if(rec){ const q=loc(rec,S.lat,S.lng); me={x:q[0],y:q[1],eye:eyeH(),hdg:rad(S.camB),pitch:FPV.on?rad(Math.max(30,Math.min(160,86+LOOK.pitch*.6))-90):0, chase:!FPV.on, phase:W.phase, amp:W.amp}; if(ROOM.g.updateWorldMatrix) ROOM.g.updateWorldMatrix(true,true); }
+    let me=null; if(rec){ const q=loc(rec,S.lat,S.lng); me={x:q[0],y:q[1],eye:eyeH(),hdg:rad(S.camB),pitch:FPV.on?rad(Math.max(30,Math.min(160,86+LOOK.pitch*.6))-90):0, chase:!FPV.on, phase:W.phase, amp:W.amp, v:W.gv}; if(ROOM.g.updateWorldMatrix) ROOM.g.updateWorldMatrix(true,true); }
     playing=!!safe('play',()=>PLAY.step(dt,rec,me)); if(PLAY.bodyShown&&PLAY.bodyShown()) person.visible=false; }
   W.sport=playing||!!(window.GOLF&&GOLF.state&&GOLF.state())||!!(window.BOWLING&&BOWLING.playing&&BOWLING.playing())||!!(document.getElementById('shootBtn')&&document.getElementById('shootBtn').style.display==='block');
   switchNear();
@@ -1386,7 +1400,7 @@ function jump(){
 }
 window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (portals.js: back from another game) */
   inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now,fin,tot)=>{ try{ walkStep(dt,st,gas,now,fin,tot); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
-  parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), jump:()=>safe('jump',jump), view:()=>safe('view',view), setView:v=>safe('view',()=>setView(v)), firstPerson:()=>wantFirst(), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
+  parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), jump:()=>safe('jump',jump), pace:v=>{ if(v){ PACE=v==='real'?'real':'quick'; try{ localStorage.setItem('ydPace',PACE); }catch(e){} } return PACE; }, view:()=>safe('view',view), setView:v=>safe('view',()=>setView(v)), firstPerson:()=>wantFirst(), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
   insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),
   perf:PERF, camx:CAMX, fpv:FPV,
   gym:()=>{ const r=IN.rec; if(!(r&&r.gym&&ROOM.spk&&ROOM.r&&ROOM.r.key===r.key&&inRec(r,S.lat,S.lng))) return null; const q=loc(r,S.lat,S.lng); return {key:r.key,spk:ROOM.spk,x:q[0],y:q[1],hdg:(typeof S.camB==='number'?S.camB:S.hdg)}; },   /* the gym you stand in and where its speakers hang (js/enh/gymaudio.js) */

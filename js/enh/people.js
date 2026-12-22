@@ -1,7 +1,7 @@
 /* The person: Microsoft Rocketbox Male_Adult_06 (MIT), a rigged adult in a red shirt, jeans and sneakers.
    Shared by walking, golf, bowling and the first-person arms in basketball and darts. Metres, front = -z, feet on y = 0.
-   The source model faces +z, so it is turned half a circle. Height and build scale the same mesh; the clothes are
-   painted on, so Appearance changes height and build. Store greeters use Female_Adult_01 on the same skeleton
+   The source model faces +z, so it is turned half a circle. Height and build scale the same mesh; js/enh/player.js repaints
+   the skin, hair and clothes and adds hair shapes, hats and glasses for the player's own choices. Store greeters use Female_Adult_01 on the same skeleton
    (spec.model = 'female'). If a model cannot load, the earlier jointed figure stands in. Students stay the lighter
    school figures. PEOPLE.build(spec) makes another person; PEOPLE.pose / wave / golf / bowl drive the joints. */
 (()=>{
@@ -9,30 +9,24 @@
 const BASE=1.78, MODEL_H=1.831, ANKLE0=.102, HIP0=.895;
 const THIGH=.45, SHIN=.40, ANKLE=.08, HIP=ANKLE+THIGH+SHIN, HIPX=.10;
 const UARM=.30, FARM=.25, SPINE=.30, CHEST=.22, NECKL=.13, SHOX=.20, HEADR=.108;
-const HAIR=['buzz','short','medium','tied','bald'];
-const SKIN=[0xf3d2b5,0xe0b08a,0xc98f6a,0xa8714f,0x7d4e32,0x4e3123];
-const HAIRC=[0x1a120e,0x3b2a1e,0x6b4428,0xa67c45,0xd7c4a3,0xb7bcc4];
-const TOPS=[0x6f7780,0x243044,0x1d4e89,0x2f6b4f,0x8e2f2f,0xe7e2d8,0x1c1e22,0xc4552a];
-const PANTS=[0x2c3a52,0x1e2430,0x3e4a38,0x6a5640,0x2a2a2a,0xcbb892];
-const SHOES=[0xe8e6e1,0x1c1e22,0x6e3b2a,0x243e6e,0xb23a34];
 const SKIN0=0xc5906e, TOP0=0xad3735, PANTS0=0x1c2430, SHOES0=0x2a2c30, HAIR0=0x3a2a22;
-const DEFAULT={skin:SKIN0,hair:HAIR0,hairStyle:'short',top:TOP0,pants:PANTS0,shoes:SHOES0,height:BASE,build:1};
+/* null = as the model comes */
+const DEFAULT={skin:null,hair:null,hairStyle:'curly',beard:'none',beardC:null,hat:'none',hatC:0x243044,glasses:'none',glassesC:0x17181b,top:null,pants:null,shoes:null,height:BASE,build:1};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const hex=v=>{ const n=typeof v==='string'?parseInt(v,16):v|0; return (n>=0&&n<=0xffffff)?n:0; };
+const COLS=['skin','hair','beardC','hatC','glassesC','top','pants','shoes'], KINDS=['hairStyle','beard','hat','glasses'];
 function sanitize(o){
-  o=o||{};
-  const d=Object.assign({},DEFAULT);
-  d.skin=hex(o.skin!=null?o.skin:d.skin); d.hair=hex(o.hair!=null?o.hair:d.hair);
-  d.top=hex(o.top!=null?o.top:d.top); d.pants=hex(o.pants!=null?o.pants:d.pants); d.shoes=hex(o.shoes!=null?o.shoes:d.shoes);
-  d.hairStyle=HAIR.indexOf(o.hairStyle)>=0?o.hairStyle:d.hairStyle;
+  o=o||{}; const d=Object.assign({},DEFAULT);
+  for(const k of COLS){ const v=o[k]; if(v===null) d[k]=DEFAULT[k]; else if(Number.isInteger(v)&&v>=0&&v<=0xffffff) d[k]=v; }
+  for(const k of KINDS) if(typeof o[k]==='string'&&(!window.PLAYER||PLAYER.LIST[k].some(a=>a[0]===o[k]))) d[k]=o[k];
   d.height=clamp(+o.height||d.height,1.52,1.98); d.build=clamp(+o.build||d.build,.84,1.16);
-  if(o.cap!=null) d.cap=hex(o.cap);
   if(o.model==='female') d.model='female';
   return d;
 }
+/* ydPerson: before v 2 it held height and build only (or colours the person of that day could not show), so only those are read from an old one */
+function fromSaved(s){ if(!s||typeof s!=='object') return sanitize(null); return sanitize(s.v===2?s:{height:s.height,build:s.build}); }
 let LOOK=sanitize(DEFAULT);
-try{ const s=JSON.parse(localStorage.getItem('ydPerson')||'null'); if(s) LOOK=sanitize(Object.assign({},DEFAULT,s)); }catch(e){}
-function save(){ try{ const {height,build}=LOOK; localStorage.setItem('ydPerson',JSON.stringify({height,build})); }catch(e){} }
+try{ LOOK=fromSaved(JSON.parse(localStorage.getItem('ydPerson')||'null')); }catch(e){}
+function save(){ try{ localStorage.setItem('ydPerson',JSON.stringify(Object.assign({v:2},LOOK))); }catch(e){} }
 
 let WEAVE=null;
 function weave(){
@@ -45,16 +39,18 @@ function weave(){
 function lambert(col,own,trans,map){ const c=new THREE.Color(col), m=new THREE.MeshLambertMaterial({color:c,emissive:c.clone().multiplyScalar(.16),transparent:!!trans,opacity:1});
   if(map) m.map=map; if(own) m.userData.own=1; return m; }
 function paint(m,col){ m.color.setHex(col); m.emissive.copy(m.color).multiplyScalar(.16); }
-const PM={};
+const PM={}, own=(c,d)=>c==null?d:c;
+function tint(){ paint(PM.skin,own(LOOK.skin,SKIN0)); paint(PM.hair,own(LOOK.hair,HAIR0)); paint(PM.top,own(LOOK.top,TOP0)); paint(PM.cuff,own(LOOK.top,TOP0)); paint(PM.pants,own(LOOK.pants,PANTS0)); paint(PM.waist,own(LOOK.pants,PANTS0)); paint(PM.shoes,own(LOOK.shoes,SHOES0)); }
 function playerMats(){
   if(!PM.skin){ const t=1, W=weave(); PM.skin=lambert(SKIN0,0,t); PM.hair=lambert(HAIR0,0,t); PM.top=lambert(TOP0,0,t,W); PM.pants=lambert(PANTS0,0,t,W); PM.shoes=lambert(SHOES0,0,t);
     PM.sole=lambert(0x3a3a3a,0,t); PM.belt=lambert(0x2a241c,0,t); PM.white=lambert(0xf4f1ea,0,t); PM.iris=lambert(0x3e2a1c,0,t); PM.pupil=lambert(0x0c0c0c,0,t); PM.lip=lambert(0x8a5344,0,t);
     PM.cuff=lambert(TOP0,0,t,W); PM.waist=lambert(PANTS0,0,t,W);
-    PM.skate=lambert(0x1a1c20,0,t); PM.steel=lambert(0xc9ced4,0,t); PM.wood=lambert(0x8a6a3d,0,t); PM.tape=lambert(0x15171a,0,t); }
+    PM.skate=lambert(0x1a1c20,0,t); PM.steel=lambert(0xc9ced4,0,t); PM.wood=lambert(0x8a6a3d,0,t); PM.tape=lambert(0x15171a,0,t); tint(); }
   return PM;
 }
 function matsOf(spec,player){
   if(player) return playerMats();
+  spec=Object.assign({},spec,{skin:own(spec.skin,SKIN0),hair:own(spec.hair,HAIR0),top:own(spec.top,TOP0),pants:own(spec.pants,PANTS0),shoes:own(spec.shoes,SHOES0)});
   const W=weave(), m={skin:lambert(spec.skin,1),hair:lambert(spec.hair,1),top:lambert(spec.top,1,0,W),pants:lambert(spec.pants,1,0,W),shoes:lambert(spec.shoes,1),
     sole:lambert(0x3a3a3a,1),belt:lambert(0x2a241c,1),white:lambert(0xf4f1ea,1),iris:lambert(0x3e2a1c,1),pupil:lambert(0x0c0c0c,1),lip:lambert(new THREE.Color(spec.skin).multiplyScalar(.62).getHex(),1),
     cuff:lambert(spec.top,1,0,W),waist:lambert(spec.pants,1,0,W)};
@@ -78,7 +74,7 @@ function addHead(head,M,spec){
   const nose=ball(.015,M.skin,12); nose.scale.set(.72,1.35,.8); nose.position.set(0,-.016,-.112); head.add(nose);
   const mouth=ball(.018,M.lip,10); mouth.scale.set(1.2,.32,.32); mouth.position.set(0,-.055,-.108); head.add(mouth);
   for(const s of [-1,1]){ const e=ball(.024,M.skin,12); e.scale.set(.35,.95,.5); e.position.set(s*.096,-.012,0); head.add(e); }
-  const style=spec.hairStyle||'short';
+  const style={curly:'medium',swept:'short',crop:'buzz',afro:'medium',long:'medium',bun:'tied'}[spec.hairStyle]||spec.hairStyle||'short';
   if(style!=='bald'){
     const crown=new THREE.Mesh(new THREE.SphereGeometry(HEADR+.006,20,14,0,Math.PI*2,0,Math.PI*(style==='buzz'?.36:.42)),M.hair);
     crown.scale.set(.94,1.18,1.0); crown.position.set(0,-.002,.006); crown.rotation.x=style==='buzz'?.02:.08; head.add(crown);
@@ -90,7 +86,7 @@ function addHead(head,M,spec){
     if(style==='tied'){ const tail=ball(.032,M.hair,10); tail.scale.set(.7,1.6,.7); tail.position.set(0,-.11,.08); head.add(tail);
       const band=new THREE.Mesh(new THREE.TorusGeometry(.018,.006,6,10),M.hair); band.rotation.x=Math.PI/2; band.position.set(0,-.055,.072); head.add(band); }
   }
-  if(spec.cap!=null){ const cm=lambert(spec.cap,!M.skin.userData||M.skin.userData.own); const crown=new THREE.Mesh(new THREE.SphereGeometry(.118,16,10,0,Math.PI*2,0,Math.PI*.5),cm);
+  if(spec.hat&&spec.hat!=='none'){ const cm=lambert(spec.hatC,!M.skin.userData||M.skin.userData.own); const crown=new THREE.Mesh(new THREE.SphereGeometry(.118,16,10,0,Math.PI*2,0,Math.PI*.5),cm);
     crown.scale.set(1,.85,1.05); crown.position.y=.04; head.add(crown); const brim=box(.19,.01,.085,cm); brim.position.set(0,.018,-.105); head.add(brim); }
 }
 
@@ -369,17 +365,55 @@ function placeWrist(J){
 }
 function mk(J){ return (J.met&&J.met.h||MODEL_H)/MODEL_H; }
 function ank(J){ return J.met&&J.met.ankle!=null?J.met.ankle:ANKLE0; }
-function hangArms(J){
-  const k=mk(J);
-  armToSkin(J,'L',-.20*k,.88*k,-.05*k,[-.42*k,1.04*k,.12*k]);
-  armToSkin(J,'R',.20*k,.88*k,-.05*k,[.42*k,1.04*k,.12*k]);
+/* ---------- standing, walking and running (the numbers come from js/enh/gait.js) ----------
+   Standing is the walk at speed 0, so a stop settles into it instead of jumping to another pose. */
+const mixN=(a,b,t)=>a+(b-a)*t, _q=()=>new THREE.Quaternion(), PH0=Math.PI*.62;
+function bodyOf(J){                                        /* this model's own leg and foot sizes, in the figure's units */
+  if(J.gm) return J.gm;
+  J.fig.updateWorldMatrix(true,true);
+  const at=b=>J.fig.worldToLocal(worldOf(b)), h=at(J.hipL), k=at(J.kneeL), a=at(J.ankleL), fq=_q().copy(figQ(J)).invert();
+  const e=at(J.elL), s=at(J.shL), w=at(J.handL);
+  return J.gm={leg:h.distanceTo(k)+k.distanceTo(a), ay:a.y, hx:Math.abs(h.x), hy:h.y, heel:.05, ball:.13, sz:1, up:s.distanceTo(e), fore:e.distanceTo(w),
+    footL:fq.clone().multiply(J.ankleL.getWorldQuaternion(_q())), footR:fq.clone().multiply(J.ankleR.getWorldQuaternion(_q()))};
 }
-function walkArms(J,ph,amp,run){
-  const k=mk(J), a=Math.min(1,(amp||0)/.35), fwd=Math.cos(ph||0), r=run||0;
-  const swing=(.17+.07*r)*a, y=(.90+.10*r)*k, out=(.25+.01*r)*k;
-  const yL=y+(.04*r)*Math.max(0,-fwd)*k, yR=y+(.04*r)*Math.max(0,fwd)*k;
-  armToSkin(J,'L',-out, yL, (.02+swing*fwd)*k, [-.27*k,(1.02+.06*r)*k,(.20+.02*r)*k]);
-  armToSkin(J,'R', out, yR, (.02-swing*fwd)*k, [ .27*k,(1.02+.06*r)*k,(.20+.02*r)*k]);
+function figQ(J){ return J.fig.getWorldQuaternion(_q()); }
+/* the sole as flat as in the file, then tipped: toes up + */
+function footTo(J,side,pitch){
+  const foot=J['ankle'+side], q=figQ(J).multiply(_q().setFromAxisAngle(new THREE.Vector3(1,0,0),pitch)).multiply(J.gm['foot'+side]);
+  foot.quaternion.copy(foot.parent.getWorldQuaternion(_q()).invert().multiply(q)); foot.updateWorldMatrix(false,true);
+}
+function shiftHips(J,x,y,z){
+  const p=J.fig.worldToLocal(worldOf(J.pelvis)); p.x+=x; p.y+=y; p.z+=z;
+  J.pelvis.position.copy(J.pelvis.parent.worldToLocal(J.fig.localToWorld(p))); J.pelvis.updateWorldMatrix(true,true);
+}
+/* an arm from angles: swing ahead (+) or back, out from the body, elbow bend, and how far the forearm turns in across you */
+function armSwing(J,side,a){
+  const sx=side==='L'?-1:1, G=J.gm, S=J.fig.worldToLocal(worldOf(J['sh'+side])), t=a.swing, f=a.swing+a.flex;
+  const U=new THREE.Vector3(sx*Math.sin(a.out),-Math.cos(a.out)*Math.cos(t),-Math.cos(a.out)*Math.sin(t));
+  const F=new THREE.Vector3(sx*(Math.sin(a.out)*.55-Math.sin(a.turn)),-Math.cos(f),-Math.sin(f)).normalize();
+  const E=S.clone().addScaledVector(U,G.up), H=E.clone().addScaledVector(F,G.fore), q=figQ(J);
+  /* the palm faces the body, a little to the back when the arm hangs; the hand carries the forearm's line on, slightly bent in */
+  const N=new THREE.Vector3(-sx,-.12,.28).addScaledVector(F,0).applyQuaternion(q), D=F.clone().add(new THREE.Vector3(-sx*.10,0,-.06)).applyQuaternion(q);
+  if(!setHand(J,side,D,N,J.fig.localToWorld(H),J.fig.localToWorld(E))) armToSkin(J,side,H.x,H.y,H.z,[E.x,E.y,E.z]);
+}
+function legsTo(J,g){ const G=J.gm;
+  for(const side of ['L','R']){ const f=g[side], h=J.fig.worldToLocal(worldOf(J['hip'+side]));
+    const pole=[h.x*1.15,(h.y+f.y)/2+f.pitch*0,Math.min(h.z,f.z)-1.2];      /* knees ahead */
+    ik2(J['hip'+side],J['knee'+side],J['ankle'+side],figWorld(J.fig,f.x,f.y,f.z),figWorld(J.fig,pole[0],pole[1],pole[2]));
+    footTo(J,side,f.pitch); } }
+/* st.v: how fast the ground goes by (m/s, minus = backward). A caller without it gives amp and run, as before; cycle = metres a cycle if he turns the phase himself */
+function speedOf(st){ return st.gv!=null?st.gv:st.amp<.02||!st.amp?0:(1.35+4*(st.run||0))*Math.min(1,st.amp/.35); }
+function gaitSkin(J,st){
+  resetSkin(J); const G=bodyOf(J); G.sz=J.fig.scale.z;
+  const g=GAIT.at(speedOf(st),st.phase==null?PH0:st.phase,G,st), h=g.hip;
+  const yaw=figAxis(J.fig,0,1,0), pit=figAxis(J.fig,1,0,0), rol=figAxis(J.fig,0,0,1), bank=st.bank||0;
+  if(h.x||h.y) shiftHips(J,h.x,h.y,0);
+  addWorldRot(J.pelvis,yaw,h.yaw); addWorldRot(J.pelvis,rol,h.roll);
+  addWorldRot(J.spine,rol,-h.roll*1.3-bank); addWorldRot(J.spine1,yaw,(g.twist-h.yaw)*.5); addWorldRot(J.spine2,yaw,(g.twist-h.yaw)*.5);
+  addWorldRot(J.spine,pit,-g.lean*.5); addWorldRot(J.spine2,pit,-g.lean*.5);
+  addWorldRot(J.neck,yaw,-g.twist*.9); addWorldRot(J.neck,pit,g.lean*.7); addWorldRot(J.neck,rol,h.roll*.3+bank*.6);
+  legsTo(J,g); armSwing(J,'L',g.armL); armSwing(J,'R',g.armR);
+  relax(J,'L',g.curl); relax(J,'R',g.curl);
 }
 function jumpSkin(J,st){
   resetSkin(J);
@@ -392,31 +426,20 @@ function jumpSkin(J,st){
   armToSkin(J,'L',-.22*k,(1.28+.10*air)*k,-.20*k,[-.40*k,1.30*k,.02*k]);
   armToSkin(J,'R', .22*k,(1.28+.10*air)*k,-.20*k,[ .40*k,1.30*k,.02*k]);
   relax(J,'L',.35); relax(J,'R',.35);
-  placeWrist(J);
 }
-function standSkin(J){ resetSkin(J); hangArms(J); relax(J,'L',.3); relax(J,'R',.3); placeWrist(J); }
+const STILL={gv:0,phase:PH0};
+function standSkin(J){ gaitSkin(J,STILL); placeWrist(J); }
+/* part of the way from the pose the figure is in now to the one fn sets */
+function blendTo(J,t,fn){
+  const q=J.rest.map(b=>b.quaternion.clone()), p=J.pelvis.position.clone(); fn();
+  J.rest.forEach((b,i)=>{ b.quaternion.slerp(q[i],1-t); }); J.pelvis.position.lerp(p,1-t); J.fig.updateWorldMatrix(true,true);
+}
 function poseSkin(J,st){
-  st=st||{}; const med=st.medium, amp=st.amp||0, run=st.run||0, ph=st.phase||0;
+  st=st||{}; const med=st.medium, air=st.air||0;
   if(med==='swim') return swimSkin(J,st);
   if(med==='ice') return skateSkin(J,st);
-  if((st.air||0)>.02) return jumpSkin(J,st);
-  if(amp<.02){ standSkin(J); return; }
-  resetSkin(J);
-  const stride=(.32+.26*run)*Math.min(1,amp/.35), lift=(.07+.16*run)*Math.min(1,amp/.3);
-  const bob=(.012+.04*run)*Math.min(1,amp/.3);
-  J.fig.position.y=Math.cos(ph*2)*bob;
-  const yaw=figAxis(J.fig,0,1,0), pit=figAxis(J.fig,1,0,0);
-  addWorldRot(J.pelvis,yaw,-Math.sin(ph)*(.07+.04*run));
-  addWorldRot(J.spine,yaw,Math.sin(ph)*(.08+.05*run));
-  addWorldRot(J.spine2,pit,-(.04+.14*run));
-  addWorldRot(J.neck,pit,(.04+.14*run)*.6);
-  const Lf=footStep(ph,stride,lift), Rf=footStep(ph+Math.PI,stride,lift);
-  J.fig.updateWorldMatrix(true,true);
-  const k=mk(J), ay=ank(J);
-  legToSkin(J,'L',-.12*k,ay+Lf.y,Lf.z,Lf.toe);
-  legToSkin(J,'R',.12*k,ay+Rf.y,Rf.z,Rf.toe);
-  walkArms(J,ph,amp,run);
-  relax(J,'L',.3+.55*run); relax(J,'R',.3+.55*run);
+  if(air>.12) jumpSkin(J,st);
+  else { gaitSkin(J,st); if(air>.002) blendTo(J,air/.12,()=>jumpSkin(J,st)); }
   placeWrist(J);
 }
 function swimSkin(J,st){
@@ -567,11 +590,12 @@ function buildSkin(spec,opt,src,met){
   const model=cloneSkinned(src);
   orient.add(model);
   model.traverse(o=>{ if(o.isMesh) dress(o,!!opt.player,opt.order); });
-  const s=spec.height/met.h, b=spec.build||1;
+  const s=spec.height/met.h, b=spec.build||1, look=met===MALE&&spec.model!=='female'&&window.PLAYER;
   fig.scale.set(b*s,s,b*s);
   const bones=findBones(model);
   const J=Object.assign({fig,model,orient,skinned:true,root:null,spec,met},bones);
   storeRest(J);
+  if(look) try{ PLAYER.dress(J,spec,opt.order); }catch(e){ console.warn('player look',e); }
   if(opt.gear) addGear(J,!!opt.player);
   else { J.wrR=new THREE.Group(); if(J.handR) J.handR.add(J.wrR); placeWrist(J); }
   fig.userData=J;
@@ -778,11 +802,12 @@ function remountAll(){
     root.visible=vis; root.scale.copy(sc); root.position.copy(pos); root.rotation.copy(rot);
   }
 }
+const lookKey=o=>JSON.stringify(COLS.concat(KINDS,['height','build']).map(k=>o[k]));
 function setLook(partial){
   const next=sanitize(Object.assign({},LOOK,partial||{}));
-  const geo=next.height!==LOOK.height||next.build!==LOOK.build;
-  LOOK=next; save(); playerMats();
-  if(geo&&playerRoot){ const vis=playerRoot.visible, sc=playerRoot.scale.clone(), pos=playerRoot.position.clone(), rot=playerRoot.rotation.clone();
+  const geo=next.height!==LOOK.height||next.build!==LOOK.build, changed=lookKey(next)!==lookKey(LOOK);
+  LOOK=next; save(); playerMats(); tint();
+  if(changed&&playerRoot){ const vis=playerRoot.visible, sc=playerRoot.scale.clone(), pos=playerRoot.position.clone(), rot=playerRoot.rotation.clone();
     mount(playerRoot,LOOK,{player:true,gear:true}); playerRoot.visible=vis; playerRoot.scale.copy(sc); playerRoot.position.copy(pos); playerRoot.rotation.copy(rot); }
   emit(geo); return LOOK;
 }
@@ -813,34 +838,6 @@ function startLoad(){
   return LOAD;
 }
 startLoad();
-
-/* ---------- ⚙️ View → Appearance ---------- */
-const panel=document.createElement('div');
-panel.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;display:none;width:min(94vw,380px);max-height:min(86vh,640px);overflow:auto;box-sizing:border-box;background:rgba(15,23,42,.97);color:#f8fafc;border-radius:14px;padding:12px 12px 16px;font:14px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)';
-document.body.appendChild(panel);
-for(const t of ['pointerdown','click','touchstart','wheel']) panel.addEventListener(t,e=>e.stopPropagation(),{passive:true});
-function feetIn(m){ const inches=Math.round(m*39.3701), ft=Math.floor(inches/12), inn=inches%12; return ft+'′'+inn+'″'; }
-function drawPanel(){
-  panel.textContent='';
-  const h=document.createElement('div'); h.style.cssText='font-weight:700;font-size:16px;margin-bottom:8px'; h.textContent='Person'; panel.appendChild(h);
-  const note=document.createElement('div'); note.style.cssText='opacity:.8;margin-bottom:8px'; note.textContent='The same person walks, golfs and bowls. Height and build are saved on this device. The shirt, jeans and shoes are part of this person.'; panel.appendChild(note);
-  const lab=(t)=>{ const e=document.createElement('div'); e.style.cssText='font-weight:600;margin-top:4px'; e.textContent=t; panel.appendChild(e); };
-  const step=(title,key,d,min,max,text)=>{ lab(title); const row=document.createElement('div'); row.style.cssText='display:flex;align-items:center;gap:8px;margin:4px 0 10px';
-    const mk=(s,dd)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=s; b.style.cssText='width:40px;height:36px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;font:700 18px system-ui;cursor:pointer';
-      b.addEventListener('click',()=>{ setLook({[key]:clamp(+(LOOK[key]+dd).toFixed(3),min,max)}); drawPanel(); }); return b; };
-    const n=document.createElement('b'); n.textContent=text(); n.style.cssText='min-width:72px;text-align:center';
-    row.append(mk('−',-d),n,mk('+',d)); panel.appendChild(row); };
-  step('Height', 'height', .02, 1.52, 1.98, ()=>feetIn(LOOK.height)+'  ·  '+LOOK.height.toFixed(2)+' m');
-  step('Build', 'build', .06, .84, 1.16, ()=>LOOK.build<.94?'Slim':LOOK.build>1.06?'Broad':'Average');
-  const resetB=document.createElement('button'); resetB.type='button'; resetB.textContent='Reset'; resetB.style.cssText='margin-top:4px;padding:8px 12px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font:600 14px system-ui;cursor:pointer';
-  resetB.addEventListener('click',()=>{ setLook(DEFAULT); drawPanel(); });
-  const close=document.createElement('button'); close.type='button'; close.textContent='Done'; close.style.cssText='margin:4px 0 0 8px;padding:8px 14px;border:0;border-radius:9px;background:#e7eef8;color:#102033;font:700 14px system-ui;cursor:pointer';
-  close.addEventListener('click',()=>{ panel.style.display='none'; });
-  panel.append(resetB,close);
-}
-function openPanel(){ drawPanel(); panel.style.display='block'; }
-const personBtn=document.getElementById('personBtn');
-if(personBtn) personBtn.addEventListener('click',e=>{ e.stopPropagation(); openPanel(); });
 
 function eye(){ return 1.65*(LOOK.height/MODEL_H); }
 /* First-person arms for basketball and darts: the same character, head hidden, hands driven to the eye-frame targets. */
@@ -896,10 +893,19 @@ function reachTip(chain,target,turns){
 /* a hand that isn't holding anything: fingers a little folded, as they rest */
 function relax(J,side,curl){
   const H=handBones(J,side); if(!H) return;
+  /* the fingers only depend on the hand they are on, so each amount of curl is worked out once (at two neighbours, and mixed) */
+  const at=curl*8, i0=Math.floor(at), P=relaxed(J,H,i0), Q=relaxed(J,H,i0+1); let n=0;
+  for(let i=1;i<5;i++) for(let j=0;j<3;j++,n++) H.fingers[i][j].quaternion.copy(P[n]).slerp(Q[n],at-i0);
+  H.hand.updateWorldMatrix(false,true);
+}
+function relaxed(J,H,step){
+  const c=H.folds=H.folds||{}; if(c[step]) return c[step]; const curl=step/8;
+  for(let i=1;i<5;i++) for(let j=0;j<3;j++) H.fingers[i][j].quaternion.copy(H.fingers[i][j].userData.rq);
   H.hand.updateWorldMatrix(true,true);
   const q=new THREE.Quaternion(); H.hand.getWorldQuaternion(q);
   const F=H.F.clone().applyQuaternion(q), N=H.N.clone().applyQuaternion(q);
   for(let i=1;i<5;i++){ const b=H.fingers[i]; const d=worldOf(b[1]).sub(worldOf(b[0])).normalize(); bendFinger(H,i,d,N,null,0,curl*(.8+i*.08)); }
+  const out=[]; for(let i=1;i<5;i++) for(let j=0;j<3;j++) out.push(H.fingers[i][j].quaternion.clone()); return c[step]=out;
 }
 function fingerBones(model,side){
   const out=[], pre='Bip01_'+side+'_Finger', pre2=pre.replace(/_/g,' ');
@@ -969,20 +975,21 @@ function fpArms(){
     const K=rig.userData; o=o||{};
     resetSkin(K); rig.position.set(0,0,0); group.updateWorldMatrix(true,true); rig.updateWorldMatrix(true,true);
     const p=worldOf(K.head); group.worldToLocal(p); rig.position.set(-p.x,-p.y-.02,-p.z); group.updateWorldMatrix(true,true);
-    const k=mk(K), ay=ank(K), dip=o.dip||0, walk=Math.min(1,(o.amp||0)/.35);
+    const k=mk(K), G=bodyOf(K), dip=o.dip||0; G.sz=K.fig.scale.z;
+    const g=GAIT.at(o.v!=null?o.v:speedOf({amp:o.amp}),o.phase||0,G), still=1-g.q;
     K.fig.position.y=-dip; K.fig.updateWorldMatrix(true,true);
     const pit=figAxis(K.fig,1,0,0); addWorldRot(K.spine2,pit,-Math.max(0,dip)*.8);
-    const Lf=footStep(o.phase||0,.3*walk,.08*walk), Rf=footStep((o.phase||0)+Math.PI,.3*walk,.08*walk);
     /* the feet stay on the floor as the hips drop; a shooter's right foot a little ahead */
-    const floor=ay+Math.min(0,dip)*-.5+Math.max(0,dip)/K.fig.scale.y;
-    legToSkin(K,'L',-.13*k,floor+Lf.y,walk?Lf.z:.03,walk?Lf.toe:0); legToSkin(K,'R',.13*k,floor+Rf.y,walk?Rf.z:-.08,walk?Rf.toe:0);
+    const floor=Math.min(0,dip)*-.5+Math.max(0,dip)/K.fig.scale.y;
+    if(g.hip.y||g.hip.x) shiftHips(K,g.hip.x,g.hip.y,0);
+    g.L.y+=floor; g.R.y+=floor; g.L.z+=.03*still; g.R.z-=.08*still; g.L.x=mixN(g.L.x,-.13*k,still); g.R.x=mixN(g.R.x,.13*k,still); legsTo(K,g);
     armToSkin(K,'L',-.24*k,.86*k,-.04*k); relax(K,'L',.35);
     armToSkin(K,'R',.24*k,.86*k,-.04*k); relax(K,'R',.35);
     rig.updateWorldMatrix(true,true);
   }
   function seat(){
     const J=rig.userData; if(!J||!J.fig) return;
-    if(J.skinned&&J.spec&&(J.spec.height!==LOOK.height||J.spec.build!==LOOK.build)){
+    if(J.skinned&&J.spec&&lookKey(J.spec)!==lookKey(LOOK)){
       const vis=rig.visible; mount(rig,LOOK,{player:true}); rig.visible=vis;
     }
     const K=rig.userData; if(!K||!K.fig) return;
@@ -1070,7 +1077,7 @@ function fpArms(){
 }
 function dispose(root){ const i=live.indexOf(root); if(i>=0) live.splice(i,1); dropFig(root); }
 
-/* another person of their own (js/enh/crowd.js): any height, not tied to ⚙️ Appearance, null until the model has loaded */
+/* another person of their own (js/enh/crowd.js): any height, not tied to ⚙️ Player, null until the model has loaded */
 function extra(female,height){
   const src=female?SRC_F:SRC, met=female?FEMALE:MALE; if(!src) return null;
   const root=new THREE.Group(), fig=buildSkin({model:female?'female':'male'},{},src,met), s=height/met.h; fig.scale.set(s,s,s); root.add(fig);
@@ -1089,7 +1096,7 @@ window.PEOPLE={
   look:()=>sanitize(LOOK), set:setLook, build, attach, mount, pose, wave, golf, bowl, eye,
   mat:name=>playerMats()[name]||null, fpArms,
   onChange:fn=>{ listeners.push(fn); },
-  open:openPanel, dispose,
+  open:()=>window.PLAYER&&PLAYER.open(), dispose, DEFAULT, fromSaved,
   ready:()=>LOAD,
   heights:{hip:HIP0*(LOOK.height/MODEL_H),ankle:ANKLE0*(LOOK.height/MODEL_H),thigh:.40,shin:.40}
 };

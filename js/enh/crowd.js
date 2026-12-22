@@ -65,7 +65,7 @@ function tick(grp,dt,dim){ lights=dim||null; const figs=grp.children; let change
       if(lights&&lights.length) for(const m of rig.userData.crowd.mats){ m.emissiveIntensity=lights[0].emissiveIntensity; lights.push(m); } U.full=rig; f.add(rig); changed=true; }
     if(!U.full.visible||U.F.visible){ lightUp(f,true); changed=true; }
     const C=U.full.userData.crowd;
-    if(U.walk!=null){ const n=chosen.indexOf(f); if(C.pose!=='walk'||(moved<4&&(chosen.length<=4||(n+turn)%3===0))){ window.PEOPLE.pose(U.full,{phase:U.walk,amp:.55}); C.pose='walk'; moved++; } changed=true; }
+    if(U.walk!=null){ const n=chosen.indexOf(f); if(C.pose!=='walk'||(moved<4&&(chosen.length<=4||(n+turn)%3===0))){ window.PEOPLE.pose(U.full,{phase:U.walk,gv:1.1,cycle:1.14}); C.pose='walk'; moved++; } changed=true; }
     else { const want=U.sit?'sit':'stand'; if(C.pose!==want){ if(U.sit) window.PEOPLE.sit(U.full,.46); else window.PEOPLE.pose(U.full,{amp:0}); C.pose=want; changed=true; } } }
   if(changed&&typeof dirty!=='undefined') dirty=true; }
 function drop(grp){ for(const f of grp.children){ const U=f.userData; if(U.full){ free(U.full); U.full=null; } } chosen=[]; clock=0; }

@@ -18,7 +18,7 @@
 <link rel="stylesheet" crossorigin="anonymous" integrity="sha384-p5cy4wHtKSqjnLUNjQ+8ffCwUp0vlLS+6lg1lc3qqXax2E1EmVCMCAimU+R0MOZH" href="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css'">
 <script crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE||document.write('<script crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
-<link href="css/style.css?v=45" rel="stylesheet">
+<link href="css/style.css?v=46" rel="stylesheet">
 </head>
 <body>
 <div id="load">Loading map…</div>
@@ -62,10 +62,13 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow" id="ctrlRow" style="display:none"><span>Controls<small>What every key, wheel button and controller button does · / key</small></span><div class="stepper"><button id="ctrlBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Show</button></div></div>
     <div class="setRow carRow"><span>Traffic<small>Other cars on the road · more at rush hour, fewer at night</small></span><div class="seg" id="trafficPick"><button data-tl="off">Off</button><button data-tl="light">Light</button><button data-tl="normal">Normal</button><button data-tl="busy">Busy</button></div><button id="trafficBtn" hidden></button></div>
   </div>
+  <div class="setGrp" data-tab="Player">
+    <div class="setRow"><span>Your player<small>Skin tone, hair, facial hair, headwear, glasses, clothes, height and build</small></span><div class="stepper"><button id="personBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Customize</button></div></div>
+    <div class="setRow"><span>Walking pace outdoors<small>Quick: 3× the speedometer, like driving · Real: true walking speed, feet match the ground</small></span><div class="seg" id="pacePick"><button data-pace="quick">Quick</button><button data-pace="real">Real</button></div></div>
+  </div>
   <div class="setGrp" data-tab="View">
     <div class="setRow carRow"><span>Distance haze<small>Far things fade into the air · fog and rain close in with the weather · on Battery graphics only in fog</small></span><div class="seg" id="hazePick"><button data-h="off">Off</button><button data-h="light">Light</button><button data-h="full">Full</button></div></div>
     <div class="setRow carRow"><span>Holiday lights<small id="xmasStat">Shows Thanksgiving to January 15 · after dark</small></span><div class="seg" id="xmasPick"><button data-xmas="off">Off</button><button data-xmas="some">Some</button><button data-xmas="typical">Typical</button><button data-xmas="lots">Lots</button></div></div>
-    <div class="setRow"><span>Person<small>Height and build · the same person walks, golfs and bowls</small></span><div class="stepper"><button id="personBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Appearance</button></div></div>
     <div class="setRow"><span>View<small>Chase camera, or first person · C key. On foot that is your own eyes; in a car it is the seat</small></span><div class="seg" id="viewPick"><button data-view="chase">Chase</button><button data-view="cockpit">Cockpit</button></div></div>
     <div class="setRow" id="rsRow" style="display:none"><span>Real speed in cockpit<small>The world goes by at what the speedometer says (trips take 3× longer than in chase view)</small></span><button id="rsBtn" class="switch" aria-label="Real speed in cockpit"></button></div>
     <div class="setRow" id="fovRow" style="display:none"><span>Cockpit view angle<small>Wider shows more of the dash · drag to look around, hold Q / E to glance</small></span><div class="stepper"><button id="fovM" aria-label="Narrower">−</button><b id="fovVal">45°</b><button id="fovP" aria-label="Wider">+</button></div></div>
@@ -163,17 +166,19 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/sound.js?v=27"></script>
 <script src="js/enh/jetsound.js?v=1"></script>
 <script src="js/enh/jet.js?v=2"></script>
-<script src="js/enh/people.js?v=44"></script>
+<script src="js/enh/gait.js?v=1"></script>
+<script src="js/enh/player.js?v=1"></script>
+<script src="js/enh/people.js?v=45"></script>
 <script src="js/enh/playkit.js?v=8"></script>
 <script src="js/enh/bowlingcore.js?v=2"></script>
 <script src="js/enh/bowling.js?v=5"></script>
-<script src="js/enh/hoops.js?v=53"></script>
+<script src="js/enh/hoops.js?v=54"></script>
 <script src="js/enh/darts.js?v=5"></script>
 <script src="js/enh/sports.js?v=2"></script>
 <script src="js/enh/interiors.js?v=35"></script>
 <script src="js/enh/gymspk.js?v=4"></script>
-<script src="js/enh/walk.js?v=115"></script>
-<script src="js/enh/crowd.js?v=2"></script>
+<script src="js/enh/walk.js?v=116"></script>
+<script src="js/enh/crowd.js?v=3"></script>
 <script src="js/enh/look.js?v=7"></script>
 <script src="js/enh/wheel.js?v=14"></script>
 <script src="js/enh/ffb.js?v=3"></script>
@@ -234,7 +239,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/schools.js?v=2"></script>
 <script src="js/enh/fields.js?v=1"></script>
 <script src="js/enh/golf.js?v=4"></script>
-<script src="js/enh/golfplay.js?v=6"></script>
+<script src="js/enh/golfplay.js?v=7"></script>
 <script src="js/enh/golfround.js?v=5"></script>
 <script src="js/enh/golfshop.js?v=1"></script>
 <script src="js/enh/golfrange.js?v=3"></script>
