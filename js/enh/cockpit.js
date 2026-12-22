@@ -676,7 +676,7 @@ const MIR={rt:null,cam:null,bg:null,bgT:null,mats:[],frames:[],t:0,
 function mirrorBackdrop(){ const x=MIR.bgC.getContext('2d'), s=skyCols(), sky='#'+s.sky.getHexString(), hor='#'+s.hor.getHexString(), k=s.k;
   const g=x.createLinearGradient(0,0,0,128); g.addColorStop(0,sky); g.addColorStop(.5,hor); g.addColorStop(.5,k>.5?'#15171a':'#6d7a5f'); g.addColorStop(.62,k>.5?'#101113':'#5b5f63'); g.addColorStop(1,k>.5?'#0d0e10':'#4a4d51');
   x.fillStyle=g; x.fillRect(0,0,4,128); MIR.bgT.needsUpdate=true; }
-function renderMirror(dt){ if(!MIR.rt) return; MIR.t-=dt; if(MIR.t>0) return; MIR.t=QL>=2?.05:QL>=1?.066:.1;
+function renderMirror(dt){ if(!MIR.rt) return; MIR.t-=dt; if(MIR.t>0) return; MIR.t=[.25,.1,QL>=2?.05:.066][gfx('mir')];   /* Custom graphics: mirrors 4, 10 or 15-20 times a second */
   if(!MIR.bgKey||MIR.bgKey!==ENV.key){ MIR.bgKey=ENV.key; mirrorBackdrop(); }
   const e=CK.eyeLocal; if(!e) return; const mm=e.mm, d=(S.hdg-S.camB)*DEG, bx=-Math.sin(d), bz=Math.cos(d);
   const c=MIR.cam; c.position.set(e.r/mm,(e.h+.05)/mm,-e.f/mm); c.near=.5/mm; c.far=900/mm; c.up.set(0,1,0);
@@ -2635,7 +2635,7 @@ function build(key){
 function dispose(){ const c=CK.cab; if(!c) return;
   c.scene.traverse(o=>{ if(o.geometry) o.geometry.dispose(); const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]; for(const m of ms){ for(const k of ['map','emissiveMap']) if(m[k]&&!Object.values(TX).includes(m[k])&&!(MIR.rt&&m[k]===MIR.rt.texture)) m[k].dispose(); m.dispose(); } });
   MATS.length=0; MIR.mats.length=0; MIR.frames.length=0; CK.cab=null; CK.built=null; }
-function applyShadows(){ const c=CK.cab; if(!c) return; const want=(typeof QL==='number'?QL:1)>=1;
+function applyShadows(){ const c=CK.cab; if(!c) return; const want=!!gfx('shd');
   if(want&&!renderer.shadowMap.enabled){ renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; for(const m of MATS) m.needsUpdate=true; }
   c.sunL.castShadow=want; c.sunL.shadow.mapSize.set(QL>=2?2048:1024,QL>=2?2048:1024); if(c.sunL.shadow.map){ c.sunL.shadow.map.dispose(); c.sunL.shadow.map=null; } }
 
@@ -3796,6 +3796,6 @@ window.onModeChange=(m,was)=>{ if(prevMode) prevMode(m,was); if(CK.on&&m!=='car'
 const prevCar=window.onCarChange;
 window.onCarChange=(k)=>{ if(prevCar) prevCar(k); showSeats(); if(CK.cab) { dispose(); if(CK.on) build(mode==='boat'?'boat':k); } };
 const prevPow=window.onPowerChange;
-window.onPowerChange=(...a)=>{ if(prevPow) prevPow(...a); applyShadows(); };
+window.onPowerChange=(...a)=>{ if(prevPow) prevPow(...a); applyShadows(); }; CK.shadows=applyShadows;
 showPick();
 })();

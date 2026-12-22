@@ -83,8 +83,9 @@ function dot(col,soft){ const c=document.createElement('canvas'); c.width=c.heig
   g.addColorStop(0,col); g.addColorStop(soft,col); g.addColorStop(1,col.replace(/[\d.]+\)$/,'0)')); x.fillStyle=g; x.fillRect(0,0,32,32); return new THREE.CanvasTexture(c); }
 function points(col,soft,order){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
   const o=new THREE.Points(g,new THREE.PointsMaterial({map:dot(col,soft),size:1,sizeAttenuation:true,transparent:true,depthWrite:false})); o.frustumCulled=false; o.renderOrder=order; car.add(o); return o; }
+const FILM_FROM=()=>POWER?.32:.015;            /* Low graphics: the film draws the whole car a second time, so only once the car is really dirty (dry roads stop at .3) */
 function paint(){ U.uDirt.value=level; U.uMud.value=mud; dirty=true; if(!C) return;
-  for(const f of C.film) f.visible=level>.015;
+  for(const f of C.film) f.visible=level>FILM_FROM();
   const o=C.fp, a=o.geometry.attributes.position; let n=0;
   for(let i=0;i<N;i++) if(C.foam[i]){ a.array.set(C.pos.subarray(i*3,i*3+3),n*3); n++; }
   o.geometry.setDrawRange(0,n); a.needsUpdate=true; o.visible=n>0; }
@@ -216,4 +217,5 @@ FRAME_HOOKS.push(function washFx(){
   else moved=true;
   return moved; });
 window.WASHFX={cycle(){ if(!wand||!carInBay()) return false; swap(); return true; }, state(){ let d=0,f=0; if(C) for(let i=0;i<N;i++){ d+=C.dirt[i]; f+=C.foam[i]; } return {level,mud,film:C?C.film.length:0,points:!!C,dirt:d,foam:f,wand:!!wand,soap,brushes:!!B}; }, setDirt:(v,m)=>{ if(m!=null) mud=Math.max(0,Math.min(1,m)); setLevel(v); save(); }};
+const prevPC=window.onPowerChange; window.onPowerChange=on=>{ if(prevPC) prevPC(on); if(C) paint(); };   /* the film follows the graphics level */
 })();

@@ -77,20 +77,20 @@ function at(lng,lat){ for(const p of P.polys){ const b=p.b; if(lng<b[0]||lng>b[2
    Each edge is looked at in ~3 m pieces: where there is lot on both sides of it (0.7 m out each way), no curb there. */
 const SKG=(lng,lat)=>Math.floor(lng*2000)+','+Math.floor(lat*2000);   // ~45 m cells
 const atS=(lng,lat)=>at(lng,lat)||((P.skirtG&&P.skirtG.get(SKG(lng,lat)))||[]).some(o=>lng>=o.b[0]&&lng<=o.b[2]&&lat>=o.b[1]&&lat<=o.b[3]&&inRing(o.r,lng,lat));   // a paved strip to the road counts as lot
-function curbEdges(){ const out=[];
+function* curbJob(){ const out=[]; let nc=0;
   for(const pl of P.polys) for(const r of pl.rings){ const lat0=r[0][1], kx=111320*Math.cos(lat0*Math.PI/180), ky=111320; let run=null;
     const flush=()=>{ if(run&&run.length>1) out.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:run}}); run=null; };
     for(let i=1;i<r.length;i++){ const a=r[i-1], b=r[i], dx=(b[0]-a[0])*kx, dy=(b[1]-a[1])*ky, L=Math.hypot(dx,dy); if(L<.05) continue;
-      const nx=-dy/L, ny=dx/L, n=Math.max(1,Math.ceil(L/3));
+      const nx=-dy/L, ny=dx/L, n=Math.max(1,Math.ceil(L/3)); if((nc+=n)>150){ nc=0; yield; }
       for(let k=0;k<n;k++){ const t0=k/n, t1=(k+1)/n, tm=(t0+t1)/2, mx=a[0]+(b[0]-a[0])*tm, my=a[1]+(b[1]-a[1])*tm;
         const inner=atS(mx+nx*.7/kx,my+ny*.7/ky)&&atS(mx-nx*.7/kx,my-ny*.7/ky);
         const p0=[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0], p1=[a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1];
         if(inner){ flush(); continue; }
         if(!run) run=[p0]; run.push(p1); } }
     flush(); }
-  return out; }
+  const e=map.getSource('pk-edge'); if(e) e.setData({type:'FeatureCollection',features:out}); }
 function draw(){ sortGreen(); safe('parking draw',()=>{ const s=map.getSource('parking'); if(s) s.setData({type:'FeatureCollection',features:[...P.feats.values()]});
-    const e=map.getSource('pk-edge'); if(e) e.setData({type:'FeatureCollection',features:curbEdges()});
+    YD.job('parking curbs',curbJob,true);
     const g=map.getSource('pk-green'); if(g) g.setData({type:'FeatureCollection',features:P.green}); }); P.lineKey=''; P.lineT=0; }
 
 /* ---------- stall lines ---------- */
@@ -104,7 +104,7 @@ function* stallJob(){                                            // spread over 
   { const rs=map.getSource('roads-smooth'), d=rs&&rs._data&&rs._data.features; if(d&&d.length) tf=d; }
   const lines=f=>{ const g=f.geometry; return !g?[]:g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]; };
   // aisles, and the other roads (stalls stay off them), in local metres
-  const aisles=[], roads=[], seen=new Set();
+  const aisles=[], roads=[], seen=new Set(); let nl0=0;
   let nf=0;
   for(const f of tf){ if(++nf%150===0) yield; const pr=f.properties||{}, cl=pr.class||''; if(/^(path|rail|transit|ferry|pier|aerialway|bridge)/.test(cl)) continue;
     const isA=cl==='service'&&pr.service==='parking_aisle';
@@ -124,7 +124,7 @@ function* stallJob(){                                            // spread over 
   // buildings on a 25 m grid
   const grid=new Map(), gk=(x,y)=>Math.floor(x/25)+','+Math.floor(y/25);
   for(const f of bf){ yield; const g=f.geometry, pls=!g?[]:g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
-    for(const pl of pls){ const r=(pl[0]||[]).map(q=>L(q[0],q[1])); if(r.length<4) continue; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const pl of pls){ if(++nl0%80===0) yield; const r=(pl[0]||[]).map(q=>L(q[0],q[1])); if(r.length<4) continue; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
       for(const q of r){ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; }
       if(x1<-R||x0>R||y1<-R||y0>R) continue; const o={r,b:[x0,y0,x1,y1]};
       for(let gx=Math.floor(x0/25);gx<=Math.floor(x1/25);gx++) for(let gy=Math.floor(y0/25);gy<=Math.floor(y1/25);gy++){ const k=gx+','+gy; let a=grid.get(k); if(!a) grid.set(k,a=[]); a.push(o); } } }
@@ -191,13 +191,13 @@ function* stallJob(){                                            // spread over 
     for(const f of fs){ if(++nf2%300===0) yield; const c=(f.properties||{}).class||'', h=/link/.test(c)?HW.minor:HW[c]; if(!h) continue; const l=f.geometry&&f.geometry.coordinates; if(!l) continue;
       for(let i=1;i<l.length;i++){ const a=L(l[i-1][0],l[i-1][1]), b=L(l[i][0],l[i][1]); if(Math.min(Math.abs(a[0]),Math.abs(b[0]))>R+30||Math.min(Math.abs(a[1]),Math.abs(b[1]))>R+30) continue;
         const len=Math.hypot(b[0]-a[0],b[1]-a[1]); if(len>.2) DS.push({a,b,len,half:h}); } } }
-  const DG=seg(DS), onRoad=(x,y)=>near(DG,x,y,0), skirts=[];
+  yield; const DG=seg(DS), onRoad=(x,y)=>near(DG,x,y,0), skirts=[];
   for(const lot of lots){ yield; const r=lot.r; let A=0; for(let i=1;i<r.length;i++) A+=r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1]; const sg=A>0?1:-1;
     const gap=(x,y,nx,ny)=>{ if(onRoad(x,y)) return null; for(let t=.3;t<=4.5;t+=.3){ const X=x+nx*t, Y=y+ny*t;
         if(inBld(X,Y)||(greens.length&&onGreen(X,Y))) return null; const o=lotAt(X,Y);
         if(o&&o!==lot) return t>.35?t+.05:null;                              /* a strip between two pieces of one lot (mapped bay by bay): paved across */
         if(onRoad(X,Y)){ let a=t-.3, b=t; for(let k=0;k<5;k++){ const m=(a+b)/2; if(onRoad(x+nx*m,y+ny*m)) b=m; else a=m; } return b+.3; } } return null; };
-    for(let i=1;i<r.length;i++){ const a=r[i-1], b=r[i], dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy); if(len<.3) continue;
+    for(let i=1;i<r.length;i++){ if(i%6===0) yield; const a=r[i-1], b=r[i], dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy); if(len<.3) continue;
       const nx=dy/len*sg, ny=-dx/len*sg, n=Math.max(1,Math.round(len/2));           /* outward (counter-clockwise ring: right of travel is out) */
       let prev=gap(a[0],a[1],nx,ny);
       for(let k=1;k<=n;k++){ const p0=[a[0]+dx*(k-1)/n,a[1]+dy*(k-1)/n], p1=[a[0]+dx*k/n,a[1]+dy*k/n], g1=gap(p1[0],p1[1],nx,ny);
@@ -209,7 +209,7 @@ function* stallJob(){                                            // spread over 
   P.skirtG=new Map(); for(const o of P.skirts) for(let gx=Math.floor(o.b[0]*2000);gx<=Math.floor(o.b[2]*2000);gx++) for(let gy=Math.floor(o.b[1]*2000);gy<=Math.floor(o.b[3]*2000);gy++){ const k=gx+','+gy; let l=P.skirtG.get(k); if(!l) P.skirtG.set(k,l=[]); l.push(o); }
   /* an aisle mapped in several pieces that run straight on is one row (owner 2026-11-30, a big lot whose rows broke half-way with
      a gap where the aisle's line had a node): pieces meeting end to end within 8 degrees and 0.6 m of one straight line are joined */
-  const runsA=[]; { const ek=p=>Math.round(p[0]*2)+','+Math.round(p[1]*2), ends=new Map(), used=new Set();
+  yield; const runsA=[]; { const ek=p=>Math.round(p[0]*2)+','+Math.round(p[1]*2), ends=new Map(), used=new Set();
     for(const a of aisles) for(const e of [a.a,a.b]){ const k=ek(e); let l=ends.get(k); if(!l) ends.set(k,l=[]); l.push(a); }
     const dir=a=>[(a.b[0]-a.a[0])/a.len,(a.b[1]-a.a[1])/a.len];
     for(const a0 of aisles){ if(used.has(a0)) continue; used.add(a0); let A=a0.a, B=a0.b; const parts=new Set([a0]), d0=dir(a0);
@@ -219,9 +219,10 @@ function* stallJob(){                                            // spread over 
           const o=sgn>0?A:B, L2=Math.hypot(far[0]-o[0],far[1]-o[1])||1, off=Math.abs((far[0]-o[0])*(end[1]-o[1])-(far[1]-o[1])*(end[0]-o[0]))/L2; if(off>.6) return end;
           used.add(x); parts.add(x); end=far; } };
       B=grow(B,1); A=grow(A,-1); const len=Math.hypot(B[0]-A[0],B[1]-A[1]); if(len<.3) continue; runsA.push({a:A,b:B,len,half:a0.half,parts}); } }
+  yield;
   // 1. along the aisles
   let nA=0;
-  for(const s of runsA){ if(s.len<SW*2+1||Math.hypot((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)>R) continue; if(++nA%20===0) yield;
+  for(const s of runsA){ if(s.len<SW*2+1||Math.hypot((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)>R) continue; if(++nA%3===0) yield;
     const ux=(s.b[0]-s.a[0])/s.len, uy=(s.b[1]-s.a[1])/s.len, nx=uy, ny=-ux, mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2];
     const lot=lotAt(mid[0],mid[1]); if(lot) lot.aisle=true;
     const n=Math.floor((s.len-2)/SW), st=(s.len-n*SW)/2; let any=false;
@@ -258,15 +259,16 @@ function* stallJob(){                                            // spread over 
     if(best.u1-best.u0<best.v1-best.v0) best={A:best.A,c:-best.sn,sn:best.c,u0:best.v0,u1:best.v1,v0:-best.u1,v1:-best.u0};   // u: the long side
     const B=best, W2=(u,v)=>[u*B.c-v*B.sn,u*B.sn+v*B.c];
     let v=B.v0+.4, row=0;
-    while(v+SD<=B.v1-.3){ let prevOk=false; const iv=row%2===0?-1:1, iw=W2(0,iv);
+    while(v+SD<=B.v1-.3){ yield; let prevOk=false; const iv=row%2===0?-1:1, iw=W2(0,iv);
       let prevH=null, run=null, last=null; const U=[B.c,B.sn];
       for(let u=B.u0+1.2;u<=B.u1-1.2;u+=SW){ const p=W2(u,v), q=W2(u,v+SD); if(ok(p,q,lot)){ line(p,q); if(prevOk){ const c=W2(u-SW/2,v+SD/2); stall(c[0],c[1],iw[0],iw[1]); if(row%2===0) headTo(prevH,q); } prevOk=true; prevH=q; last={p,q}; if(!run) run=last; } else { prevOk=false; runCaps(run,last,U,lot); run=last=null; } }
       runCaps(run,last,U,lot);   // even rows: the line where they meet the next row back to back
       v+=SD; if(row%2===0) v+=AISLE; row++; }                     // stalls, aisle, stalls | back to back | stalls, aisle, stalls ...
   }
-  headEnd();
-  safe('pk lines',()=>{ map.getSource('pk-lines').setData({type:'FeatureCollection',features:out}); map.getSource('pk-pads').setData({type:'FeatureCollection',features:pads}); const s2=map.getSource('pk-isl'); if(s2) s2.setData({type:'FeatureCollection',features:isl}); const e=map.getSource('pk-edge'); if(e) e.setData({type:'FeatureCollection',features:curbEdges()}); });
-  P.stalls=stalls; P.lastCpu=P.cpu; P.cpu=0; P.nLines=out.length; P.nPads=pads.length; P.ms=performance.now()-t0;
+  headEnd(); yield;
+  safe('pk lines',()=>{ map.getSource('pk-lines').setData({type:'FeatureCollection',features:out}); map.getSource('pk-pads').setData({type:'FeatureCollection',features:pads}); const s2=map.getSource('pk-isl'); if(s2) s2.setData({type:'FeatureCollection',features:isl}); });
+  yield; yield* curbJob();
+  P.stalls=stalls; P.nLines=out.length; P.nPads=pads.length; P.ms=performance.now()-t0;
 }
 function layers(){ safe('parking layers',()=>{
   if(!map.getSource('parking')) map.addSource('parking',{type:'geojson',data:EMPTY});
@@ -319,9 +321,7 @@ function aisleCurbs(){ for(const id of ['road_service_track_casing','tunnel_serv
     safe('aisle curbs',()=>map.setFilter(id,f?['all',f,['!=',['get','service'],'parking_aisle']]:['!=',['get','service'],'parking_aisle'])); } }
 onTick(1000,function parkingLines(){ aisleCurbs(); if(!P.ready||!map.getSource('pk-lines')) return;
   const moved=P.lineAt?meters(P.lineAt[1],P.lineAt[0],S.lat,S.lng):1e9, age=performance.now()-P.lineT;
-  if(!P.job&&(moved>300||(P.tilesNew&&age>4000)||(!P.lineT&&age>1500))){ P.tilesNew=false; P.lineAt=[S.lng,S.lat]; P.lineT=performance.now(); P.job=stallJob(); } });
-onTick(50,function parkingJob(){ if(!P.job) return; const t=performance.now();
-  try{ while(performance.now()-t<6){ if(P.job.next().done){ P.job=null; break; } } }catch(e){ console.warn('parking lines',e); P.job=null; } P.cpu=(P.cpu||0)+performance.now()-t; });
+  if(!YD.jobs.has('parking lines')&&(moved>300||(P.tilesNew&&age>4000)||(!P.lineT&&age>1500))){ P.tilesNew=false; P.lineAt=[S.lng,S.lat]; P.lineT=performance.now(); YD.job('parking lines',stallJob); } });
 onTick(2000,function parkingTick(){ if(!P.ready||P.busy||Date.now()<P.retry) return;
   if(!P.at||meters(P.at[1],P.at[0],S.lat,S.lng)>1500) load(); });
 window.PARKING={at,state:P,get stalls(){ return P.stalls||[]; }};   // stalls: {lng,lat,into: compass heading from the aisle into the space}

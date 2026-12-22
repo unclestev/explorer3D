@@ -18,7 +18,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
 - `models/traffic/` — light copies of the drivable cars for traffic and showrooms (`tools/make-traffic.py`), under the same licences as the cars they are made from
 - `tools/photos/` — the owner's Model Y photos (rear, left side — mirrored for the right — and front; licence plates blanked, background greyed out), with each photo's car outline and fitted camera in `model-y-photos.json`. They belong to the older generator: `tools/fit-model-y-photo.py` re-fits a camera after `tools/make-model-y.py` changes the body. The shipped `model-y.glb` does not use them
 - `js/enh/` — optional enhancements; each file is independent and wrapped so a failure can't stop the game
-  - `core.js` — shared helpers (`window.YD`), must load first
+  - `core.js` — shared helpers (`window.YD`) and the runner for long jobs (`YD.job`), must load first
   - `controls.js` — every action and its default key / wheel / controller binding (`window.CTRL`); all input goes through here
   - `controls-view.js` — the Controls screen (⚙️ → Driving → Controls, or /): which keys, G29 and controller buttons do what
   - `roads.js` — lane markings, bridges, rivers
@@ -92,7 +92,9 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `wheel.js` — the G29 / steering wheel: pedals learned in ⚙️, shifter, paddles, start button; the D-pad turns the camera (up / down look higher / lower, left / right look round); R2 switches the wipers on / off
   - `ignition.js` — engine start / stop: the G29's red-dial Enter button (or one set in ⚙️), the I key or ⏻; starter crank, catch and idle in the engine sound, gas off while stopped
   - `savepos.js` — remembers where you are (`ydPos`) so the game reopens there
-  - `quality.js` — ⚙️ Graphics (Auto / Low / Medium / High), Realistic driving switch, `?fps=1` frame meter (entry-level graphics chips start on Low with 3D terrain off)
+  - `quality.js` — ⚙️ Graphics (Auto / Battery / Balanced / Quality = levels Low / Medium / High in the code), Auto's speed test, Realistic driving switch, `?fps=1` frame meter
+  - `gfx.js` — ⚙️ Graphics → Custom: overall detail, frame limit, sharpness, building distance, traffic, trees, people, mirrors and cockpit shadows, each on its own (`ydGfx`)
+  - `bench.js` — ⚙️ A/V → Benchmark: a fixed test drive that measures smoothness and names the slowest pieces (`?bench=std`)
   - `cull.js` — cuts draw calls: hides the map layers of idle GeoJSON data sources (nothing in them, or nothing within 400 m), drops far map tiles on Low/Medium, hides the redundant background; `ydCull=0` turns it off
   - `feel.js` — driving feel: surface grip, drag and bumps, solid trees / traffic, impact sounds
   - `roadside.js` — sidewalks, curbs, poles and street lights near the car; ⚙️ Asphalt roads

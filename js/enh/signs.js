@@ -40,10 +40,11 @@ onTick(2000,function extrasTick(){
 
 // street-name blades at intersections, found from where differently named roads cross in the map's own data
 let blades=[], bladeAt=null;
-function computeBlades(){
+function* computeBlades(){
+  const at0=[S.lng,S.lat]; let n=0;
   const cx=S.lng*MLNG, cy=S.lat*MLAT, R=420, segs=[];
   let feats=[]; try{ feats=map.querySourceFeatures(srcName(),{sourceLayer:'transportation_name'}); }catch(e){}
-  for(const f of feats){ const p=f.properties||{}, nm=p.name||p['name:latin']||p.ref; if(!nm) continue;
+  yield; for(const f of feats){ if(++n%80===0) yield; const p=f.properties||{}, nm=p.name||p['name:latin']||p.ref; if(!nm) continue;
     if(/^(path|track|service|footway|cycleway|pedestrian|bridleway|steps|rail|transit)$/.test(p.class||'')) continue;
     const g=f.geometry, lines=!g?[]:g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
     for(const ln of lines) for(let i=1;i<ln.length;i++){
@@ -54,10 +55,11 @@ function computeBlades(){
   const C=50, grid=new Map();
   segs.forEach((s,k)=>{ for(let i=Math.floor(Math.min(s[0],s[2])/C);i<=Math.floor(Math.max(s[0],s[2])/C);i++)
     for(let j=Math.floor(Math.min(s[1],s[3])/C);j<=Math.floor(Math.max(s[1],s[3])/C);j++){ const kk=i+','+j; let a=grid.get(kk); if(!a) grid.set(kk,a=[]); a.push(k); } });
-  const out=[];
-  for(const list of grid.values()) for(let a=0;a<list.length;a++) for(let b=a+1;b<list.length;b++){
+  const out=[]; yield;
+  for(const list of grid.values()){ if(++n%40===0) yield; for(let a=0;a<list.length;a++) for(let b=a+1;b<list.length;b++){
     const s=segs[list[a]], t=segs[list[b]]; if(s[4]===t[4]) continue;
     const p=segX(s,t); if(!p) continue;
+    if(++n%4===0) yield;
     const names=[s[4],t[4]].sort(), key=names.join('|');
     if(out.some(o=>o.key===key&&Math.hypot(o.x-p[0],o.y-p[1])<40)) continue;
     // stand the post on a corner, just behind the curb of both streets: a point that is (road half-width + 2.5 m)
@@ -67,31 +69,30 @@ function computeBlades(){
     const da=(t[5]+2.5)/sin*(q&1?1:-1), db=(s[5]+2.5)/sin*(q&2?1:-1);   // (not a/b: those are the loop counters)
     let bx0=p[0]+ux/ul*da+vx/vl*db, by0=p[1]+uy/ul*da+vy/vl*db; try{ const c=placeClear(bx0/MLNG,by0/MLAT,1.2,1.5); if(!c) continue; bx0=c[0]*MLNG; by0=c[1]*MLAT; }catch(e){}   // a third road or a wide one: still behind the curb, and never in or against a building (no clear spot: no sign)
     out.push({key,x:bx0,y:by0,names,
-      st:[{name:s[4],hd:Math.atan2(ux,uy),w:s[5]},{name:t[4],hd:Math.atan2(vx,vy),w:t[5]}]}); }
+      st:[{name:s[4],hd:Math.atan2(ux,uy),w:s[5]},{name:t[4],hd:Math.atan2(vx,vy),w:t[5]}]}); } }
   out.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
-  blades=out.slice(0,50); bladeAt=[S.lng,S.lat]; ENH.signsDirty=true; SG.dirty=true;
+  blades=out.slice(0,50); bladeAt=at0; ENH.signsDirty=true; SG.dirty=true;
 }
 // drop signs a few metres off to a corner so they stand beside the road, not in it
-function buildSigns(){
-  const src=map.getSource('enh-signs'); if(!src) return;
+function* buildSigns(){
+  const src=map.getSource('enh-signs'); if(!src) return; ENH.signsDirty=false; const at0=[S.lng,S.lat], P2=[]; let n=0;
   const cx=S.lng*MLNG, cy=S.lat*MLAT, R=450, F=[], near=o=>Math.hypot(o.x-cx,o.y-cy)<R;
   // every post is then moved out of the road bands to just behind the curb (game.js offRoad): the map's stop / signal
   // points sit on the road's centre line, and a fixed few metres can still be in the lane on a wide or angled street
   const pt=(x,y,props,face)=>{ let c=[x/MLNG,y/MLAT], ang=null; try{ const c0=c; c=null; for(const [dx,dy] of [[0,0],[5,0],[-5,0],[0,5],[0,-5]]){ c=placeClear(c0[0]+dx/MLNG,c0[1]+dy/MLAT,1.1,1.5); if(c) break; } if(!c) return; const r=roadNear(c[0],c[1]); if(r&&r.seg){ const q=r.seg; ang=Math.atan2(q[2]-q[0],q[3]-q[1]); } }catch(e){}
-    F.push({type:'Feature',properties:props,geometry:{type:'Point',coordinates:c}}); PTS.push({k:props.k,ph:props.ph||0,x:c[0]*MLNG,y:c[1]*MLAT,ang,fx:face?face[0]:null,fy:face?face[1]:null}); };   // ang: the road it stands by (for the cockpit's 3D signs)
-  PTS.length=0; CS.dirty=true;
+    F.push({type:'Feature',properties:props,geometry:{type:'Point',coordinates:c}}); P2.push({k:props.k,ph:props.ph||0,x:c[0]*MLNG,y:c[1]*MLAT,ang,fx:face?face[0]:null,fy:face?face[1]:null}); };   // ang: the road it stands by (for the cockpit's 3D signs)
   /* stop signs and signals come per approach from the road graph (js/enh/traffic.js markControls): on the driver's right of that
      approach, short of the junction, facing the oncoming driver. Only mapped points that match no junction, or everything while
      the traffic graph isn't built (traffic off), keep the old fixed-offset placement. */
   const TS=window.TRAFFIC&&TRAFFIC.state, CT=TS&&TS.controls&&TS.oxAt===OX.at?TS:null;
-  if(CT){ for(const c of CT.controls) if(near(c)) pt(c.x,c.y,c.k==='stop'?{k:'stop'}:{k:'sig',ph:c.ph},[c.fx,c.fy]);
+  if(CT){ for(const c of CT.controls) if(near(c)){ if(++n%4===0) yield; pt(c.x,c.y,c.k==='stop'?{k:'stop'}:{k:'sig',ph:c.ph},[c.fx,c.fy]); }
     for(const o of CT.unmatched.stops) if(near(o)) pt(o.x+3,o.y-3,{k:'stop'});
     for(const o of CT.unmatched.sigs) if(near(o)) pt(o.x-6,o.y-6,{k:'sig',ph:hash(Math.round(o.x/60),Math.round(o.y/60))<.5?0:1}); }
   else{
     for(const o of OX.stops) if(near(o)) pt(o.x+3,o.y-3,{k:'stop'});
     for(const o of OX.sigs) if(near(o)) pt(o.x-6,o.y-6,{k:'sig',ph:hash(Math.round(o.x/60),Math.round(o.y/60))<.5?0:1}); }
-  for(const o of OX.xings) if(near(o)) pt(o.x+4,o.y+4,{k:'xing'});
-  src.setData({type:'FeatureCollection',features:F}); ENH.signsAt=[S.lng,S.lat]; ENH.signsDirty=false;
+  yield; for(const o of OX.xings) if(near(o)) pt(o.x+4,o.y+4,{k:'xing'});
+  src.setData({type:'FeatureCollection',features:F}); PTS.length=0; for(const q of P2) PTS.push(q); CS.dirty=true; ENH.signsAt=at0;
 }
 function signImages(){
   addImg('sg-stop',img(64,128,(x,w,h)=>{ post(x,w,h,40); octa(x,32,27,26); x.fillStyle='#fff'; x.fill(); octa(x,32,27,22.5); x.fillStyle='#c8102e'; x.fill();
@@ -116,10 +117,10 @@ onReady(function signLayers(){
   map.on('sourcedata',e=>{ if(e.sourceId===srcName()&&e.tile){ clearTimeout(ENH.bT); ENH.bT=setTimeout(()=>{ ENH.bladesStale=true; },800); } });
 });
 onTick(1000,function signsTick(){
-  if(!map.getSource('enh-signs')) return;
+  if(!map.getSource('enh-signs')||YD.jobs.has('street signs')||YD.jobs.has('street names')) return;
   const bMoved=bladeAt?meters(bladeAt[1],bladeAt[0],S.lat,S.lng):1e9, bAge=Date.now()-(ENH.bladeT||0);
-  if(bMoved>(POWER?250:120) || (ENH.bladesStale && bAge>(POWER?20000:6000) && (bMoved>30||!blades.length))){ ENH.bladesStale=false; ENH.bladeT=Date.now(); computeBlades(); }
-  if(ENH.signsDirty || !ENH.signsAt || meters(ENH.signsAt[1],ENH.signsAt[0],S.lat,S.lng)>(POWER?250:150)) buildSigns();
+  if(bMoved>(POWER?250:120) || (ENH.bladesStale && bAge>(POWER?20000:6000) && (bMoved>30||!blades.length))){ ENH.bladesStale=false; ENH.bladeT=Date.now(); YD.job('street names',computeBlades); return; }
+  if(ENH.signsDirty || !ENH.signsAt || meters(ENH.signsAt[1],ENH.signsAt[0],S.lat,S.lng)>(POWER?250:150)) YD.job('street signs',buildSigns);
 });
 // traffic lights cycle: 12 s green, 3 s yellow, 15 s red; opposite phase for the cross street
 onTick(500,function signalTick(){

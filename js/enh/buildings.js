@@ -342,7 +342,7 @@ const isHouseA=(h,b0,A,cx,cy,kx,ky)=>{ if(h>12||b0!==0||A<25) return false;
   if(A>100&&poiAt(cx,cy,A,kx,ky)) return z==='residential'&&A<=250;     // a home office or a corner shop in a house block
   if(z==='commercial') return A<=120;
   return A<=900; };
-function buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: fs[i].geometry, decoded once (each read decodes it again)
+function* buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: fs[i].geometry, decoded once (each read decodes it again)
   const t0=performance.now(), minD=new Map();
   for(let i=0;i<fs.length;i++){ const f=fs[i]; if(f.id==null||gone.has(f.id)) continue; const g=geo[i]; if(!g) continue;
     const pls=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
@@ -351,11 +351,11 @@ function buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: f
     minD.set(f.id,m); }
   const hid=new Set(); for(const [id,d] of minD) if(d<RW||(W.hid.has(id)&&d<RW+150)) hid.add(id);
   const feats=[], seen=new Set(), tiles=new Set();
-  for(let i=0;i<fs.length;i++){ const f=fs[i]; if(!hid.has(f.id)) continue; const T=f.tile||{z:f._z,x:f._x,y:f._y}; if(T.z==null) continue;
+  let np=0; for(let i=0;i<fs.length;i++){ const f=fs[i]; if(!hid.has(f.id)) continue; const T=f.tile||{z:f._z,x:f._x,y:f._y}; if(T.z==null) continue;
     const tk=T.z+'/'+T.x+'/'+T.y; tiles.add(tk); const box=tileBox(T.z,T.x,T.y), g=geo[i]; if(!g) continue;
     const pls=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[], pr=f.properties||{};
     const h=+(pr.render_height!=null?pr.render_height:pr.height!=null?pr.height:6), b0=+(pr.render_min_height||pr.min_height||0);
-    for(const pl of pls){ const r=pl[0]; if(!r||r.length<4) continue;
+    for(const pl of pls){ if(++np%40===0) yield; const r=pl[0]; if(!r||r.length<4) continue;
       const sk=tk+':'+r.length+':'+r[0][0]+','+r[0][1]+':'+h; if(seen.has(sk)) continue; seen.add(sk);
       if(TRJS(r)) continue;                                            // a piece of Traughber: js/enh/traughber.js draws its own
       const old=W.cache.get(sk); if(old!==undefined){ if(old){ old.id=f.id; feats.push(old); if(old.up){ old.up.id=f.id; feats.push(old.up); } } continue; }
@@ -383,8 +383,11 @@ function buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: f
 }
 
 /* ---------- 2 + 3. pitched roofs and rooftop units near the car ---------- */
-function build(){
+/* start (or start again) a run of build(); it works in small steps (js/enh/core.js job) */
+const start=again=>YD.job('roofs',build,again);
+function* build(){
   if(!map.getSource('roofs')) return;
+  const at0=[S.lng,S.lat], n0=destroyed.length, pin0=TRJV(); R.tiles=false;       /* where and with what this run began */
   const CKV=!!(window.COCKPIT&&COCKPIT.on);                         // cockpit view: you see walls, not roofs from afar — closer, richer
   const radius=CKV?Q3(160,210,250):Q3(200,260,320), maxHouses=Q3(110,170,240), maxBig=Q3(25,40,60), slices=Q3(5,6,8), maxFac=CKV?Q3(45,150,200):Q3(80,110,150);   // windows on the nearest maxFac
   const kx=111320*Math.cos(S.lat*Math.PI/180), ky=111320, gone=new Set(destroyed), seen=new Set(), seenP=new Map();
@@ -392,22 +395,23 @@ function build(){
   const reuse=R.pending&&R.parts&&R.pAt&&meters(R.pAt[1],R.pAt[0],S.lat,S.lng)<40&&R.n===destroyed.length&&R.pin===TRJV();
   if(reuse) parts=R.parts; else {
   let fs=[]; try{ fs=map.querySourceFeatures(bSrc,{sourceLayer:'building'}); }catch(e){ return; }
-  const geo=fs.map(f=>f.geometry);
-  if(map.getSource('walls')) safe('walls',()=>{ zones(kx,ky,radius+120); buildWalls(fs,geo,kx,ky,radius+60,gone); });
-  safe('driveways',()=>{ const ds=[], wk=[]; for(const f of map.querySourceFeatures(bSrc,{sourceLayer:'transportation'})){ const pr=f.properties||{};
+  yield; const geo=[]; for(const f of fs){ geo.push(f.geometry); yield; }                         /* a few features hold hundreds of buildings each */
+  if(map.getSource('walls')) try{ zones(kx,ky,radius+120); yield; yield* buildWalls(fs,geo,kx,ky,radius+60,gone); }catch(e){ console.warn('[walls]',e); }
+  yield;
+  try{ const ds=[], wk=[]; let nd=0; for(const f of map.querySourceFeatures(bSrc,{sourceLayer:'transportation'})){ if(++nd%80===0) yield; const pr=f.properties||{};
       const walk=pr.class==='path'&&pr.subclass!=='cycleway', drv=pr.class==='service'&&(pr.service==='driveway'||(!pr.service&&true))||(pr.class==='path'&&pr.subclass==='footway'&&pr.service==='driveway');
       if(!walk&&!drv) continue; const g=f.geometry, ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
       for(const l of ls){ if(l.length<2) continue; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,len=0; for(let i=0;i<l.length;i++){ const q=l[i]; if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; if(i) len+=Math.hypot((q[0]-l[i-1][0])*kx,(q[1]-l[i-1][1])*ky); }
         if(Math.hypot(((x0+x1)/2-S.lng)*kx,((y0+y1)/2-S.lat)*ky)>=radius+150) continue;
         if(walk) wk.push({l,bb:[x0,y0,x1,y1]});
         else if(pr.service==='driveway'||pr.class==='path'||len<=40) ds.push({l,bb:[x0,y0,x1,y1],sf:pr.surface||''}); } }    // an untagged short service way is most often a driveway
-    DRIVES=ds; WALKS=wk; });
-  for(let i=0;i<fs.length;i++){ const f=fs[i];
+    DRIVES=ds; WALKS=wk; }catch(e){ console.warn('[driveways]',e); }
+  yield; let np=0; for(let i=0;i<fs.length;i++){ const f=fs[i];
     if(f.id!=null&&gone.has(f.id)) continue;
     const pr=f.properties||{}; if(pr.hide_3d) continue;
     let h=+(pr.render_height!=null?pr.render_height:pr.height!=null?pr.height:6); const b0=+(pr.render_min_height||pr.min_height||0), h0=h;
     const G=geo[i]; if(!G) continue; const polys=G.type==='Polygon'?[G.coordinates]:G.type==='MultiPolygon'?G.coordinates:[];
-    for(const pl of polys){ const ring=pl[0]; if(!ring||ring.length<4||TRJS(ring)) continue;
+    for(const pl of polys){ if(++np%120===0) yield; const ring=pl[0]; if(!ring||ring.length<4||TRJS(ring)) continue;
       let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of ring){ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; }
       const cx=(x0+x1)/2, cy=(y0+y1)/2, d=Math.hypot((cx-S.lng)*kx,(cy-S.lat)*ky); if(d>radius) continue;
       h=h0; if(b0===0&&h<=12&&SB.length) h=schoolH(cx,cy,Math.abs(area(ring.slice(0,-1).map(q=>[(q[0]-cx)*kx,(q[1]-cy)*ky]))),h,b0,kx,ky);   // schools: two storeys, a tall gym
@@ -419,8 +423,8 @@ function build(){
         if(T&&T.z!=null){ const n=1<<T.z, u0=(x0+180)/360*n-T.x, u1=(x1+180)/360*n-T.x, sy=la=>{ const sn=Math.sin(la*Math.PI/180); return (.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*n-T.y; }, v0=sy(y1), v1=sy(y0);
           if(Math.min(u0,v0)>-.0125&&Math.max(u1,v1)<1.0125) part.intact=true; } } }
   }
-  safe('stitch',()=>stitch(parts,kx,ky));
-  parts.sort((a,b)=>a.d-b.d); R.parts=parts; R.pAt=[S.lng,S.lat]; }
+  yield; safe('stitch',()=>stitch(parts,kx,ky));
+  parts.sort((a,b)=>a.d-b.d); R.parts=parts; R.pAt=at0; yield; }
   if(CACHE.size>4000) CACHE.clear();
   // new work is limited by time (not count) per tick, so the phone never stalls; results are only sent to the map
   // when the set of buildings shown actually changed, and at most every 2.5 s while still catching up
@@ -445,14 +449,14 @@ function build(){
   /* after the buildings themselves, with its own few ms (it must not eat the time new buildings are made in) */
   LQ.t=performance.now()+(POWER?3:5); for(const [C,P] of LIFT){ safe('roof lift',()=>liftToWalls(C,P,kx,ky,TER,LQ)); if(LQ.more) break; }
   if(LQ.more) R.pending=true; if(LQ.did) R.last='';   /* pieces newly lifted onto their walls: send them; more to do: come back */
-  const now=performance.now(), key=sig.join(';');
+  yield; const now=performance.now(), key=sig.join(';');
   if(key!==R.last&&!(R.pending&&R.count&&now-(R.setT||0)<2500)){
     const s=map.getSource('roofs'); if(s) s.setData({type:'FeatureCollection',features:out});
     const dp=map.getSource('drive-pads'); if(dp) safe('drive pads',()=>dp.setData({type:'FeatureCollection',features:pads}));
     const g=map.getSource('porch-glow'); if(g) safe('porch glow',()=>g.setData({type:'FeatureCollection',features:glow}));
     const aw=map.getSource('accent-wash'); if(aw) safe('accent wash',()=>aw.setData({type:'FeatureCollection',features:wsh}));
     safe('lamp glow',()=>lampsSet(glow)); R.last=key; R.setT=now; R.count=out.length; }
-  R.at=[S.lng,S.lat]; R.t=now; R.n=destroyed.length; R.pin=TRJV(); R.tiles=false; R.reg=reg;
+  R.at=at0; R.t=now; R.n=n0; R.pin=pin0; R.reg=reg;
 }
 // roof pieces carry rf:1 (js/enh/snowcover.js whitens only those when snow settles); every roof / facade piece carries its own building's key (prop bk, its middle), so walking inside one can hide just
 // that building's pieces (not by id: OpenFreeMap gives a whole group of neighbouring buildings one id)
@@ -599,7 +603,7 @@ let DRIVES=[], WALKS=[];
    ENT.grid: '<lng*1000>,<lat*1000>' -> [[lng,lat,main?1:0],...]. */
 const ENT={grid:new Map(),at:null,busy:false,retry:0,n:0};
 function entTake(list){ const g=new Map(); for(const e of list){ const k=Math.floor(e[0]*1000)+','+Math.floor(e[1]*1000); let a=g.get(k); if(!a) g.set(k,a=[]); a.push(e); }
-  ENT.grid=g; ENT.n=list.length; try{ CACHE.clear(); R.at=null; R.last=''; R.parts=null; }catch(e){} }   // doors move to the mapped spots: rebuild
+  ENT.grid=g; ENT.n=list.length; try{ YD.cancel('roofs'); CACHE.clear(); R.at=null; R.last=''; R.parts=null; }catch(e){} }   // doors move to the mapped spots: rebuild
 async function entLoad(){ if(ENT.busy||typeof ovFetch!=='function'||Date.now()<ENT.retry) return;
   if(ENT.at&&meters(ENT.at[1],ENT.at[0],S.lat,S.lng)<900) return; ENT.busy=true;
   const cy=S.lat, cx=S.lng, dy=.012, dx=.012/Math.max(.2,Math.cos(cy*Math.PI/180)), bb=`(${(cy-dy).toFixed(4)},${(cx-dx).toFixed(4)},${(cy+dy).toFixed(4)},${(cx+dx).toFixed(4)})`;
@@ -1187,20 +1191,20 @@ FRAME_HOOKS.push(function lampGlow(){
 onReady(function buildings(){
   safe('roof caps',addCaps);
   map.on('sourcedata',e=>{ if(e.sourceId===bSrc&&e.tile) R.tiles=true; });
-  setTimeout(()=>safe('roofs',build),1500);
+  setTimeout(()=>start(),1500);
 });
 onTick(700,function roofTick(){
   if(!map.getSource('roofs')) return;
-  if(flying()){ if(R.count){ safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
+  if(flying()){ YD.cancel('roofs'); if(R.count){ safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
   entLoad(); if(Math.random()<.2) safe('drive pads',padLayer);
   const moved=R.at?meters(R.at[1],R.at[0],S.lat,S.lng):1e9, age=performance.now()-R.t;
-  if(moved>(POWER?160:120)||destroyed.length!==R.n||TRJV()!==R.pin||(R.tiles&&age>(POWER?8000:5000))||R.pending) safe('roofs',build);
+  if(moved>(POWER?160:120)||destroyed.length!==R.n||TRJV()!==R.pin||(R.tiles&&age>(POWER?8000:5000))||R.pending) start();
 });
 const prev=window.onPowerChange;
-window.onPowerChange=(on)=>{ if(prev) prev(on); R.at=null; R.last=''; R.parts=null; CACHE.clear(); W.cache.clear(); W.sig=''; glowVis(); };   // also: wall textures off in battery saver   // slice count / unit count change
+window.onPowerChange=(on)=>{ if(prev) prev(on); YD.cancel('roofs'); R.at=null; R.last=''; R.parts=null; CACHE.clear(); W.cache.clear(); W.sig=''; glowVis(); };   // also: wall textures off in battery saver   // slice count / unit count change
 // doorsNear: every walk-in building near you, with a store's own way in when it has no door here (js/enh/stores.js)
 /* js/enh/drivesurf.js: redraw the facades (doors, garages, pads) of these buildings (keys 'cx,cy'), or of every building (null) */
-function redo(keys){ const ks=keys&&new Set(keys); for(const [k,C] of CACHE){ if(!ks||ks.has(k.split(',').slice(0,2).join(','))) C.fac=null; } R.at=null; R.last=''; R.parts=null; }
-window.ROOFS={build,state:R,walls:W,redo,walks:()=>WALKS,   /* footpaths near you (js/enh/traughber.js puts a door where one meets the school) */
+function redo(keys){ const ks=keys&&new Set(keys); for(const [k,C] of CACHE){ if(!ks||ks.has(k.split(',').slice(0,2).join(','))) C.fac=null; } YD.cancel('roofs'); R.at=null; R.last=''; R.parts=null; }
+window.ROOFS={build:()=>start(true),run:()=>YD.drain(build()),state:R,walls:W,redo,walks:()=>WALKS,   /* footpaths near you (js/enh/traughber.js puts a door where one meets the school) */
   bizOf:r=>(!r||r.house||!r.p||!r.kx)?[]:bizIn(r.p,r.cx,r.cy,(r.parent&&r.parent.area)||r.area||Math.abs(area(r.p)),r.kx,r.ky),   /* a unit of a strip: measured round the whole building's middle */st0:()=>R.reg||[],doorsNear:()=>{ const b=R.reg||[]; const o=window.STORES&&STORES.list.length?b.filter(r=>!STORES.covers(r)).concat(STORES.recs()):b; const T=window.TRJ; return T&&T.recs?o.filter(r=>!(T.covers&&T.covers(r))).concat(T.recs()):o; },openDoor};
 })();

@@ -74,7 +74,7 @@ function roundWalk(P){
     for(let k=0;k<=n;k++){ const t=k/n, u=1-t; out.push([u*u*x0+2*u*t*P[i][0]+t*t*x2, u*u*y0+2*u*t*P[i][1]+t*t*y2]); } }
   out.push(P[P.length-1]); return out;
 }
-function sidewalks(WK,L,ox,oy,out,mapped){
+function* sidewalks(WK,L,ox,oy,out,mapped){
   const by=new Map(); for(const w of WK){ let a=by.get(w.lid); if(!a) by.set(w.lid,a=[]); a.push(w); }
   const jointR=Q3(120,170,220), slabR=Q3(60,90,120);
   for(const [lid,arr] of by){ arr.sort((a,b)=>a.along-b.along);
@@ -85,7 +85,7 @@ function sidewalks(WK,L,ox,oy,out,mapped){
     const chains=[]; let cur=null;
     for(const w of mine){ const p=cur&&cur[cur.length-1];
       if(p&&Math.hypot(p.x2-w.x1,p.y2-w.y1)<1.2&&p.ux*w.ux+p.uy*w.uy>.2) cur.push(w); else chains.push(cur=[w]); }
-    for(const ch of chains){
+    for(const ch of chains){ yield;
       // offset polyline with mitred corners
       const pts=[]; const n=ch.length;
       const vtx=(w,x,y,nbx,nby)=>{ let mx=w.nx*sd+(nbx==null?0:nbx*sd), my=w.ny*sd+(nby==null?0:nby*sd); const ml=Math.hypot(mx,my)||1; mx/=ml; my/=ml;
@@ -122,7 +122,7 @@ function walkTones(){
 }
 
 // the map's own sidewalks (footways) as a test: is a point within 6 m of one? Local metres, 25 m grid.
-function mappedWalks(ox,oy,R,kx,C){
+function* mappedWalks(G0,ox,oy,R,kx,C){
   /* the mapped footways come from the map tiles themselves: the style's road layers (road_path_pedestrian too) are drawn from the
      smoothed copy 'roads-smooth' a moment after load (js/enh/smooth.js), which holds no footways, so asking that layer's source
      found none and every street got a generated sidewalk beside the mapped one: two, or one double wide (owner 2026-11-30) */
@@ -130,9 +130,9 @@ function mappedWalks(ox,oy,R,kx,C){
   const put=(a,b)=>{ const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/C)+1;
     for(let j=0;j<=n;j++){ const k=Math.floor((a[0]+(b[0]-a[0])*j/n)/C)+','+Math.floor((a[1]+(b[1]-a[1])*j/n)/C); let c=FG.get(k); if(!c) FG.set(k,c=[]); c.push([a,b]); } };
   try{
-    for(const f of map.querySourceFeatures(src,{sourceLayer:'transportation',filter:['all',['==',['get','class'],'path'],['==',['get','subclass'],'footway']]})){
+    let nf=0; for(const f of map.querySourceFeatures(src,{sourceLayer:'transportation',filter:['all',['==',['get','class'],'path'],['==',['get','subclass'],'footway']]})){ if(++nf%40===0) yield;
       const g=f.geometry, lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-      for(const ln of lines){ const P=ln.map(q=>[(q[0]-roadGeo.lng)*kx,(q[1]-roadGeo.lat)*111320]);
+      for(const ln of lines){ const P=ln.map(q=>[(q[0]-G0.lng)*kx,(q[1]-G0.lat)*111320]);
         for(let i=1;i<P.length;i++){ if(Math.abs(P[i][0]-ox)>R+80||Math.abs(P[i][1]-oy)>R+80) continue; put(P[i-1],P[i]); } } }
   }catch(e){}
   const fn=(x,y)=>{ for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) for(const [a,b] of FG.get((Math.floor(x/C)+i)+','+(Math.floor(y/C)+j))||[]){
@@ -161,21 +161,21 @@ function footways(){
     RS.fw=true; walkTones(); });
 }
 
-function build(){
+function* build(){
   if(typeof roadGeo!=='object') return;
   if(!roadGeo.segs||meters(roadGeo.lat,roadGeo.lng,S.lat,S.lng)>300||performance.now()-roadGeo.t>8000) rebuildRoadGeo();
-  const segs=roadGeo.segs; if(!segs||!segs.length) return;
-  const R=Q3(150,220,280), kx=111320*Math.cos(roadGeo.lat*Math.PI/180), ox=(S.lng-roadGeo.lng)*kx, oy=(S.lat-roadGeo.lat)*111320;
-  const L=(x,y)=>[roadGeo.lng+x/kx,roadGeo.lat+y/111320];
+  const segs=roadGeo.segs, G0={lng:roadGeo.lng,lat:roadGeo.lat,t:roadGeo.t}, at0=[S.lng,S.lat]; let ny0=0;   /* this run's own origin: the game may read its roads again before the run ends */ if(!segs||!segs.length) return;
+  const R=Q3(150,220,280), kx=111320*Math.cos(G0.lat*Math.PI/180), ox=(S.lng-G0.lng)*kx, oy=(S.lat-G0.lat)*111320;
+  const L=(x,y)=>[G0.lng+x/kx,G0.lat+y/111320];
   // grids: road pieces (to keep clear of other roads) and building footprints (local metres)
   const C=25, SG=new Map(), put=(M,x,y,o)=>{ const k=Math.floor(x/C)+','+Math.floor(y/C); let a=M.get(k); if(!a) M.set(k,a=[]); a.push(o); };
   const segD=s=>{ const dx=s[2]-s[0], dy=s[3]-s[1], L2=dx*dx+dy*dy||1, t=Math.max(0,Math.min(1,((ox-s[0])*dx+(oy-s[1])*dy)/L2)); return Math.hypot(s[0]+t*dx-ox,s[1]+t*dy-oy); };
   const near=segs.filter(s=>segD(s)<R+60);                        // by distance to the line itself: a long straight road passing by has both ends far away
   for(const s of near){ const n=Math.ceil(Math.hypot(s[2]-s[0],s[3]-s[1])/C)+1; const seen=new Set();
     for(let i=0;i<=n;i++){ const x=s[0]+(s[2]-s[0])*i/n, y=s[1]+(s[3]-s[1])*i/n, k=Math.floor(x/C)+','+Math.floor(y/C); if(!seen.has(k)){ seen.add(k); put(SG,x,y,s); } } }
-  const BG=new Map(), cents=[];
-  try{ for(const f of map.querySourceFeatures(bSrc,{sourceLayer:'building'})){ const g=f.geometry; const parts=g&&(g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]); if(!parts) continue;
-      for(const pl of parts){ const ring=(pl[0]||[]).map(q=>[(q[0]-roadGeo.lng)*kx,(q[1]-roadGeo.lat)*111320]); if(ring.length<4) continue;
+  yield; const BG=new Map(), cents=[];
+  try{ for(const f of map.querySourceFeatures(bSrc,{sourceLayer:'building'})){ yield; const g=f.geometry; const parts=g&&(g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]); if(!parts) continue;
+      for(const pl of parts){ if(++ny0%60===0) yield; const ring=(pl[0]||[]).map(q=>[(q[0]-G0.lng)*kx,(q[1]-G0.lat)*111320]); if(ring.length<4) continue;
         let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,cx=0,cy=0; for(const q of ring){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); cx+=q[0]; cy+=q[1]; }
         if(x1<ox-R-60||x0>ox+R+60||y1<oy-R-60||y0>oy+R+60) continue;
         const b={ring,bb:[x0,y0,x1,y1],cx:cx/ring.length,cy:cy/ring.length,a:(x1-x0)*(y1-y0)}; cents.push(b);
@@ -191,8 +191,7 @@ function build(){
   const ok=(x,y,self,m,pad)=>Math.hypot(x-ox,y-oy)<R&&!onRoad(x,y,self,m)&&!inBuilding(x,y,pad==null?1:pad)&&clear(x,y,Math.min(m,.6));
 
   const out=[], obs=[], poles=new Map(), mailFor=new Set(), WK=[], SPOTS=[];
-  const QL0=Q3(0,1,2);
-  for(const s of near){ const [x1,y1,x2,y2,half,name,cls,along,lid]=s; if(/motorway|track|path|service/.test(cls)) continue;
+  for(const s of near){ if(++ny0%4===0) yield; const [x1,y1,x2,y2,half,name,cls,along,lid]=s; if(/motorway|track|path|service/.test(cls)) continue;
     const len=Math.hypot(x2-x1,y2-y1); if(len<.5) continue; const ux=(x2-x1)/len, uy=(y2-y1)/len, nx=uy, ny=-ux;   // n = right of travel
     const mid=[(x1+x2)/2,(y1+y2)/2], inTown=town(mid[0],mid[1]), side=strHash(name||cls)<.5?1:-1;
     // positions every `step` metres along the line, measured from the line's start (stable between rebuilds)
@@ -208,7 +207,7 @@ function build(){
             if(wl>1) out.push(F(rect(L,(ax+bx)/2,(ay+by)/2,(bx-ax)/wl,(by-ay)/wl,wl,.035),{k:'wire',b:9.55,h:9.59,c:'#1c1c1c'})); } }
         poles.set(key,{x,y,d}); });
       // a tree now and then, back from the road
-      if(QL0>0) each(26,13,(px,py,d)=>{ const h0=hash(lid,Math.round(d)); if(h0>.28) return; const sd=h0<.14?1:-1, off=half+5+hash(Math.round(d),lid)*7;
+      if(gfx('tree')>0) each(26,13,(px,py,d)=>{ const h0=hash(lid,Math.round(d)); if(h0>.28) return; const sd=h0<.14?1:-1, off=half+5+hash(Math.round(d),lid)*7;
         const x=px+nx*sd*off, y=py+ny*sd*off; if(!ok(x,y,s,3)) return; const q=L(x,y);
         if(typeof roadClear==='function'&&roadClear(q[0],q[1])<2.5) return;   // clear of every street's drawn edge too
         treeFeats(q[0],q[1],hash(lid+1,Math.round(d)),.95,Math.hypot(x-ox,y-oy)<TREE_NEAR(),out); });   // game.js: round trunk, limbs, leafy crown
@@ -240,7 +239,7 @@ function build(){
         out.push(F(rect(L,x,y,ux,uy,.1,.1),{k:'mail',b:0,h:1.02,c:'#3a2f26'})); obs.push([x,y,.25]);
         out.push(F(rect(L,x,y,nx,ny,.48,.2),{k:'mail',b:1.0,h:1.22,c:['#202326','#2b3a55','#5a5d61','#7a2321'][Math.floor(hash(b.cx|0,b.cy|0)*4)]})); }
     } }
-  safe('sidewalks',()=>{ const mw=mappedWalks(ox,oy,R,kx,C); sidewalks(WK,L,ox,oy,out,mw);
+  try{ const mw=yield* mappedWalks(G0,ox,oy,R,kx,C); yield* sidewalks(WK,L,ox,oy,out,mw); yield;
     /* the mapped footways that are sidewalks along a street (owner 2026-11-30: the sidewalk along the street runs through a
        driveway, a walkway from the driveway to the house doesn't): the tiles don't say which is which, so a piece counts as a
        sidewalk when it runs alongside a drivable street (within ~25 degrees) between its edge and 9 m out. Those pieces are
@@ -256,16 +255,17 @@ function build(){
         const sx=s[2]-s[0], sy=s[3]-s[1], L2=sx*sx+sy*sy||1, sl=Math.sqrt(L2), t=Math.max(0,Math.min(1,((mx-s[0])*sx+(my-s[1])*sy)/L2)), d=Math.hypot(s[0]+t*sx-mx,s[1]+t*sy-my);
         if(d>s[4]-1&&d<s[4]+9&&Math.abs((ux*sx+uy*sy)/sl)>.9) return true; }
       return false; };
-    for(const f of smd){ const p=f.properties||{}; if(p.class!=='path'||!/^(footway|pedestrian|cycleway)$/.test(p.subclass||'')) continue;
+    for(const f of smd){ if(++ny0%150===0) yield; const p=f.properties||{}; if(p.class!=='path'||!/^(footway|pedestrian|cycleway)$/.test(p.subclass||'')) continue;
       const g=f.geometry, lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-      for(const ln of lines){ const P=ln.map(q=>[(q[0]-roadGeo.lng)*kx,(q[1]-roadGeo.lat)*111320]); let run=null;
+      for(const ln of lines){ const P=ln.map(q=>[(q[0]-G0.lng)*kx,(q[1]-G0.lat)*111320]); let run=null;
         for(let i=1;i<P.length;i++){ const ok=along(P[i-1],P[i]);
           if(ok===null){ continue; }
           if(ok){ if(!run) run=[P[i-1]]; run.push(P[i]); } else if(run){ out.push(Line(run.map(q=>L(q[0],q[1])),{k:'mwalk'})); run=null; } }
-        if(run&&run.length>1) out.push(Line(run.map(q=>L(q[0],q[1])),{k:'mwalk'})); } } });
+        if(run&&run.length>1) out.push(Line(run.map(q=>L(q[0],q[1])),{k:'mwalk'})); } } }catch(e){ console.warn('[sidewalks]',e); }
+  yield;
   RS.n=out.length; RS.obs=obs.map(([x,y,r])=>{ const q=L(x,y); return [q[0]*MLNG,q[1]*MLAT,r]; });   // street lights, hydrants and mailboxes, for the parking sensors (m)
   const src=map.getSource('roadside'); if(src) src.setData({type:'FeatureCollection',features:out});
-  RS.at=[S.lng,S.lat]; RS.geoT=roadGeo.t; dirty=true;
+  RS.at=at0; RS.geoT=G0.t; dirty=true;
   if(window.PARKWAY) safe('parkway spots',()=>PARKWAY.offer(SPOTS));
 }
 
@@ -298,10 +298,10 @@ onTick(700,function roadsideTick(){
   if(!map.getLayer('rs-fw')||!map.getLayer('rs-fwj')) footways();
   if(!map.getSource('roadside')||flying()) return;
   const moved=RS.at?meters(RS.at[1],RS.at[0],S.lat,S.lng):1e9;
-  if(moved>(POWER?120:80)||(roadGeo.t&&roadGeo.t!==RS.geoT&&moved>25)) safe('roadside',build);
+  if(moved>(POWER?120:80)||(roadGeo.t&&roadGeo.t!==RS.geoT&&moved>25)) YD.job('roadside',build);
   // lamps glow after dark
   const k=YD.AT?(YD.AT.k||0):0, lit=k>.5?1:0;
   if(lit!==RS.k&&map.getLayer('rs-3d')){ RS.k=lit; safe('lamps',()=>map.setPaintProperty('rs-3d','fill-extrusion-color',lit?['case',['==',['get','k'],'lamp'],'#ffd58a',['get','c']]:['get','c'])); }
 });
-window.ROADSIDE={build,state:RS,setAsphalt};
+window.ROADSIDE={build:()=>YD.drain(build()),state:RS,setAsphalt};
 })();

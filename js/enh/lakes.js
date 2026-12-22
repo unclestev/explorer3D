@@ -13,7 +13,7 @@
    Off with localStorage ydLakes=0. */
 (()=>{
 'use strict';
-const {onReady,onTick,safe}=YD;
+const {onReady,onTick,safe,job,drain}=YD;
 const SRC='water-smooth', DEV=3, PAD=5e-6;
 let on=true; try{ on=localStorage.getItem('ydLakes')!=='0'; }catch(e){}
 const LK={on:false, moved:false, src:null, vec:null, cache:new Map(), keys:'', t:0, want:false, n:0, ms:0};
@@ -84,7 +84,7 @@ function buildTile(z,x,y,feats){
   return out;
 }
 
-function rebuild(){
+function* rebuild(){
   const t0=performance.now(); LK.t=t0; LK.want=false;
   let fs; try{ fs=map.querySourceFeatures(LK.vec,{sourceLayer:'water'}); }catch(e){ return; }
   const by=new Map();
@@ -94,7 +94,7 @@ function rebuild(){
   for(const {T} of by.values()) for(let z=T.z-1,x=T.x>>1,y=T.y>>1;z>=0;z--,x>>=1,y>>=1) hasKid.add(z+'/'+x+'/'+y);
   const keys=[...by.keys()].filter(k=>!hasKid.has(k)).sort(), ks=keys.join(' ');
   if(ks===LK.keys&&LK.on) return;
-  for(const k of keys) if(!LK.cache.has(k)){ const {T,f}=by.get(k); LK.cache.set(k,safe('lake tile',()=>buildTile(T.z,T.x,T.y,f))||[]); }
+  for(const k of keys) if(!LK.cache.has(k)){ const {T,f}=by.get(k); LK.cache.set(k,safe('lake tile',()=>buildTile(T.z,T.x,T.y,f))||[]); yield; }
   for(const k of [...LK.cache.keys()]) if(!by.has(k)) LK.cache.delete(k);
   const feats=[]; for(const k of keys) for(const it of LK.cache.get(k)) feats.push(it);
   const src=map.getSource(SRC); if(src) src.setData({type:'FeatureCollection',features:feats});
@@ -129,9 +129,9 @@ onReady(function roundedLakes(){
   const w=map.getLayer('water'); if(!w||w.source==null) return;
   LK.vec=w.source;
   map.addSource(SRC,{type:'geojson',data:YD.EMPTY,maxzoom:18,tolerance:.1,buffer:32});
-  LK.on=true; rebuild();
+  LK.on=true; drain(rebuild());
   map.on('sourcedata',e=>{ if(e.sourceId===LK.vec&&e.tile) LK.want=true; });
 });
 onTick(300,function lakesTick(){ if(!LK.on) return; const now=performance.now();
-  if((LK.want&&now-LK.t>900)||now-LK.t>3000) rebuild(); });
+  if((LK.want&&now-LK.t>900)||now-LK.t>3000) job('lakes',rebuild); });
 })();

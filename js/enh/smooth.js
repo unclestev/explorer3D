@@ -15,7 +15,7 @@
    Off with localStorage ydSmooth=0. */
 (()=>{
 'use strict';
-const {onReady,onTick,safe}=YD;
+const {onReady,onTick,safe,job,drain}=YD;
 const SRC='roads-smooth', DEV=1.8, MIN_TURN=.6*Math.PI/180, STEP=4*Math.PI/180;
 let on=true; try{ on=localStorage.getItem('ydSmooth')!=='0'; }catch(e){}
 const KID=new Map();                                             // road properties -> short id, for joining
@@ -75,10 +75,10 @@ const twoWay=pr=>!pr.oneway||pr.oneway===0||pr.oneway==='0';
 /* join lines of the same road end to start. exact: points must match exactly (inside one tile) and only where exactly two
    ends of that road meet (not at a junction); otherwise ends within ~1 m are joined (tile seams: the smoothed copies can
    differ by a hair) */
-function join(items,exact){
+function* join(items,exact){
   const PK=p=>exact?p[0].toFixed(7)+','+p[1].toFixed(7):Math.round(p[0]*1e5)+','+Math.round(p[1]*1e5);
   const ends=new Map(), put=(k,v)=>{ let a=ends.get(k); if(!a) ends.set(k,a=[]); a.push(v); };
-  items.forEach((it,i)=>{ put(it.k+'|'+PK(it.c[0]),{i,s:true}); put(it.k+'|'+PK(it.c[it.c.length-1]),{i,s:false}); });
+  for(let i=0;i<items.length;i++){ const it=items[i]; if(i%400===399) yield; put(it.k+'|'+PK(it.c[0]),{i,s:true}); put(it.k+'|'+PK(it.c[it.c.length-1]),{i,s:false}); }
   const near=(it,p)=>{ const k0=it.k+'|'; if(exact) return ends.get(k0+PK(p))||[];
     const a=Math.round(p[0]*1e5), b=Math.round(p[1]*1e5), r=[];
     for(let u=-1;u<=1;u++) for(let v=-1;v<=1;v++){ const e=ends.get(k0+(a+u)+','+(b+v)); if(e) r.push(...e); } return r; };
@@ -87,7 +87,7 @@ function join(items,exact){
   const partner=(i,p)=>{ const c=near(items[i],p).filter(e=>e.i!==i&&!used[e.i]);
     if(exact&&near(items[i],p).length!==2) return null;
     return c.length===1?c[0]:null; };
-  for(let i=0;i<items.length;i++){ if(used[i]) continue; used[i]=1;
+  for(let i=0;i<items.length;i++){ if(i%80===79) yield; if(used[i]) continue; used[i]=1;
     const it=items[i], two=twoWay(it.p); let c=it.c.slice();
     for(let g=0;g<64;g++){ const e=partner(i,c[c.length-1]); if(!e) break;            // carry on past the end
       const o=items[e.i]; if(!e.s&&!two) break; used[e.i]=1; const oc=e.s?o.c:o.c.slice().reverse(); c=c.concat(oc.slice(1)); }
@@ -97,23 +97,23 @@ function join(items,exact){
   return out;
 }
 // one tile's roads: joined, smoothed, cut to the tile
-function buildTile(z,x,y,feats){
-  const items=[];
-  for(const f of feats){ const vt=f._vectorTileFeature; if(vt&&vt.type!==2) continue;   // 2 = line
+function* buildTile(z,x,y,feats){
+  const items=[]; let n=0;
+  for(const f of feats){ if(++n%60===0) yield; const vt=f._vectorTileFeature; if(vt&&vt.type!==2) continue;   // 2 = line
     const g=f.geometry; if(!g) continue;
     const lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:null; if(!lines) continue;
     const p=Object.assign({},f.properties), j=JSON.stringify(p); let k=KID.get(j); if(k==null) KID.set(j,k=KID.size);
     for(const c of lines) if(c.length>1) items.push({k,p,c}); }
   const box=tileBox(z,x,y), out=[], step=z>=14?STEP:STEP*2.5;    // far-off, less detailed tiles: fewer points per bend
-  for(const it of join(items,true)) for(const c of clipLine(smoothLine(it.c,step),box)) out.push({k:it.k,p:it.p,c,cut:!!(c.cs||c.ce)});
+  for(const it of yield* join(items,true)){ if(++n%40===0) yield; for(const c of clipLine(smoothLine(it.c,step),box)) out.push({k:it.k,p:it.p,c,cut:!!(c.cs||c.ce)}); }
   return out;
 }
 
 /* ---------- keeping the copy up to date ---------- */
-function rebuild(){
+function* rebuild(){
   const t0=performance.now(); SM.t=t0; SM.want=false;
   let fs; try{ fs=map.querySourceFeatures(SM.vec,{sourceLayer:'transportation'}); }catch(e){ return; }
-  const by=new Map();
+  const by=new Map(); yield;
   for(const f of fs){ const T=f.tile||{z:f._z,x:f._x,y:f._y}; if(T.z==null) continue;   // geometry is only decoded for new tiles
     const key=T.z+'/'+T.x+'/'+T.y; let a=by.get(key); if(!a) by.set(key,a={T,f:[]}); a.f.push(f); }
   // a tile shown while its more detailed children load: drop it where children are in (they'd overlap)
@@ -121,12 +121,12 @@ function rebuild(){
   for(const {T} of by.values()) for(let z=T.z-1,x=T.x>>1,y=T.y>>1;z>=0;z--,x>>=1,y>>=1) hasKid.add(z+'/'+x+'/'+y);
   const keys=[...by.keys()].filter(k=>!hasKid.has(k)).sort(), ks=keys.join(' ');
   if(ks===SM.keys&&SM.on) return;
-  for(const k of keys) if(!SM.cache.has(k)){ const {T,f}=by.get(k); SM.cache.set(k,buildTile(T.z,T.x,T.y,f)); }
+  for(const k of keys) if(!SM.cache.has(k)){ const {T,f}=by.get(k); SM.cache.set(k,yield* buildTile(T.z,T.x,T.y,f)); yield; }
   for(const k of [...SM.cache.keys()]) if(!by.has(k)) SM.cache.delete(k);
   // only pieces cut at a tile edge need joining to the next tile; the rest go straight in
   const seam=[], feats=[], F=it=>({type:'Feature',properties:it.p,geometry:{type:'LineString',coordinates:it.c}});
   for(const k of keys) for(const it of SM.cache.get(k)) if(it.cut) seam.push(it); else feats.push(F(it));
-  for(const it of join(seam,false)) feats.push(F(it));
+  yield; for(const it of yield* join(seam,false)) feats.push(F(it)); yield;
   const src=map.getSource(SRC); if(src) src.setData({type:'FeatureCollection',features:feats});
   SM.keys=ks; SM.n=feats.length; SM.ms=performance.now()-t0;
 }
@@ -147,10 +147,10 @@ onReady(function smoothRoads(){
   SM.vec=r.source;
   if(typeof roadGeo==='object'&&!roadGeo.src) roadGeo.src=SM.vec;        // the game's own road data stays on the tiles
   map.addSource(SRC,{type:'geojson',data:YD.EMPTY,maxzoom:18,tolerance:.2,buffer:64});
-  rebuild(); SM.layers=moveLayers(); SM.on=true;
+  drain(rebuild()); SM.layers=moveLayers(); SM.on=true;
   map.on('sourcedata',e=>{ if(e.sourceId===SM.vec&&e.tile) SM.want=true; });
 });
 // new tiles in: rebuild, at most every 0.8 s; a slow check every 3 s catches tiles dropped
 onTick(200,function smoothTick(){ if(!SM.on) return; const now=performance.now();
-  if((SM.want&&now-SM.t>800)||now-SM.t>3000) rebuild(); });
+  if((SM.want&&now-SM.t>800)||now-SM.t>3000) job('smooth roads',rebuild); });
 })();

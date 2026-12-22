@@ -18,13 +18,15 @@ try{ T.on=localStorage.getItem('ydTraffic')!=='0'; }catch(e){}
 const BUSY_HR=[.2,.15,.12,.12,.2,.4,.7,1,1,.8,.7,.75,.85,.8,.75,.85,1,1,.85,.7,.55,.45,.35,.28];
 function busy(){ try{ if(localStorage.getItem('ydTrafficTime')==='0') return 1; const d=window.AT&&AT.now?AT.now():new Date(), h=d.getHours(), we=d.getDay()%6===0; let f=BUSY_HR[h]; if(we) f=Math.min(f,.4+f*.3); return f; }catch(e){ return 1; } }
 let busyF=1, busyT=0;
-const MAXCARS=()=>{ const now=performance.now(); if(now-busyT>5000){ busyT=now; busyF=busy(); } const n=POWER?5:12; return Math.max(2,Math.round(n*busyF)); };
+const MAXCARS=()=>{ const now=performance.now(); if(now-busyT>5000){ busyT=now; busyF=busy(); } const n=[5,12,20][gfx('traf')]; return Math.max(2,Math.round(n*busyF)); };
 const mph2w=m=>m/2.237*SPEEDUP;                                   // mph on the speedo -> world metres per second
 const BB=()=>6*SPEEDUP, ACCF=()=>2.6*SPEEDUP;                     // planning braking / acceleration, world m/s^2 (SPEEDUP can change: cockpit real speed)
 
 /* ---------- road graph from the vector tiles ---------- */
 // vertices shared by two roads (intersections) or two tiles (tile seams) are merged when within 0.9 m
-function build(){
+const build=()=>YD.drain(buildJob());                              /* at once (the benchmark) */
+function* buildJob(){
+  T.tilesDirty=false; const at=[S.lng,S.lat]; let nf=0;
   const nodes=[], grid=new Map(), segs=[], seen=new Set();
   const cell=(x,y)=>Math.floor(x)+','+Math.floor(y);
   const node=(x,y)=>{ const cx=Math.floor(x), cy=Math.floor(y);
@@ -39,9 +41,9 @@ function build(){
      js/enh/smooth.js does for the drawn roads. */
   { const key=f=>{ const t=f.tile||{z:f._z,x:f._x,y:f._y}; return t&&t.z!=null?t:null; }, kid=new Set();
     for(const f of feats){ const t=key(f); if(t) for(let z=t.z-1,x=t.x>>1,y=t.y>>1;z>=0;z--,x>>=1,y>>=1) kid.add(z+'/'+x+'/'+y); }
-    if(kid.size) feats=feats.filter(f=>{ const t=key(f); return !t||!kid.has(t.z+'/'+t.x+'/'+t.y); }); }
-  const cx=S.lng*MLNG, cy=S.lat*MLAT, R=1600;
-  for(const f of feats){
+    yield; if(kid.size) feats=feats.filter(f=>{ const t=key(f); return !t||!kid.has(t.z+'/'+t.x+'/'+t.y); }); }
+  const cx=at[0]*MLNG, cy=at[1]*MLAT, R=1600; yield;
+  for(const f of feats){ if(++nf%40===0) yield;
     const p=f.properties||{}, cls=p.class; if(!CLASS_SPEED[cls]) continue;
     const g=f.geometry, lines=!g?[]:g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
     const ow=+p.oneway||0, ramp=+p.ramp===1, w=ramp?6:CLASS_WIDTH[cls], mph=ramp?35:CLASS_SPEED[cls];
@@ -56,8 +58,8 @@ function build(){
               const s={a,b,len:L,ux:dx/L,uy:dy/L,off:ow?0:w/4,v:mph2w(mph),mph,est:mph,cls,stop:false,sig:null}; a.out.push(s); segs.push(s); };
             if(ow>=0) add(prev,n); if(ow<=0) add(n,prev); } }
         prev=n; } } }
-  joinDeadEnds(nodes,grid,segs);
-  T.nodes=nodes; T.grid=grid; T.segs=segs; T.builtAt=[S.lng,S.lat]; T.builtT=performance.now(); T.tilesDirty=false;
+  yield; yield* joinDeadEnds(nodes,grid,segs); yield;
+  T.nodes=nodes; T.grid=grid; T.segs=segs; T.builtAt=at; T.builtT=performance.now();
   markControls(); resnap(); return segs.length>0;
 }
 /* side streets that end on another road's line, joined to it (owner 2026-12-01: "they frequently run into an intersection and then
@@ -67,13 +69,13 @@ function build(){
    80 were within 3 m of another road. A way's dead end that lies within 4 m of another road's piece (not running alongside it)
    now joins it: within 1 m the main piece is split at the end itself, farther it is split under the end and a short link joins
    them, in the directions the way allows. Real cul-de-sacs (nothing within 4 m) are left alone. */
-function joinDeadEnds(nodes,grid,segs){
+function* joinDeadEnds(nodes,grid,segs){
   const lenOf=(s)=>{ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, L=Math.hypot(dx,dy)||1e-6; s.len=L; s.ux=dx/L; s.uy=dy/L; };
   const mk=(a,b,t)=>{ const s={a,b,len:0,ux:0,uy:0,off:t.off,v:t.v,mph:t.mph,est:t.est,cls:t.cls,stop:false,sig:null}; lenOf(s); a.out.push(s); segs.push(s); return s; };
   const drop=(s)=>{ const i=segs.indexOf(s); if(i>=0) segs.splice(i,1); const j=s.a.out.indexOf(s); if(j>=0) s.a.out.splice(j,1); };
   const nodeAt=(x,y)=>{ const n={x,y,out:[],deg:0,sig:null,stop:false,id:nodes.length}; nodes.push(n); const k=Math.floor(x)+','+Math.floor(y); let a=grid.get(k); if(!a) grid.set(k,a=[]); a.push(n); return n; };
-  const ends=nodes.filter(n=>n.deg===1); let joined=0;
-  for(const n of ends){
+  const ends=nodes.filter(n=>n.deg===1); let joined=0, ne=0;
+  for(const n of ends){ if(++ne%6===0) yield;
     const own=n.out[0]||segs.find(x=>x.b===n); if(!own) continue;
     const inc=segs.find(x=>x.b===n), hasOut=n.out.length>0, hasIn=!!inc;
     const ox=n.out[0]?n.out[0].ux:-inc.ux, oy=n.out[0]?n.out[0].uy:-inc.uy;          // which way the street runs from its end
@@ -447,7 +449,7 @@ onReady(function trafficInit(){
 onTick(1500,function trafficGraph(){
   if(!T.on||!T.parts||flying()) return;
   const moved=T.builtAt?meters(T.builtAt[1],T.builtAt[0],S.lat,S.lng):1e9, age=performance.now()-T.builtT;
-  if(moved>350||(T.tilesDirty&&age>(POWER?8000:4000))) safe('traffic graph',build);
+  if(moved>350||(T.tilesDirty&&age>(POWER?8000:4000))) YD.job('traffic roads',buildJob);
   else if(YD.OX&&YD.OX.at!==T.oxAt&&T.segs.length) safe('traffic signs',markControls);   // new stop/light data: attach it now
 });
 function setOn(on){ T.on=on; try{ localStorage.setItem('ydTraffic',on?'1':'0'); }catch(e){}
@@ -464,5 +466,5 @@ function hiddenGeo(a,camX,camY,camH){ const dx=camX-a.px, dy=camY-a.py, D=Math.h
 /* the signs and lights as they stand, one per approach ({k,ph,seg,…}), or null while there are none for the current map data: signs.js
    draws these, so anything that judges a light (autopilot.js, progress.js) must read the same ones */
 const approaches=()=>T.controls&&YD.OX&&T.oxAt===YD.OX.at?T:null;
-window.TRAFFIC={approaches,occMesh:()=>OCC.mesh,occRebuild:()=>{ OCC.dirty=true; OCC.job=null; safe('building blockers',buildOcc); },rescale:(r)=>{ for(const sg of T.segs||[]) sg.v*=r; for(const a of T.agents||[]) a.v*=r; },hidden:(o,x,y,h)=>{ try{ return hiddenByBuilding(o,x,y,h); }catch(e){ return false; } }, frame:(dt)=>{ try{ return frame(dt); }catch(e){ console.warn('traffic',e); return false; } }, state:T, setOn};
+window.TRAFFIC={approaches,buildGraph:()=>safe('traffic graph',build),occMesh:()=>OCC.mesh,occRebuild:()=>{ OCC.dirty=true; OCC.job=null; safe('building blockers',buildOcc); },rescale:(r)=>{ for(const sg of T.segs||[]) sg.v*=r; for(const a of T.agents||[]) a.v*=r; },hidden:(o,x,y,h)=>{ try{ return hiddenByBuilding(o,x,y,h); }catch(e){ return false; } }, frame:(dt)=>{ try{ return frame(dt); }catch(e){ console.warn('traffic',e); return false; } }, state:T, setOn};
 })();

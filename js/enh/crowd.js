@@ -3,7 +3,7 @@
    nobody changes colour as you walk up. */
 (function(){
 'use strict';
-const MAX=()=>(typeof POWER!=='undefined'&&POWER)?4:10, FAR=22;   /* how many full people at once, and how near (m) */
+const MAX=()=>[4,10,16][gfx('ppl')], FAR=22;   /* how many full people at once, and how near (m) */
 const rgb=h=>[(h>>16)&255,(h>>8)&255,h&255];
 const lum=(r,g,b)=>.3*r+.59*g+.11*b;
 function canvasOf(img){ const c=document.createElement('canvas'); c.width=c.height=512; const x=c.getContext('2d'); x.drawImage(img,0,0,512,512); return [c,x]; }

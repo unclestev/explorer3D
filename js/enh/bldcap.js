@@ -11,7 +11,7 @@
 'use strict';
 const {safe,onReady}=YD;
 const LAYERS=new Set(['building-3d','roof-cap']);
-const CAP=()=>Q3(1500,2500,4000);                                 // metres, by graphics level (Low / Medium / High)
+const CAP=()=>[1500,2500,4000][gfx('bld')];                                 // metres, by graphics level (Low / Medium / High)
 const DEG=Math.PI/180;
 const BC={on:true,cap:CAP,kept:0,cut:0};
 function wrap(){ const p=map.painter; if(!p||p.__bldCap||typeof p.renderLayer!=='function') return; p.__bldCap=true;

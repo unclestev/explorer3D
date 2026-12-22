@@ -68,7 +68,7 @@ function realign(R,polys){ let sx=0,sy=0;
   for(const r of polys) for(const p of r){ const u=p[0]*ux+p[1]*uy, v=p[0]*vx+p[1]*vy; u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v); }
   const um=(u0+u1)/2, vm=(v0+v1)/2; R.ux=ux; R.uy=uy; R.vx=vx; R.vy=vy; R.W=u1-u0; R.H=v1-v0; R.cx=ux*um+vx*vm; R.cy=uy*um+vy*vm; }
 
-function fit(P,kx,ky){
+function* fit(P,kx,ky){
   /* the school's own pieces only (owner 2026-11-24: cars drove through the school): OpenFreeMap gives the school and the whole
      subdivision round it one id, and a house 130 m away once stretched the plan over the street and the bus loop. So: pieces
      of at least ~1800 m2 near the school point (townhouse rows nearby are ~1000), plus any smaller piece touching one of them (a tile cut or an annex). */
@@ -94,10 +94,10 @@ function fit(P,kx,ky){
   realign(R,polys);
   const real=distinct(polys);
   const realG=new Uint8Array(N*N); let nReal=0;
-  for(let i=0;i<N;i++) for(let j=0;j<N;j++){ const u=(i+.5)/N-.5, v=(j+.5)/N-.5, x=R.cx+R.ux*u*R.W+R.vx*v*R.H, y=R.cy+R.uy*u*R.W+R.vy*v*R.H;
-    for(const p of polys) if(inPoly(p,x,y)){ realG[i*N+j]=1; nReal++; break; } }
+  for(let i=0;i<N;i++){ if(i%8===7) yield; for(let j=0;j<N;j++){ const u=(i+.5)/N-.5, v=(j+.5)/N-.5, x=R.cx+R.ux*u*R.W+R.vx*v*R.H, y=R.cy+R.uy*u*R.W+R.vy*v*R.H;
+    for(const p of polys) if(inPoly(p,x,y)){ realG[i*N+j]=1; nReal++; break; } } }
   const fits=[];
-  for(const T8 of TR){ const pl=new Uint8Array(N*N); let nPl=0;
+  for(const T8 of TR){ yield; const pl=new Uint8Array(N*N); let nPl=0;
     for(const b of PLAN0){ const n=norm(b); for(let i=0;i<N;i++) for(let j=0;j<N;j++){ if(pl[i*N+j]) continue; const [u,v]=tf((i+.5)/N,(j+.5)/N,T8);
       if(u>=n[0]&&u<=n[2]&&v>=n[1]&&v<=n[3]){ pl[i*N+j]=1; nPl++; } } }
     let inter=0; for(let k=0;k<N*N;k++) if(pl[k]&&realG[k]) inter++;
@@ -112,7 +112,7 @@ function fit(P,kx,ky){
   /* the photo plan's proportions are only roughly right, so the gym box can hang off the real building (onto the bus loop at
      Traughber). Slide it (within the plan) to where most of it stands on the real footprint; the wings it lands on are cut back. */
   let gb={sc:-1,box:G};
-  for(let dx=-360;dx<=360;dx+=24) for(let dy=-240;dy<=240;dy+=24){ const B=[G[0]+dx,G[1]+dy,G[2]+dx,G[3]+dy,G[4]]; if(B[0]<X0||B[2]>X1||B[1]<Y0||B[3]>Y1) continue;
+  for(let dx=-360;dx<=360;dx+=24) for(let dy=-240;dy<=240;dy+=24){ if(dy%72===0) yield; const B=[G[0]+dx,G[1]+dy,G[2]+dx,G[3]+dy,G[4]]; if(B[0]<X0||B[2]>X1||B[1]<Y0||B[3]>Y1) continue;
     const n=norm(B); let a=0, inR=0;
     for(let i=0;i<N;i++) for(let j=0;j<N;j++){ const [u,v]=tf((i+.5)/N,(j+.5)/N,best.T8); if(u>=n[0]&&u<=n[2]&&v>=n[1]&&v<=n[3]){ a++; if(realG[i*N+j]) inR++; } }
     const sc=a?inR/a-Math.hypot(dx,dy)*2e-4:0; if(sc>gb.sc) gb={sc,box:B}; }
@@ -339,9 +339,9 @@ function layers(){ if(map.getSource('trj')) return;
   map.addLayer({id:'trj-roof',type:'fill-extrusion',source:'trj',minzoom:12,paint:{'fill-extrusion-color':ROOF,'fill-extrusion-base':['get','h'],'fill-extrusion-height':['+',['get','h'],.12],'fill-extrusion-vertical-gradient':false}},map.getLayer('hn-big')?'hn-big':undefined);
   map.addLayer({id:'trj-det',type:'fill-extrusion',source:'trjd',minzoom:14,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-vertical-gradient':false}},map.getLayer('hn-big')?'hn-big':undefined); }
 
-function apply(F,P,kx,ky){
+function* apply(F,P,kx,ky){
   GB=F.gbox||gymBox(); PLAN=makePlan(GB); GYM=PLAN.length-1;
-  const M=model(F); T.M=M;
+  const M=model(F); yield; T.M=M;
   const ring=g=>{ const r=g.map(([x,y])=>[+(P[0]+x/kx).toFixed(7),+(P[1]+y/ky).toFixed(7)]); r.push(r[0]); return r; };
   const feats=M.blocks.map(o=>({type:'Feature',properties:{h:o.h,g:0},geometry:{type:'Polygon',coordinates:[ring(o.ring)]}}));
   if(M.gym) feats.push({type:'Feature',properties:{h:M.gym.h,g:1},geometry:{type:'Polygon',coordinates:[ring(M.gym.ring)]}});
@@ -351,7 +351,7 @@ function apply(F,P,kx,ky){
   T.keys=F.keys; T.sll=F.sll; T.ll=feats.map(f=>f.geometry.coordinates[0]); let a=1e9,b=1e9,c=-1e9,d=-1e9; for(const r of T.ll) for(const q of r){ a=Math.min(a,q[0]); b=Math.min(b,q[1]); c=Math.max(c,q[0]); d=Math.max(d,q[1]); }
   T.bb=[a,b,c,d]; T.ver++;
   layers(); map.getSource('trj').setData({type:'FeatureCollection',features:feats});
-  safe('trj details',()=>{ const DS=[], WS=[], feats2=details(F,M,P,kx,ky,DS,WS);
+  yield; try{ const DS=[], WS=[], feats2=details(F,M,P,kx,ky,DS,WS); yield;
     // doors where footpaths meet the school (drawn like the plain ones), then the school room itself
     const RS=outlinesM(M);
     /* a walk that reaches the wall beside an entrance meets a concrete apron there that runs across to the doors
@@ -360,29 +360,31 @@ function apply(F,P,kx,ky){
       const r=[[a,0],[z,0],[z,3.2],[a,3.2]].map(([u,o])=>[+(P[0]+(e.x-e.ny*u+e.nx*o)/kx).toFixed(7),+(P[1]+(e.y+e.nx*u+e.ny*o)/ky).toFixed(7)]); r.push(r[0]);
       feats2.push({type:'Feature',properties:{c:'#b9b6ae',b:0,h:.04,g:0},geometry:{type:'Polygon',coordinates:[r]}}); };
     for(const R0 of RS) for(const e of pathEnds(R0,P,kx,ky)){ let d=null, bd=8; for(const q of DS){ const r=Math.hypot(q.x-e.x,q.y-e.y); if(r<bd){ bd=r; d=q; } } if(d&&bd<5) apron(d,e); }
-    for(const R0 of RS){ for(const e of pathEnds(R0,P,kx,ky)) if(!DS.some(d=>Math.hypot(d.x-e.x,d.y-e.y)<5)){ DS.push(Object.assign(e,{path:true}));
+    for(const R0 of RS){ yield; for(const e of pathEnds(R0,P,kx,ky)) if(!DS.some(d=>Math.hypot(d.x-e.x,d.y-e.y)<5)){ DS.push(Object.assign(e,{path:true}));
         let bi=-1, bo=1e9; for(let i=0;i<R0.length;i++){ const A=R0[i], B=R0[(i+1)%R0.length], L=Math.hypot(B[0]-A[0],B[1]-A[1]); if(L<1) continue; const o=Math.abs((e.x-A[0])*(B[1]-A[1])/L-(e.y-A[1])*(B[0]-A[0])/L); if(o<bo){ bo=o; bi=i; } }
         if(bi>=0){ const A=R0[bi], B=R0[(bi+1)%R0.length], L=Math.hypot(B[0]-A[0],B[1]-A[1]), u=[(B[0]-A[0])/L,(B[1]-A[1])/L], nn=area2(R0)>0?[u[1],-u[0]]:[-u[1],u[0]], c=(e.x-A[0])*u[0]+(e.y-A[1])*u[1];
           const ll=([x,y])=>[+(P[0]+x/kx).toFixed(7),+(P[1]+y/ky).toFixed(7)], put=(s0,s1,o0,o1,b0,h0,col)=>{ const P4=[[s0,o0],[s1,o0],[s1,o1],[s0,o1]].map(([s2,o])=>ll([A[0]+u[0]*s2+nn[0]*o,A[1]+u[1]*s2+nn[1]*o])); P4.push(P4[0]); feats2.push({type:'Feature',properties:{c:col,b:b0,h:h0,g:0},geometry:{type:'Polygon',coordinates:[P4]}}); };
           put(c-1.1,c+1.1,0,.25,0,2.65,DARK); for(const z of [-1,1]){ put(z<0?c-1:c+.04,z<0?c-.04:c+1,0,.3,.05,2.55,RED); put(z<0?c-.88:c+.16,z<0?c-.16:c+.88,0,.33,.45,2.35,GLASS); } } } }
-    T.srecs=RS.map((R,k)=>schoolRec(M,P,kx,ky,DS,WS,R,k)).filter(Boolean); T.DS=DS;
-    map.getSource('trjd').setData({type:'FeatureCollection',features:feats2}); });
+    const sr=[]; for(let k=0;k<RS.length;k++){ yield; sr.push(schoolRec(M,P,kx,ky,DS,WS,RS[k],k)); } T.srecs=sr.filter(Boolean); T.DS=DS;
+    map.getSource('trjd').setData({type:'FeatureCollection',features:feats2}); }catch(e){ console.warn('[trj details]',e); }
   HIDE.pin=F.ids.slice(); applyHides(); if(window.ROOFS&&ROOFS.build) safe('trj rebuild',()=>ROOFS.build()); dirty=true; }
 
-function scan(){
+function* scan(){
   if(off||!styleReady) return;
   let P=null;
   try{ for(const f of map.querySourceFeatures(bSrc,{sourceLayer:'poi'})){ const n=f.properties&&f.properties.name; if(n&&/traughber/i.test(n)&&f.geometry&&f.geometry.type==='Point'){ P=f.geometry.coordinates; break; } } }catch(e){}
   if(!P&&T.P) P=T.P; if(!P) return; T.P=P;
   const kx=111320*Math.cos(P[1]*Math.PI/180), ky=111320;
   if(meters(P[1],P[0],S.lat,S.lng)>700) return;                      // only look when you're near
-  const F=fit(P,kx,ky); if(!F) return;
+  /* the fit is ~200 ms of work: only when the loaded building pieces changed (and now and then, in case they changed evenly) */
+  let n=0; try{ n=map.querySourceFeatures(bSrc,{sourceLayer:'building'}).length; }catch(e){} const now=performance.now(); if(T.sig&&n===T.nb&&now-T.nbT<60000) return; T.nb=n; T.nbT=now; yield;
+  const F=yield* fit(P,kx,ky); if(!F) return;
   const sig=F.ids.join(',')+'|'+F.nReal;
   if(sig===T.sig) return; T.sig=sig;                                 // the footprint grew as more tiles loaded: fit again
   if(F.iou<.3){ console.warn('traughber: the plan does not fit the footprint',F.iou); if(!T.fit) return; }
-  T.fit=F; apply(F,P,kx,ky); }
+  T.fit=F; yield* apply(F,P,kx,ky); }
 
-onTick(3000,function trjTick(){ safe('traughber',scan); });
+onTick(3000,function trjTick(){ YD.job('traughber',scan); });
 // is this ring (lng/lat, as the tiles give it) one of the school's own pieces? Those are drawn by this file instead.
 function skip(r){ if(!T.sll||off||!r||!r.length) return false; if(T.keys&&T.keys.has(rkey(r))) return true;
   const b=T.sll; for(const q of r) if(q[0]<b[0]||q[0]>b[2]||q[1]<b[1]||q[1]>b[3]) return false;          // the same piece cut differently by another tile:

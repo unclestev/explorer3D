@@ -15,21 +15,27 @@ const GPU=(()=>{ let r='';
     if(g){ const e=g.getExtension('WEBGL_debug_renderer_info'); r=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)||''):''; const x=g.getExtension('WEBGL_lose_context'); if(x) x.loseContext(); } }catch(e){}
   const q=/[?&]gpu=(weak|ok)\b/.exec(location.search); return {renderer:r, weak:q?q[1]==='weak':weakGpu(r)}; })();
 window.GPUINFO=GPU; window.weakGpu=weakGpu;
-const LOWSTART=COARSE||GPU.weak;                                  // start on Low (Auto may climb to Medium)
-const QNAMES=['low','med','high'], QMAX_AUTO=LOWSTART?1:2;
-let QMODE='auto', QL=LOWSTART?0:2, QAUTO={lvl:LOWSTART?0:2,cap:QMAX_AUTO};
+const LOWSTART=COARSE||GPU.weak;                                  // where the first seconds start; the level itself comes from a speed test (js/enh/quality.js)
+const QNAMES=['low','med','high'], QMAX_AUTO=COARSE?1:2;           // shown as Battery / Balanced / Quality; phones: Balanced at most
+let QMODE='auto', QL=LOWSTART?0:1, QAUTO={lvl:LOWSTART?0:1,cap:QMAX_AUTO};
+/* Graphics > Custom: a base level for everything, and these on their own (js/enh/gfx.js draws the controls). GDEF: what each level uses.
+   gfx(key) = the choice in force: the player's in Custom, the level's otherwise. */
+const GDEF={fps:[30,COARSE?30:0,0],bld:[0,1,2],traf:[0,1,1],tree:[0,1,2],ppl:[0,1,1],mir:[1,2,2],shd:[0,1,1]};
+let GFX={base:1}; try{ const g=JSON.parse(localStorage.getItem('ydGfx')||'null'); if(g&&typeof g==='object'){ for(const k of ['base','fps','res','bld','traf','tree','ppl','mir','shd']) if(typeof g[k]==='number'&&isFinite(g[k])) GFX[k]=g[k]; } GFX.base=Math.max(0,Math.min(2,GFX.base|0)); }catch(e){}
+const gfx=k=>QMODE==='custom'&&GFX[k]!=null?GFX[k]:GDEF[k][QL];
 try{ let m=localStorage.getItem('ydQual');
   if(!m){ const v=localStorage.getItem('ydPower'); m = v==='0' ? 'high' : (v==='1'&&!COARSE) ? 'low' : 'auto'; }   // carry over an old saver choice
-  if(m==='auto'||QNAMES.includes(m)) QMODE=m;
+  if(m==='auto'||m==='custom'||QNAMES.includes(m)) QMODE=m;
   const a=JSON.parse(localStorage.getItem('ydQAuto')||'null');
-  if(a&&a.lvl>=0&&a.lvl<=2&&a.cap>=0&&a.cap<=2) QAUTO={lvl:Math.min(a.lvl,a.cap,QMAX_AUTO),cap:Math.min(a.cap,QMAX_AUTO)};
+  if(a&&a.lvl>=0&&a.lvl<=2&&a.cap>=0&&a.cap<=2&&!(a.gpu&&a.gpu!==GPU.renderer)) QAUTO={lvl:Math.min(a.lvl,a.cap,QMAX_AUTO),cap:Math.min(a.cap,QMAX_AUTO),spd:a.spd,gpu:a.gpu};   // another graphics chip: measure again
 }catch(e){}
-QL = QMODE==='auto' ? QAUTO.lvl : QNAMES.indexOf(QMODE);
+QL = QMODE==='auto' ? QAUTO.lvl : QMODE==='custom' ? GFX.base : QNAMES.indexOf(QMODE);
 let POWER = QL===0;
 const Q3=(l,m,h)=>QL===0?l:QL===1?m:h;
-const CAP30=()=>QL===0||(QL===1&&COARSE);                          // 30 fps cap
+const FPSCAP=()=>gfx('fps');                                       // frame limit: 30, 60 or 0 = none
+const CAP30=()=>FPSCAP()===30;
 let PRS=1;                                                        // adaptive sharpness: map resolution scale (quality.js)
-const mapPR=()=>{ const d=devicePixelRatio||1; return Math.max(Math.min(d,1),Math.min(d,Q3(GPU.weak?1:1.25,GPU.weak?1.25:1.5,2))*PRS); };   // a weak chip: pixel ratio 1 on Low (1.25 on a 1.25 screen was 1.6 M pixels, 36% more)
+const mapPR=()=>{ const d=devicePixelRatio||1; if(QMODE==='custom'&&GFX.res) return Math.max(.5,Math.min(d,2.5)*GFX.res*PRS); return Math.max(Math.min(d,1),Math.min(d,Q3(GPU.weak?1:1.25,GPU.weak?1.25:1.5,2))*PRS); };   // a weak chip: pixel ratio 1 on Low (1.25 on a 1.25 screen was 1.6 M pixels, 36% more)
 // First start: on Route 47 just south of Raging Waves waterpark, pointed at it. After that: where you were last
 // (saved by js/enh/savepos.js as localStorage 'ydPos'; ⚙️ Start point goes back to HOME).
 const RAGING_WAVES={lng:-88.44446,lat:41.6989};
@@ -332,7 +338,7 @@ setTimeout(()=>{const ld=document.getElementById('load'); if(ld){ld.style.opacit
 /* ---------- THREE: EXPLORER-STYLE SUV ---------- */
 const cv=document.getElementById('car3d');
 const renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:(devicePixelRatio||1)<2,powerPreference:'low-power'});
-const carPR=()=>Math.min(devicePixelRatio||1,Q3(1.25,1.5,2));
+const carPR=()=>{ const d=devicePixelRatio||1; return QMODE==='custom'&&GFX.res?Math.max(.6,Math.min(d,2.5)*GFX.res):Math.min(d,Q3(COARSE?1.25:1,1.5,2)); };   // Low on a PC: 1 (1.25 cost 20% more for the car layer on a UHD 620)
 renderer.setPixelRatio(carPR());
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(36.87,1,10,50000);
@@ -899,11 +905,11 @@ function applyQuality(lvl){
   try{ if(window.onPowerChange) window.onPowerChange(POWER); }catch(e){}   // modules rebuild at the new level (also Medium <-> High)
   dirty=true;
 }
-// the player's choice in ⚙️ Graphics: 'auto' | 'low' | 'med' | 'high'
+// the player's choice in ⚙️ Graphics: 'auto' | 'low' | 'med' | 'high' | 'custom'
 function setQuality(mode){
-  if(mode!=='auto'&&!QNAMES.includes(mode)) return;
-  QMODE=mode; try{ localStorage.setItem('ydQual',mode); }catch(e){}
-  const lvl=mode==='auto'?QAUTO.lvl:QNAMES.indexOf(mode); if(lvl!==QL) applyQuality(lvl);
+  if(mode!=='auto'&&mode!=='custom'&&!QNAMES.includes(mode)) return;
+  const was=QMODE; QMODE=mode; try{ localStorage.setItem('ydQual',mode); }catch(e){}
+  const lvl=mode==='auto'?QAUTO.lvl:mode==='custom'?GFX.base:QNAMES.indexOf(mode); if(lvl!==QL||(was!==mode&&(was==='custom'||mode==='custom'))) applyQuality(lvl);
 }
 // adaptive sharpness: scale the map's resolution (1 = the level's full resolution); quality.js decides when
 // ⚙️ 3D terrain (owner 2026-11-21: "add a setting to turn terrain on and off"): 'off' never; 'chase' (default) on Medium/High
@@ -916,7 +922,7 @@ function applyTerrain(){ try{ if(!map.getSource('dem')) return; const w=terrWant
 function setTerrainMode(m){ TERRMODE=m; try{ localStorage.setItem('ydTerrain',m); }catch(e){} applyTerrain(); showTerr(); }
 function showTerr(){ const p=document.getElementById('terrPick'); if(p) for(const b of p.querySelectorAll('button')) b.classList.toggle('on',b.dataset.t===TERRMODE); }
 { const p=document.getElementById('terrPick'); if(p){ p.addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(!b) return; e.stopPropagation(); setTerrainMode(b.dataset.t);
-    if(POWER&&b.dataset.t!=='off') toast('3D terrain shows on Medium or High graphics',2600); }); showTerr(); } }
+    if(POWER&&b.dataset.t!=='off') toast('3D terrain shows on Balanced or Quality graphics',2600); }); showTerr(); } }
 function setPRScale(k){ k=Math.max(.6,Math.min(1,k)); if(Math.abs(k-PRS)<.005) return; PRS=k; try{ map.setPixelRatio(mapPR()); }catch(e){} dirty=true; }
 zi.onclick=()=>{zoomOff=Math.min(zoomOff+.5,2); dirty=true;}; zo.onclick=()=>{zoomOff=Math.max(zoomOff-.5,-3); dirty=true;};
 
@@ -1169,7 +1175,7 @@ function ngon(lng,lat,r,n,rot){ const k=Math.cos(lat*Math.PI/180)*111320, ring=[
    darker tiers underneath and lighter on top. Four kinds: maple (round), oak (wide, low), spruce (stepped cone), birch
    (white bark, narrow). Leaves follow the real season: green, autumn colours in October–November, bare twigs Dec–March
    (the conifers stay green). Full detail only near the car (TREE_NEAR m); farther away a trunk and two crown tiers. */
-const TREE_NEAR=()=>Q3(55,95,140);
+const TREE_NEAR=()=>[55,95,140][gfx('tree')];
 const LEAF={summer:['#2c5424','#386529','#467631','#58883b'], fall:['#6e3f19','#9a4e1b','#b97c1e','#8b6b2b'], bare:['#857e74','#8f887d','#9a9286','#a39b8f'],
   pine:['#1c3b25','#23472c','#2c5434','#356040'], birchS:['#5d8a35','#6c9a40','#7aa84a','#88b455'], birchF:['#a88a22','#bf9e2a','#cfae35','#d9bd45']};
 function treeSeason(){ const d=new Date(), m=d.getMonth(); return m===9||m===10&&d.getDate()<=10?'fall':m>=10||m<=2?'bare':'summer'; }   // fall colours Oct 1 – Nov 10, bare Nov 11 – Mar 31
@@ -1221,7 +1227,7 @@ function treeFeats(lng,lat,seed,size,near,out,kindIn){
 function buildDecor(){
   if(!styleReady||!map.getSource('decor')) return;
   const CKV=!!(window.COCKPIT&&COCKPIT.on), DS=CKV?.7:1;            // cockpit view: trees closer in and denser (the far ones are behind the haze)
-  const t0=performance.now(), cx=S.lng, cy=S.lat, R=CKV?Q3(250,340,430):Q3(350,500,650), TMAX=Q3(300,1200,2500), feats=[], seenT=new Set();
+  const t0=performance.now(), cx=S.lng, cy=S.lat, TL=gfx('tree'), R=(CKV?[250,340,430]:[350,500,650])[TL], TMAX=[300,1200,2500][TL], feats=[], seenT=new Set();
   const wx0=cx-R/MLNG, wx1=cx+R/MLNG, wy0=cy-R/MLAT, wy1=cy+R/MLAT;
   let trees=0; const tp=[];
   /* a tree stands where the water polygons say land; within ~4 m of a shore it may stay (crowns overhang the bank and the two outlines never match exactly) */
@@ -1560,11 +1566,11 @@ function every(k,sec){ const t=last/1000; if(tick[k]===undefined||t-tick[k]>=sec
 let lastStep=0, capDue=0;
 function loop(now){
   if(window.PORTAL&&PORTAL.open){ last=now; requestAnimationFrame(loop); return; }   /* another experience is open on top (js/enh/portals.js): this game rests */
-  /* ~30 fps (Low; Medium on touch devices), kept against a running clock: "at least 30 ms since the last frame" gave only 25 fps on
+  /* the frame limit: ~30 fps (Low; Medium on touch devices) or the one picked in Custom, kept against a running clock: "at least 30 ms since the last frame" gave only 25 fps on
      50 and 75 Hz screens, and Auto could then never step up. A frame within 4 ms of its due time counts as on time (even pacing). */
-  if(CAP30()){
+  const fcap=FPSCAP(); if(fcap){ const iv=1000/fcap;
     if(now<capDue-3.5&&capDue-now<100){ if(window.QUAL) QUAL.frame(now,false,0); requestAnimationFrame(loop); return; }
-    capDue=Math.abs(now-capDue)<4?now+1000/30:Math.max(capDue+1000/30,now+16); }
+    capDue=Math.abs(now-capDue)<4?now+iv:Math.max(capDue+iv,now+iv*.48); }
   lastStep=now; const t0=performance.now();
   try{ step(now); }catch(e){ if(!loop.err){loop.err=1; const d=document.createElement('pre'); d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#7f1d1d;color:#fff;font:12px monospace;padding:10px;white-space:pre-wrap;border-radius:8px'; d.textContent='LOOP ERROR: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,4).join('\n'); document.body.appendChild(d);} }
   if(window.QUAL) QUAL.frame(now,true,performance.now()-t0);     // frame timing for auto quality + the ?fps=1 meter (js/enh/quality.js)

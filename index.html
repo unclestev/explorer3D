@@ -80,8 +80,10 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setRow"><span>Driven trail<small>The purple line showing where you've driven, on the map and the minimap</small></span><button id="trailBtn" class="switch" aria-label="Driven trail"></button></div>
   </div>
   <div class="setGrp" data-tab="A/V">
-    <div class="setRow carRow"><span>Graphics<small id="qualStat">Auto picks what this device runs smoothly</small></span><div class="seg" id="qualPick"><button data-q="auto">Auto</button><button data-q="low">Low</button><button data-q="med">Medium</button><button data-q="high">High</button></div></div>
-    <div class="setRow carRow"><span>3D terrain<small>Real hills on Medium and High graphics · costly in the cockpit view</small></span><div class="seg" id="terrPick"><button data-t="off">Off</button><button data-t="chase">Chase view only</button><button data-t="all">Always</button></div></div>
+    <div class="setRow carRow"><span>Graphics<small id="qualStat">Auto picks what this device runs smoothly</small></span><div class="seg" id="qualPick"><button data-q="auto">Auto</button><button data-q="low">Battery</button><button data-q="med">Balanced</button><button data-q="high">Quality</button><button data-q="custom">Custom</button></div></div>
+    <div id="gfxCustom" style="display:none"></div>
+    <div class="setRow carRow"><span>3D terrain<small>Real hills on Balanced and Quality graphics · costly in the cockpit view</small></span><div class="seg" id="terrPick"><button data-t="off">Off</button><button data-t="chase">Chase view only</button><button data-t="all">Always</button></div></div>
+    <div class="setRow"><span>Benchmark<small>A 2-minute test drive that measures how smoothly this device runs the game · Yorkville is the same drive everywhere, Here starts where you are</small></span><div class="stepper"><button id="benchStd" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Yorkville</button><button id="benchHere" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Here</button></div></div>
     <div class="setRow"><span>Sound<small>Engine, tyres, wind and bumps · starts on your first tap</small></span><button id="audioBtn" class="switch" aria-label="Sound"></button></div>
     <div class="setRow"><span>Engine volume<small>0 is silent, 10 is a little louder than before · the engine only (not the horn, tyres or music)</small></span><span class="vol"><input id="engVol" type="range" min="0" max="10" step="1" value="6" aria-label="Engine volume"><b id="engVolN">6</b></span></div>
     <div class="setRow"><span>Store greeter<small>The greeter inside Meijer and Walmart doors says welcome when you walk in · off keeps them quiet</small></span><button id="greetBtn" class="switch" aria-label="Store greeter"></button></div>
@@ -108,7 +110,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/errors.js?v=5"></script>
 <script src="js/update.js?v=4"></script>
 <script src="js/store.js?v=1"></script>
-<script src="js/game.js?v=163"></script>
+<script src="js/game.js?v=164"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -124,22 +126,22 @@ if(n<2){try{sessionStorage.setItem(K,String(n+1));}catch(e){}
   setTimeout(function(){location.replace(u);},400);}
 else if(l){l.textContent="The game didn't finish downloading. Check your connection, then reload.";l.style.cssText+=';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06091c;color:#fff;font:600 16px system-ui,sans-serif;z-index:9999;text-align:center;padding:20px';}
 })();</script>
-<script src="js/enh/core.js?v=4"></script>
+<script src="js/enh/core.js?v=5"></script>
 <script src="js/enh/controls.js?v=26"></script>
 <script src="js/enh/roads.js?v=11"></script>
-<script src="js/enh/signs.js?v=21"></script>
+<script src="js/enh/signs.js?v=22"></script>
 <script src="js/enh/nav.js?v=13"></script>
 <script src="js/enh/atmos.js?v=43"></script>
 <script src="js/enh/textures.js?v=16"></script>
-<script src="js/enh/lakes.js?v=1"></script>
-<script src="js/enh/parking.js?v=16"></script>
+<script src="js/enh/lakes.js?v=2"></script>
+<script src="js/enh/parking.js?v=17"></script>
 <script src="js/enh/stores.js?v=19"></script>
 <script src="js/enh/snowcover.js?v=10"></script>
 <script src="js/enh/search.js?v=20"></script>
 <script src="js/enh/teleport.js?v=5"></script>
 <script src="js/enh/autopilot.js?v=18"></script>
 <script src="js/enh/vehicles.js?v=26"></script>
-<script src="js/enh/traffic.js?v=47"></script>
+<script src="js/enh/traffic.js?v=48"></script>
 <script src="js/enh/settings.js?v=30"></script>
 <script src="js/enh/progress.js?v=21"></script>
 <script src="js/enh/challenges.js?v=17"></script>
@@ -160,24 +162,26 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/interiors.js?v=35"></script>
 <script src="js/enh/gymspk.js?v=4"></script>
 <script src="js/enh/walk.js?v=114"></script>
-<script src="js/enh/crowd.js?v=1"></script>
+<script src="js/enh/crowd.js?v=2"></script>
 <script src="js/enh/look.js?v=7"></script>
 <script src="js/enh/wheel.js?v=14"></script>
 <script src="js/enh/ffb.js?v=3"></script>
 <script src="js/enh/homes.js?v=4"></script>
-<script src="js/enh/buildings.js?v=93"></script>
+<script src="js/enh/buildings.js?v=94"></script>
 <script src="js/enh/drivesurf.js?v=2"></script>
-<script src="js/enh/bldcap.js?v=2"></script>
-<script src="js/enh/traughber.js?v=27"></script>
+<script src="js/enh/bldcap.js?v=3"></script>
+<script src="js/enh/traughber.js?v=28"></script>
 <script src="js/enh/snowmen.js?v=2"></script>
 <script src="js/enh/garage.js?v=5"></script>
 <script src="js/enh/carwash.js?v=9"></script>
-<script src="js/enh/washfx.js?v=3"></script>
+<script src="js/enh/washfx.js?v=4"></script>
 <script src="js/enh/savepos.js?v=6"></script>
-<script src="js/enh/quality.js?v=3"></script>
+<script src="js/enh/quality.js?v=4"></script>
+<script src="js/enh/gfx.js?v=1"></script>
+<script src="js/enh/bench.js?v=3"></script>
 <script src="js/enh/feel.js?v=10"></script>
-<script src="js/enh/cockpit.js?v=189"></script>
-<script src="js/enh/roadside.js?v=17"></script>
+<script src="js/enh/cockpit.js?v=190"></script>
+<script src="js/enh/roadside.js?v=18"></script>
 <script src="js/enh/music.js?v=15"></script>
 <script src="js/enh/gymaudio.js?v=6"></script>
 <script src="js/enh/schoolbell.js?v=2"></script>
@@ -197,7 +201,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/park.js?v=6"></script>
 <script src="js/enh/roadlabels.js?v=1"></script>
 <script src="js/enh/controls-view.js?v=3"></script>
-<script src="js/enh/smooth.js?v=1"></script>
+<script src="js/enh/smooth.js?v=2"></script>
 <script src="js/enh/glidelod.js?v=2"></script>
 <script src="js/enh/ice.js?v=3"></script>
 <script src="js/enh/rink.js?v=6"></script>
@@ -220,6 +224,6 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/holiday.js?v=4"></script>
 <script src="js/enh/dslights.js?v=2"></script>
 <script src="js/enh/drivethru.js?v=2"></script>
-<script src="js/enh/boot.js?v=7"></script>
+<script src="js/enh/boot.js?v=8"></script>
 </body>
 </html>

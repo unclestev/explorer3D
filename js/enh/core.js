@@ -20,6 +20,19 @@ function addImg(id,data,opt){ if(!map.hasImage(id)) map.addImage(id,data,opt||{}
 const inits=[], ticks=[];
 function onReady(fn){ inits.push(fn); }
 function onTick(ms,fn){ ticks.push({ms,fn,t:0}); }
+/* Long background work in small steps: job(name,make) starts a generator (function*) that yields every few ms of work; js/enh/boot.js runs
+   it a slice at a time between frames, so it never holds up a frame for 100+ ms. One job per name: started again while it runs, it is left
+   alone (returns false), or begun afresh with again=true. A job must only publish its result at its end, so cancel(name) is always safe.
+   drain(gen) runs one to its end at once (start-up). jobStat: the longest single step of each job, for the benchmark. */
+const jobs=new Map(), jobStat={};
+function job(name,make,again){ if(jobs.has(name)&&!again) return false; jobs.set(name,make()); return true; }
+function cancel(name){ return jobs.delete(name); }
+function drain(g){ let r; do r=g.next(); while(!r.done); return r.value; }
+function pump(ms){ const t0=performance.now(); let t=t0;
+  while(jobs.size&&t-t0<ms){ const [name,g]=jobs.entries().next().value; let r;
+    try{ r=g.next(); }catch(e){ console.warn('['+name+']',e); r={done:true}; }
+    if(r.done&&jobs.get(name)===g) jobs.delete(name);
+    const n=performance.now(), d=n-t, s=jobStat[name]||(jobStat[name]={max:0,n15:0,sum:0}); t=n; s.sum+=d; if(d>s.max) s.max=d; if(d>15) s.n15++; } }
 
 /* ---------- shared geometry helpers (local metres: x = lng*MLNG, y = lat*MLAT) ---------- */
 function psd(px,py,ax,ay,bx,by){ const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy; let t=L?((px-ax)*dx+(py-ay)*dy)/L:0; t=t<0?0:t>1?1:t; return [Math.hypot(px-ax-t*dx,py-ay-t*dy),t]; }
@@ -42,5 +55,5 @@ function rrect(x,a,b,w,h,r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b
 const ISZ=['interpolate',['linear'],['zoom'],15,.2,17,.3,19.3,.47,22,1.2];   // floor on size so far signs stay legible
 const BILL={'icon-anchor':'bottom','icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport','icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-z-order':'viewport-y'};
 
-return {ENH,EMPTY,PXM,UNDER,mz,mzE,safe,addUnder,srcName,img,addImg,onReady,onTick,inits,ticks,psd,polyDist,segX,abbr,post,octa,rrect,ISZ,BILL};
+return {ENH,EMPTY,PXM,UNDER,mz,mzE,safe,addUnder,srcName,img,addImg,onReady,onTick,job,jobs,jobStat,cancel,drain,pump,inits,ticks,psd,polyDist,segX,abbr,post,octa,rrect,ISZ,BILL};
 })();
