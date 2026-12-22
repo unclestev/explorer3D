@@ -130,18 +130,20 @@ function greetVoice(female){
   const want=female?fem:male, rank=v=>(/en[-_]US/i.test(v.lang)?0:2)+(v.localService?0:1);
   return en.filter(v=>want.test(v.name||'')).sort((a,b)=>rank(a)-rank(b))[0]||null;
 }
-function greet(s,delay){ if(!s||!greeterOn()) return false; const now=performance.now(), k=s.key; if(now-(GREET.last[k]||-1e9)<45000) return false;   // not again on a quick step out and in
-  GREET.last[k]=now; const t='Welcome to '+(s.brand||brandOf(s.name))+'.';
-  setTimeout(()=>{ if(!greeterOn()) return;                                  // a short pause first: you've just stepped in, the greeter notices you, then speaks
-    if(typeof toast==='function') toast('👋 '+t,2600);
-    try{ if(window.speechSynthesis){ const female=greetFemale();
+/* said out loud by a woman or a man, the music and the car quieter meanwhile (the shop staff use it too: js/enh/shops.js) */
+function speak(t,female){ if(!greeterOn()) return; try{ if(window.speechSynthesis){
       const say=()=>{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=.98;
         const v=greetVoice(female); if(v) u.voice=v; else { delete u.voice; u.pitch=female?1.2:.85; }
         const d=on=>{ for(const f of [()=>window.MUSIC&&MUSIC.duck&&MUSIC.duck(on),()=>window.SOUND&&SOUND.duck&&SOUND.duck(on)]) try{ f(); }catch(e){} };
         d(true); u.onend=u.onerror=()=>setTimeout(()=>d(false),200); setTimeout(()=>d(false),4000); speechSynthesis.speak(u); };
       if((speechSynthesis.getVoices()||[]).length) say();
       else { let done=false; const once=()=>{ if(done) return; done=true; speechSynthesis.removeEventListener('voiceschanged',once); say(); }; speechSynthesis.addEventListener('voiceschanged',once); setTimeout(once,500); }
-    } }catch(e){} },delay==null?1300:delay);
+  } }catch(e){} }
+function greet(s,delay){ if(!s||!greeterOn()) return false; const now=performance.now(), k=s.key; if(now-(GREET.last[k]||-1e9)<45000) return false;   // not again on a quick step out and in
+  GREET.last[k]=now; const t='Welcome to '+(s.brand||brandOf(s.name))+'.';
+  setTimeout(()=>{ if(!greeterOn()) return;                                  // a short pause first: you've just stepped in, the greeter notices you, then speaks
+    if(typeof toast==='function') toast('👋 '+t,2600);
+    speak(t,greetFemale()); },delay==null?1300:delay);
   return true; }
 function changed(){ ST.dirty=true; }
 // which way the store faces: toward the parking lots round it (area-weighted), else the nearest road that isn't a service
@@ -274,5 +276,5 @@ onTick(1500,function storeTick(){
   const nm=ST.nsAt?meters(ST.nsAt[1],ST.nsAt[0],S.lat,S.lng):1e9; if(nm>3000) scanSearch();
   if(ST.list.length) safe('store doors',drawDoors);
 });
-window.STORES={list:ST.list,at,own,recs,covers,add,frontDir,markHere,greet,greeterOn,brandOf,pts:PTS,state:ST,refresh:()=>{ ST.dirty=true; }};
+window.STORES={list:ST.list,at,own,recs,covers,add,frontDir,markHere,greet,greeterOn,speak,brandOf,pts:PTS,state:ST,refresh:()=>{ ST.dirty=true; }};
 })();

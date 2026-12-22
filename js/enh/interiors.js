@@ -423,6 +423,8 @@ function iceCounter(K,S,P,a,b,v,front,HC,R){
 /* the dining layouts: restaurant, fast food, café, bar */
 function dining(K,P,R,L,HC){
   const ty=L.type, S=diningSet(K,R,ty,L.wallHex), A=P.rec.area||((P.u1-P.u0)*P.D), D=P.D;
+  /* cafés and ice cream shops are fitted out by js/enh/shopfit.js (owner 2026-12-21); a room too small for that keeps the plain layout below */
+  if((ty==='cafe'||ty==='icecream')&&window.SHOPFIT){ const s=SHOPFIT.plan(P,R,L,HC,{partition,kitchen,spread,K,S}); if(s) return s.seats.length; }
   const wantKitchen=(ty==='restaurant'&&D>=11&&A>=110)||(ty==='fast_food'&&D>=9&&A>=80)||(ty==='cafe'&&D>=14&&A>=180)||(ty==='bar'&&D>=16&&A>=220);
   const k=Math.max(3.5,Math.min(7,D*(ty==='fast_food'?.38:.3))); let vp=null, gap=null;
   if(wantKitchen&&D-k>=6){ vp=D-k; P.vp=vp; gap=partition(K,S,P,vp,HC,R()<.5?1:-1); kitchen(K,S,P,vp,R); }
@@ -1302,8 +1304,9 @@ function build(g,rec,o){
   if(L.fam==='dining') dining(K,P,R,L,o.HC); else if(L.fam==='aisles') aisles(K,P,R,L,o.HC); else if(L.fam==='counter') services(K,P,R,L,o.HC); else if(L.fam==='carwash') carwashRoom(K,P,R,L,o.HC); else if(L.fam==='home315') home315(K,P,R,L,o.HC); else if(L.fam==='rows'||L.fam==='open') rowsAndOpen(K,P,R,L,o.HC,g); else showroom(K,P,R,L,o.HC,g);
   const draws=K.build(g,o.wallM);
   if(P.darts&&window.DARTS) safe0(()=>DARTS.build(g,rec,P,o.HC));   /* the dart board and its throwing line (js/enh/darts.js) */
-  CUR={key:rec.key,P,draws,mats:K.mats.concat(K.glow),cars:CUR_CARS};
-  return {mats:K.mats,draws,obs:P.obs.length}; }
+  let shopM=[]; if(P.shop) safe0(()=>{ const sg=new THREE.Group(); sg.position.set(P.O[0],0,-P.O[1]); sg.rotation.y=Math.atan2(P.Rt[1],P.Rt[0]); g.add(sg); P.shop.root=sg; shopM=P.shop.F.build(sg); });   /* in there: x = u, y = up, z = -v */
+  CUR={key:rec.key,P,draws,mats:K.mats.concat(K.glow,shopM),cars:CUR_CARS};
+  return {mats:K.mats.concat(shopM.filter(m=>m.emissive)),draws,obs:P.obs.length}; }
 // would a step from a to b ([lat, lng]) walk into a counter, a table, a partition…? (walk.js asks, like the rink's boards)
 function blocks(rec,a,b){ if(!CUR||!rec||CUR.key!==rec.key) return false; const P=CUR.P;
   const qa=P.uv((a[1]-rec.cx)*rec.kx,(a[0]-rec.cy)*rec.ky), qb=P.uv((b[1]-rec.cx)*rec.kx,(b[0]-rec.cy)*rec.ky), m=.18;

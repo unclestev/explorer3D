@@ -340,6 +340,7 @@ function poiAt(x,y,A,kx,ky){ const rad=Math.sqrt(A)*.5+3; for(const q of POIS) i
    residential land use up to 900 m2; unmapped land use up to 900 m2; commercial land use only the tiny ones; school / industrial grounds never. */
 const isHouseA=(h,b0,A,cx,cy,kx,ky)=>{ if(h>12||b0!==0||A<25) return false;
   const z=zoneAt(cx,cy,A,kx,ky); if(z==='school'||z==='industrial') return false;
+  if(z!=='residential'&&BIZ.some(q=>/^(ice_cream|cafe|coffee|bakery)$/.test(q[3]||q[2])&&Math.hypot((q[0]-cx)*kx,(q[1]-cy)*ky)<Math.sqrt(A)*.45)) return false;   /* a small ice cream stand or coffee hut is a shop, not a house (owner 2026-12-21) */
   if(A>100&&poiAt(cx,cy,A,kx,ky)) return z==='residential'&&A<=250;     // a home office or a corner shop in a house block
   if(z==='commercial') return A<=120;
   return A<=900; };

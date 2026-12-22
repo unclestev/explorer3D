@@ -60,7 +60,8 @@ const A=[
   {id:'walk',    g:'Getting around', label:'Get out and walk / back in', t:'press', run:()=>window.WALK&&WALK.toggle&&WALK.toggle()},
   {id:'jump',    g:'Getting around', label:'Jump', t:'press', run:()=>window.WALK&&WALK.jump&&WALK.jump(), note:'On foot, on land. Space, or the controller A / wheel ✕. Space still swings or shoots in golf, bowling, hockey and the gym'},
   {id:'shoot',   g:'Getting around', label:'Shoot: puck, basketball, dart or golf swing (hold)', t:'hold', note:'Hockey rinks, school gyms, bar dart boards; shares its button with the handbrake'},
-  {id:'grab',    g:'Getting around', label:'Pick up / put down ball, play darts, golf: check in / address the ball', t:'press', run:()=>(window.GOLF&&GOLF.act())||(window.RINK&&RINK.act())||(window.PLAY&&PLAY.act()), note:'Indoors on foot, or on a golf course. On a hockey rink: the next game (free skate, shootout, 1-on-1)'},
+  {id:'grab',    g:'Getting around', label:'Pick up / put down ball, order in a shop, play darts, golf: check in / address the ball', t:'press', run:()=>(window.GOLF&&GOLF.act())||(window.RINK&&RINK.act())||(window.PLAY&&PLAY.act()), note:'Indoors on foot, or on a golf course. On a hockey rink: the next game (free skate, shootout, 1-on-1)'},
+  {id:'sip',     g:'Getting around', label:'Sip your drink, eat your ice cream', t:'press', run:()=>window.SHOPS&&SHOPS.sip(), note:'After you buy something in a coffee shop or an ice cream shop: on foot, or in the car (tap the cup works too)'},
   {id:'deke',    g:'Getting around', label:'Hockey: deke (pull the puck across)', t:'press', run:()=>window.RINK&&RINK.deke(), note:'On a hockey rink'},
   {id:'glider',  g:'Getting around', label:'Hang glider',   t:'press', run:()=>typeof toggleGlider==='function'&&toggleGlider()},
   {id:'park',    g:'Car', label:'Park Assist (Explorer / Expedition): tap to scan, hold to park', t:'hold'},
@@ -93,7 +94,7 @@ const ACT={}; for(const a of A) ACT[a.id]=a;
    left, 23 Enter (middle of the dial), 24 PS; D-pad = one "hat" axis. */
 const DEFAULTS={
   keyboard:{
-    steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],jump:['Space'],grab:['Enter'], deke:['KeyE'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
+    steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],jump:['Space'],grab:['Enter'], sip:['Digit3'], deke:['KeyE'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
     engine:['KeyI'], carmenu:['Digit2'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
     jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],

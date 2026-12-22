@@ -20,7 +20,7 @@ function layersOf(part,fem,img){ const key=(fem?'f':'m')+part; if(BASE[key]) ret
   const [c,x]=canvasOf(img), im=x.getImageData(0,0,512,512), d=im.data, J=JEANS[fem?'female':'male'], skinBase=fem?[212,166,146]:[196,146,120];
   const layer=(of,pick,ratio)=>{ const at=[], w=[], l=[]; let sum=0;
     for(let y=0;y<512;y++) for(let X=0;X<512;X++){ const i=(y*512+X)*4, v=pick(X,y,d[i],d[i+1],d[i+2]); if(v>0){ const m=lum(d[i],d[i+1],d[i+2]); at.push(i); w.push(v); l.push(m); sum+=m; } }
-    const avg=at.length?sum/at.length:1; return {of,ratio,base:skinBase,at:Int32Array.from(at),w:Float32Array.from(w),l:Float32Array.from(l,m=>m/avg)}; };
+    const avg=at.length?sum/at.length:1; return {of,ratio,base:skinBase,at:Int32Array.from(at),w:Float32Array.from(w),l:Float32Array.from(l,m=>of==='hair'?Math.min(1.6,m/avg):m/avg)}; };   /* light streaks in a ponytail stay near the hair's own colour */
   const inJ=(X,y)=>J.some(q=>inBox(X,y,q));
   let L;
   if(part==='body') L=[

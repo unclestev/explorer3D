@@ -492,7 +492,10 @@ function* occJob(){
   const ox=S.lng*MLNG, oy=S.lat*MLAT, RB=700, pos=[], idx=[], seen=new Set(), e0=terrainOn?(map.transform.elevation||0):0; let n=0;
   const ir=window.WALK&&WALK.inside&&WALK.inside.rec;                                               // the building you're inside (js/enh/walk.js): not a blocker
   const pk=window.WALK&&WALK.peek&&WALK.peek.r, recs=[ir,pk].filter(Boolean);                       /* nor the one you look into through an open door: its room's own shell blocks instead */
-  const mine=ring=>{ if(!recs.length) return false; let x=0,y=0; const n=ring.length-1; for(let i=0;i<n;i++){ x+=ring[i][0]; y+=ring[i][1]; } return recs.some(q=>WALK.inRec(q.parent||q,y/n,x/n)); };   /* a shop in a strip (js/enh/interiors.js units): the whole building */
+  const mine=ring=>{ if(!recs.length) return false; let x=0,y=0; const n=ring.length-1; for(let i=0;i<n;i++){ x+=ring[i][0]; y+=ring[i][1]; } const inn=(X,Y)=>recs.some(q=>WALK.inRec(q.parent||q,Y,X)); if(inn(x/n,y/n)) return true;
+    /* an L-shaped building's middle can lie outside it (its own blocker then stood across the room): ask about the middle of its biggest triangle */
+    if(Math.abs(x/n*MLNG-ox)>150||Math.abs(y/n*MLAT-oy)>150) return false; const Q=ring.slice(0,-1).map(c=>new THREE.Vector2(c[0]*MLNG-ox,c[1]*MLAT-oy)); let best=0, at=null; try{ for(const t of THREE.ShapeUtils.triangulateShape(Q,[])){ const [A,B,C]=t.map(i=>Q[i]), w=Math.abs((B.x-A.x)*(C.y-A.y)-(B.y-A.y)*(C.x-A.x)); if(w>best){ best=w; at=[(A.x+B.x+C.x)/3,(A.y+B.y+C.y)/3]; } } }catch(e){}
+    return !!at&&inn((at[0]+ox)/MLNG,(at[1]+oy)/MLAT); };   /* a shop in a strip (js/enh/interiors.js units): the whole building */
   for(const [f,hk] of occFeatures()){ if(++n%40===0) yield; const g=f.geometry; if(!g) continue; const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
     const pr=f.properties||{}; let h,h0;
     if(hk!=='b'&&recs.some(q=>pr.bk===q.key||(q.keys||[]).includes(pr.bk))) continue;   /* a store's entrance pieces count as the store */

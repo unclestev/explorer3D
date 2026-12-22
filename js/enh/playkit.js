@@ -113,9 +113,9 @@ window.PLAY={register:g=>games.push(g),step,bodyShown,drop,leave,
   act(){ for(const g of games) if(g.act&&g.act()) return true; return false; },
   busy:()=>!!(cur&&cur.busy&&cur.busy()),                                          /* SHOOT belongs to the game: no jumping */
   locked:()=>games.some(g=>g.locked&&g.locked()),                                  /* your feet are planted (at the oche) */
-  blocks:(rec,a,b)=>games.some(g=>g.blocks&&g.blocks(rec,a,b)),                    /* a step into something solid (the ball cart) */
+  blocks:(rec,a,b)=>{ for(const g of games){ const r=g.blocks&&g.blocks(rec,a,b); if(r) return r; } return false; },                    /* a step into something solid (the ball cart) */
   setHeld:v=>{ other=!!v; },
-  clamp,ease,mix,pingpong,arms,eye,toRoom,draw,sfx};
+  clamp,ease,mix,pingpong,arms,eye,toRoom,draw,sfx,tone,noise};
 const prev=window.onModeChange;                                                   // back in the car: put everything away
 window.onModeChange=(m,was2)=>{ if(prev) prev(m,was2); if(m!=='walk') leave(); };
 })();

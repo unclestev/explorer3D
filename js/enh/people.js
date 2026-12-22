@@ -888,14 +888,15 @@ function ballHand(J,side,c,r,from,finger,pole){
   const h=setHand(J,side,F,N,wrist,pole); if(h) fingersOut(h,c,r,0,1);
 }
 /* a hand round a shaft: `at` on its centre line, the thumb toward `along`, the palm facing `palm` */
-function shaftHand(J,side,at,along,palm,pole,r){
+function shaftHand(J,side,at,along,palm,pole,r,fold){
   const H=handBones(J,side); if(!H) return;
   const s=along.clone().normalize(), N=palm.clone().addScaledVector(s,-palm.dot(s)).normalize(), F=new THREE.Vector3().crossVectors(s,N).multiplyScalar(H.flip);
   const k=new THREE.Vector3(); H.hand.getWorldScale(k);
   const wrist=at.clone().addScaledVector(N,-(r+.014)*H.u).addScaledVector(F,-.9*H.len*k.x);
   const h=setHand(J,side,F,N,wrist,pole); if(!h) return;
-  for(let i=1;i<5;i++) bendFinger(H,i,h.F,h.N,null,0,[1.05,1.45,1.1]);
-  bendFinger(H,0,h.A.clone().addScaledVector(h.F,.5).normalize(),h.N,null,0,[.35,.55,.5]);
+  for(let i=1;i<5;i++) bendFinger(H,i,h.F,h.N,null,0,fold||[1.05,1.45,1.1]);
+  if(fold) bendFinger(H,0,h.N.clone().addScaledVector(h.A,.5).addScaledVector(h.F,.2+Math.max(0,.038-r)*22).normalize(),h.F,null,0,[.05,.4,.45]);      /* round a cup: the thumb goes round the near side */
+  else bendFinger(H,0,h.A.clone().addScaledVector(h.F,.5).normalize(),h.N,null,0,[.35,.55,.5]);
   return h;
 }
 /* where the middle of a shaft held by this hand really is (an arm that can't quite reach leaves it short) */
@@ -1057,6 +1058,13 @@ function fpArms(){
     }
     rig.updateWorldMatrix(true,true);
   }
+  /* a cup, a cone: held round, `at` on its middle line, `along` up it. Gives back where the middle of the hold really is (eye frame) */
+  function grip(side,at,along,palm,pole,r,fold){
+    if(!ready()){ seat(); return null; }
+    seat(); const J=rig.userData; restArm(J,side); rig.updateWorldMatrix(true,true);
+    const h=shaftHand(J,side,worldPt(at),worldDir(along),worldDir(palm),worldPt(pole),r,fold); if(!h) return null;
+    const p=group.worldToLocal(gripPoint(h,r)); return [p.x,p.y,p.z];
+  }
   function aim(side,wrist,rot,pole){
     const J=rig.userData; if(!ready()){ seat(); return; }
     seat();
@@ -1084,6 +1092,7 @@ function fpArms(){
       /* an empty hand: wrist position, finger and palm directions, how far the fingers fold */
       pose(wrist,finger,palm,pole,curl){ place(side,finger,palm,pole,null,wrist,curl==null?.25:curl); },
       pinch(at,pole){ pinch(at,pole); },
+      grip(at,along,palm,pole,r,fold){ return grip(side,at,along,palm,pole,r,fold); },
       show(v){ state[side].hide=!v; }};
   }
   function drop(){ const i=listeners.indexOf(seat); if(i>=0) listeners.splice(i,1); dispose(rig); }
@@ -1107,8 +1116,64 @@ function sit(root,seat){ const J=root.userData; if(!J||!J.skinned) return;
   armToSkin(J,'L',-.13*k,J.met.hip+.16,-.30*k,[-.36*k,J.met.hip+.22,.08]); armToSkin(J,'R',.13*k,J.met.hip+.16,-.30*k,[.36*k,J.met.hip+.22,.08]);
   relax(J,'L',.3); relax(J,'R',.3); placeWrist(J);
 }
+/* ---------- people who do things (js/enh/shops.js) ----------
+   One arm over whatever pose the figure is in. Everything is in the figure's own frame, metres: x right, y up, z minus = ahead.
+   a = {at, t: how much of it (0..1), and either r (hold something this thick; along = which way it stands, palm, fold) or finger + palm + curl (a free hand)}.
+   With r it gives back where the middle of the hold really is. */
+const ARMB={};
+const cupFold=r=>{ const t=clamp((r-.02)/.018,0,1); return [mixN(.95,.62,t),mixN(1.2,.8,t),mixN(.9,.6,t)]; };   /* the thinner it is, the more the fingers close */
+function arm(root,side,a){
+  const J=root.userData; if(!J||!J.skinned||!a) return null; const sx=side==='L'?-1:1, t=a.t==null?1:a.t; if(t<=.002) return null;
+  root.updateWorldMatrix(true,true); const top=side==='L'?J.shL:J.shR, bones=J['arm'+side]||(J['arm'+side]=(()=>{ const b=[]; top.traverse(o=>{ if(o.isBone) b.push(o); }); return b; })()), was=t<.998?bones.map(b=>b.quaternion.clone()):null;
+  for(const b of bones) if(b.userData.rq) b.quaternion.copy(b.userData.rq); top.updateWorldMatrix(true,true);
+  const pt=v=>root.localToWorld(new THREE.Vector3(v[0],v[1],v[2])), dir=v=>new THREE.Vector3(v[0],v[1],v[2]).transformDirection(root.matrixWorld);
+  const pole=pt(a.pole||[sx*.62,a.at[1]-.42,.12]); let h;
+  if(a.r!=null) h=shaftHand(J,side,pt(a.at),dir(a.along||[0,1,0]),dir(a.palm||[-sx,0,-.25]),pole,a.r,a.fold||cupFold(a.r));
+  else { h=setHand(J,side,dir(a.finger||[0,-.2,-1]),dir(a.palm||[-sx,-.4,0]),pt(a.at),pole); if(h) fingersOut(h,null,0,a.curl==null?.3:a.curl,.4); }
+  if(was){ bones.forEach((b,i)=>{ const q=b.quaternion.clone(); b.quaternion.copy(was[i]).slerp(q,t); }); top.updateWorldMatrix(true,true); }
+  if(!h||a.r==null) return null;
+  const H=h.H, q=new THREE.Quaternion(); H.hand.getWorldQuaternion(q); h.F=H.F.clone().applyQuaternion(q); h.N=H.N.clone().applyQuaternion(q);
+  const p=root.worldToLocal(gripPoint(h,a.r)); return [p.x,p.y,p.z]; }
+/* the whole figure: walking or standing (gv, phase), sat down by `sit` (0..1) on a seat `seat` metres up, leaning ahead, turned at the
+   waist, the head toward look = [left +, up +], then the arms L and R. Gives back where each hand holds its thing: {L, R} */
+function act(root,st){
+  const J=root.userData; if(!J||!J.skinned) return {}; const s=J.fig.scale.x, k=mk(J), t=st.sit||0;
+  gaitSkin(J,{gv:st.gv||0,phase:st.gv?st.phase:PH0});
+  if(t>0){ const y0=(st.seat-J.met.hip*s)*t; J.fig.position.y=y0; J.fig.updateWorldMatrix(true,true); const floor=-y0/s+ank(J);
+    legToSkin(J,'L',-.11*k,floor,-.40*k*t,0); legToSkin(J,'R',.11*k,floor,-.40*k*t,0);
+    if(!st.L) armToSkin(J,'L',-.14*k,mixN(.86*k,J.met.hip+.12,t),-.30*k*t,[-.36*k,J.met.hip+.22,.08]); if(!st.R) armToSkin(J,'R',.14*k,mixN(.86*k,J.met.hip+.12,t),-.30*k*t,[.36*k,J.met.hip+.22,.08]); }
+  const pit=figAxis(J.fig,1,0,0), yaw=figAxis(J.fig,0,1,0);
+  if(st.lean){ addWorldRot(J.spine,pit,-st.lean*.55); addWorldRot(J.spine2,pit,-st.lean*.45); }
+  if(st.twist){ addWorldRot(J.spine1,yaw,st.twist*.5); addWorldRot(J.spine2,yaw,st.twist*.5); }
+  const y=(st.look?st.look[0]:0)-(st.twist||0), p=(st.look?st.look[1]:0)+(st.lean||0)*.8;
+  if(y||p){ const ax=pit.clone().applyAxisAngle(yaw,st.look?st.look[0]:0); for(const [b,w] of [[J.neck,.45],[J.head,.55]]){ addWorldRot(b,yaw,y*w); addWorldRot(b,ax,p*w); } }
+  const o={L:arm(root,'L',st.L),R:arm(root,'R',st.R)}; placeWrist(J); return o; }
+
+/* ---------- an apron ----------
+   Cut from the figure's own clothes: the part of its surface in front, moved out by a few millimetres and moving with the same bones, so
+   it can't stick out or sink in. The picture on it (its outline, pocket, stitches) is laid on flat from the front. */
+function apronCut(J){ const key='apron'+(J.met&&J.met.key||J.gender); if(ARMB[key]) return ARMB[key];
+  resetSkin(J); const root=J.root, v=new THREE.Vector3(), out=[], k=J.fig.scale.x*mk(J)*MODEL_H; root.updateWorldMatrix(true,true); root.updateMatrixWorld(true); const inv=root.matrixWorld.clone().invert();
+  J.model.traverse(m=>{ if(!m.isSkinnedMesh) return; const nm=(Array.isArray(m.material)?m.material.map(q=>q.name).join(' '):m.material&&m.material.name||'').toLowerCase(); if(/head|hair|opacity/.test(nm)) return;
+    const g=m.geometry, n=g.attributes.position.count, P=[], arm=m.skeleton.bones.map(b=>/upperarm|forearm|hand|finger/i.test(b.name)), si=g.attributes.skinIndex, sw=g.attributes.skinWeight, W=[];
+    for(let i=0;i<n;i++){ m.boneTransform(i,v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); P.push([v.x/k,v.y/k,v.z/k]); let w=0; for(const c of ['getX','getY','getZ','getW']) if(arm[si[c](i)]) w+=sw[c](i); W.push(w); }
+    const I=g.index?g.index.array:Array.from({length:n},(_,i)=>i), idx=[], map=new Map(), at=i=>{ let q=map.get(i); if(q==null) map.set(i,q=map.size); return q; };
+    for(let i=0;i<I.length;i+=3){ const a=I[i],b=I[i+1],c=I[i+2], A=P[a],B=P[b],C=P[c], y=(A[1]+B[1]+C[1])/3; if(y<.44||y>.86||W[a]>.35||W[b]>.35||W[c]>.35||Math.max(Math.abs(A[0]),Math.abs(B[0]),Math.abs(C[0]))>.14) continue;
+      const nz=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]); if(nz>=0) continue;      /* facing ahead (-z) only */
+      idx.push(at(a),at(b),at(c)); }
+    if(!idx.length) return; const src=[...map.keys()], G=new THREE.BufferGeometry(), N=g.attributes.normal;
+    /* metres of this geometry's own units */
+    const e=(()=>{ const a=I[0], b=I[1], p=g.attributes.position, d=Math.hypot(p.getX(a)-p.getX(b),p.getY(a)-p.getY(b),p.getZ(a)-p.getZ(b)), D=Math.hypot(P[a][0]-P[b][0],P[a][1]-P[b][1],P[a][2]-P[b][2])*k; return d/(D||1); })();
+    const pos=[],nor=[],uv=[],sI=[],sW=[]; for(const i of src){ const x=N.getX(i),y=N.getY(i),z=N.getZ(i), p=g.attributes.position; pos.push(p.getX(i)+x*.009*e,p.getY(i)+y*.009*e,p.getZ(i)+z*.009*e); nor.push(x,y,z); uv.push(.5-P[i][0]/.28,(P[i][1]-.44)/.42); sI.push(si.getX(i),si.getY(i),si.getZ(i),si.getW(i)); sW.push(sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)); }
+    G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(sI,4)); G.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sW,4)); G.setIndex(idx);
+    out.push([m.name,G]); });
+  return ARMB[key]=out; }
+function apron(root,mat){ const J=root.userData; if(!J||!J.skinned) return []; J.root=root; const made=[], cut=apronCut(J);
+  const all=[]; J.model.traverse(m=>{ if(m.isSkinnedMesh) all.push(m); });
+  for(const [nm,G] of cut){ const m=all.find(q=>q.name===nm); if(!m) continue; const a=new THREE.SkinnedMesh(G,mat); a.name='apron'; a.position.copy(m.position); a.quaternion.copy(m.quaternion); a.scale.copy(m.scale); a.bind(m.skeleton,m.bindMatrix); a.frustumCulled=false; m.parent.add(a); made.push(a); }
+  return made; }
 window.PEOPLE={
-  extra, sit,
+  extra, sit, act, arm, apron, cupFold,
   look:()=>sanitize(LOOK), set:setLook, build, attach, mount, pose, wave, golf, bowl, eye,
   mat:name=>playerMats()[name]||null, fpArms,
   onChange:fn=>{ listeners.push(fn); },
