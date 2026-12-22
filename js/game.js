@@ -674,6 +674,7 @@ function loadModel(key){
   gltfReady().then(()=>{ try{ go(); }catch(e){ loadModel.busy=null; console.warn('car model',e); } },()=>{ loadModel.busy=null; console.warn('GLTFLoader could not load: the 3D SUV stands in'); });
 }
 // every frame for a model car: show it (or the SUV until it has loaded), spin/steer its wheels, light its lamps
+const spun=front=>S.wd&&S.wsDrv&&(S.wsDrv==='awd'||(S.wsDrv==='fwd')===!!front)?S.wd:0;   // how much further the driven wheels have turned than the road went by
 function placeModel(braking,show){
   const md=MODELS[CARKEY];
   if(PHOTO.mesh&&PHOTO.mesh.visible) PHOTO.mesh.visible=false; if(PHOTO.fm&&PHOTO.fm.visible) PHOTO.fm.visible=false;
@@ -681,7 +682,7 @@ function placeModel(braking,show){
   suv.visible=!md; if(!show) return;
   if(!md){ if(paint.color.getHex()!==CARSPEC.paint) paint.color.setHex(CARSPEC.paint); body.visible=true; return; }
   body.visible=true;
-  if(mode==='car') for(const w of md.wheels){ w.o.rotation.x=S.dist/md.r; w.o.rotation.y=w.front?-S.steer:0; }
+  if(mode==='car') for(const w of md.wheels){ w.o.rotation.x=(S.dist+spun(w.front))/md.r; w.o.rotation.y=w.front?-S.steer:0; }
   const hemi=scene.children.find(o=>o&&o.isHemisphereLight), b=Math.max(.32,Math.min(1,(hemi?hemi.intensity:.85)/.85+.08));
   const night=!carDark()&&tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b+(carDark()?4:0);   // only touch materials when something changed
   if(Math.abs(lit-md.lit)>.01){ md.lit=lit;
@@ -988,7 +989,7 @@ function wxGrip(){
   if(c===56||c===57||c===66||c===67) return .35;                   // freezing rain / drizzle: ice
   return W.type==='snow' ? .55-.15*i : .9-.2*i;                    // snow .40-.55, rain .70-.90
 }
-const rad=d=>d*Math.PI/180;
+const rad=d=>d*Math.PI/180, clamp01=x=>Math.max(0,Math.min(1,x));
 const CAM_IN=Math.log2(1.6);   // ~0.68 zoom levels: the old car size, as camera distance
 const mpp=(lat,z)=>78271.517*Math.cos(rad(lat))/Math.pow(2,z);
 let roadFails=0, miss=0;
@@ -1642,7 +1643,18 @@ function stepPart(now,dt,fin,tot){
      held to about half the car's pull, easing to full by ~3/4 of top speed; Sport is the car as it was */
   const chill=!!PF&&isTesla(CARKEY)&&window.DRIVE&&DRIVE.mode==='chill'; let gx=gas, ck=1;
   if(chill){ S.cg=S.cg||0; S.cg+=(Math.max(gas,0)-S.cg)*Math.min(1,dt*(gas>S.cg?1.8:9)); gx=Math.pow(S.cg,1.35); ck=.5+.5*Math.min(1,Math.max(S.v,0)/(PF.top*.75)); } else S.cg=Math.max(gas,0);
-  if(gas>0.05){
+  /* which wheels the engine turns, and whether the tyres let go (js/tires.js): cars only. Autopilot, Park Assist and a car wash always have
+     traction control. TY = {on: sliding, vy, ws}; TS = this car's layout; free = nothing holds the wheelspin back */
+  const TY=PF&&!sled?(S.ty=S.ty||{on:false,vy:0,ws:0}):null, D0=window.DRIVE, TS=TY&&TIRES.setup(CARKEY,D0&&D0.wheels,D0&&D0.tc), helped=!!(window.AUTO&&AUTO.on||window.PARK&&PARK.active||window.WASH&&WASH.ride);
+  const free=!!TY&&!TS.tc&&!helped; let slid=null, thr=0, aT=0;
+  if(!TY) S.ty=null; else if(helped&&TY.on){ TY.on=false; TY.ws=0; }
+  if(TY&&!TY.on&&(TY.ws>.5||hand&&!helped&&Math.abs(S.v)>2.5)) TY.on=true;
+  if(free&&gas>.05&&(S.v>=0||TY.on)){ const r=clamp01(S.v/PF.top), t1=Math.min(1,gx*1.25); thr=t1+(Math.min(1,gx*2)-t1)*r*r; }
+  if(TY&&(TY.on||thr>0||TY.ws>0&&free)){ slid=TIRES.step(TY,{u:S.v,yr:S.yr||0,steer:S.steer,t:thr,hand:hand&&TY.on,drv:TS.drv,pull:TIRES.pull(TS.own,TS.drv,PF.a0,TS.hold)*ck,punch:TS.punch*ck,pm:PF.pm*ck,
+      A:HANDLING.latMax('car',mu,S.v,SPEEDUP),mu,L:WB,world:SPEEDUP},dt); aT=(slid.u-S.v)/dt; }
+  const loose=!!slid&&TY.on&&Math.hypot(S.v,TY.vy)>1.5;                // mid-slide the brake key brakes, it doesn't select reverse
+  if(thr>0){}                                                       // the tyres have already answered the gas
+  else if(gas>0.05){
     if(PF&&S.v>=0){ const r=Math.min(S.v/PF.top,1), t1=Math.min(1,gx*1.25);   // a firm press is full power; near the top
       // speed any press of half the pedal or more counts as full, so the top speed is reachable with a normal press
       a=(t1+(Math.min(1,gx*2)-t1)*r*r)*Math.min(PF.a0*mu*ck,PF.pm*ck/Math.max(S.v,.5)); }
@@ -1650,8 +1662,10 @@ function stepPart(now,dt,fin,tot){
       // the drag there, so any firm press (half the pedal or more) keeps pulling to vtop; how hard you press sets how quickly
       a=gas*12*(1-r*r)+Math.min(1,gas*2)*(.35+.0032*vtop*vtop)*r*r; }
     else { a=gas*(S.v<0?30*mu*bw:12)*pw*(1-Math.min(S.v/vmax,1)**2); if(S.v<-.05) braking=true; } }   /* gas against a reversing car: that's braking */
+  else if(gas<-.05&&loose){ a-=Math.sign(S.v)*Math.min(28*-gas*mu*bk,Math.abs(S.v)/dt); braking=true; }
   else if(gas<-0.05){ if(S.v>.5){a=-28*(-gas)*mu*bk;braking=true;} else { a=gas*14*pw*(sled?.4:1); if(S.v>.05) braking=true; } }   /* brake lights on until the car has stopped (owner 2026-12-13) */
-  if(hand){a-=Math.sign(S.v)*30*mu*bk; braking=Math.abs(S.v)>.5;}
+  a+=aT;                                                            // what the tyres did
+  if(hand){ if(!(slid&&TY.on)) a-=Math.sign(S.v)*30*mu*bk; braking=Math.abs(S.v)>.5;}   // a car's handbrake holds only the back wheels (js/tires.js)
   const SF=REAL&&window.FEEL&&!boat&&!tractor?FEEL.surf:null;       // realistic driving: what the tyres are on (js/enh/feel.js)
   const cap=boat?BOATMAX:tractor?vmax:(SF?(SF.cap||Math.max(MAXV,vtop||0)):(onRoad?Math.max(MAXV,vtop||0):34));
   // an electric car's regenerative braking off the pedal (Model Y: about 0.17 g at speed, fading out below ~8 mph, as the real one does);
@@ -1684,14 +1698,14 @@ function stepPart(now,dt,fin,tot){
   if(REAL&&terrainOn&&!boat&&Math.abs(S.v)>.3) a-=5*Math.sin(S.sp);      // hills: slower up, faster down (Medium/High graphics, where the ground has height)
   if(wBrake>.03){ const dec=28*Math.min(1,wBrake*1.15)*mu*bk; braking=true;                 /* lit the whole time the pedal is pressed, even stopped (owner 2026-12-13) */   // the wheel's brake: slows to a stop and holds there, never reverses
     if(Math.abs(S.v+a*dt)<=dec*dt&&Math.abs(gas)<=wBrake){ S.v=0; a=0; } else a-=Math.sign(S.v||1)*dec*(S.v===0?0:1); }
-  const prevV=S.v; S.v+=a*dt; if(prevV*S.v<0&&(Math.abs(gas)<.05||wBrake>.03||S.regenA>0)) S.v=0;
+  const prevV=S.v; S.v+=a*dt; if(prevV*S.v<0&&!loose&&(Math.abs(gas)<.05||wBrake>.03||S.regenA>0)) S.v=0;
   if(S.hold) S.v=0;                                                     /* Hold: stays put until the pedal is pressed */
   if(S.regenLit) braking=true;
-  if((WA||isEV)&&S.v<-7) S.v=Math.min(-7,S.v+12*dt);                 // reverse in an automatic (and the Model Y on the keys) tops out around 15 mph
+  if((WA||isEV)&&S.v<-7&&!loose) S.v=Math.min(-7,S.v+12*dt);                 // reverse in an automatic (and the Model Y on the keys) tops out around 15 mph
   if(S.v>cap) S.v=Math.max(cap,S.v-25*dt);                     // ease down to a lower cap instead of snapping
   if(S.inWater&&!boat&&!sled) S.v=Math.max(-2,Math.min(2.4,S.v));
   if(sled&&S.v<-4.5) S.v=Math.min(-4.5,S.v+12*dt);                   // the snowmobile's reverse: a walking-pace crawl (~10 mph at most)
-  S.v=Math.max(-REVMAX*pw,Math.min(vtop||MAXV,S.v)); if(Math.abs(S.v)<.05&&Math.abs(gas)<.05)S.v=0;
+  S.v=Math.max(TY&&prevV<-REVMAX?(loose?-60:Math.min(-REVMAX,prevV+20*dt)):loose?-60:-REVMAX*pw,Math.min(vtop||MAXV,S.v));   /* spun round and sliding backwards is not reverse gear */ if(Math.abs(S.v)<.05&&Math.abs(gas)<.05&&!loose)S.v=0;
   if(every('grip',2)){ const wg=wxGrip(), k=wg>=.95?0:wg>=.62?1:2;               // tell the driver once when the road turns wet or slick
     if(k!==step.gripK){ if(k>(step.gripK||0)) toast(k===1?'🌧️ Wet road — brake earlier':'❄️ Slick road — brake much earlier, turn gently',3500); step.gripK=k; } }
 
@@ -1700,7 +1714,7 @@ function stepPart(now,dt,fin,tot){
   // shrinking; keys / touch / autopilot keep the assisted lock that eases off with speed
   const wheelIn=!!(WH&&WH.ok)&&Math.abs(kS)<.05&&Math.abs(tSteer)<=.05&&!(window.AUTO&&AUTO.on)&&!(window.PARK&&PARK.active)&&!boat&&!(REAL&&WH.pad);   /* a controller's stick is short: it gets the assisted lock too */
   const lock=boat?rad(30)/(1+Math.abs(S.v)/12):wheelIn?rad(450/15.5):steerLock(S.v);
-  S.steer+=(st*lock-S.steer)*Math.min(1,dt*(wheelIn?24:9));
+  S.steer+=(Math.max(-STEER_MAX,Math.min(STEER_MAX,st*lock+(TY&&!wheelIn?TIRES.caster(TY,S.v):0)))-S.steer)*Math.min(1,dt*(wheelIn?24:9));
   let skid=0, slide=0;                                               // slide: the part of the skid that comes from cornering
   if(REAL&&mode==='car'&&!boat){ const av=Math.abs(S.v), latA=av*av*Math.abs(Math.tan(S.steer))/WB;   // cornering force, speedometer units
     skid=Math.max(0,Math.min(1,(latA-9.5*mu)/4));                      // beyond ~1 g x grip the tyres let go
@@ -1708,7 +1722,12 @@ function stepPart(now,dt,fin,tot){
     slide=skid;
     if(braking&&av>5&&(hand||-gas>.85*Math.min(1,mu+.15))) skid=Math.max(skid,Math.min(1,av/15));   // stamping on the brake
     if(sled){ if(skid>0) S.v*=1-.22*skid*dt; }
-    else if(slide>0) S.v-=Math.sign(S.v)*Math.min(av,2.2*SPEEDUP*slide*Math.min(1,mu)*dt); }   // front tyres dragged sideways slow the car (the brakes do their own slowing)
+    else if(slide>0&&!(slid&&TY.on)) S.v-=Math.sign(S.v)*Math.min(av,2.2*SPEEDUP*slide*Math.min(1,mu)*dt); }   // front tyres dragged sideways slow the car (the brakes do their own slowing)
+  /* wheelspin and slides (js/tires.js) smoke and mark the road like any other skid. With traction control a hard launch only chirps */
+  S.ws=0; S.burn=0;
+  if(TY){ if(!free){ const over=gas>.8&&S.v>=0&&S.v<5&&!helped&&TS.punch>PF.a0*mu*1.1; if(!TY.on) TY.ws=over?Math.min(.45*(1-S.v/6),TY.ws+3*dt):Math.max(0,TY.ws-3*dt); }
+    S.ws=TY.ws; S.wsDrv=TS.drv; S.wd=(S.wd||0)+TY.ws*dt; S.burn=free?clamp01((TY.ws-.8)/5):clamp01((TY.ws-.1)/.35)*.35;
+    if(TY.on) skid=Math.max(skid,clamp01((Math.abs(slid?slid.rear:0)-.1)/.35)*clamp01(Math.hypot(S.v,TY.vy)/3)); skid=Math.max(skid,free?S.burn:0); }
   S.skid=skid;
   /* tyre SQUEAL is rarer than the skid itself (owner 2026-12-12: "too much"): only a very sharp turn or a full stop at highway speed. 0 below ~54 mph */
   let sq=0;
@@ -1716,23 +1735,26 @@ function stepPart(now,dt,fin,tot){
     sq=Math.max(0,Math.min(1,(latA-13)/4));
     if(braking&&(hand||-gas>.85||wBrake>.85)) sq=1;
     sq*=fast; }
-  S.squeal=sq;
+  if(TY&&TY.on) sq=Math.max(sq,.4*skid); S.squeal=Math.max(sq,.5*S.burn);
   /* the tyres hold only so much: past that the car runs wide however far you turn the wheel, so slow down for the bend (js/handling.js) */
+  if(TY&&slid&&TY.on&&TIRES.done(TY,S.v,slid.rear,hand)) TY.on=false;
   const kv=REAL&&!boat?HANDLING.curve(S.v,S.steer,WB,HANDLING.latMax(sled?'sled':tractor?'tractor':'car',mu,S.v,SPEEDUP)):Math.tan(S.steer)/WB;
   const yrT=(boat?S.v/7*Math.tan(S.steer):S.v*SPEEDUP*kv)*(sled?1+.3*skid:1-.35*(skid>slide?skid:0));   // turn at the speed the world actually moves (a sliding sled's tail swings it round further)
   S.yr=REAL&&!boat?(S.yr||0)+(yrT-(S.yr||0))*Math.min(1,dt/(sled?.2:HANDLING.turnLag(S.v))):yrT;  // realistic: the turn builds over ~0.1 s (tyres, weight), not instantly; skis on snow a little slower
+  if(TY&&TY.on&&slid) S.yr=slid.yr; else if(TY) TY.vy*=Math.exp(-8*dt);
   S.hdg+=S.yr*dt*180/Math.PI;
   // snowmobile drift: when the track lets go the nose points further into the turn than the sled is going (it slides
   // a little sideways, up to ~25°), and the slide settles back as the track bites again
-  if(sled&&REAL){ const tg=Math.sign(S.yr)*skid*.44, sl=S.slip||0; S.slip=sl+(tg-sl)*Math.min(1,dt*(Math.abs(tg)>Math.abs(sl)?3.2:1.2+2*mu)); } else S.slip=0;
+  if(sled&&REAL){ const tg=Math.sign(S.yr)*skid*.44, sl=S.slip||0; S.slip=sl+(tg-sl)*Math.min(1,dt*(Math.abs(tg)>Math.abs(sl)?3.2:1.2+2*mu)); }
+  else S.slip=TY&&Math.abs(TY.vy)>.02?-Math.atan(TY.vy/(Math.abs(S.v)>.01?S.v:.01)):0;      // a sliding car goes one way and points another
 
   // move, with collision against buildings & water
-  const dm=S.v*dt*SPEEDUP, h=rad(S.hdg)-(S.slip||0);                  // a sliding snowmobile goes where it's heading less its slide
+  const side=TY?TY.vy:0, dm=(S.v<0?-1:1)*Math.hypot(S.v,side)*dt*SPEEDUP, h=rad(S.hdg)-(S.slip||0);                  // a sliding snowmobile goes where it's heading less its slide
   let nLat=S.lat+Math.cos(h)*dm/111320, nLng=S.lng+Math.sin(h)*dm/(111320*Math.cos(rad(S.lat)));
   let blocked=false, inBuilding=false; const CKP=!!(window.COCKPIT&&COCKPIT.on), QG=QGEO();   // QG: answer from the map data, not the screen   // cockpit view (js/enh/cockpit.js): the car is under the camera, off screen
   // realistic driving: buildings, trees and traffic are solid. The car is drawn larger than life (EXAG), so its nose is too.
   const SOLID=REAL&&(mode==='car'||mode==='tractor'), NOSE=(mode==='tractor'?3.6:2.4)*(SOLID?Math.max(1,EXAG*.85):1);
-  if(Math.abs(S.v)>(SOLID?.05:.5) && styleReady && blockIds.length){
+  if(Math.hypot(S.v,side)>(SOLID?.05:.5) && styleReady && blockIds.length){
     const ahead=[nLng+Math.sin(h)*NOSE/(111320*Math.cos(rad(S.lat)))*Math.sign(S.v), nLat+Math.cos(h)*NOSE/111320*Math.sign(S.v)];
     // garages (js/enh/garage.js): through an open door and around inside one, its walls rule instead of the house's
     let gg=mode==='car'&&window.WASH?WASH.gate(S.lat,S.lng,nLat,nLng,ahead):null;           // car washes (js/enh/carwash.js): the lane through a tunnel
@@ -1740,7 +1762,7 @@ function stepPart(now,dt,fin,tot){
     if(!gg&&mode==='car'&&window.GARAGE) gg=GARAGE.gate(S.lat,S.lng,nLat,nLng,ahead);
     /* the whole car against the walls (js/enh/walls.js): a glancing touch slides along, square on stops below */
     const wl=!gg&&SOLID&&window.WALLS&&!(window.WASH&&WASH.ride)?WALLS.touch(S.lng,S.lat,nLng,nLat,h,NOSE,S.v,dt):null;
-    if(wl&&!wl.stop){ const sp=Math.abs(S.v); if(window.FEEL) FEEL.scrape(sp,wl.into); nLng=wl.lng; nLat=wl.lat; S.v=wl.v; S.hdg+=wl.turn; step.bid=null; }
+    if(wl&&!wl.stop){ const sp=Math.abs(S.v); if(window.FEEL) FEEL.scrape(sp,wl.into); nLng=wl.lng; nLat=wl.lat; if(TY) TY.vy*=sp>.05?Math.min(1,Math.abs(wl.v)/sp):0; S.v=wl.v; S.hdg+=wl.turn; step.bid=null; }
     else if(wl){ blocked=true; step.bid=null; }
     const p=gg||wl?null:map.project(ahead);
     // tall extrusions overlap the car on screen, so candidates are filtered by real footprint under the car's nose.
@@ -1763,7 +1785,7 @@ function stepPart(now,dt,fin,tot){
   if(!blocked&&SOLID&&window.WATERPARKS&&Math.abs(S.v)>.05){ const sg=Math.sign(S.v), k=111320*Math.cos(rad(S.lat));   /* water-park fences (js/enh/waterparks.js) */
     if(WATERPARKS.cross(S.lat,S.lng,nLat+Math.cos(h)*NOSE*sg/111320,nLng+Math.sin(h)*NOSE*sg/k)) blocked=true; }
   step.crashT=(step.crashT||0)-dt;
-  if(blocked){ const sp=Math.abs(S.v);                             // thud, a little debris, bounce back off the wall
+  if(blocked){ const sp=Math.hypot(S.v,side); if(TY){ TY.vy=0; TY.on=false; TY.ws=0; }                            // thud, a little debris, bounce back off the wall
     if(sp>1.5&&smashCool<=0){ spawn(Math.min(24,4+Math.floor(sp*1.2)),Math.min(10,2+Math.floor(sp*.4)),S.v>=0?-1:1); smashCool=.35;
       if(window.FEEL) FEEL.impact(sp,'wall'); else shake=Math.max(shake,.5); if(sp>4) step.crashT=.6; }
     S.v=-Math.sign(S.v)*Math.min(sp*.25,3); }
@@ -1848,7 +1870,7 @@ function stepPart(now,dt,fin,tot){
   }
 
   // camera: lagged chase, zooms out with speed
-  const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*7));
+  const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*(S.ty&&S.ty.on?3.2:7)));   // in a slide the view swings round later, so you see the car turn
   // the camera sits closer (CAM_IN) so the real-size car looks as big on screen as the old 1.6x one did; the extra closeness
   // fades out with speed, so at speed you see as far ahead as before
   const spdF=Math.min(Math.abs(S.v)/MAXV,1), tz=19.3+zoomOff+CAM_IN*(1-spdF)-spdF*2.0; S.zoom+=(tz-S.zoom)*Math.min(1,dt*3);
@@ -1879,7 +1901,7 @@ function stepPart(now,dt,fin,tot){
   if(tractorG.visible) dimModel(TRAC);
   if(boat){ boatG.rotation.z=-S.roll*1.6+Math.sin(now/420)*.03;   /* a planing boat banks INTO the turn (a car rolls out of it) */ boatG.rotation.x=S.pitch+Math.sin(now/510)*.025; boatG.position.y=-.1+Math.sin(now/360)*.05;
     if(Math.abs(S.v)>3 && every('wake',.035)) spawn(0,Math.min(3,1+Math.floor(Math.abs(S.v)/15)),1,0xf4fbff); }
-  if(mode==='car') wheels.forEach(w=>{ w.spin.rotation.x=-S.dist/.38; if(w.front) w.pivot.rotation.y=-S.steer; });
+  if(mode==='car') wheels.forEach(w=>{ w.spin.rotation.x=-(S.dist+spun(w.front))/.38; if(w.front) w.pivot.rotation.y=-S.steer; });
   else if(mode==='tractor'){
     tWheels.forEach(w=>{ w.spin.rotation.x=S.dist/w.r; if(w.front) w.pivot.rotation.y=-S.steer; });
     if(Math.abs(S.v)>4 && every('dirt',.07)) spawn(0,1,1,0xa0825a);     // dirt kicked up behind

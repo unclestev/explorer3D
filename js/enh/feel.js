@@ -154,7 +154,7 @@ function sound(dt,surf,spd){
   const on=soundOn(), u=Math.min(1,spd/40), sk=on&&mode==='car'?(S.skid||0):0, sledNow=mode==='car'&&!!CARSPEC.sled, loose=surf.grit>.3||sledNow;   /* a snowmobile has no tyres to squeal (owner 2026-12-03): sliding it just scrubs the track and skis */
   let hum=0, grit=0, wind=0, sq=0;
   const sqk=on&&mode==='car'?(S.squeal||0):0;                       // the squeal has its own, much higher threshold (game.js)
-  if(on&&spd>.5){
+  if(on&&(spd>.5||(S.ws||0)>.3)){
     hum=LV.hum*surf.hum*Math.pow(u,.8);
     grit=LV.grit*surf.grit*Math.min(1,spd/14)*(.75+.5*Math.random())+(loose?LV.grit*.9*sk:0);   // crunch flickers; sliding on loose ground scrubs
     wind=LV.wind*u*u;
@@ -202,9 +202,9 @@ FRAME_HOOKS.push(function feel(dt){
   S.bj=jolt; if(window.CALM) S.bx=S.by=S.bz=S.bj=0;
   // what the tyres throw up: dust on loose ground, smoke from a skid, spray on a wet road
   dustT-=dt;
-  if(dustT<=0&&spd>4&&mode==='car'){
+  if(dustT<=0&&(spd>4||(S.ws||0)>1.5)&&mode==='car'){
     const sk=S.skid||0, wet=wxGrip()<.95, col=surf.dust?surf.dust:sk>.3?0xdcdcdc:wet&&spd>10?0xdfe9f2:0;
-    if(col&&(surf.dust?spd>(surf===SURF.grass?11:5):true)){ spawn(0,1,S.v>=0?1:-1,col); dustT=(POWER?.2:.1)/(sk>.3?2:1); }
+    if(col&&(surf.dust?spd>(surf===SURF.grass?11:5)||(S.ws||0)>1.5:true)){ spawn(0,(S.ws||0)>3&&!POWER?2:1,S.v>=0?1:-1,col); dustT=(POWER?.2:.1)/(sk>.3?2:1); }
     else dustT=.1;
   }
   sound(dt,surf,spd);

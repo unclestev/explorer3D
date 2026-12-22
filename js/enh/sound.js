@@ -81,7 +81,7 @@ function engine(E,dt){
   if(E.ivt) return tractor(E,dt);
   if(E.ev) return electric(E,dt);
   if(E.cvt) return cvt(E,dt);
-  const v=Math.abs(S.v||0), gas=Math.max(0,S.gas||0), shaft=v/E.tyre*60*E.axle, G=E.gears;
+  const v=Math.abs(S.v||0)+(S.ws||0), gas=Math.max(0,S.gas||0), shaft=v/E.tyre*60*E.axle, G=E.gears;
   const inGear=g=>shaft*G[g];
   if(S.v<-.2) A.gear=0;                                          // reverse: low ratio
   else{
@@ -131,7 +131,7 @@ function cvt(E,dt){
 
 // electric: motor speed is road speed through the one fixed gear; load is the pedal, or minus the regen when you lift
 function electric(E,dt){
-  const v=Math.abs(S.v||0), gas=Math.max(0,S.gas||0), brk=Math.max(0,-(S.gas||0));
+  const v=Math.abs(S.v||0)+(S.ws||0), gas=Math.max(0,S.gas||0), brk=Math.max(0,-(S.gas||0));
   A.rpm=v/E.tyre*60*E.ratio; A.gear=0;
   const regen=S.regenA!=null?Math.min(1,S.regenA/1.7)*.6+(S.regenA>0?.3*brk:0):(gas<=.05&&v>.3&&CARSPEC&&CARSPEC.regen&&S.sel!=='N'?Math.min(1,(v-.3)/3.5)*.6+.3*brk:0);   /* the regen game.js really applies (S.regenA, m/s^2): Low sounds softer */
   const want=gas>.05?gas:-regen; A.load=(A.load||0)+(want-(A.load||0))*Math.min(1,dt*6);

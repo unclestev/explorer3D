@@ -14,9 +14,9 @@ function add(a,b,al){ const i=n*4; n=(n+1)%MAX; used=Math.min(MAX,used+1);
   for(let k=0;k<4;k++){ P[(i+k)*3]=q[k][0]; P[(i+k)*3+1]=.02; P[(i+k)*3+2]=-q[k][1]; const c=(i+k)*4; C[c]=C[c+1]=C[c+2]=1; C[c+3]=al; } }
 FRAME_HOOKS.push(function skidMarks(){
   const show=used>0&&!terrainOn&&!flying()&&mode!=='jet'; if(M.visible!==show) M.visible=show;
-  const x=S.lng*MLNG, y=S.lat*MLAT, sk=S.skid||0, on=REAL&&mode==='car'&&!CARSPEC.sled&&sk>.22&&Math.abs(S.v)>3&&window.FEEL&&(FEEL.surf===FEEL.SURF.paved||FEEL.surf===FEEL.SURF.lot)&&wxGrip()>.6;
+  const x=S.lng*MLNG, y=S.lat*MLAT, sk=S.skid||0, on=REAL&&mode==='car'&&!CARSPEC.sled&&sk>.22&&(Math.abs(S.v)>3||(S.ws||0)>1.5)&&window.FEEL&&(FEEL.surf===FEEL.SURF.paved||FEEL.surf===FEEL.SURF.lot)&&wxGrip()>.6;
   if(on){ if(!o||Math.hypot(x-o[0],y-o[1])>900){ o=[x,y]; n=used=0; last=null; }
-    const h=S.hdg*Math.PI/180, sh=Math.sin(h), ch=Math.cos(h), at=(l,f)=>[x-o[0]+ch*l+sh*f,y-o[1]-sh*l+ch*f], now=[at(-.78,-1.4),at(.78,-1.4)];
+    const h=S.hdg*Math.PI/180, sh=Math.sin(h), ch=Math.cos(h), at=(l,f)=>[x-o[0]+ch*l+sh*f,y-o[1]-sh*l+ch*f], ax=(S.ws||0)>1.5&&S.wsDrv==='fwd'?1.5:-1.4, now=[at(-.78,ax),at(.78,ax)];   /* front drive marks from the front wheels */
     if(!last) last=now; else { const d=Math.hypot(now[0][0]-last[0][0],now[0][1]-last[0][1]);
       if(d>14) last=now; else if(d>.5){ const al=Math.min(.6,.18+.5*sk); add(last[0],now[0],al); add(last[1],now[1],al); last=now; geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true; geo.setDrawRange(0,used*6); } } }
   else last=null;
