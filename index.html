@@ -74,7 +74,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow"><span>View<small>Chase camera, or first person · C key. On foot that is your own eyes; in a car it is the seat</small></span><div class="seg" id="viewPick"><button data-view="chase">Chase</button><button data-view="cockpit">Cockpit</button></div></div>
     <div class="setRow" id="rsRow" style="display:none"><span>Real speed in cockpit<small>The world goes by at what the speedometer says (trips take 3× longer than in chase view)</small></span><button id="rsBtn" class="switch" aria-label="Real speed in cockpit"></button></div>
     <div class="setRow" id="fovRow" style="display:none"><span>Cockpit view angle<small>Wider shows more of the dash · drag to look around, hold Q / E to glance</small></span><div class="stepper"><button id="fovM" aria-label="Narrower">−</button><b id="fovVal">45°</b><button id="fovP" aria-label="Wider">+</button></div></div>
-    <div class="setRow"><span>Camera zoom<small>Also zooms the cockpit view · or pinch the map</small></span><div class="stepper"><button id="zo" aria-label="Zoom out">−</button><b id="zoomVal">1.0×</b><button id="zi" aria-label="Zoom in">+</button></div></div>
+    <div class="setRow"><span>Camera zoom<small>Also zooms the cockpit view · or pinch the map, or the mouse wheel</small></span><div class="stepper"><button id="zo" aria-label="Zoom out">−</button><b id="zoomVal">1.0×</b><button id="zi" aria-label="Zoom in">+</button></div></div>
     <div class="setRow" id="hudRow"><span>Head-up display<small>Speed, limit, gear and next turn on the windshield in the cockpit (not the Navigator or Model Y) · H key</small></span><button id="hudBtn" class="switch" aria-label="Head-up display"></button></div>
     <div class="setRow"><span>Location &amp; speed panel<small>Speed, road, town, weather and what's nearby, top left · every view</small></span><button id="infoBtn" class="switch" aria-label="Location and speed panel"></button></div>
     <div class="setRow"><span>Pop-ups<small>New landmarks, driving mistakes, milestones</small></span><button id="popBtn" class="switch" aria-label="Pop-ups"></button></div>
@@ -128,7 +128,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/scale.js?v=1"></script>
 <script src="js/handling.js?v=1"></script>
 <script src="js/tires.js?v=1"></script>
-<script src="js/game.js?v=171"></script>
+<script src="js/game.js?v=172"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -160,7 +160,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/autopilot.js?v=19"></script>
 <script src="js/enh/vehicles.js?v=27"></script>
 <script src="js/enh/traffic.js?v=51"></script>
-<script src="js/enh/settings.js?v=30"></script>
+<script src="js/enh/settings.js?v=31"></script>
 <script src="js/enh/progress.js?v=22"></script>
 <script src="js/enh/challenges.js?v=17"></script>
 <script src="js/enh/police.js?v=19"></script>
@@ -219,7 +219,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/carmenu.js?v=7"></script>
 <script src="js/enh/voice.js?v=36"></script>
 <script src="js/enh/signals.js?v=20"></script>
-<script src="js/enh/teslaparts.js?v=1"></script>
+<script src="js/enh/teslaparts.js?v=2"></script>
 <script src="js/enh/ignition.js?v=31"></script>
 <script src="js/enh/drive.js?v=4"></script>
 <script src="js/enh/revsound.js?v=4"></script>

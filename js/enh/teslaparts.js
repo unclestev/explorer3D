@@ -183,7 +183,7 @@ function show(on){
     // from outside and up close: the chase camera moves in and circles the car; your view comes back afterwards
     const cockpit=!!(window.COCKPIT&&COCKPIT.on&&mode==='car'); if(cockpit) COCKPIT.toggle(false);
     SHOW={key:CARKEY,r,t0:performance.now(),was:PARTS.map(is),out:tune(),cockpit,zoom:zoomOff,yaw:LOOK.yaw};
-    if(mode==='car') zoomOff=2; dirty=true; return true; }
+    if(mode==='car') zoomOff=0; dirty=true; return true; }
   if(!SHOW) return false; const {r,was,out,cockpit,zoom,yaw}=SHOW; SHOW=null;
   zoomOff=zoom; LOOK.yaw=yaw; if(mode==='car') S.camB=((S.hdg+yaw)%360+360)%360; if(cockpit) COCKPIT.toggle(true);
   if(out) try{ out.disconnect(); }catch(e){}

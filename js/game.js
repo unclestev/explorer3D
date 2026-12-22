@@ -939,7 +939,7 @@ function showTerr(){ const p=document.getElementById('terrPick'); if(p) for(cons
 { const p=document.getElementById('terrPick'); if(p){ p.addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(!b) return; e.stopPropagation(); setTerrainMode(b.dataset.t);
     if(POWER&&b.dataset.t!=='off') toast('3D terrain shows on Balanced or Quality graphics',2600); }); showTerr(); } }
 function setPRScale(k){ k=Math.max(.6,Math.min(1,k)); if(Math.abs(k-PRS)<.005) return; PRS=k; try{ map.setPixelRatio(mapPR()); }catch(e){} dirty=true; }
-zi.onclick=()=>{zoomOff=Math.min(zoomOff+.5,2); dirty=true;}; zo.onclick=()=>{zoomOff=Math.max(zoomOff-.5,-3); dirty=true;};
+zi.onclick=()=>{zoomOff=Math.min(zoomOff+.25,1); dirty=true;}; zo.onclick=()=>{zoomOff=Math.max(zoomOff-.25,-3); dirty=true;};
 
 /* ---------- PHYSICS ---------- */
 // look around (js/enh/look.js): one-finger drag orbits the camera. yaw = degrees from straight behind (follows the
@@ -990,8 +990,13 @@ function wxGrip(){
   return W.type==='snow' ? .55-.15*i : .9-.2*i;                    // snow .40-.55, rain .70-.90
 }
 const rad=d=>d*Math.PI/180, clamp01=x=>Math.max(0,Math.min(1,x));
-const CAM_IN=Math.log2(1.6);   // ~0.68 zoom levels: the old car size, as camera distance
 const mpp=(lat,z)=>78271.517*Math.cos(rad(lat))/Math.pow(2,z);
+/* ---------- CHASE VIEW (owner 2026-12-22: "in chase mode the car gets very small while driving … how it would look in typical car driving
+   games") ---------- A car's width fills CHASE.fill of the screen at 1.0x, on any screen, and it is only a little smaller at top speed
+   (CHASE.back zoom levels). Camera zoom (zoomOff) moves in or out from there; long vehicles are seen from further back. */
+const CHASE={fill:.17,back:.6,pitch:73,max:23.4};
+function chaseZoom(v){ const px=CHASE.fill*Math.min(innerHeight,innerWidth*1.15), long=boat?1.3:Math.max(1,(CARSPEC.front||2.5)/2.7), f=Math.min(Math.abs(v)/MAXV,1);
+  return Math.min(CHASE.max,Math.log2(78271.517*Math.cos(rad(S.lat))*px/(2*long))+zoomOff-CHASE.back*f*(2-f)); }
 let roadFails=0, miss=0;
 const hitRoad=(x,y,r)=>{ try{ if(!roadIds.length) return null; return map.queryRenderedFeatures([[x-r,y-r],[x+r,y+r]],{layers:roadIds}); }catch(e){ roadFails++; return null; } };
 /* Off-road check that doesn't depend on what's drawn on screen. The screen query above misses real roads now and then
@@ -1806,7 +1811,7 @@ function stepPart(now,dt,fin,tot){
   if(every('compass',POWER?.12:.05)) updateCompass(); if(every('roadx',.25)) updateRoadX();
   const parked=Math.abs(S.v)<.05 && step.detOnce;
   if(!parked && styleReady && every('det',POWER?.25:.12)){ step.detOnce=true;
-    const p=map.project([S.lng,S.lat]); const f=QG?[]:hitRoad(p.x,p.y,48);   // cockpit: the car's own spot is never on screen
+    const p=map.project([S.lng,S.lat]); const f=QG?[]:hitRoad(p.x,p.y,Math.max(48,Math.min(400,2.7/mpp(S.lat,S.zoom))));   // cockpit: the car's own spot is never on screen
     const el=roadEl;
     if(f===null){ onRoad=true; el.textContent='Driving'; el.className=''; }      // road data unavailable: never punish
     else if(f.length>0){ miss=0; onRoad=true; S.rcls=f.every(x=>{ const q=x.properties||{}; return q.surface==='unpaved'||/^(track|path)$/.test(String(q.class||'')); })?'gravel':'paved'; el.textContent='On road'; el.className=''; }
@@ -1871,13 +1876,11 @@ function stepPart(now,dt,fin,tot){
 
   // camera: lagged chase, zooms out with speed
   const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*(S.ty&&S.ty.on?3.2:7)));   // in a slide the view swings round later, so you see the car turn
-  // the camera sits closer (CAM_IN) so the real-size car looks as big on screen as the old 1.6x one did; the extra closeness
-  // fades out with speed, so at speed you see as far ahead as before
-  const spdF=Math.min(Math.abs(S.v)/MAXV,1), tz=19.3+zoomOff+CAM_IN*(1-spdF)-spdF*2.0; S.zoom+=(tz-S.zoom)*Math.min(1,dt*3);
+  const tz=chaseZoom(S.v); S.zoom+=(tz-S.zoom)*Math.min(1,dt*3);
   let camMoved=true;
   if(window.COCKPIT&&COCKPIT.active()) COCKPIT.view(dt);          // from behind the wheel (js/enh/cockpit.js)
   else{
-  const W=innerWidth,H=innerHeight,padTop=H*.34, PIT=viewPitch(68);
+  const W=innerWidth,H=innerHeight,padTop=H*.34, PIT=viewPitch(CHASE.pitch);
   const cm0=step.cam||{};
   camMoved=dirty||W!==cm0.W||H!==cm0.H||PIT!==cm0.p||Math.abs(S.lng-cm0.lng)>1e-8||Math.abs(S.lat-cm0.lat)>1e-8||Math.abs(S.camB-cm0.b)>.005||Math.abs(S.zoom-cm0.z)>.0003;
   if(camMoved){ step.cam={lng:S.lng,lat:S.lat,b:S.camB,z:S.zoom,W,H,p:PIT};

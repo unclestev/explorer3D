@@ -7,10 +7,12 @@
 'use strict';
 const panel=document.getElementById('settings'), gear=document.getElementById('gear'), closeBtn=document.getElementById('setX');
 const sizeEl=document.getElementById('carSize'), zoomEl=document.getElementById('zoomVal');
-const BASE_EXAG=1, ZMIN=-3, ZMAX=2;   // 100% = real size (2026-11-23; was 1.6)
+const BASE_EXAG=1, ZMIN=-3, ZMAX=1;   // 100% = real size (2026-11-23; was 1.6)
 
 // restore size and zoom from last time
 try{ const e=parseFloat(localStorage.getItem('ydCarSize2'));   /* new key: sizes saved before real size meant 1.6x */ if(e>=.25&&e<=2.5) EXAG=e;
+     /* the chase view moved closer (2026-12-22): a zoom saved for the old one would be far too near, so everyone starts at the new 1.0x once */
+     if(!localStorage.getItem('ydChaseV')){ localStorage.removeItem('ydZoom'); localStorage.setItem('ydChaseV','2'); }
      const z=parseFloat(localStorage.getItem('ydZoom')); if(z>=ZMIN&&z<=ZMAX) zoomOff=z; }catch(e){}
 
 const EXu=()=>window.COCKPIT&&COCKPIT.on?COCKPIT.exag:EXAG;    // the cockpit view draws everything real size; this is the chase-view car size
@@ -47,6 +49,10 @@ mapEl.addEventListener('pointermove',e=>{
   if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&pts.size===2){ const d=spread(); if(pinch.d>10){ zoomOff=Math.max(ZMIN,Math.min(ZMAX,pinch.z+Math.log2(d/pinch.d))); dirty=true; if(panel.classList.contains('on')) show(); } }
 });
+// ---- mouse wheel over the map: the same zoom ----
+let wheelT=0;
+mapEl.addEventListener('wheel',e=>{ e.preventDefault(); const d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);
+  zoomOff=Math.max(ZMIN,Math.min(ZMAX,zoomOff-Math.max(-120,Math.min(120,d))*.0015)); dirty=true; show(); clearTimeout(wheelT); wheelT=setTimeout(save,300); },{passive:false});
 const lift=e=>{ if(!pts.delete(e.pointerId)) return; if(pinch&&pts.size<2){ pinch=null; save(); show(); } };
 mapEl.addEventListener('pointerup',lift); mapEl.addEventListener('pointercancel',lift);
 // ⚙️ Location & speed panel (owner 2026-11-21: "add the visual location/speed overlay when in cockpit view too and maybe a
