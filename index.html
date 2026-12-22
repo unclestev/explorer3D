@@ -124,7 +124,8 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/update.js?v=4"></script>
 <script src="js/store.js?v=1"></script>
 <script src="js/scale.js?v=1"></script>
-<script src="js/game.js?v=169"></script>
+<script src="js/handling.js?v=1"></script>
+<script src="js/game.js?v=170"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -141,7 +142,7 @@ if(n<2){try{sessionStorage.setItem(K,String(n+1));}catch(e){}
 else if(l){l.textContent="The game didn't finish downloading. Check your connection, then reload.";l.style.cssText+=';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06091c;color:#fff;font:600 16px system-ui,sans-serif;z-index:9999;text-align:center;padding:20px';}
 })();</script>
 <script src="js/enh/core.js?v=6"></script>
-<script src="js/enh/controls.js?v=28"></script>
+<script src="js/enh/controls.js?v=29"></script>
 <script src="js/enh/roads.js?v=11"></script>
 <script src="js/enh/signs.js?v=23"></script>
 <script src="js/enh/nav.js?v=14"></script>
@@ -153,7 +154,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/snowcover.js?v=10"></script>
 <script src="js/enh/search.js?v=20"></script>
 <script src="js/enh/teleport.js?v=5"></script>
-<script src="js/enh/autopilot.js?v=18"></script>
+<script src="js/enh/autopilot.js?v=19"></script>
 <script src="js/enh/vehicles.js?v=27"></script>
 <script src="js/enh/traffic.js?v=51"></script>
 <script src="js/enh/settings.js?v=30"></script>
@@ -225,7 +226,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/sled.js?v=2"></script>
 <script src="js/enh/park.js?v=6"></script>
 <script src="js/enh/roadlabels.js?v=1"></script>
-<script src="js/enh/controls-view.js?v=3"></script>
+<script src="js/enh/controls-view.js?v=4"></script>
 <script src="js/enh/smooth.js?v=2"></script>
 <script src="js/enh/corners.js?v=2"></script>
 <script src="js/enh/glidelod.js?v=2"></script>

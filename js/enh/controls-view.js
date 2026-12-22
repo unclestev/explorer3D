@@ -17,7 +17,7 @@
 if(!window.CTRL) return;
 const C=CTRL, NS='http://www.w3.org/2000/svg';
 const GC={'Driving':'#3b82f6','Gears':'#a855f7','Car':'#f97316','Lights & signals':'#eab308','View':'#14b8a6','Music & voice':'#ec4899','Getting around':'#22c55e','Game':'#94a3b8'};
-const SHORT={steerL:'Steer ◀',steerR:'Steer ▶',steer:'Steering',gas:'Gas',brake:'Brake',handbrake:'Handbrake',gearD:'Drive',gearR:'Reverse',gearN:'Neutral',
+const SHORT={steerL:'Steer ◀',steerR:'Steer ▶',steer:'Steering',steerFine:'Fine steer',gas:'Gas',brake:'Brake',handbrake:'Handbrake',gearD:'Drive',gearR:'Reverse',gearN:'Neutral',
   gearToggle:'D / R',engine:'Engine',horn:'Horn',wipers:'Wipers',washer:'Washer',lights:'Headlights',sigL:'◀ Signal',sigR:'Signal ▶',hazard:'Hazards',
   view:'Cockpit view',hud:'Head-up',lookL:'Glance ◀',lookR:'Glance ▶',look:'Look around',recenter:'Look ahead',music:'Music',next:'Next ⏭',prev:'⏮ Prev',
   volUp:'Vol +',volDn:'Vol −',voice:'Voice',walk:'Walk',jump:'Jump',shoot:'Shoot',grab:'Grab',glider:'Glider',controls:'Controls'};

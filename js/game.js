@@ -1604,7 +1604,10 @@ function step(now){
 function stepPart(now,dt,fin,tot){
   // inputs (keyboard eases like an analog stick)
   const ease=(v,p,n)=>{ if(p)v+=dt*4; else if(n)v-=dt*4; else v*=Math.exp(-dt*8); return Math.max(-1,Math.min(1,v)); };
-  kS=ease(kS,KH('steerR'),KH('steerL')); kG=ease(kG,KH('gas'),KH('brake'));
+  /* driving with ⚙️ Realistic driving on: a tap is a nudge, holding builds up, Shift = fine steering (js/handling.js) */
+  if(REAL&&!boat&&(mode==='car'||mode==='tractor')){ const kd=(p,n)=>(KH(p)?1:0)-(KH(n)?1:0);
+    kS=HANDLING.steerKey(kS,kd('steerR','steerL'),S.v,dt,KH('steerFine')); kG=HANDLING.pedalKey(kG,kd('gas','brake'),dt); }
+  else { kS=ease(kS,KH('steerR'),KH('steerL')); kG=ease(kG,KH('gas'),KH('brake')); }
   // racing wheel + pedals on a PC (js/enh/wheel.js); the touch controls and keys still win when used
   const WH=window.WHEEL&&WHEEL.read();
   const wS=WH&&Math.abs(kS)<.05?WH.st:kS, wG=WH&&Math.abs(kG)<.05&&(WH.ok||WH.cal)?WH.gas:kG;
@@ -1632,7 +1635,7 @@ function stepPart(now,dt,fin,tot){
 
   // longitudinal
   let a=0, braking=false;
-  const tractor=(mode==='tractor'), pw=tractor?TRACTOR:1, vmax=MAXV*pw, sled=mode==='car'&&!!CARSPEC.sled, bk=sled?.45:1;   // a snowmobile's one disc brake on the track: about half a car's stopping
+  const tractor=(mode==='tractor'), pw=tractor?TRACTOR:1, vmax=MAXV*pw, sled=mode==='car'&&!!CARSPEC.sled, bw=REAL&&!boat?HANDLING.brakeK(SPEEDUP):1, bk=(sled?.45:1)*bw;   // a snowmobile's one disc brake on the track: about half a car's stopping. bw: real braking for how fast the world goes past
   const PF=REAL&&!tractor&&!boat&&perfOf(CARKEY), mu=grip();      // realistic driving: this car's real pull, weather grip
   const vtop=PF?PF.top:!tractor&&!boat&&CARSPEC.vmax;             // a car with a set top speed reaches it at full throttle
   /* Model Y Chill mode (owner 2026-12-12, js/enh/drive.js DRIVE.mode): the pedal builds over ~0.5 s and feels softer, and the launch is
@@ -1646,7 +1649,7 @@ function stepPart(now,dt,fin,tot){
     else if(vtop&&S.v>0){ const r=Math.min(S.v/(vtop*1.012),1);  // power fades toward the top speed, and also covers
       // the drag there, so any firm press (half the pedal or more) keeps pulling to vtop; how hard you press sets how quickly
       a=gas*12*(1-r*r)+Math.min(1,gas*2)*(.35+.0032*vtop*vtop)*r*r; }
-    else { a=gas*(S.v<0?30*mu:12)*pw*(1-Math.min(S.v/vmax,1)**2); if(S.v<-.05) braking=true; } }   /* gas against a reversing car: that's braking */
+    else { a=gas*(S.v<0?30*mu*bw:12)*pw*(1-Math.min(S.v/vmax,1)**2); if(S.v<-.05) braking=true; } }   /* gas against a reversing car: that's braking */
   else if(gas<-0.05){ if(S.v>.5){a=-28*(-gas)*mu*bk;braking=true;} else { a=gas*14*pw*(sled?.4:1); if(S.v>.05) braking=true; } }   /* brake lights on until the car has stopped (owner 2026-12-13) */
   if(hand){a-=Math.sign(S.v)*30*mu*bk; braking=Math.abs(S.v)>.5;}
   const SF=REAL&&window.FEEL&&!boat&&!tractor?FEEL.surf:null;       // realistic driving: what the tyres are on (js/enh/feel.js)
@@ -1695,15 +1698,17 @@ function stepPart(now,dt,fin,tot){
   // steering (bicycle model, less lock at speed)
   // a racing wheel steers like a real car: fixed ratio (900° wheel → ±29° at the road wheels, ~15.5:1), no speed-dependent
   // shrinking; keys / touch / autopilot keep the assisted lock that eases off with speed
-  const wheelIn=!!(WH&&WH.ok)&&Math.abs(kS)<.05&&Math.abs(tSteer)<=.05&&!(window.AUTO&&AUTO.on)&&!(window.PARK&&PARK.active)&&!boat;
+  const wheelIn=!!(WH&&WH.ok)&&Math.abs(kS)<.05&&Math.abs(tSteer)<=.05&&!(window.AUTO&&AUTO.on)&&!(window.PARK&&PARK.active)&&!boat&&!(REAL&&WH.pad);   /* a controller's stick is short: it gets the assisted lock too */
   const lock=boat?rad(30)/(1+Math.abs(S.v)/12):wheelIn?rad(450/15.5):steerLock(S.v);
   S.steer+=(st*lock-S.steer)*Math.min(1,dt*(wheelIn?24:9));
-  let skid=0;
+  let skid=0, slide=0;                                               // slide: the part of the skid that comes from cornering
   if(REAL&&mode==='car'&&!boat){ const av=Math.abs(S.v), latA=av*av*Math.abs(Math.tan(S.steer))/WB;   // cornering force, speedometer units
     skid=Math.max(0,Math.min(1,(latA-9.5*mu)/4));                      // beyond ~1 g x grip the tyres let go
     if(sled) skid=Math.max(0,Math.min(1,(latA-7.5*mu)/5+Math.max(0,gas-.55)*.9*Math.min(1,latA/4)));   // snowmobile: the track lets go sooner and gently, and the gas in a turn kicks the tail out
+    slide=skid;
     if(braking&&av>5&&(hand||-gas>.85*Math.min(1,mu+.15))) skid=Math.max(skid,Math.min(1,av/15));   // stamping on the brake
-    if(skid>0) S.v*=1-(sled?.22:.5)*skid*dt; }
+    if(sled){ if(skid>0) S.v*=1-.22*skid*dt; }
+    else if(slide>0) S.v-=Math.sign(S.v)*Math.min(av,2.2*SPEEDUP*slide*Math.min(1,mu)*dt); }   // front tyres dragged sideways slow the car (the brakes do their own slowing)
   S.skid=skid;
   /* tyre SQUEAL is rarer than the skid itself (owner 2026-12-12: "too much"): only a very sharp turn or a full stop at highway speed. 0 below ~54 mph */
   let sq=0;
@@ -1712,8 +1717,10 @@ function stepPart(now,dt,fin,tot){
     if(braking&&(hand||-gas>.85||wBrake>.85)) sq=1;
     sq*=fast; }
   S.squeal=sq;
-  const yrT=(boat?S.v/7:S.v*SPEEDUP/WB)*Math.tan(S.steer)*(sled?1+.3*skid:1-.35*skid);   // turn at the speed the world actually moves (a sliding sled's tail swings it round further)
-  S.yr=REAL&&!boat?(S.yr||0)+(yrT-(S.yr||0))*Math.min(1,dt/(sled?.2:.13)):yrT;  // realistic: the turn builds over ~0.1 s (tyres, weight), not instantly; skis on snow a little slower
+  /* the tyres hold only so much: past that the car runs wide however far you turn the wheel, so slow down for the bend (js/handling.js) */
+  const kv=REAL&&!boat?HANDLING.curve(S.v,S.steer,WB,HANDLING.latMax(sled?'sled':tractor?'tractor':'car',mu,S.v,SPEEDUP)):Math.tan(S.steer)/WB;
+  const yrT=(boat?S.v/7*Math.tan(S.steer):S.v*SPEEDUP*kv)*(sled?1+.3*skid:1-.35*(skid>slide?skid:0));   // turn at the speed the world actually moves (a sliding sled's tail swings it round further)
+  S.yr=REAL&&!boat?(S.yr||0)+(yrT-(S.yr||0))*Math.min(1,dt/(sled?.2:HANDLING.turnLag(S.v))):yrT;  // realistic: the turn builds over ~0.1 s (tyres, weight), not instantly; skis on snow a little slower
   S.hdg+=S.yr*dt*180/Math.PI;
   // snowmobile drift: when the track lets go the nose points further into the turn than the sled is going (it slides
   // a little sideways, up to ~25°), and the slide settles back as the track bites again
@@ -1862,8 +1869,9 @@ function stepPart(now,dt,fin,tot){
   }
   const sc=EXAG/mpp(S.lat,S.zoom); car.scale.setScalar(sc); debris.scale.setScalar(sc);
   car.rotation.y=-rad(S.hdg-S.camB);
-  const tRoll=S.steer*Math.min(Math.abs(S.v)/12,1.2)*.35, pk=REAL&&mode==='car'?1.8:1, tPitch=Math.max(-.05*pk,Math.min(.05*pk,a*.004*pk));   // realistic: the nose dives and the tail squats more
-  S.roll+=(tRoll-S.roll)*Math.min(1,dt*6); S.pitch+=(tPitch-S.pitch)*Math.min(1,dt*6);
+  const lat=REAL&&!boat?S.v*(S.yr||0)/SPEEDUP:null;                 /* realistic: the body leans with the cornering force, on its springs */
+  const tRoll=lat!==null?HANDLING.lean(S,lat,Math.min(dt,.05)):S.steer*Math.min(Math.abs(S.v)/12,1.2)*.35, pk=REAL&&mode==='car'?1.8:1, tPitch=Math.max(-.05*pk,Math.min(.05*pk,a*.004*pk));   // realistic: the nose dives and the tail squats more
+  if(lat===null){ S.roll+=(tRoll-S.roll)*Math.min(1,dt*6); S.rollV=0; } S.pitch+=(tPitch-S.pitch)*Math.min(1,dt*6);
   const bz=S.bz||0, bx=S.bx||0;                                  // rough ground and jolts (js/enh/feel.js)
   body.rotation.z=S.roll+S.sr+bz; body.rotation.x=S.pitch+S.sp+bx; body.position.y=S.by||0;
   tractorG.rotation.z=S.roll*.6+S.sr+bz; tractorG.rotation.x=S.pitch*.6+S.sp+bx;
@@ -1881,7 +1889,7 @@ function stepPart(now,dt,fin,tot){
   placePhoto(braking);
   const trafficMoving=(window.TRAFFIC?TRAFFIC.frame(dt):false)|runFrameHooks(dt);   // AI cars (js/enh/traffic.js) + add-ons
   const live=updateFx(dt,step.dm,car.rotation.y);
-  const settling=Math.abs(tRoll-S.roll)>1e-3||Math.abs(tPitch-S.pitch)>1e-3||Math.abs(S.steer-(step.pst||0))>1e-4||braking!==step.pbr||Math.abs(S.sp)>1e-3&&!terrainOn;
+  const settling=Math.abs(tRoll-S.roll)>1e-3||Math.abs(S.rollV||0)>5e-3||Math.abs(tPitch-S.pitch)>1e-3||Math.abs(S.steer-(step.pst||0))>1e-4||braking!==step.pbr||Math.abs(S.sp)>1e-3&&!terrainOn;
   step.pst=S.steer; step.pbr=braking;
   const bob=boat&&(!POWER||frame%2===0);                         // parked boat still bobs, at half rate in saver
   if(camMoved||settling||live>0||shake>0||bob||trafficMoving||(S.bj||0)>.02){ renderer.render(scene,camera); if(window.COCKPIT&&COCKPIT.on) COCKPIT.render(dt); }

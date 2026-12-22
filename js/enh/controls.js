@@ -24,6 +24,7 @@ const GROUPS=['Driving','Gears','Car','Lights & signals','View','Music & voice',
 const A=[
   {id:'steerL',  g:'Driving', label:'Steer left',           t:'hold'},
   {id:'steerR',  g:'Driving', label:'Steer right',          t:'hold'},
+  {id:'steerFine',g:'Driving',label:'Fine steering (hold with a steering key)', t:'hold', note:'Keeps the steering to about a third, for long gentle bends. A quick tap of a steering key is also just a nudge'},
   {id:'steer',   g:'Driving', label:'Steering',             t:'axis', dev:true},
   {id:'gas',     g:'Driving', label:'Gas',                  t:'hold'},
   {id:'brake',   g:'Driving', label:'Brake',                t:'hold', note:'With a wheel or controller it only brakes; the gear decides forward or back'},
@@ -94,7 +95,7 @@ const ACT={}; for(const a of A) ACT[a.id]=a;
    left, 23 Enter (middle of the dial), 24 PS; D-pad = one "hat" axis. */
 const DEFAULTS={
   keyboard:{
-    steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],jump:['Space'],grab:['Enter'], sip:['Digit3'], deke:['KeyE'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
+    steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], steerFine:['ShiftLeft'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],jump:['Space'],grab:['Enter'], sip:['Digit3'], deke:['KeyE'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
     engine:['KeyI'], carmenu:['Digit2'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
     jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],

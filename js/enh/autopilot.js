@@ -5,7 +5,10 @@
 'use strict';
 const {ENH,safe,onTick,psd}=YD;
 const btn=document.getElementById('navAuto');
-const B=6;                                      // planned braking, game m/s^2 (full brakes are ~28)
+let B=6;                                        // planned braking, game m/s^2: 6, or what the brakes and the road give without skidding (setB, every step)
+const full=()=>28*(REAL?HANDLING.brakeK(SPEEDUP):1);                // full brakes on dry road (js/game.js)
+const press=()=>.8*Math.min(1,grip()+.15);                          // the hardest it presses the brake: just short of a skid
+const setB=()=>{ B=Math.min(6,.85*press()*full()*grip()); };
 const CAN=()=>mode==='car'||mode==='tractor';
 const A={on:false,i:0,route:null,oxAt:null,ctl:null,stops:[],passed:new Set(),waitT:0,lastTarget:0,
   lane:1.6,laneT:0,off:0,pass:0,passCar:null,blockT:0,why:'',sig:0,sigEnd:0,sigDone:-1,sigT:0};
@@ -55,7 +58,7 @@ function vCurve(kap){ if(kap<.002) return 1e9;
   const need=Math.atan(WB*kap)/.85; let lo=0, hi=60;
   if(steerLock(0)<need) return 2;                                     // tighter than the car can turn: crawl
   for(let i=0;i<18;i++){ const m=(lo+hi)/2; if(steerLock(m)>=need) lo=m; else hi=m; }
-  const byGrip=Math.sqrt(10*grip()/kap)/SPEEDUP;                             // keep sideways force sensible
+  const byGrip=Math.sqrt((SPEEDUP<2?4:10)*grip()/kap)/SPEEDUP;                             // keep sideways force sensible
   return Math.max(2.5,Math.min(lo,byGrip)); }
 function pointAt(s,hint){ const c=YD.NAV.cum, P=YD.NAV.pts; let j=Math.max(0,Math.min(hint|0,P.length-2));
   while(j>0&&c[j]>s) j--; while(j<P.length-2&&c[j+1]<s) j++;
@@ -106,7 +109,7 @@ function autoSignal(dt,along,bi,vw){ if(!window.SIG) return;
 function sigOff(){ if(A.sig&&window.SIG&&SIG.dir===A.sig) SIG.cancel(); A.sig=0; }
 function lightState(ph){ const t=(Date.now()/1000)%30, a=t<12?'g':t<15?'y':'r', b=t<15?'r':t<27?'g':'y'; return ph===0?a:b; }   // same cycle as the signs
 
-function control(dt){
+function control(dt){ setB();
   const N=YD.NAV;
   if(!N.pts||!CAN()){ stop(N.pts?'Autopilot only drives the SUV and tractor':null); return {st:0,gas:0}; }
   const cn=ctlNow(); if(A.route!==N.pts||A.oxAt!==(YD.OX&&YD.OX.at)||A.ctl!==(cn&&cn.controls)) { if(A.route!==N.pts) A.sigDone=-1; findStops(); A.i=0; }
@@ -135,7 +138,7 @@ function control(dt){
   let target=bd>40?Math.min(lim,5):lim;
   target=Math.min(target,vCurve(Math.abs(k)));                        // how hard we're turning right now
   if(Math.abs(alpha)>1.2) target=Math.min(target,3);                  // pointing the wrong way: creep round
-  const D=Math.min(300,40+vw*2.5), cap=(vc,ds)=>Math.sqrt(vc*vc+2*B*Math.max(0,ds)/SPEEDUP);
+  const D=Math.min(300,Math.max(40+vw*2.5,v*v/(2*B)*SPEEDUP+25)), cap=(vc,ds)=>Math.sqrt(vc*vc+2*B*Math.max(0,ds)/SPEEDUP);
   let p0=pointAt(along-8,bi), p1=pointAt(along,bi), h0=Math.atan2(p1[0]-p0[0],p1[1]-p0[1]);   // starts just behind, so a corner being taken still counts
   for(let s=0;s<=D;s+=8){
     const p2=pointAt(along+s+8,p1[2]), h1=Math.atan2(p2[0]-p1[0],p2[1]-p1[1]);
@@ -163,7 +166,7 @@ function control(dt){
   let gas=0; const err=target-v;
   if(target<.3&&v<.6) gas=0;                                          // hold still; rolling resistance stops the last bit
   else if(err>.4) gas=Math.min(1,.25+err*.2);
-  else if(err<-.6) gas=Math.max(-1,err*.12/grip());                // wet road: press harder for the same braking
+  else if(err<-.6) gas=Math.max(-press(),err*.12/grip()*28/full());                // wet road: press harder for the same braking
   return {st,gas};
 }
 
