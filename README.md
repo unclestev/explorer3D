@@ -107,6 +107,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `holiday.js` — Christmas lights from Thanksgiving to January 15 (roofs, windows, garages, porches, wrapped trees) and yard uplights all year; ⚙️ View → Holiday lights
   - `roadlabels.js` — hides road-name labels and route shields (performance; `ydRoadLabels=1` brings them back)
   - `smooth.js` — rounds off the corners of road curves (roads draw from the `roads-smooth` source)
+  - `corners.js` — rounded street corners: curved asphalt and curb where streets meet, and the inside of the sidewalk corner
   - `lakes.js` — rounds off the corners of lake, pond and river outlines (water draws from the `water-smooth` source; off with `ydLakes=0`)
   - `glidelod.js` — while hang gliding: satellite on, 3D detail added back in steps as you come down
   - `jet.js` — the F/A-18 (✈️ or key 1): its own mode; flight model, chase view and HUD view, G29 / controller / keyboard / touch flying. Model `models/f18.glb` ("F18" by manilov.ap, CC BY 4.0, prepared by `tools/make-f18.py`)

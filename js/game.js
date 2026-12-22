@@ -1087,8 +1087,10 @@ function geoRoads(lng,lat,r){ const G=roadCells(); if(!G) return null; const kx=
 function geoLand(lng,lat){ const L=landCache.land||[]; let best=null;
   for(const o of L){ if(lng<o.bb[0]||lng>o.bb[2]||lat<o.bb[1]||lat>o.bb[3]||!inPoly(lng,lat,o.pl)) continue; if(!best||o.rank<best.rank) best=o; }
   return best; }
-function roadClear(lng,lat){ const r=roadNear(lng,lat); return r?r.c:99; }
-function offRoad(lng,lat,gap){ for(let it=0;it<5;it++){ const r=roadNear(lng,lat); if(!r||r.c>=gap) return [lng,lat];
+const cornerNear=(lng,lat)=>window.CORNERS&&CORNERS.near?CORNERS.near(lng,lat):{c:99};   // rounded street corners (js/enh/corners.js)
+function roadClear(lng,lat){ const r=roadNear(lng,lat); return Math.min(r?r.c:99,cornerNear(lng,lat).c); }
+function offRoad(lng,lat,gap){ for(let it=0;it<5;it++){ const k=cornerNear(lng,lat); if(k.c<gap){ lng+=k.dx*(gap-k.c+.05)/(111320*Math.cos(rad(lat))); lat+=k.dy*(gap-k.c+.05)/111320; }
+    const r=roadNear(lng,lat); if(!r||r.c>=gap) return [lng,lat];
     let nx=r.x-r.px, ny=r.y-r.py; if(r.d<.01){ nx=1; ny=0; } const n=Math.hypot(nx,ny), push=gap-r.c+.05;
     lng+=nx/n*push/r.kx; lat+=ny/n*push/111320; }
   return [lng,lat]; }
@@ -1774,6 +1776,7 @@ function stepPart(now,dt,fin,tot){
       const g=nearRoadGeo();
       if(g!==false){ miss=0; S.rcls=roadGeo.hit&&/^(track|path)$/.test(roadGeo.hit.cls||'')?'gravel':'paved'; if(roadGeo.hit&&roadGeo.hit.name&&roadGeo.hit.name!==roadName) roadName=roadGeo.hit.name; if(!onRoad||el.className||el.textContent!=='On road'){ onRoad=true; el.textContent='On road'; el.className=''; } }
       else if(++miss>=8){ onRoad=false; el.textContent='Off road'; el.className='off'; } }   // ~1s of sustained misses
+    if(cornerNear(S.lng,S.lat).c<.3){ miss=0; onRoad=true; S.rcls='paved'; el.textContent='On road'; el.className=''; }   // on a street corner's asphalt: the sidewalk beside it is nearer than the street's own line
     // ---- which vehicle? Decided from the map's real water/farmland polygons (point-in-polygon on
     //      lng/lat), not from what happens to be drawn under a screen pixel, then debounced by time.
     if(!landCache.at || every('landcache',3) || meters(landCache.at[1],landCache.at[0],S.lat,S.lng)>400) rebuildLandCache();

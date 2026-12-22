@@ -25,7 +25,7 @@
 const {onTick,safe}=YD;
 const C={on:true,by:null,n:-1,list:[],st:new Map(),big:new Set()};
 try{ C.on=localStorage.getItem('ydCull')!=='0'; }catch(e){}
-const NEVER=new Set(['roads-smooth','tx-world','water-smooth']);
+const NEVER=new Set(['roads-smooth','corners','tx-world','water-smooth']);
 const cnt=d=>!d?0:typeof d==='string'?-1:d.features?d.features.length:d.type==='Feature'?1:d.type?1:0;
 function index(){ const order=map.style&&map.style._order; if(!order||order.length===C.n) return; C.n=order.length; C.by=new Map();
   for(const id of order){ const l=map.getLayer(id); if(l&&l.source){ let a=C.by.get(l.source); if(!a) C.by.set(l.source,a=[]); a.push(id); } }

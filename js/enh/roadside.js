@@ -37,6 +37,7 @@ function applyAsphalt(){ if(!map.isStyleLoaded||!map.getStyle()) return;
   for(const l of map.getStyle().layers) if(/^tx-asph-/.test(l.id)) safe('asphalt grain',()=>map.setPaintProperty(l.id,'line-opacity',RS.asphalt?.22:.45));
   safe('lots',()=>{ if(window.TXLOT) TXLOT.apply(); });
   safe('walk tones',walkTones);
+  if(window.CORNERS&&CORNERS.paint) CORNERS.paint();
   dirty=true; }
 function setAsphalt(v){ RS.asphalt=v; try{ localStorage.setItem('ydAsphalt',v?'1':'0'); }catch(e){} applyAsphalt(); showBtn(); }
 function showBtn(){ const b=document.getElementById('asphaltBtn'); if(b) b.classList.toggle('on',RS.asphalt); }
