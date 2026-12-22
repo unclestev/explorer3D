@@ -182,7 +182,7 @@ function applyAtmos(){
   let sky=mix('#7ab8ea','#0b1a3a',k), hor=mix('#eaf3fb','#1e2d4f',k);
   if(gold>0){ hor=mix(hor,'#f6a35c',gold*.8*(1-cl)); sky=mix(sky,'#6d7fc4',gold*.3); }
   sky=mix(sky,mix(grey,'#141b2a',k),cl*.75); hor=mix(hor,mix('#dde3ea','#1c2433',k),cl*.75);
-  AT.hor=hor;                                                       // the haze's colour (js/enh/haze.js draws it: this MapLibre has no setSky)
+  AT.hor=hor; AT.sky=sky;                                                       // the haze's colour (js/enh/haze.js draws it: this MapLibre has no setSky)
   if(document.body) document.body.style.background=sky;
   // fog bank toward the horizon
   if(fogEl){ fogEl.style.opacity=String(window.HAZE&&HAZE.active()?0:Math.min(.8,W.fog+wet*.25)); fogEl.style.filter=k>.05?`brightness(${(1-.72*k).toFixed(2)})`:''; }

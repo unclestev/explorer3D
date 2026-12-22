@@ -146,6 +146,7 @@ function addCaps(){
     const up=['*',['coalesce',['feature-state','o'],0],['coalesce',['get','gr'],0]], gt=['coalesce',['get','gt'],1e4];
     map.addLayer({id:'roof-3d',type:'fill-extrusion',source:'roofs',
       paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['min',['+',['get','b'],up],gt],'fill-extrusion-height':['min',['+',['get','h'],up],gt],'fill-extrusion-vertical-gradient':false}},before);
+    if(window.WINDOWS) WINDOWS.layer(before);                       // the window glass (js/enh/windows.js)
   }
   /* the pools of light the accent fixtures throw on school and shop walls (owner 2026-11-23): a night-only layer of thin
      slices hugging the wall, so by day there is nothing to see */
@@ -428,7 +429,7 @@ function* build(){
   if(CACHE.size>4000) CACHE.clear();
   // new work is limited by time (not count) per tick, so the phone never stalls; results are only sent to the map
   // when the set of buildings shown actually changed, and at most every 2.5 s while still catching up
-  const out=[], pads=[], sig=[], reg=[], glow=[], wsh=[], t0=performance.now(), tb=POWER?6:10; let nh=0, nb=0, nf=0, budget=1e9, near=0; R.pending=false;
+  const out=[], pads=[], sig=[], reg=[], glow=[], wsh=[], glass=[], t0=performance.now(), tb=POWER?6:10; let nh=0, nb=0, nf=0, budget=1e9, near=0; R.pending=false;
   // roofs are stacked slices (map extrusions can't slope): the nearest houses get thin slices, so up close the slope reads
   // as a smooth roof rather than a staircase (owner 2026-11-23: "sharpen the roofs so that they don't look like jagged shapes")
   const fine=Q3(14,20,26), nFine=Q3(20,35,50), TER=!!map.terrain, LIFT=[], LQ={t:performance.now()+(POWER?3:5),more:false,did:0};
@@ -443,7 +444,7 @@ function* build(){
     if(C.house){ if(nh>=maxHouses) continue; nh++; } else if(C.feats.length||C.fac&&C.fac.length){ if(nb>=maxBig) continue; nb++; }
     LIFT.push([C,P]);
     for(const f of C.feats) out.push(f);
-    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld){ C.bld.roof=C.feats; reg.push(C.bld); } if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
+    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld){ C.bld.roof=C.feats; reg.push(C.bld); } if(C.glass) for(const g of C.glass){ g.e=TER?C.we||0:0; g.bk=bkOf(P); glass.push(g); } if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
     if(C.feats.length||w) sig.push(key+w+(TER?'t'+(C.we!=null?1:0):''));
   }
   /* after the buildings themselves, with its own few ms (it must not eat the time new buildings are made in) */
@@ -455,6 +456,7 @@ function* build(){
     const dp=map.getSource('drive-pads'); if(dp) safe('drive pads',()=>dp.setData({type:'FeatureCollection',features:pads}));
     const g=map.getSource('porch-glow'); if(g) safe('porch glow',()=>g.setData({type:'FeatureCollection',features:glow}));
     const aw=map.getSource('accent-wash'); if(aw) safe('accent wash',()=>aw.setData({type:'FeatureCollection',features:wsh}));
+    if(window.WINDOWS) safe('window glass',()=>WINDOWS.set(glass));
     safe('lamp glow',()=>lampsSet(glow)); R.last=key; R.setT=now; R.count=out.length; }
   R.at=at0; R.t=now; R.n=n0; R.pin=pin0; R.reg=reg;
 }
@@ -482,7 +484,8 @@ function liftToWalls(C,P,kx,ky,TER,Q){
       const r=f.geometry&&f.geometry.coordinates&&f.geometry.coordinates[0]; let x=0,y=0,n=0; if(r) for(const q of r){ x+=q[0]; y+=q[1]; n++; }
       const e=n?map.queryTerrainElevation([x/n,y/n]):null; if(e==null){ p._dt=now; continue; } p._d=C.we-(e+E0); Q.did++; }   /* terrain not in there yet: not again for a few s */
     p.b=p._b+p._d; p.h=p._h+p._d; if(p._gt!=null) p.gt=p._gt+p._d; } }
-function tagId(fs,P){ const bk=P.cx.toFixed(6)+','+P.cy.toFixed(6); for(const f of fs) f.properties.bk=bk; }
+const bkOf=P=>P.cx.toFixed(6)+','+P.cy.toFixed(6);
+function tagId(fs,P){ const bk=bkOf(P); for(const f of fs) f.properties.bk=bk; }
 // one building's roof features (cached by position, so each is only worked out once)
 const CACHE=new Map();
 function walksBy(P){ const m=14/111320, B=P.bb; let n=0; for(const D of WALKS){ const b=D.bb; if(!(b[2]<B[0]-m*1.4||b[0]>B[2]+m*1.4||b[3]<B[1]-m||b[1]>B[3]+m)) n++; } return n; }
@@ -741,7 +744,7 @@ function facades(P,kx,ky,res,rich){
   if(area(p)<0) p.reverse();
   const A=area(p), house=isHouseA(P.h,0,A,P.cx,P.cy,kx,ky), seed=(Math.floor(P.cx*1e5)^Math.floor(P.cy*1e5))>>>0, out=res.fac=[];
   if(!house&&A<80) return;                                        // sheds and kiosks: plain
-  res.glow=[]; res.wash=[];
+  res.glow=[]; res.wash=[]; res.glass=[]; const WG=window.WINDOWS&&WINDOWS.state.ok?WINDOWS:null, WL={};
   const zone=house?null:zoneAt(P.cx,P.cy,A,kx,ky), school=zone==='school', industrial=zone==='industrial';
   const toLL=q=>[+(P.cx+q[0]/kx).toFixed(7),+(P.cy+q[1]/ky).toFixed(7)], frames=!POWER, fine=frames&&rich;                  // fine: the nearest houses get the small trim too
   // one shape standing out from a wall: along the wall from s0 to s1 (m), o0..o1 m out from it, z from b to h
@@ -750,10 +753,13 @@ function facades(P,kx,ky,res,rich){
   const put=(E,s0,s1,o0,o1,b,h,c,lit,arr)=>{ if(open(E,s0,s1,b)) return; const a=[E.a[0]+E.ux*s0,E.a[1]+E.uy*s0], z=[E.a[0]+E.ux*s1,E.a[1]+E.uy*s1];
     const ring=[[a[0]+E.nx*o0,a[1]+E.ny*o0],[z[0]+E.nx*o0,z[1]+E.ny*o0],[z[0]+E.nx*o1,z[1]+E.ny*o1],[a[0]+E.nx*o1,a[1]+E.ny*o1]].map(toLL); ring.push(ring[0]);
     const pr={c,b:+b.toFixed(2),h:+h.toFixed(2)}; if(lit!=null) pr.lit=lit; (arr||out).push({type:'Feature',properties:pr,geometry:{type:'Polygon',coordinates:[ring]}}); };
+  /* one pane of real-looking glass (js/enh/windows.js), o m out from the wall; false: that can't run here, so the caller draws plain glass */
+  const pane=(E,s0,s1,b,h,o,kind,k,lit,tc)=>{ if(!WG) return false; if(open(E,s0,s1,b)) return true; const L=WL[kind]||(WL[kind]=WG.look(seed,kind)), at=s=>toLL([E.a[0]+E.ux*s+E.nx*o,E.a[1]+E.uy*s+E.ny*o]);
+    res.glass.push({a:at(s0),z:at(s1),n:[E.nx,E.ny],b,h,kind:WG.KIND[kind],s:hash(seed,k*7+1),hs:L.hs,lit,t:L.t,drop:WG.pull(L,seed,k),grid:L.grid,tc,c:L.c}); return true; };
   const wins=[];                                                   // openings for the room inside (js/enh/walk.js cuts them in its walls)
   const atWalk=(E,a,z,b)=>b<2.4&&wkSpots.some(q=>q.E===E&&q.s+1.1>a&&q.s-1.1<z);   /* no ground-floor window where a walk comes in */
   const window1=(E,s,w,b,h,k,tc)=>{ if(atWalk(E,s-w/2,s+w/2,b)) return; wins.push({ei:E.ei,s0:+(s-w/2+E.off).toFixed(2),s1:+(s+w/2+E.off).toFixed(2),b:+b.toFixed(2),h:+h.toFixed(2)}); if(frames) put(E,s-w/2-.08,s+w/2+.08,-.04,.06,b-.08,h+.08,tc||FRAME);
-    put(E,s-w/2,s+w/2,-.04,.03,b,h,GLASS,hash(seed,k)<(house?.45:.7)?1:0); };
+    const lit=hash(seed,k)<(house?.45:.7)?1:0; if(!pane(E,s-w/2,s+w/2,b,h,frames?.066:.04,'house',k,lit,tc||FRAME)) put(E,s-w/2,s+w/2,-.04,.07,b,h,GLASS,lit); };   /* the glass stands clear of the frame's face (.06), which hid it: owner 2026-12-21, white squares */
   // a school window (owner 2026-11-23: "make the windows look more like appropriate windows"): dark aluminium frame, a mullion
   // down the middle, a transom across the top third, tinted glass (the upper lights a shade darker) and a stone sill and head
   const SFR='#43484e', SSILL='#d9d5c9', SGL=['#2d4558','#223645'];
@@ -761,8 +767,9 @@ function facades(P,kx,ky,res,rich){
     const lit=hash(seed,k)<.6?1:0, tr=b+(h-b)*.7, f=.07;
     put(E,s-w/2-.1,s+w/2+.1,-.05,.06,b-.1,h+.1,SFR);                                  // frame
     put(E,s-w/2-.16,s+w/2+.16,-.05,.15,b-.17,b-.1,SSILL); put(E,s-w/2-.14,s+w/2+.14,-.05,.1,h+.1,h+.16,SSILL);   // sill, head
-    put(E,s-w/2,s-f/2,-.02,.04,b,tr-f/2,SGL[0],lit); put(E,s+f/2,s+w/2,-.02,.04,b,tr-f/2,SGL[0],lit);          // lower panes
-    put(E,s-w/2,s+w/2,-.02,.04,tr+f/2,h,SGL[1],lit);                                                            // transom light
+    if(pane(E,s-w/2,s+w/2,b,h,.066,'school',k,lit,SFR)) return;
+    put(E,s-w/2,s-f/2,-.02,.07,b,tr-f/2,SGL[0],lit); put(E,s+f/2,s+w/2,-.02,.07,b,tr-f/2,SGL[0],lit);          // lower panes
+    put(E,s-w/2,s+w/2,-.02,.07,tr+f/2,h,SGL[1],lit);                                                            // transom light
     put(E,s-f/2,s+f/2,-.05,.08,b,h,SFR); put(E,s-w/2,s+w/2,-.05,.08,tr-f/2,tr+f/2,SFR); };                     // mullion, transom bar
   /* walls shared with a neighbouring building (a Meijer is several map pieces; shops and townhouses share party walls)
      are inside, not outside: nothing is drawn on them. Each edge is cut to the stretches that open to the outside. */
@@ -827,7 +834,7 @@ function facades(P,kx,ky,res,rich){
   // glass entrance doors (stores, lobbies): dark frame, two glass leaves, push bars
   const entrance=(E,s)=>{ const dk=door(E,s-.95,s+.95);
     putD(E,s-.95,s+.95,-.04,.05,0,2.45,'#3b4048',dk);
-    for(const z of [-1,1]){ putD(E,z<0?s-.87:s+.05,z<0?s-.05:s+.87,-.02,.03,.06,2.37,GLASS,dk); putD(E,z<0?s-.4:s+.1,z<0?s-.1:s+.4,.03,.07,1,1.06,'#c7ccd1'); } };
+    for(const z of [-1,1]){ putD(E,z<0?s-.87:s+.05,z<0?s-.05:s+.87,-.02,.06,.06,2.37,'#4d6172',dk); putD(E,z<0?s-.4:s+.1,z<0?s-.1:s+.4,.05,.1,1,1.06,'#c7ccd1'); } };
   const putD=(E,s0,s1,o0,o1,b,h,c,dk)=>{ if(open(E,s0,s1,b)) return; put(E,s0,s1,o0,o1,b,h,c); if(dk!=null) out[out.length-1].properties.dk=dk; };
   if(P.f.id!=null) res.bld={key:P.cx.toFixed(6)+','+P.cy.toFixed(6),id:P.f.id,cx:P.cx,cy:P.cy,kx,ky,p,h:P.h,house,doors,garages,bb:P.bb,zone,area:A,win:wins,gym:school&&isGym(P.cx,P.cy)};
   const sd=(window.STORES&&STORES.list.length&&STORES.frontDir(P.cx,P.cy))||streetDir(P);   // a Meijer faces its parking lot (js/enh/stores.js)
@@ -1035,7 +1042,7 @@ function facades(P,kx,ky,res,rich){
       for(let i=1;i<=n;i++){ const s=i*step, w=HM?(big?1.5:1.25):big?1.4:.95, b=f*fh+.9, h=b+(HM?1.55:big?1.4:1.25);
         if(f===0&&!free(E,s-w/2-(shut?.55:0),s+w/2+(shut?.55:0))) continue;
         window1(E,s,w,b,h,k++,trim);
-        if(fine){ put(E,s-.02,s+.02,.03,.05,b,h,trim); put(E,s-w/2,s+w/2,.03,.05,(b+h)/2-.02,(b+h)/2+.02,trim);          // muntins
+        if(fine){ if(!WG){ put(E,s-.02,s+.02,.05,.085,b,h,trim); put(E,s-w/2,s+w/2,.05,.085,(b+h)/2-.02,(b+h)/2+.02,trim); }          // muntins
           put(E,s-w/2-.14,s+w/2+.14,.0,.15,b-.14,b-.06,'#d9dbdc');                                                         // sill
           if(shut&&E===front&&!big) for(const z of [-1,1]){ const x=s+z*(w/2+.13); put(E,Math.min(x,x+z*.42),Math.max(x,x+z*.42),.02,.07,b-.02,h+.02,shut); } } } }
     if(res.bld) res.bld.yard=yardSpot(P,front,sd,free,seed,kx,ky);    // where a snowman could stand (js/enh/snowmen.js)
@@ -1087,7 +1094,7 @@ function facades(P,kx,ky,res,rich){
           if(!best||sc<best.sc) best={F,s:sD,sc}; }
         if(best){ const L=bizS.get(best.F)||[]; L.push(best.s); bizS.set(best.F,L); } }); }
     for(const F of SF){ const strip=SF.length>1, a0=strip?.8:(F.L>40?F.L*.2:1), a1=strip?F.L-.8:(F.L>40?F.L*.8:F.L-1); if(a1-a0<=2) continue;
-      put(F,a0,a1,-.04,.03,.3,2.9,GLASS,hash(seed+F.ei,5)<.8?1:0); wins.push({ei:F.ei,s0:+(a0+F.off).toFixed(2),s1:+(a1+F.off).toFixed(2),b:.3,h:2.9});
+      { const lit=hash(seed+F.ei,5)<.8?1:0; if(!pane(F,a0,a1,.3,2.9,.035,'shop',500+F.ei,lit,FRAME)) put(F,a0,a1,-.04,.03,.3,2.9,GLASS,lit); } wins.push({ei:F.ei,s0:+(a0+F.off).toFixed(2),s1:+(a1+F.off).toFixed(2),b:.3,h:2.9});
       if(frames) for(let s=a0;s<=a1+.01;s+=1.6) put(F,s-.05,s+.05,.03,.08,.3,2.9,'#b9bec4');
       put(F,a0-.2,a1+.2,.02,.5,2.9,3.2,'#d6d8da');                 // canopy fascia above the glass
       if(perBiz&&a1-a0>=2.4){ const L=(bizS.get(F)||[]).slice().sort((x,y)=>x-y), all=L.slice();
@@ -1108,7 +1115,7 @@ function facades(P,kx,ky,res,rich){
     // taller buildings: a ribbon of windows on every floor of every wall
     const floors=Math.min(12,Math.max(2,Math.round(P.h/3.6))), fh=P.h/floors;
     for(const E of edges){ if(E.L<3) continue;
-      for(let f=0;f<floors;f++) put(E,.6,E.L-.6,-.04,.03,f*fh+.9,f*fh+.9+Math.min(1.6,fh-1.2),GLASS,hash(seed+f,E.L|0)<.65?1:0); }
+      for(let f=0;f<floors;f++){ const b=f*fh+.9, h=b+Math.min(1.6,fh-1.2), lit=hash(seed+f,E.L|0)<.65?1:0; if(!pane(E,.6,E.L-.6,b,h,.035,'office',700+f*31+E.ei,lit,'#5b636b')) put(E,.6,E.L-.6,-.04,.03,b,h,GLASS,lit); } }
     if(front.L>=3) entrance(front,front.L/2);                       // a lobby entrance on the street side
     if(front.L>=6){ const mid=front.L/2, gn=Math.min(12,Math.max(2,Math.floor(front.L/4.5))), st=(front.L-1.6)/gn;   // uplights along the base, a light each side of the lobby
       for(let i=0;i<=gn;i++){ const s=.8+i*st; if(Math.abs(s-mid)<1.4) continue; accent(front,s,.2,{up:4,sh:.55,bw:.1,ws:[.3,.7,1.2,1.8]}); }
@@ -1195,7 +1202,7 @@ onReady(function buildings(){
 });
 onTick(700,function roofTick(){
   if(!map.getSource('roofs')) return;
-  if(flying()){ YD.cancel('roofs'); if(R.count){ safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
+  if(flying()){ YD.cancel('roofs'); if(R.count){ if(window.WINDOWS) WINDOWS.set([]); safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
   entLoad(); if(Math.random()<.2) safe('drive pads',padLayer);
   const moved=R.at?meters(R.at[1],R.at[0],S.lat,S.lng):1e9, age=performance.now()-R.t;
   if(moved>(POWER?160:120)||destroyed.length!==R.n||TRJV()!==R.pin||(R.tiles&&age>(POWER?8000:5000))||R.pending) start();

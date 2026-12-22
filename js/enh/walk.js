@@ -152,6 +152,7 @@ function hideBuilding(r){
   const doFilters=()=>{ if(tok!==HTOK) return;
     if(window.TRJ&&TRJ.hide) safe('trj hide',()=>TRJ.hide(!!(r&&r.key==='trj-gym')));
     HIDE.walk=id; tm('hide.filters',()=>applyHides());              // js/game.js: with the smashed ones and the redrawn groups
+    if(window.WINDOWS) WINDOWS.hide(r?(r.keys||[]).concat([r.key]):null);
     if(map.getLayer('roof-3d')) safe('inside roofs',()=>tm('hide.roofs',()=>map.setFilter('roof-3d',r?['!',['in',['coalesce',['get','bk'],''],['literal',(r.keys||[]).concat([r.key])]]]:null)));
     for(const lid of ['inrest-3d']) if(r&&!blockIds.includes(lid)) blockIds.push(lid); };                 // the redrawn ones still stop you (and the car)
   const doData=()=>{ if(tok!==HTOK) return; REST.features=feats; safe('inside rest',()=>{ restLayers(); tm('hide.setData '+feats.length,()=>map.getSource('inrest').setData(REST)); }); };
