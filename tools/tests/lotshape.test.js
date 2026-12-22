@@ -1,7 +1,7 @@
 /* js/enh/lotshape.js: pavement, grass and curbs of parking lots from one line. Run: node --test tools/tests/lotshape.test.js */
 'use strict';
 const test=require('node:test'), A=require('node:assert');
-require('../../js/enh/lotshape.js'); const {tile,ISL}=globalThis.LOTSHAPE;
+require('../../js/enh/lotshape.js'); const {tile,align,ISL}=globalThis.LOTSHAPE;
 const run=g=>{ const it=tile(0,0,Object.assign({paved:[],stalls:[],green:[],roads:[]},g)); for(;;){ const r=it.next(); if(r.done) return r.value; } };
 const box=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]];
 const area=r=>{ let a=0; for(let i=1;i<r.length;i++) a+=r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1]; return a/2; }, total=ps=>ps.reduce((s,p)=>s+p.reduce((t,r)=>t+area(r),0),0);
@@ -25,3 +25,8 @@ test('neighbouring tiles agree at the seam',()=>{ const g={paved:[box(5,5,120,59
   for(let y=1;y<63;y+=.7) if(Math.abs(y-20)>.2&&Math.abs(y-27)>.2) A.strictEqual(has(a.pave,63.99,y),has(b.pave,64.01,y),'y='+y); A.ok(has(a.grass,63,23)&&has(b.grass,66,23)); });
 test('no lot near: nothing',()=>A.strictEqual(run({roads:[{a:[0,0],b:[60,60],half:4}]}),null));
 test('a busy tile is quick',()=>{ const st=[]; for(let i=0;i<120;i++) st.push(box(6+(i%20)*2.5,8+Math.floor(i/20)*8,8.4+(i%20)*2.5,13+Math.floor(i/20)*8)); const t=performance.now(); run({paved:[lot,...st],stalls:st,green:[box(56,8,59,13)]}); const ms=performance.now()-t; console.log('busy tile ms',ms.toFixed(1)); A.ok(ms<1500); });
+const run2=(a,b)=>({a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1])});
+test('aisles side by side share one set of stall lines, whichever way they were drawn; others keep their own',()=>{ const a=run2([0,0],[60,0]), b=run2([51.3,17.2],[4.1,17]), c=run2([8,34.4],[40,34.6]), far=run2([0,80],[31,80]), turned=run2([70,0],[80,30]), bent=run2([0,-17],[30,-20.9]);
+  align([b,far,c,bent,turned,a],2.75,13.4,24.2); A.ok(a.U===b.U&&b.U===c.U&&a.w0===b.w0&&b.w0===c.w0); A.ok(bent.U===a.U); A.ok(far.U!==a.U&&turned.U!==a.U); for(const s of [a,b,c,far,turned]) A.ok(Math.abs(Math.hypot(...s.U)-1)<1e-9); });
+test('stall lines are centred on the longest aisle',()=>{ const a=run2([0,0],[60,0]); align([a],2.75,13.4,24.2); const n=Math.floor(58/2.75); A.ok(Math.abs(a.w0-(60-n*2.75)/2)<1e-9); });
+test('grass with a hole in it (a verge all round) leaves the hole paved',()=>{ const o=box(0,0,64,64), g=Object.assign(o.slice(),{rings:[o,box(12,12,52,52)]}), s=run({paved:[lot],green:[g]}); A.ok(has(s.pave,32,32)&&!has(s.pave,8,32)&&has(s.grass,8,32)); });

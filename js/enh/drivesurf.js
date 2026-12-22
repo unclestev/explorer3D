@@ -11,7 +11,7 @@
    - photo tiles are fetched one or two at a time, at most 24 kept in memory, ~15 KB each; answers are kept on this device
      (localStorage ydDrv, last 4000 driveways) so a restart doesn't fetch again;
    - new answers are handed back in batches (ROOFS.redo) so only those houses are rebuilt.
-   ⚙️ Map → Driveway colours from photos (ydDriveSat, on by default). Off: no photo downloads at all, every pad asphalt.
+   ⚙️ Map → Driveways and lots from photos (ydDriveSat, on by default). Off: no photo downloads at all, every pad asphalt, lot islands guessed.
    The Esri credit shows behind ⓘ while this is on. */
 (()=>{
 'use strict';

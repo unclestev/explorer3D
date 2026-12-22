@@ -90,7 +90,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setGrp" data-tab="Map">
     <div class="setRow"><span>Asphalt roads<small>Dark asphalt with concrete curbs instead of the map colours</small></span><button id="asphaltBtn" class="switch" aria-label="Asphalt roads"></button></div>
     <div class="setRow"><span>Satellite view<small>Real aerial photos under the roads · uses more data</small></span><button id="satBtn" class="switch" aria-label="Satellite view"></button></div>
-    <div class="setRow"><span>Driveway colours from photos<small>Concrete or asphalt read from the satellite photo · downloads a little photo data</small></span><button id="drvSatBtn" class="switch" aria-label="Driveway colours from photos"></button></div>
+    <div class="setRow"><span>Driveways and lots from photos<small>Driveway surface and parking lot grass read from the satellite photo · downloads a little photo data</small></span><button id="drvSatBtn" class="switch" aria-label="Driveways and lots from photos"></button></div>
   <div class="setRow"><span>Driven trail<small>The purple line showing where you've driven, on the map and the minimap</small></span><button id="trailBtn" class="switch" aria-label="Driven trail"></button></div>
   </div>
   <div class="setGrp" data-tab="A/V">
@@ -152,8 +152,9 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/atmos.js?v=47"></script>
 <script src="js/enh/textures.js?v=19"></script>
 <script src="js/enh/lakes.js?v=2"></script>
-<script src="js/enh/lotshape.js?v=1"></script>
-<script src="js/enh/parking.js?v=19"></script>
+<script src="js/enh/lotshape.js?v=2"></script>
+<script src="js/enh/lotphoto.js?v=1"></script>
+<script src="js/enh/parking.js?v=20"></script>
 <script src="js/enh/stores.js?v=20"></script>
 <script src="js/enh/snowcover.js?v=10"></script>
 <script src="js/enh/search.js?v=20"></script>
@@ -194,7 +195,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/homes.js?v=4"></script>
 <script src="js/enh/windows.js?v=1"></script>
 <script src="js/enh/buildings.js?v=98"></script>
-<script src="js/enh/drivesurf.js?v=2"></script>
+<script src="js/enh/drivesurf.js?v=3"></script>
 <script src="js/enh/bldcap.js?v=3"></script>
 <script src="js/enh/traughber.js?v=28"></script>
 <script src="js/enh/snowmen.js?v=2"></script>

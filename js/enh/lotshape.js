@@ -18,14 +18,15 @@ function seg(F,ox,oy,ax,ay,bx,by,half,far){ const m=half+far, dx=bx-ax, dy=by-ay
   const i0=Math.max(0,Math.ceil((Math.min(ax,bx)-m-ox)/H)), i1=Math.min(N-1,Math.floor((Math.max(ax,bx)+m-ox)/H)), j0=Math.max(0,Math.ceil((Math.min(ay,by)-m-oy)/H)), j1=Math.min(N-1,Math.floor((Math.max(ay,by)+m-oy)/H));
   for(let j=j0;j<=j1;j++){ const y=oy+j*H-ay; for(let i=i0;i<=i1;i++){ const x=ox+i*H-ax; let t=(x*dx+y*dy)/L2; t=t<0?0:t>1?1:t;
       const ex=x-dx*t, ey=y-dy*t, d=Math.sqrt(ex*ex+ey*ey)-half, k=j*N+i; if(d<F[k]) F[k]=d; } } }
-/* lowers F to the signed distance to a ring (negative inside) */
+/* lowers F to the signed distance to a ring (negative inside); r.rings: that ring with its holes */
 const D=field(FAR);
 function ring(F,ox,oy,r){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of r){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
   const W=(N-1)*H; if(x1<ox-FAR||x0>ox+W+FAR||y1<oy-FAR||y0>oy+W+FAR) return;
-  const n=r.length, b=v=>Math.max(0,Math.min(N-1,v)), i0=b(Math.floor((x0-FAR-ox)/H)), i1=b(Math.ceil((x1+FAR-ox)/H)), j0=b(Math.floor((y0-FAR-oy)/H)), j1=b(Math.ceil((y1+FAR-oy)/H));   // only the cells round it: a tile has a hundred stalls
+  const b=v=>Math.max(0,Math.min(N-1,v)), i0=b(Math.floor((x0-FAR-ox)/H)), i1=b(Math.ceil((x1+FAR-ox)/H)), j0=b(Math.floor((y0-FAR-oy)/H)), j1=b(Math.ceil((y1+FAR-oy)/H));   // only the cells round it: a tile has a hundred stalls
   for(let j=j0;j<=j1;j++) D.fill(FAR,j*N+i0,j*N+i1+1);
-  for(let i=0,j=n-1;i<n;j=i++) if(r[i][0]!==r[j][0]||r[i][1]!==r[j][1]) seg(D,ox,oy,r[j][0],r[j][1],r[i][0],r[i][1],0,FAR);
-  for(let j=j0;j<=j1;j++){ const y=oy+j*H, xs=[]; if(y>=y0&&y<=y1) for(let i=0,k=n-1;i<n;k=i++) if((r[i][1]>y)!==(r[k][1]>y)) xs.push((r[k][0]-r[i][0])*(y-r[i][1])/(r[k][1]-r[i][1])+r[i][0]);
+  const rs=r.rings||[r];
+  for(const r of rs) for(let i=0,j=r.length-1;i<r.length;j=i++) if(r[i][0]!==r[j][0]||r[i][1]!==r[j][1]) seg(D,ox,oy,r[j][0],r[j][1],r[i][0],r[i][1],0,FAR);
+  for(let j=j0;j<=j1;j++){ const y=oy+j*H, xs=[]; if(y>=y0&&y<=y1) for(const r of rs) for(let i=0,k=r.length-1;i<r.length;k=i++) if((r[i][1]>y)!==(r[k][1]>y)) xs.push((r[k][0]-r[i][0])*(y-r[i][1])/(r[k][1]-r[i][1])+r[i][0]);
     xs.sort((a,b)=>a-b);
     for(let q=0;q+1<xs.length;q+=2) for(let i=Math.max(0,Math.ceil((xs[q]-ox)/H));i<=Math.min(N-1,Math.floor((xs[q+1]-ox)/H));i++) D[j*N+i]*=-1; }
   for(let j=j0;j<=j1;j++) for(let k=j*N+i0;k<=j*N+i1;k++) if(D[k]<F[k]) F[k]=D[k]; }
@@ -88,5 +89,15 @@ function* tile(tx,ty,g){ const ox=tx-PAD, oy=ty-PAD, n2=N*N;
   for(let i=0;i<q.length;i+=4){ const k=Math.round((q[i+1]+q[i+3])/2)*N+Math.round((q[i]+q[i+2])/2); if(A[k]<REACH&&R[k]>-.7) w.push(q[i],q[i+1],q[i+2],q[i+3]); }
   for(const l of chain(w)) if(l.length>2) curbs.push(thin(l.map(p=>[ox+p[0]*H,oy+p[1]*H]),.03));
   return {pave:polys(V,ox,oy,.3),grass:polys(W,ox,oy,.6),curbs}; }
-(typeof window==='object'?window:globalThis).LOTSHAPE={tile,T,PAD,ISL,OUT};
+/* rows of stalls that lie back to back share their lines (owner 2026-12-22: "adjoining parking spaces should line up"). runs = straight
+   aisles {a,b,len}; those that run side by side (within 10 degrees, lo to hi metres apart, and overlapping) become one group with one
+   direction U and one set of lines, every sw metres along U, centred on the group's longest aisle: s.U and s.w0 (a line's place on U). */
+function align(runs,sw,lo,hi){ const dir=s=>[(s.b[0]-s.a[0])/s.len,(s.b[1]-s.a[1])/s.len], left=new Set([...runs].sort((p,q)=>q.len-p.len)), dot=(p,q)=>p[0]*q[0]+p[1]*q[1];
+  const beside=(s,o)=>{ const d=dir(s), m=[(o.a[0]+o.b[0])/2-s.a[0],(o.a[1]+o.b[1])/2-s.a[1]], q=p=>dot([p[0]-s.a[0],p[1]-s.a[1]],d), u0=Math.min(q(o.a),q(o.b)), u1=Math.max(q(o.a),q(o.b)), c0=Math.max(0,u0), c1=Math.min(s.len,u1); if(c1-c0<sw) return false;
+    const e=dir(o), k=dot(e,d), t=((c0+c1)/2-q(o.a))/k, x=o.a[0]+e[0]*t-s.a[0], y=o.a[1]+e[1]*t-s.a[1], off=Math.abs(x*d[1]-y*d[0]); return off>lo&&off<hi; };   // how far apart in the middle of the stretch they share
+  for(const s of left){ left.delete(s); const g=[s], d0=dir(s); let X=0,Y=0;
+    for(let i=0;i<g.length;i++) for(const o of left) if(Math.abs(dot(dir(o),d0))>.985&&beside(g[i],o)){ left.delete(o); g.push(o); }
+    for(const o of g){ const d=dir(o), f=dot(d,d0)<0?-o.len:o.len; X+=d[0]*f; Y+=d[1]*f; } const L=Math.hypot(X,Y), U=[X/L,Y/L];
+    const w0=dot([(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2],U)-Math.floor((s.len-2)/sw)*sw/2; for(const o of g){ o.U=U; o.w0=w0; } } }
+(typeof window==='object'?window:globalThis).LOTSHAPE={tile,align,T,PAD,ISL,OUT};
 })();
