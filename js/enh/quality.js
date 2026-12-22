@@ -18,6 +18,10 @@
    - Auto's first choice is a speed test, not the graphics chip's name: once the map is in, ~1.6 s of full redraws are timed
      where you are, at the level it starts on (PCs Medium, phones and known entry-level chips Low), then one level up or down as
      the time says (SPEED below). Kept in ydQAuto {lvl, cap, spd: fps by level, gpu}; done again on another graphics chip.
+   - 3D terrain goes before the level does (owner 2026-12-21: fine to turn it off by itself "as long as it can be manually turned back on"):
+     too slow with terrain drawn -> the same level is timed again without it, and it stays off only if that was at least 15% faster.
+     While driving, at any level: three slow windows at the lowest sharpness -> terrain off first. Never when the player picked a
+     terrain setting (game.js TERRPICK).
    - tapping Auto in the picker clears that memory and measures again, so a level given up on (say, on a hot day) gets another try.
    - nothing is judged in the first 10 s, for 5 s after any change, or across pauses (tab hidden, long hitch). */
 (()=>{
@@ -34,7 +38,7 @@ const T={on:false,phase:'',t:0,arr:[],last:0,done:false,wait:0};
 const needTest=()=>QMODE==='auto'&&!T.done&&!QAUTO.spd;
 function tLevel(l){ if(l!==QL){ QAUTO.lvl=l; applyQuality(l); } T.phase='settle'; T.t=performance.now(); T.arr=[]; }
 function tEnd(){ T.on=false; T.done=true; QAUTO.lvl=QL; QAUTO.gpu=(window.GPUINFO&&GPUINFO.renderer)||''; saveAuto(); Q.stage=0; Q.shown=0; Q.rec=0; setPRScale(1); grace(5000); paint();
-  toast('Graphics: '+LABEL[QL]+' suits this device, from a quick speed test. Change it in ⚙️ A/V.',5200); }
+  toast('Graphics: '+LABEL[QL]+' suits this device'+(T.terr&&TERRSLOW&&!TERRPICK?', with 3D terrain off':'')+', from a quick speed test. Change it in ⚙️ A/V.',5200); }
 function tStop(){ T.on=false; T.phase=''; }
 /* ms = the median time between drawn frames at level QL; returns the level to try next, or null when it is settled */
 function judge(l,ms,cap,spd){
@@ -44,7 +48,7 @@ function judge(l,ms,cap,spd){
 function speed(now,ran,dAny){
   if(!T.on){ if(!needTest()||now-Q.t0<6000) return; if(!(typeof styleReady!=='undefined'&&styleReady)||flying()||window.INDOORS||(window.BENCH&&BENCH.state.on)) return;
     if(!T.wait) T.wait=now; if((!map.loaded()||YD.jobs.size)&&now-T.wait<20000) return;            /* the map is still coming in: up to 20 s */
-    T.on=true; T.spd={}; tLevel(QL); return; }
+    T.on=true; T.spd={}; T.terr=null; tLevel(QL); return; }
   if(QMODE!=='auto'||flying()||window.INDOORS||(window.BENCH&&BENCH.state.on)){ tStop(); return; }
   if(dAny>1500||document.hidden){ T.phase='settle'; T.t=now; T.arr=[]; return; }                    /* the page was away: from the top */
   Q.graceUntil=now+3000; dirty=true; map.triggerRepaint();
@@ -52,7 +56,9 @@ function speed(now,ran,dAny){
   if(ran){ if(T.last) T.arr.push(now-T.last); T.last=now; }
   if(now-T.t<1600||T.arr.length<6) return;
   const a=T.arr.sort((x,y)=>x-y), ms=a[a.length>>1], l=QL; T.spd[l]=Math.round(1000/ms);
+  if(T.terr&&T.terr.l===l){ if(ms>T.terr.ms*.85) autoTerrain(true); T.terr={}; }                    /* terrain wasn't the reason: back on */
   const nx=judge(l,ms,QAUTO.cap,T.spd);
+  if(nx!=null&&nx<l&&!T.terr&&terrainOn&&!TERRPICK&&!(l===2&&T.spd[1]!=null)){ T.terr={l,ms}; autoTerrain(false); tLevel(l); return; }
   if(nx==null||T.spd[nx]!=null){ if(nx!=null){ QAUTO.cap=Math.min(QAUTO.cap,nx); if(nx!==QL){ QAUTO.lvl=nx; applyQuality(nx); } } QAUTO.spd=T.spd; tEnd(); return; }
   if(nx<l) QAUTO.cap=Math.min(QAUTO.cap,nx);
   tLevel(nx); }
@@ -75,6 +81,8 @@ function windowDone(now){
   Q.lastWin={avg,lateF,slow,fast}; resetWin();
   if(slow){ Q.slowN++; Q.fastN=0; } else { Q.slowN=0; Q.fastN=fast?Q.fastN+1:0; }
   if(slow&&Q.stage<2){ Q.stage++; showScale(Q.stage); grace(3000); return; }
+  if(Q.slowN>=3&&Q.stage===2&&terrainOn&&autoTerrain(false)){ Q.stage=0; showScale(0); grace(6000);
+    toast('3D terrain turned off: it was slowing this device down. Turn it back on in ⚙️ A/V.',5200); return; }
   if(QMODE==='auto'){
     if(Q.slowN>=3&&Q.stage===2&&QL>0){ level(QL-1,'down'); return; }
     if(Q.fastN>=2&&Q.stage===0&&QL<QAUTO.cap){ level(QL+1,'up'); return; }
@@ -108,10 +116,10 @@ function paint(){
     : QMODE==='custom' ? 'Your own mix · the switches are below'
     : QL===0 ? 'Lowest battery use · flat ground, fewer trees, 30 fps' : QL===1 ? 'Hills, mid detail' : 'Everything on · uses the most battery';
   if(realBtn) realBtn.classList.toggle('on',REAL);
-  if(window.GFXUI) GFXUI.paint();
+  if(window.GFXUI) GFXUI.paint(); showTerr();
 }
 if(pick) pick.addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button[data-q]'); if(!b) return;
-  if(b.dataset.q==='auto'){ QAUTO.cap=QMAX_AUTO; delete QAUTO.spd; saveAuto(); T.done=false; T.wait=0; tStop(); }   // picking Auto (again) measures afresh and lets it retry levels it had given up on
+  if(b.dataset.q==='auto'){ QAUTO.cap=QMAX_AUTO; delete QAUTO.spd; saveAuto(); if(TERRSLOW) autoTerrain(true); T.done=false; T.wait=0; tStop(); }   // picking Auto (again) measures afresh and lets it retry levels it had given up on
   if(b.dataset.q==='custom'&&window.GFXUI) GFXUI.pick(); else setQuality(b.dataset.q);
   Q.stage=0; Q.shown=0; Q.rec=0; setPRScale(1); grace(5000); paint(); });
 if(realBtn) realBtn.addEventListener('click',e=>{ e.stopPropagation(); REAL=!REAL; try{ localStorage.setItem('ydReal',REAL?'1':'0'); }catch(_){}

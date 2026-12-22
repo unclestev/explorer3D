@@ -914,13 +914,20 @@ function setQuality(mode){
 // adaptive sharpness: scale the map's resolution (1 = the level's full resolution); quality.js decides when
 // ⚙️ 3D terrain (owner 2026-11-21: "add a setting to turn terrain on and off"): 'off' never; 'chase' (default) on Medium/High
 // in the chase view only — in the cockpit it made the game ~1 s a frame on the owner's laptop; 'all' also in the cockpit
-let TERRMODE=(()=>{ try{ const v=localStorage.getItem('ydTerrain'); return v==='off'||v==='all'||v==='chase'?v:(GPU.weak?'off':'chase'); }catch(e){ return GPU.weak?'off':'chase'; } })();   // a weak chip: terrain off until chosen (it was 3x slower: 14 M triangles)
+/* the player's own pick (ydTerrain) always wins and is never changed by the game. Without one, terrain is on in the chase view until this
+   device proves too slow with it (js/enh/quality.js -> autoTerrain, kept as ydTerrAuto); an entry-level chip starts with it off (3x slower: 14 M triangles) */
+let TERRPICK=(()=>{ try{ const v=localStorage.getItem('ydTerrain'); return v==='off'||v==='all'||v==='chase'?v:null; }catch(e){ return null; } })();
+let TERRSLOW=(()=>{ try{ return localStorage.getItem('ydTerrAuto')==='off'; }catch(e){ return false; } })();
+const terrDefault=()=>GPU.weak||TERRSLOW?'off':'chase';
+let TERRMODE=TERRPICK||terrDefault();
+function autoTerrain(on){ if(TERRPICK) return false; TERRSLOW=!on; try{ if(on) localStorage.removeItem('ydTerrAuto'); else localStorage.setItem('ydTerrAuto','off'); }catch(e){} TERRMODE=terrDefault(); applyTerrain(); showTerr(); return true; }
 function terrWant(){ return !window.INDOORS&&!POWER&&TERRMODE!=='off'&&!(window.COCKPIT&&COCKPIT.on&&TERRMODE!=='all'); }
 function applyTerrain(){ try{ if(!map.getSource('dem')) return; const w=terrWant();
   if(w&&!terrainOn){ map.setTerrain({source:'dem',exaggeration:TERRAIN_X}); terrainOn=true; }
   else if(!w&&terrainOn){ map.setTerrain(null); terrainOn=false; S.sp=0; S.sr=0; } dirty=true; }catch(e){ console.warn('terrain toggle',e); } }
-function setTerrainMode(m){ TERRMODE=m; try{ localStorage.setItem('ydTerrain',m); }catch(e){} applyTerrain(); showTerr(); }
-function showTerr(){ const p=document.getElementById('terrPick'); if(p) for(const b of p.querySelectorAll('button')) b.classList.toggle('on',b.dataset.t===TERRMODE); }
+function setTerrainMode(m){ TERRMODE=TERRPICK=m; try{ localStorage.setItem('ydTerrain',m); }catch(e){} applyTerrain(); showTerr(); }
+function showTerr(){ const p=document.getElementById('terrPick'); if(p) for(const b of p.querySelectorAll('button')) b.classList.toggle('on',b.dataset.t===TERRMODE);
+  const n=document.getElementById('terrStat'); if(n) n.textContent=!TERRPICK&&TERRMODE==='off'?'Turned off by the game: this device is slow with it · pick another to turn it back on, and it stays on':POWER&&TERRMODE!=='off'?'On, but Battery graphics are always flat · pick Balanced or Quality above to see the hills':'Real hills on Balanced and Quality graphics · costly in the cockpit view'; }
 { const p=document.getElementById('terrPick'); if(p){ p.addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(!b) return; e.stopPropagation(); setTerrainMode(b.dataset.t);
     if(POWER&&b.dataset.t!=='off') toast('3D terrain shows on Balanced or Quality graphics',2600); }); showTerr(); } }
 function setPRScale(k){ k=Math.max(.6,Math.min(1,k)); if(Math.abs(k-PRS)<.005) return; PRS=k; try{ map.setPixelRatio(mapPR()); }catch(e){} dirty=true; }

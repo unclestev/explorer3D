@@ -82,7 +82,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
   <div class="setGrp" data-tab="A/V">
     <div class="setRow carRow"><span>Graphics<small id="qualStat">Auto picks what this device runs smoothly</small></span><div class="seg" id="qualPick"><button data-q="auto">Auto</button><button data-q="low">Battery</button><button data-q="med">Balanced</button><button data-q="high">Quality</button><button data-q="custom">Custom</button></div></div>
     <div id="gfxCustom" style="display:none"></div>
-    <div class="setRow carRow"><span>3D terrain<small>Real hills on Balanced and Quality graphics · costly in the cockpit view</small></span><div class="seg" id="terrPick"><button data-t="off">Off</button><button data-t="chase">Chase view only</button><button data-t="all">Always</button></div></div>
+    <div class="setRow carRow"><span>3D terrain<small id="terrStat">Real hills on Balanced and Quality graphics · costly in the cockpit view</small></span><div class="seg" id="terrPick"><button data-t="off">Off</button><button data-t="chase">Chase view only</button><button data-t="all">Always</button></div></div>
     <div class="setRow"><span>Benchmark<small>A 2-minute test drive that measures how smoothly this device runs the game · Yorkville is the same drive everywhere, Here starts where you are</small></span><div class="stepper"><button id="benchStd" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Yorkville</button><button id="benchHere" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Here</button></div></div>
     <div class="setRow"><span>Sound<small>Engine, tyres, wind and bumps · starts on your first tap</small></span><button id="audioBtn" class="switch" aria-label="Sound"></button></div>
     <div class="setRow"><span>Engine volume<small>0 is silent, 10 is a little louder than before · the engine only (not the horn, tyres or music)</small></span><span class="vol"><input id="engVol" type="range" min="0" max="10" step="1" value="6" aria-label="Engine volume"><b id="engVolN">6</b></span></div>
@@ -110,7 +110,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/errors.js?v=5"></script>
 <script src="js/update.js?v=4"></script>
 <script src="js/store.js?v=1"></script>
-<script src="js/game.js?v=164"></script>
+<script src="js/game.js?v=165"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -176,7 +176,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/carwash.js?v=9"></script>
 <script src="js/enh/washfx.js?v=4"></script>
 <script src="js/enh/savepos.js?v=6"></script>
-<script src="js/enh/quality.js?v=4"></script>
+<script src="js/enh/quality.js?v=5"></script>
 <script src="js/enh/gfx.js?v=1"></script>
 <script src="js/enh/bench.js?v=3"></script>
 <script src="js/enh/feel.js?v=10"></script>
