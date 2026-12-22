@@ -89,7 +89,7 @@ function padLayer(){
      the driveway is asphalt"); the pad now covers them, and the street casings (curb lines) under it, while the street surfaces drawn
      after it cover the pad's last few cm. Fallback: under the first road layer. */
   const L=map.getStyle().layers.filter(l=>l.id!=='drive-pads');
-  let k=-1; L.forEach((l,n)=>{ if(/^(tx-asph-)?road_service_track$/.test(l.id)) k=n; });
+  let k=-1; L.forEach((l,n)=>{ if(/^(tx-asph-)?road_service_track$|^rw-skin/.test(l.id)) k=n; });
   const first=L.findIndex(l=>l.source==='roads-smooth'||(l.type==='line'&&l['source-layer']==='transportation'));
   const before=k>=0&&L[k+1]?L[k+1].id:first>=0?L[first].id:undefined;
   if(!map.getLayer('drive-pads')){ map.addLayer({id:'drive-pads',type:'fill',source:'drive-pads',minzoom:14,layout:{'fill-sort-key':['get','pad']},paint:{'fill-color':['get','c'],'fill-antialias':false}},before); return; }

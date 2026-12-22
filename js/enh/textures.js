@@ -52,7 +52,7 @@ function makeTextures(){
     speckle(x,s,r,w,520,['#55595e','#70747a','#4a4e53','#7c8085'],.4,1.2,.6);
     speckle(x,s,r,w,3,['#3d4046'],4,9,.22);                                                    // oil stains
   });
-  tex('tx-lot',128,22,(x,s,r,w)=>{ x.fillStyle='#4c4e51'; x.fillRect(0,0,s,s);              // paved lots when ⚙️ Asphalt roads is on: the service-road colour + the road grain, so a lot reads as the same surface as the street
+  tex('tx-lot',128,22,(x,s,r,w)=>{ x.fillStyle='#434548'; x.fillRect(0,0,s,s);              // paved lots when ⚙️ Asphalt roads is on: the service-road colour + the road grain, so a lot reads as the same surface as the street
     speckle(x,s,r,w,520,['#5a5d62','#7d8085','#4c4f54','#8a8d91'],.4,1,.2); speckle(x,s,r,w,3,['#50535a'],4,9,.08); });
   tex('tx-pitch',128,17,(x,s,r,w)=>{ for(let i=0;i<4;i++){ x.fillStyle=i%2?'#62a53f':'#82c25a'; x.fillRect(0,i*s/4,s,s/4); }
     blades(x,s,r,w,200,['#5f9c3d','#95cb6d'],3); });
@@ -103,7 +103,7 @@ function makeTextures(){
 
 // which texture goes on which kind of ground (OpenMapTiles classes)
 const LANDCOVER=['match',['get','class'],'grass','tx-grass','wood','tx-wood','sand','tx-sand','wetland','tx-wet','none'];
-const lotImg=()=>(window.ROADSIDE?ROADSIDE.state.asphalt:(()=>{ try{ return localStorage.getItem('ydAsphalt')!=='0'; }catch(e){ return true; } })())?'tx-lot':'tx-parking';
+const lotImg=()=>(window.ROADSIDE?ROADSIDE.state.asphalt:(()=>{ try{ return localStorage.getItem('ydAsphalt')!=='0'; }catch(e){ return true; } })())?(window.ROADWEAR&&ROADWEAR.on?'rw-lot':'tx-lot'):'tx-parking';
 const LANDUSE=()=>['match',['get','class'],'residential','tx-lawn','parking',lotImg(),['commercial','retail'],'tx-lawn',['industrial','railway','garages'],'tx-paved',
   ['pitch','track','stadium'],'tx-pitch','cemetery','tx-cemetery',['school','college','university','education','kindergarten','hospital','playground','park'],'tx-grass','none'];
 const TXLAYERS=[], HEAVY=id=>id==='tx-water'||id.startsWith('tx-asph-');   // hidden in battery saver
@@ -167,8 +167,8 @@ window.onPowerChange=(on)=>{ if(prev) prev(on); setVisible(on); };
 window.TXLOT={name:lotImg, apply(){ const img=lotImg();
   safe('lot-landuse',()=>{ if(map.getLayer('tx-landuse')) map.setPaintProperty('tx-landuse','fill-pattern',LANDUSE()); });
   for(const id of ['pk-stalls','pk-padtx']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-pattern',img); });
-  const on=img==='tx-lot';
-  for(const id of ['pk-base','pk-pad']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-color',on?'#4c4e51':'#5f6368'); });
+  const on=img!=='tx-parking';
+  for(const id of ['pk-base','pk-pad']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-color',on?'#434548':'#5f6368'); });
   safe('lot-curb',()=>{ if(map.getLayer('pk-curb')) map.setPaintProperty('pk-curb','line-color',on?'#9a9a94':'#b9bcc0'); }); }};
 
 /* the style's own ground fills that our opaque textures cover completely (same source layer, same classes): they were drawn

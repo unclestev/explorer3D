@@ -152,7 +152,7 @@ function build(els){ paint=[]; solid=[]; list=els; for(const e of els) safe('fie
 function put(){
   if(typeof map==='undefined'||!styleReady) return;
   if(!map.getSource('fld')){
-    const L=map.getStyle().layers; let k=-1; L.forEach((l,n)=>{ if(/^(tx-asph-)?road_service_track$/.test(l.id)) k=n; });
+    const L=map.getStyle().layers; let k=-1; L.forEach((l,n)=>{ if(/^(tx-asph-)?road_service_track$|^rw-skin/.test(l.id)) k=n; });
     const first=L.findIndex(l=>l.source==='roads-smooth'||(l.type==='line'&&l['source-layer']==='transportation'));
     const before=k>=0&&L[k+1]?L[k+1].id:first>=0?L[first].id:undefined;
     map.addSource('fld',{type:'geojson',data:EMPTY,maxzoom:20,tolerance:0,buffer:8});

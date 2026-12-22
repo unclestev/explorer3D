@@ -29,7 +29,7 @@ const ROADRE=/^(road|bridge)_/, SKIP=/rail|hatching|transit|arrow|path|pedestria
    for service roads only, so lots and driveways read like the streets (they were left the map's white) */
 function roadLayers(){ return map.getStyle().layers.filter(l=>(l['source-layer']==='transportation'||l.source==='roads-smooth')&&l.type==='line'&&ROADRE.test(l.id)&&!SKIP.test(l.id)&&(!/track/.test(l.id)||/service_track/.test(l.id))); }
 function asphaltColour(id){ if(/_casing$/.test(id)) return /motorway|trunk/.test(id)?'#8a8b86':'#9a9a94';   // concrete curb / shoulder
-  return /motorway/.test(id)?'#36383b':/trunk|primary/.test(id)?'#3b3d40':/secondary|tertiary/.test(id)?'#3f4144':/service/.test(id)?'#4c4e51':'#434548'; }
+  return /motorway/.test(id)?'#36383b':/trunk|primary/.test(id)?'#3b3d40':/secondary|tertiary/.test(id)?'#3f4144':'#434548'; }
 function applyAsphalt(){ if(!map.isStyleLoaded||!map.getStyle()) return;
   for(const l of roadLayers()){ const id=l.id;
     if(!(id in RS.orig)) RS.orig[id]=map.getPaintProperty(id,'line-color');
