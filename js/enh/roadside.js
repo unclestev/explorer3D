@@ -34,7 +34,8 @@ function applyAsphalt(){ if(!map.isStyleLoaded||!map.getStyle()) return;
   for(const l of roadLayers()){ const id=l.id;
     if(!(id in RS.orig)) RS.orig[id]=map.getPaintProperty(id,'line-color');
     safe('asphalt',()=>map.setPaintProperty(id,'line-color',RS.asphalt?(/track/.test(id)?['match',['get','class'],'track',RS.orig[id],asphaltColour(id)]:asphaltColour(id)):RS.orig[id])); }
-  for(const l of map.getStyle().layers) if(/^tx-asph-/.test(l.id)) safe('asphalt grain',()=>map.setPaintProperty(l.id,'line-opacity',RS.asphalt?.22:.45));
+  for(const l of map.getStyle().layers) if(/^tx-asph-/.test(l.id)) safe('asphalt grain',()=>map.setPaintProperty(l.id,'line-opacity',RS.asphalt?(window.ROADWEAR&&ROADWEAR.on?1:.22):.45));
+  safe('road wear',()=>{ if(window.ROADWEAR&&ROADWEAR.on) ROADWEAR.apply(RS.asphalt); });
   safe('lots',()=>{ if(window.TXLOT) TXLOT.apply(); });
   safe('walk tones',walkTones);
   if(window.CORNERS&&CORNERS.paint) CORNERS.paint();
@@ -305,5 +306,5 @@ onTick(700,function roadsideTick(){
   if(lit!==RS.k&&map.getLayer('rs-3d')){ RS.k=lit; safe('lamps',()=>map.setPaintProperty('rs-3d','fill-extrusion-color',lit?['case',['==',['get','k'],'lamp'],'#ffd58a',['get','c']]:['get','c'])); }
 });
 SCALE.on(r=>{ for(const o of RS.obs||[]) o[0]*=r; });
-window.ROADSIDE={build:()=>YD.drain(build()),state:RS,setAsphalt};
+window.ROADSIDE={paint:applyAsphalt,build:()=>YD.drain(build()),state:RS,setAsphalt};
 })();
