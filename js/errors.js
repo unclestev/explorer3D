@@ -5,7 +5,7 @@
     document.body.appendChild(d);} d.textContent+=m+"\n";}
   var seenE={}, nE=0, gfx=0;
   /* the browser refused to start WebGL (a crashed graphics driver or a context-loss block): one plain message instead of a wall of red errors that all follow from it */
-  function gfxBlocked(m){ if(gfx) return true; if(!/Failed to initialize WebGL|webglcontextcreationerror|Web page caused context loss/.test(String(m))) return false; gfx=1;
+  function gfxBlocked(m){ if(gfx) return true; if(!/Failed to initialize WebGL|webglcontextcreationerror|Web page caused context loss|Could not compile (fragment|vertex) shader|Could not link program/.test(String(m))) return false; gfx=1;
     var d=document.getElementById('dbg'); if(d) d.remove();
     var b=document.createElement('div'); b.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0b1d4a;color:#fff;font:16px system-ui,sans-serif;padding:20px;text-align:center';
     b.innerHTML='<div style="max-width:460px"><div style="font-size:22px;font-weight:700;margin-bottom:10px">Your browser blocked the graphics</div><div style="margin-bottom:14px;line-height:1.4">The game could not start 3D graphics. This is the browser or graphics driver, not the game. Close every window of this app and your browser, then open it again. If it still fails, restart the computer.</div><button style="font:inherit;padding:10px 18px;border-radius:8px;border:0;background:#fff;color:#0b1d4a;font-weight:700" onclick="location.reload()">Try again</button></div>';
