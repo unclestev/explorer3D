@@ -514,10 +514,9 @@ const CARS={
     sig:{rear:[.97,1.27,-4.36,.10,.10,Math.PI], front:[1.16,1.36,4.14,.10,.14,.72], side:[1.21,1.30,-.22,.14,.08,Math.PI/2]}},
   garbage2:{name:'Garbage truck (green)',paint:0x496328,model:'models/garbage2.glb?v=1',W:2.7,lamp:.94,front:4.38,sound:'jd68',vmax:65/2.237,perf:{t60:18,top:65,a0:2.5},
     sig:{rear:[.91,.95,-2.78,.12,.08,Math.PI], front:[.94,.97,4.34,.28,.07,.12], side:[1.39,1.41,-3.48,.12,.10,Math.PI/2]}},
-  // a hand-built garbage truck from the owner's screenshots (2026-12-21/23): green packer body with a cream wedge, thin lift arms over
-  // the cab, a front tub with a grabber claw, built by tools/make-garbagetruck.py (no brand lettering). Diesel, 0-60 in ~14 s, 70 mph
-  garbagetruck:{name:'Garbage truck (Scooper)',paint:0x1d4630,model:'models/garbagetruck.glb?v=11',W:2.5,lamp:1.0,front:5.05,sound:'jd68',
-    vmax:70/2.237,perf:{t60:14,top:70,a0:3.0}},
+  // the owner's own Scooper garbage truck (2026-12-23), copied from the code of his "Garbage truck route" game: tools/scooper-truck/build.py. Diesel, 0-60 in ~14 s, 70 mph
+  garbagetruck:{name:'Garbage truck (Scooper)',paint:0x0d4037,model:'models/garbagetruck.glb?v=12',W:2.9,lamp:1.16,front:5.3,sound:'jd68',
+    vmax:70/2.237,perf:{t60:14,top:70,a0:3.0},sig:{rear:[1.0,1.62,-4.78,.12,.12,Math.PI], front:[.94,1.16,5.3,.14,.14,.12]}},
   // the farm tractor as its own choice (owner 2026-11-20: "just another car option… don't change to the tractor automatically
   // when you enter a farm field"): drives in tractor mode (its 3D model, 75% speed, diesel sound) wherever you take it
   tractor:{name:'Farm tractor',tractor:true,paint:0x367c2b,W:3.2,lamp:.3,front:2.45,sound:'jd68'},
