@@ -33,14 +33,14 @@ const gearG=new THREE.Group(); air.add(gearG);
 let loaded=false, loading=false;
 function load(){
   if(loaded||loading) return; loading=true;
-  gltfReady().then(()=>new THREE.GLTFLoader().load('models/f18.glb?v=1',gl=>{
+  gltfReady().then(()=>loadGLB('models/f18.glb?v=1',gl=>{
     const meshes=[]; gl.scene.traverse(o=>{ if(o.isMesh) meshes.push(o); });
     for(const o of meshes){ const m=o.material, c=m.color.clone().convertLinearToSRGB(), see=m.transparent;
       o.material=new THREE.MeshPhongMaterial({color:c,side:THREE.DoubleSide,transparent:see,opacity:m.opacity,depthWrite:!see,
         shininess:see?140:18,specular:see?0x99aabb:0x222628});
       (/^gear/.test(m.name)?gearG:air).add(o); }
     loaded=true; loading=false; dirty=true;
-  },undefined,e=>{ loading=false; console.warn('f18 model',e); say('The jet\'s model didn\'t load: check the connection',3500); }),
+  },e=>{ loading=false; console.warn('f18 model',e); say('The jet\'s model didn\'t load: check the connection',3500); }),
   ()=>{ loading=false; });
 }
 // afterburner plumes, nozzle glow, navigation lights

@@ -226,8 +226,8 @@ function footStep(phase,stride,lift){
 
 /* ---------- Rocketbox model ---------- */
 const PERSON_DIR=(/\/tools\//.test(location.pathname)?'../':'')+'models/person/';
-const MALE={key:'male', url:PERSON_DIR+'male-adult-06.glb?v=1', h:1.831, ankle:.102, hip:.895};
-const FEMALE={key:'female', url:PERSON_DIR+'female-adult-01.glb?v=1', h:1.739, ankle:.100, hip:.923};
+const MALE={key:'male', url:PERSON_DIR+'male-adult-06.glb?v=2', h:1.831, ankle:.102, hip:.895};
+const FEMALE={key:'female', url:PERSON_DIR+'female-adult-01.glb?v=2', h:1.739, ankle:.100, hip:.923};
 const MODEL_URL=MALE.url;
 let SRC=null, SRC_F=null, LOAD=null, FAILED=false, FAILED_F=false;
 const live=[];
@@ -793,8 +793,8 @@ function mount(root,spec,opt){
   dropFig(root);
   const pick=pickSrc(spec);
   let fig;
-  if(pick&&pick.wait){ fig=new THREE.Group(); fig.name='personFig'; fig.userData={fig,skinned:false,waiting:true,spec}; }
-  else fig=pick?buildSkin(spec,opt,pick.src,pick.met):buildFig(spec,opt);
+  if(pick&&pick.wait&&!opt.player){ fig=new THREE.Group(); fig.name='personFig'; fig.userData={fig,skinned:false,waiting:true,spec}; }
+  else fig=pick&&!pick.wait?buildSkin(spec,opt,pick.src,pick.met):buildFig(spec,opt);
   root.add(fig);
   const J=fig.userData; J.root=root; J.spec=spec; J.opt=opt; root.userData=J; J.last=last;
   J.gender=(pick&&pick.met)?pick.met.key:(spec.model==='female'?'female':'male');
@@ -848,8 +848,10 @@ function loadOne(url){
 }
 function startLoad(){
   if(LOAD) return LOAD;
-  const male=loadOne(MALE.url).then(sc=>{ SRC=sc; remountAll(); emit(true); }).catch(e=>{ FAILED=true; console.warn('person model',e); remountAll(); });
-  const female=loadOne(FEMALE.url).then(sc=>{ SRC_F=sc; remountAll(); emit(true); }).catch(e=>{ FAILED_F=true; console.warn('greeter model',e); remountAll(); });
+  /* yours first, the other one after it, so a slow connection isn't shared between the two */
+  const girl=sanitize(LOOK).model==='female', get=(m,wait)=>wait?wait.then(()=>loadOne(m.url)):loadOne(m.url), first=girl?get(FEMALE):get(MALE), gone=first.catch(()=>{});
+  const male=(girl?get(MALE,gone):first).then(sc=>{ SRC=sc; remountAll(); emit(true); }).catch(e=>{ FAILED=true; console.warn('person model',e); remountAll(); });
+  const female=(girl?first:get(FEMALE,gone)).then(sc=>{ SRC_F=sc; remountAll(); emit(true); }).catch(e=>{ FAILED_F=true; console.warn('greeter model',e); remountAll(); });
   LOAD=Promise.all([male,female]);
   return LOAD;
 }

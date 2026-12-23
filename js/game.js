@@ -631,10 +631,19 @@ window.gltfReady=function(){
 /* Models whose licence forbids offering the file itself (the Model X) are shipped packed (tools/pack-model.js): gzip + AES-GCM,
    unlocked here in memory. .glb files load as they always did. */
 const PACKKEY='73b41ab7591e97b937f5eb8898edcc84d74b21e52ed503ae8fdea665286f4850';
+/* The file itself. A model you already have is kept in this browser under its ?v= number and not fetched again: the site gives every file a new
+   date with each push, so browsers downloaded all of them afresh. So: a changed model must get a new ?v=. Not on localhost (?modelcache=1 to try it). */
+const KEEPGLB=!/^(localhost|127\.|\[::1\])/.test(location.hostname)||/[?&]modelcache=1/.test(location.search);
+window.modelFile=async function(url){
+  let box=null; const full=new URL(url,location.href).href;
+  if(KEEPGLB&&window.caches&&/\?v=/.test(url)) try{ box=await caches.open('yd-models'); const hit=await box.match(full); if(hit){ const b=await hit.arrayBuffer(); if(b.byteLength) return b; } }catch(e){ box=null; }
+  const res=await fetch(url); if(!res.ok) throw new Error(url+' '+res.status);
+  const buf=await res.arrayBuffer();
+  if(box) (async()=>{ const path=full.split('?')[0]; await box.put(full,new Response(buf.slice(0))); for(const k of await box.keys()) if(k.url!==full&&k.url.split('?')[0]===path) await box.delete(k); })().catch(()=>{});   /* no room, or private browsing: it is fetched next time */
+  return buf; };
 window.loadGLB=function(url,done,fail){
-  if(!/\.bin(\?|$)/.test(url)) return new THREE.GLTFLoader().load(url,done,undefined,fail);
-  (async()=>{ const res=await fetch(url); if(!res.ok) throw new Error(url+' '+res.status);
-    const b=new Uint8Array(await res.arrayBuffer()), raw=Uint8Array.from(PACKKEY.match(/../g),h=>parseInt(h,16));
+  if(!/\.bin(\?|$)/.test(url)) return void modelFile(url).then(b=>new THREE.GLTFLoader().parse(b,THREE.LoaderUtils.extractUrlBase(url),done,fail)).catch(e=>{ if(fail) fail(e); else console.warn('model',url,e); });
+  (async()=>{ const b=new Uint8Array(await modelFile(url)), raw=Uint8Array.from(PACKKEY.match(/../g),h=>parseInt(h,16));
     const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
     const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12));
     const glb=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
