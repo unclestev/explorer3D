@@ -939,8 +939,16 @@ const terrDefault=()=>GPU.weak||TERRSLOW?'off':'chase';
 let TERRMODE=TERRPICK||terrDefault();
 function autoTerrain(on){ if(TERRPICK) return false; TERRSLOW=!on; try{ if(on) localStorage.removeItem('ydTerrAuto'); else localStorage.setItem('ydTerrAuto','off'); }catch(e){} TERRMODE=terrDefault(); applyTerrain(); showTerr(); return true; }
 function terrWant(){ return !window.INDOORS&&!POWER&&TERRMODE!=='off'&&!(window.COCKPIT&&COCKPIT.on&&TERRMODE!=='all'); }
+/* MapLibre 3.6 picks its height tiles twice a frame and only then puts the camera on the ground. Switched back on, the tiles come out of its memory
+   at once, so in the second pass the camera is still at height 0, far under them: they count as out of sight and are dropped, the ground height stays 0,
+   and the same happens every frame (on foot in first person the whole map was gone for good, 2026-12-23). So the camera goes up before the second pass. */
+function groundFirst(){ const sc=map.terrain&&map.terrain.sourceCache; if(!sc||typeof sc.update!=='function') return; const up=sc.update;
+  sc.update=function(tr,ter){
+    try{ if(!map._elevationFreeze){ const at=ter._getOverscaledTileIDFromLngLatZoom(tr.center,tr.tileZoom).tileID, tile=this.getSourceTile(at,true);
+      if(tile&&tile.dem) tr.elevation=ter.getElevationForLngLatZoom(tr.center,tr.tileZoom); } }catch(e){}
+    return up.call(this,tr,ter); }; }
 function applyTerrain(){ try{ if(!map.getSource('dem')) return; const w=terrWant();
-  if(w&&!terrainOn){ map.setTerrain({source:'dem',exaggeration:TERRAIN_X}); terrainOn=true; }
+  if(w&&!terrainOn){ map.setTerrain({source:'dem',exaggeration:TERRAIN_X}); terrainOn=true; groundFirst(); }
   else if(!w&&terrainOn){ map.setTerrain(null); terrainOn=false; S.sp=0; S.sr=0; } dirty=true; }catch(e){ console.warn('terrain toggle',e); } }
 function setTerrainMode(m){ TERRMODE=TERRPICK=m; try{ localStorage.setItem('ydTerrain',m); }catch(e){} applyTerrain(); showTerr(); }
 function showTerr(){ const p=document.getElementById('terrPick'); if(p) for(const b of p.querySelectorAll('button')) b.classList.toggle('on',b.dataset.t===TERRMODE);
