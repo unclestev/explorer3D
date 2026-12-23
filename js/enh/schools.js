@@ -74,7 +74,7 @@ function link(A,B){
         const clear=(r,ei,s)=>!r.doors.some(d=>d.ei===ei&&s+DOOR/2>d.s0-.2&&s-DOOR/2<d.s1+.2);
         const bs=u;                                                       /* (both frames are metres: the same length) */
         if(!clear(A,i,c)||!clear(B,j,bs)) continue;
-        const dk=DK++, da=doorAt(A.p,i,c-DOOR/2,c+DOOR/2,dk), db=doorAt(B.p,j,bs-DOOR/2,bs+DOOR/2,dk); da.shared=db.shared=true; A.doors.push(da); B.doors.push(db); made++; } } } }
+        const dk=DK++, da=doorAt(A.p,i,c-DOOR/2,c+DOOR/2,dk), db=doorAt(B.p,j,bs-DOOR/2,bs+DOOR/2,dk); da.shared=db.shared=true; da.fit=db.fit={k:'steel',st:0,c:/^trj/.test(A.key)||/^trj/.test(B.key)?'#8a1f26':'#6e2620',tc:'#3a3d42',m:'#c3c8cc',lit:0,blind:1};   /* solid steel with narrow frosted windows: the other side is another room */ A.doors.push(da); B.doors.push(db); made++; } } } }
 
 const near=(A,B,m)=>{ const gx=Math.max(0,Math.max(A.bb[0],B.bb[0])-Math.min(A.bb[2],B.bb[2]))*A.kx, gy=Math.max(0,Math.max(A.bb[1],B.bb[1])-Math.min(A.bb[3],B.bb[3]))*A.ky; return hyp(gx,gy)<m; };
 let LIST=[];
@@ -141,12 +141,13 @@ function draw(){
     if(r.gym){ const d=r.doors.find(q=>!q.shared); if(d) jobs.push({r,d,t:'GYMNASIUM',c:'#7a1f1f'}); continue; }
     if(r.gymZone) jobs.push({r,d:r.gymZone.door,t:'GYMNASIUM',c:'#7a1f1f',make:r.gymZone.door.made});
     if(r.furnish==='schoolrooms'&&r.area>=450&&!L.some(o=>o!==r&&!o.gym&&o.area>r.area&&near(r,o,8))){ const d=mainDoor(r); if(d) jobs.push({r,d,t:'MAIN ENTRANCE',c:'#14315c'}); } }
-  const sig=jobs.map(j=>j.r.key+j.t+mid(j.d)[0].toFixed(1)).sort().join(';'); if(sig===SIG&&map.getSource('sch-sign')) return;
-  const out=[]; for(const j of jobs){ if(j.make) doors(out,j.r,j.d); sign(out,j.r,j.d,j.t,j.c); }
+  const DF=!!(window.DOORFIT&&DOORFIT.state.ok), sig=DF+jobs.map(j=>j.r.key+j.t+(j.make?'m':'')+mid(j.d)[0].toFixed(1)).sort().join(';'); if(sig===SIG&&map.getSource('sch-sign')) return;
+  const out=[], fits=[]; for(const j of jobs){ if(j.make){ if(DF){ const r=j.r, d=j.d, m=mid(d); d.fit={k:'steel',st:0,c:'#6e2620',tc:'#3a3d42',m:'#a9acb0',lit:0,hw:+(hyp(d.x1-d.x0,d.y1-d.y0)/2).toFixed(2)};   /* a painted steel pair with small windows (js/enh/doorfit.js) */
+        fits.push({at:[r.cx+m[0]/r.kx,r.cy+m[1]/r.ky],u:[-d.ny,d.nx],n:[d.nx,d.ny],fit:d.fit,dk:d.dk,bk:r.key}); } else doors(out,j.r,j.d); } sign(out,j.r,j.d,j.t,j.c); }
   if(!map.getSource('sch-sign')){
     map.addSource('sch-sign',{type:'geojson',data:EMPTY,maxzoom:20,tolerance:0,buffer:8});
     map.addLayer({id:'sch-sign',type:'fill-extrusion',source:'sch-sign',minzoom:15,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-vertical-gradient':false}},map.getLayer('hn-big')?'hn-big':undefined); }
-  map.getSource('sch-sign').setData({type:'FeatureCollection',features:out}); SIG=sig; }
+  map.getSource('sch-sign').setData({type:'FeatureCollection',features:out}); if(DF) DOORFIT.set(fits,'gyms'); SIG=sig; }
 
 if(window.ROOFS&&ROOFS.doorsNear){ const prev=ROOFS.doorsNear; ROOFS.doorsNear=()=>{ const l=prev(); safe('schools',()=>apply(l)); return l; }; }
 window.SCHOOLS_IN={apply,blocks,list:()=>LIST};

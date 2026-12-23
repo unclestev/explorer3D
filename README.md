@@ -62,7 +62,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
 - `js/enh/gymaudio.js` — the gym sound system: your songs come out of the hung speakers and subs in 3D, with bass and a gym echo.
 - `js/enh/schoolbell.js` — the school bell: ⚙️ Places → School bell rings at the times you set, from the ceiling speakers in a school, through the gym speakers, and faintly outside.
   - `look.js` — drag one finger on the map to look around (orbit / tilt) in every mode; tap the compass to look ahead again
-  - `doorfit.js` — doors and their trim: panelled, glazed, wood, shop and steel doors, the same outside and inside
+  - `doorfit.js` — doors and their trim: panelled, glazed, wood, shop and steel doors, stores' automatic sliders and sectional garage doors, the same outside and inside
   - `windows.js` — window glass on nearby buildings: reflections, blinds, curtains and shades, a hint of a room behind, lit after dark
   - `buildings.js` — nearby buildings redrawn one by one (walls with siding / brick / block textures, so they sit right on slopes), roof caps, pitched and winged roofs on houses, doors, garages with driveway pads, porch and garage lights, houses vs shops from land use, rooftop units on stores/offices
   - `bldcap.js` — building draw distance: the map's 3D buildings are skipped in map tiles farther than 1.5 / 2.5 / 4 km (Low / Medium / High graphics)

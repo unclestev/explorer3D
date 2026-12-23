@@ -595,10 +595,16 @@ function buildRoom(r){
   // door leaves, hinged at the jamb; double doors on the wide glass entrances
   ROOM.leaves=[];
   const SEE=()=>STX.see||(STX.see=new THREE.MeshLambertMaterial({color:0x9db4c6,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));   // clear glass
-  const AUTO=!!r.store;                                              // store entrances are automatic: no knobs, they open by themselves
+  const AUTO=!!r.store, SLIDE=AUTO&&window.DOORFIT&&DOORFIT.state.ok;                                              // store entrances are automatic: no knobs, they open by themselves
   for(const d of r.doors){ const W0=d.s1-d.s0, two=W0>1.5, lw=two?(W0-.06)/2:W0-.04, glass=two||AUTO;
     const leafM=glass?rmat('glassdoor',0x2f3e4e,0x0a1420):((LK.biz&&LK.biz.fam==='home315'&&(!r.planDoors||r.planDoors.includes(d)))?rmat('door315',0x16171a,0x08080a):(MATS.door||(MATS.door=window.FINISH?FINISH.plain(0x7a5236,0x1a120c,'wood'):rmat('door',0x7a5236,0x1a120c))));
     const L=Math.hypot(d.x1-d.x0,d.y1-d.y0)||1, ux=(d.x1-d.x0)/L, uy=(d.y1-d.y0)/L;
+    /* a big store: the two leaves slide aside along the outside of the wall, as on the map (js/enh/stores.js runs the sensor), and the sensor over the door in here */
+    if(SLIDE&&d.slide){ const w=W0/2-.004, dl=[];
+      for(const side of [0,1]){ const pv=new THREE.Group(), sx=side?d.x1:d.x0, sy=side?d.y1:d.y0, [bx,bz]=to3(sx+d.nx*.1025,sy+d.ny*.1025), sg=side?-1:1, [vx,vz]=to3(-ux*sg,-uy*sg);
+        pv.position.set(bx,0,bz); pv.rotation.y=Math.atan2(-to3(ux*sg,uy*sg)[1],ux*sg); pv.add(DOORFIT.leaf(d.slide,w,2.1,side?-1:1)); g.add(pv); const lf={pv,d,o:0,auto:true,sl:[bx,bz,vx*(w-.056),vz*(w-.056)]}; dl.push(lf); ROOM.leaves.push(lf); }
+      const [cx3,cz3]=to3((d.x0+d.x1)/2-d.nx*(TH2+.075),(d.y0+d.y1)/2-d.ny*(TH2+.075)), sb=new THREE.Mesh(new THREE.BoxGeometry(.34,.1,.09),rmat('blackbar',0x16181b,0x050505)); sb.position.set(cx3,DH+.06,cz3); sb.rotation.y=Math.atan2(-to3(ux,uy)[1],ux); g.add(sb);
+      const led=new THREE.Mesh(new THREE.BoxGeometry(.03,.018,.094),new THREE.MeshBasicMaterial({color:0xf21f1a})); led.position.set(.1,0,0); sb.add(led); dl[0].led=led; continue; }
     for(const side of two?[0,1]:[0]){
       const hx=side?d.x1-ux*.02:d.x0+ux*.02, hy=side?d.y1-uy*.02:d.y0+uy*.02;    // hinge point on the jamb
       const cdx=side?-ux:ux, cdy=side?-uy:uy;                        // closed: along the wall, from the hinge
@@ -638,6 +644,8 @@ function buildRoom(r){
   // the garage door: a panel across the opening that rolls up with the opener
   ROOM.gar=[];
   for(const q of r.garages||[]){ const [ax,az]=to3(q.x0-q.nx*.08,q.y0-q.ny*.08), [bx,bz]=to3(q.x1-q.nx*.08,q.y1-q.ny*.08), W0=Math.hypot(bx-ax,bz-az);
+    if(window.DOORFIT&&!q.h){ const F=Object.assign({k:'gar',st:2,tc:'#e5dfd3'},q.fit,{c:q.col||'#e5dfd3',W:+W0.toFixed(2),H:2.2}), G3=DOORFIT.garage(F,Math.max(.14,Math.min(.35,HC-2.32)));   /* its four sections, up the track and back under the ceiling */
+      G3.g.position.set((ax+bx)/2,0,(az+bz)/2); G3.g.rotation.y=-Math.atan2(bz-az,bx-ax); g.add(G3.g); ROOM.gar.push({q,pose:G3.pose,light:G3.light}); continue; }
     const m=new THREE.Mesh(new THREE.BoxGeometry(W0,1,.05),rmat('gar'+q.col,new THREE.Color(q.col||'#e5dfd3').getHex(),0x202020));
     m.position.set((ax+bx)/2,0,(az+bz)/2); m.rotation.y=-Math.atan2(bz-az,bx-ax); g.add(m); ROOM.gar.push({m,q}); }
   for(const o of g.children) o.traverse(c=>{ if(c.isMesh){ if(!c.renderOrder) c.renderOrder=1; c.frustumCulled=false; } });
@@ -652,7 +660,8 @@ function buildRoom(r){
 /* the shell's openings follow the doors (owner 2026-11-30: "parked in front of the middle garage door and all of them opened"):
    only a door that is actually open (a garage door rolled up at all, a door leaf swung) is a hole; a shut one stays covered,
    so the map's own door shows there instead of the room's plain stand-in panel. Rebuilt only when that set changes. */
-function wayOpen(w){ if(w.gar) return !!(window.GARAGE&&GARAGE.openness(w.d.gk)>.02); return ROOM.leaves.some(L=>L.d===w.d&&L.o>.02); }
+function wayOpen(w){ if(w.d.slide&&ROOM.leaves.some(L=>L.sl&&L.d===w.d)) return true;   /* clear glass: you see in through a store's shut doors too */
+  if(w.gar) return !!(window.GARAGE&&GARAGE.openness(w.d.gk)>.02); return ROOM.leaves.some(L=>L.d===w.d&&L.o>.02); }
 function shellSync(){ const U=ROOM.g&&ROOM.g.userData, A=U&&U.shellArgs; if(!A) return;
   const open=A.ways.map(wayOpen), sig=open.map(x=>x?1:0).join(''); if(sig===U.shellSig) return; U.shellSig=sig;
   const {p,ways,sh,H}=A, sp=[];                                      /* a little outside the outline (the room's walls run on past the corners), and on the wall itself, so the trim round an open door isn't covered by the room's wall */
@@ -980,7 +989,7 @@ function switchNear(){ const r=ROOM.r; let near=false;
   { let bn=false; if(r&&ROOM.bs&&ROOM.ble&&mode==='walk'){ const q=loc(r,S.lat,S.lng); bn=ROOM.bs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(bn!==(bleBtn.style.display==='block')){ bleBtn.style.display=bn?'block':'none'; if(bn) bleLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
 function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); if(ROOM.gr&&ROOM.gr.own) safe('greeter drop',()=>CROWD.free(ROOM.gr.who)); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; if(ROOM.stu&&window.CROWD) safe('crowd drop',()=>CROWD.drop(ROOM.stu.grp)); ROOM.stu=null; stuForce=false; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
-function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
+function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0; if(G2.pose){ G2.light(G2.q.nx,G2.q.ny); if(G2.o!==o){ G2.o=o; G2.pose(o); } continue; } const b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
 function placeRoom(m,b){ const r=ROOM.r; if(!r) return; const kx=111320*cosLat();
@@ -1024,7 +1033,9 @@ function hoopTick(dt){ const h=ROOM.hoops; if(!h) return; if(h.t!==h.lt){ for(co
   if(mv){ HOOPO[ROOM.r&&ROOM.r.key]=h.list.map(q=>q.o); hoopPose(); dirty=true; } }   // 16 s from up to down
 function doorSwing(dt){ const r=ROOM.r; if(!r) return; const q=loc(r,S.lat,S.lng);
   greeterTick(dt,q);
-  for(const L of ROOM.leaves){ const mx=(L.d.x0+L.d.x1)/2, my=(L.d.y0+L.d.y1)/2, near=Math.hypot(q[0]-mx,q[1]-my)<(L.auto?3.8:1.8)||!!(window.SHOPS&&SHOPS.at(mx,my,1.5));   // automatic doors sense you from further off, and open quicker
+  for(const L of ROOM.leaves){ const mx=(L.d.x0+L.d.x1)/2, my=(L.d.y0+L.d.y1)/2;
+    if(L.sl){ if(window.SHOPS&&SHOPS.at(mx,my,1.5)) STORES.sense(L.d.dk); L.o=STORES.slideOf(L.d.dk); L.pv.position.set(L.sl[0]+L.sl[2]*L.o,0,L.sl[1]+L.sl[3]*L.o); if(L.led) L.led.material.color.setHex(L.o>.001?0x1af24d:0xf21f1a); continue; }
+    const near=Math.hypot(q[0]-mx,q[1]-my)<(L.auto?3.8:1.8)||!!(window.SHOPS&&SHOPS.at(mx,my,1.5));   // automatic doors sense you from further off, and open quicker
     L.o=Math.max(0,Math.min(1,L.o+(near?1:-1)*dt/(L.auto?.45:.7))); L.pv.rotation.y=L.angC+L.dA*.95*(L.o*L.o*(3-2*L.o)); } }
 /* The camera between the chase view and your own eyes (owner 2026-12-04: "transitions when moving into buildings can sometimes be clunky ...
    can we make entrances and exits from buildings seamless"). It used to cut: one frame the camera hung behind and above you, the next it
@@ -1132,7 +1143,7 @@ function peekPick(recs){
   if(IN.rec||mode==='glider') return null;
   let best=null, bd=1e9;
   if(mode==='walk'){ const nd=recs.length?nearDoor(recs,S.lat,S.lng):null;
-    if(nd&&(nd.dist<2.6||(PEEK.r&&nd.r.key===PEEK.r.key&&nd.dist<4.5))) return nd.r; }
+    if(nd&&(nd.dist<(nd.r.store?6:2.6)||(PEEK.r&&nd.r.key===PEEK.r.key&&nd.dist<(nd.r.store?9:4.5)))) return nd.r; }
   if(window.GARAGE&&window.ROOFS&&ROOFS.doorsNear){ const lim=45;
     for(const r of ROOFS.doorsNear()){ if(!(r.garages||[]).some(g=>GARAGE.openness(g.gk)>.02)) continue;
       const q=loc(r,S.lat,S.lng); let d=Math.hypot(q[0],q[1]);
@@ -1298,7 +1309,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(IN.rec&&window.RINK&&RINK.arena(IN.rec)) safe('rink',()=>{ const q=loc(IN.rec,S.lat,S.lng), ice=W.medium==='ice', hh=rad(S.hdg);
     RINK.step(IN.rec,dt,{x:q[0],y:q[1],vx:ice?W.vx:Math.sin(hh)*W.v,vy:ice?W.vy:Math.cos(hh)*W.v,h:hh}); });
   // the door you're at shows open: once its room is there and its own leaf swings, so there is never a black hole in between
-  if(window.ROOFS&&ROOFS.openDoor){ const nd=recs.length?nearDoor(recs,S.lat,S.lng):null, dk=nd&&ROOM.leaves.some(L=>L.d.dk===nd.d.dk&&L.o>.02)?nd.d.dk:null;
+  if(window.ROOFS&&ROOFS.openDoor){ const nd=recs.length?nearDoor(recs,S.lat,S.lng):null, dk=nd&&ROOM.leaves.some(L=>L.d.dk===nd.d.dk&&!L.sl&&L.o>.02)?nd.d.dk:null;
     if(dk!==IN.open){ IN.open=dk; ROOFS.openDoor(dk); } }
   S.v=W.v; S.dist+=W.v*dt;
   // walk cycle

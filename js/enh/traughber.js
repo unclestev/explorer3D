@@ -174,9 +174,12 @@ function model(F){
    don't flicker against the wall, and only where nothing else stands in front. */
 const BASE='#7a4a38', BAND='#8b3a32', GLASS='#1f2a36', RED='#8a1f26', DARK='#3a1a1a', BRICKC='#c58a5c';
 const PORTALS=[[480,860,'main'],[655,912,'aud']];      // [photo x, y on a south wall, kind]: the nearest outer wall to that spot
+const redFit=hw=>({k:'glass',st:0,c:RED,tc:RED,m:'#c3c8cc',lit:0,hw:+hw.toFixed(2)});
 function details(F,M,P,kx,ky,DS,WS){
   const feats=[], ll=([x,y])=>[+(P[0]+x/kx).toFixed(7),+(P[1]+y/ky).toFixed(7)];
   DS=DS||[]; WS=WS||[];                                              // where the school's doors and ground-floor windows are drawn (schoolRec makes them real)
+  /* a pair of red-framed glass doors with its own frame and handles (js/enh/doorfit.js), standing just off the dark recess behind it; false: that can't run, so plain blocks are drawn */
+  const FT=T.fits=[]; const pair=(a,u,n,c,hw)=>{ if(!(window.DOORFIT&&DOORFIT.state.ok)) return false; FT.push({at:ll([a[0]+u[0]*c,a[1]+u[1]*c]),u,n,x:a[0]+u[0]*c,y:a[1]+u[1]*c,z:.22,fit:redFit(hw),bk:curG?'trj-gym':'trj-school',dk:null}); return FT[FT.length-1]; };
   let curG=0;                                                        // 1 on the gym's own pieces (hidden while you're inside it)
   const put=(a,u,n,s0,s1,o0,o1,b,h,c)=>{ if(s1-s0<.02||h-b<.02) return;           // a flat box on a wall: along s0..s1, out o0..o1, up b..h
     if(o1<.5) o1=o1*2.5+.08; o0=Math.min(o0,0);
@@ -193,7 +196,7 @@ function details(F,M,P,kx,ky,DS,WS){
       for(const [wb,wt] of rows) if(wt<H-.4){ put(a,u,n,s-.5,s+.5,0,.09,wb,wt,GLASS); if(wb<3) WS.push({A:[a[0]+u[0]*(s-.5),a[1]+u[1]*(s-.5)],B:[a[0]+u[0]*(s+.5),a[1]+u[1]*(s+.5)],b:wb,h:wt}); } }
     if(L>=24) for(const f of [.3,.72]){ const q=at(L*f), q1=at(L*f-1.2), q2=at(L*f+1.2); if(!q||!q1||!q2||q.g||q.h>=9) continue; curG=0; const c=L*f;      // plain doors flush in the brick, along the longer low walls
       const fd={x:a[0]+u[0]*c,y:a[1]+u[1]*c,hw:1,f0:feats.length}; DS.push(fd);
-      put(a,u,n,c-1.1,c+1.1,0,.07,0,2.65,DARK); for(const z of [-1,1]){ put(a,u,n,z<0?c-1:c+.04,z<0?c-.04:c+1,0,.12,.05,2.55,RED); put(a,u,n,z<0?c-.88:c+.16,z<0?c-.16:c+.88,0,.15,.45,2.35,GLASS); } fd.f1=feats.length; }
+      put(a,u,n,c-1.1,c+1.1,0,.07,0,2.65,DARK); fd.ft=pair(a,u,n,c,1); if(!fd.ft) for(const z of [-1,1]){ put(a,u,n,z<0?c-1:c+.04,z<0?c-.04:c+1,0,.12,.05,2.55,RED); put(a,u,n,z<0?c-.88:c+.16,z<0?c-.16:c+.88,0,.15,.45,2.35,GLASS); } fd.f1=feats.length; }
     if(L>20) for(const f of [.08,.14]){ const q=at(L*f); if(q&&!q.g&&q.h>=10){ curG=0; put(a,u,n,L*f-.2,L*f+.2,0,.09,2.2,7.4,GLASS); } } }    // the tall slit windows at a tall wing's end
   curG=0;
   for(const [px,py,kind] of PORTALS){ const D=planM(F,px,py); let best=null;
@@ -207,7 +210,7 @@ function details(F,M,P,kx,ky,DS,WS){
     put(a,u,n,s-hw,s+hw,.05,D2,hh-.9,hh,BRICKC); put(a,u,n,s-hw,s+hw,.05,D2+.02,hh,hh+.25,'#2c2e34');    // the canopy and its dark roof
     put(a,u,n,s-hw,s+hw,D2-.05,D2+.03,hh-.5,hh-.15,BAND);                                                 // red band on its edge
     put(a,u,n,s-hw+.8,s+hw-.8,.02,.06,0,2.9,DARK);                                                      // the dark recess on the wall
-    for(const z of [-1,1]){ put(a,u,n,z<0?s-1.45:s+.1,z<0?s-.1:s+1.45,.06,.12,.05,2.65,RED); put(a,u,n,z<0?s-1.3:s+.25,z<0?s-.25:s+1.3,.12,.16,.45,2.45,GLASS); }   // two red glass doors flush on the wall
+    if(!pair(a,u,n,s,1.4)) for(const z of [-1,1]){ put(a,u,n,z<0?s-1.45:s+.1,z<0?s-.1:s+1.45,.06,.12,.05,2.65,RED); put(a,u,n,z<0?s-1.3:s+.25,z<0?s-.25:s+1.3,.12,.16,.45,2.45,GLASS); }   // two red glass doors flush on the wall
     put(a,u,n,s-hw+.9,s+hw-.9,.06,.12,2.95,3.5,GLASS);                                                  // a window over them
     if(kind==='main'){ put(a,u,n,s-hw-1.2,s-hw,.05,D2,0,9,BRICKC); put(a,u,n,s+hw,s+hw+1.2,.05,D2,0,9,BRICKC); put(a,u,n,s-hw-1.2,s+hw+1.2,.05,D2,hh-.9,9,BRICKC);   // the tall brick frontispiece of the photo, wider piers up to a block over the opening
       put(a,u,n,s-hw-1.2,s+hw+1.2,D2-.05,D2+.05,8.6,9.1,BAND); for(const k of [0,1,2]) put(a,u,n,s-hw+.2+k*.2,s+hw-.2-k*.2,D2+.03,D2+.09,7.7-k*.45,8.0-k*.45,'#2c2a28');   // red cap, and the dark lettering of the sign
@@ -225,13 +228,13 @@ function details(F,M,P,kx,ky,DS,WS){
       put(a,u,n,c-hw,c+hw,-.3,.06,0,2.8,DARK);
       put(a,u,n,c-hw,c-hw+.5,.02,D,0,hh,BRICKC); put(a,u,n,c+hw-.5,c+hw,.02,D,0,hh,BRICKC);
       put(a,u,n,c-hw,c+hw,.02,D,hh-.5,hh,BRICKC); put(a,u,n,c-hw,c+hw,D-.04,D+.02,hh-.5,hh-.2,BAND);
-      for(const z of [-1,1]){ const l0=z<0?c-w:c+.03, l1=z<0?c-.03:c+w;                                  // the pair of red-framed glass doors, closed (inside, the room's own leaves swing)
+      if(!pair(a,u,n,c,w)) for(const z of [-1,1]){ const l0=z<0?c-w:c+.03, l1=z<0?c-.03:c+w;                                  // the pair of red-framed glass doors, closed (inside, the room's own leaves swing)
         put(a,u,n,l0,l1,.06,.12,.05,2.2,RED); put(a,u,n,l0+.1,l1-.1,.12,.16,.3,2.05,GLASS); } }
     for(const w of G.win){ const {a,u,n}=edge(w.ei);
       put(a,u,n,w.s0-.1,w.s1+.1,.02,.07,w.b-.1,w.h+.1,DARK); put(a,u,n,w.s0,w.s1,.02,.1,w.b,w.h,GLASS); }
   });
   /* a plain door pair that ended up under a covered entrance: neither drawn nor a way in (the entrance is) */
-  for(const d of DS.slice()) if(d.f1!=null&&DS.some(e=>e.hw>1.2&&Math.hypot(e.x-d.x,e.y-d.y)<4.5)){ for(let k=d.f0;k<d.f1;k++) feats[k]=null; DS.splice(DS.indexOf(d),1); }
+  for(const d of DS.slice()) if(d.f1!=null&&DS.some(e=>e.hw>1.2&&Math.hypot(e.x-d.x,e.y-d.y)<4.5)){ for(let k=d.f0;k<d.f1;k++) feats[k]=null; if(d.ft) FT.splice(FT.indexOf(d.ft),1); DS.splice(DS.indexOf(d),1); }
   return feats.filter(Boolean); }
 
 /* the gym is a room you can walk into (js/enh/walk.js furnishes it from the owner's photos): the big block on the left of the plan,
@@ -364,8 +367,10 @@ function* apply(F,P,kx,ky){
         let bi=-1, bo=1e9; for(let i=0;i<R0.length;i++){ const A=R0[i], B=R0[(i+1)%R0.length], L=Math.hypot(B[0]-A[0],B[1]-A[1]); if(L<1) continue; const o=Math.abs((e.x-A[0])*(B[1]-A[1])/L-(e.y-A[1])*(B[0]-A[0])/L); if(o<bo){ bo=o; bi=i; } }
         if(bi>=0){ const A=R0[bi], B=R0[(bi+1)%R0.length], L=Math.hypot(B[0]-A[0],B[1]-A[1]), u=[(B[0]-A[0])/L,(B[1]-A[1])/L], nn=area2(R0)>0?[u[1],-u[0]]:[-u[1],u[0]], c=(e.x-A[0])*u[0]+(e.y-A[1])*u[1];
           const ll=([x,y])=>[+(P[0]+x/kx).toFixed(7),+(P[1]+y/ky).toFixed(7)], put=(s0,s1,o0,o1,b0,h0,col)=>{ const P4=[[s0,o0],[s1,o0],[s1,o1],[s0,o1]].map(([s2,o])=>ll([A[0]+u[0]*s2+nn[0]*o,A[1]+u[1]*s2+nn[1]*o])); P4.push(P4[0]); feats2.push({type:'Feature',properties:{c:col,b:b0,h:h0,g:0},geometry:{type:'Polygon',coordinates:[P4]}}); };
-          put(c-1.1,c+1.1,0,.25,0,2.65,DARK); for(const z of [-1,1]){ put(z<0?c-1:c+.04,z<0?c-.04:c+1,0,.3,.05,2.55,RED); put(z<0?c-.88:c+.16,z<0?c-.16:c+.88,0,.33,.45,2.35,GLASS); } } } }
+          put(c-1.1,c+1.1,0,.25,0,2.65,DARK); if(window.DOORFIT&&DOORFIT.state.ok) T.fits.push({at:ll([A[0]+u[0]*c,A[1]+u[1]*c]),u,n:nn,x:A[0]+u[0]*c,y:A[1]+u[1]*c,z:.22,fit:redFit(1),bk:'trj-school',dk:null}); else for(const z of [-1,1]){ put(z<0?c-1:c+.04,z<0?c-.04:c+1,0,.3,.05,2.55,RED); put(z<0?c-.88:c+.16,z<0?c-.16:c+.88,0,.33,.45,2.35,GLASS); } } } }
     const sr=[]; for(let k=0;k<RS.length;k++){ yield; sr.push(schoolRec(M,P,kx,ky,DS,WS,RS[k],k)); } T.srecs=sr.filter(Boolean); T.DS=DS;
+    /* the room's own leaves are the same doors, and the shut one goes when its leaf swings */
+    if(window.DOORFIT){ for(const r of [T.rec].concat(T.srecs)) if(r) for(const d of r.doors){ d.fit=redFit((d.s1-d.s0)/2); const X=(r.cx-P[0])*kx+(d.x0+d.x1)/2, Y=(r.cy-P[1])*ky+(d.y0+d.y1)/2; for(const f of T.fits) if((f.bk==='trj-gym')===(r===T.rec)&&Math.hypot(f.x-X,f.y-Y)<1.3) f.dk=d.dk; } DOORFIT.set(T.fits,'trj'); }
     map.getSource('trjd').setData({type:'FeatureCollection',features:feats2}); }catch(e){ console.warn('[trj details]',e); }
   HIDE.pin=F.ids.slice(); applyHides(); if(window.ROOFS&&ROOFS.build) safe('trj rebuild',()=>ROOFS.build()); dirty=true; }
 

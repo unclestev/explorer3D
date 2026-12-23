@@ -202,7 +202,11 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
         const t=(X-a[0])*ux+(Y-a[1])*uy, off=(X-a[0])*uy-(Y-a[1])*ux; if(t<hw+.2||t>L-hw-.2||Math.abs(off)>.8) continue;
         if(doors.some(o=>o.ei===i&&Math.abs((o.s0+o.s1)/2-t)<3.5)) break;
         doors.push({ei:i,s0:t-hw,s1:t+hw,x0:a[0]+ux*(t-hw),y0:a[1]+uy*(t-hw),x1:a[0]+ux*(t+hw),y1:a[1]+uy*(t+hw),nx:uy,ny:-ux,dk:q.dk}); break; } } }
-  return {area:areaM(s.ring,kx),key:s.key,keys:s.keys,id:s.id,cx:s.cx,cy:s.cy,kx,ky,p,h:s.h||hOf(s),house:false,doors,garages,bb:s.bb,store:true,brand:s.brand,E,sm}; }
+  /* every way in is an automatic sliding door (js/enh/doorfit.js); beside the two main pairs a fixed glass pane each leaf slides behind, where the wall is long enough */
+  const room=Math.min(sm-2.7,E.L-sm-2.4), sl=room>1.25?1.06:0, sr=sl?.92:0;
+  doors.forEach((q,i)=>{ q.slide={k:'slide',st:0,c:'#dfe2e4',tc:'#dfe2e4',m:'#c3c8cc',lit:1,W:+(q.s1-q.s0).toFixed(2),sl:i===0?sl:0,sr:i===1?sr:0}; });
+  for(const q of garages) q.fit={k:'gar',st:2,c:q.col,tc:'#dfe2e4',W:4,H:2.4};
+  return {sl,sr,area:areaM(s.ring,kx),key:s.key,keys:s.keys,id:s.id,cx:s.cx,cy:s.cy,kx,ky,p,h:s.h||hOf(s),house:false,doors,garages,bb:s.bb,store:true,brand:s.brand,E,sm}; }
 // the store's pieces come in as their tiles load: look again (at most every 4 s) and grow the outline to take them in
 function regrow(s){ const now=performance.now(); if(now-(s.gT||0)<4000) return; s.gT=now;
   const r=buildingFor(s.cx,s.cy); if(!r) return; const k=keyOf(r); const kk=(r.keys||[]).join('|');
@@ -218,20 +222,22 @@ function recs(){ const out=[], kx0=111320*Math.cos(S.lat*Math.PI/180);
   return out; }
 function hOf(s){ let h=0; try{ for(const f of map.querySourceFeatures(bSrc,{sourceLayer:'building'})){ if(s.id==null||f.id!==s.id) continue; const pr=f.properties||{}; h=Math.max(h,+(pr.render_height||pr.height||0)); } }catch(e){} return h||8; }
 // the glass double doors on the map (dark frame, two glass leaves, push bars), like buildings.js draws its own
-function drawDoors(){ const feats=[]; ST.cache=[];
-  for(const r of recs()){ const E=r.E, sm=r.sm, toLL=q=>[+(r.cx+q[0]/r.kx).toFixed(7),+(r.cy+q[1]/r.ky).toFixed(7)];
+function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=[]; let fsig=''; ST.cache=[]; ST.live=recs();
+  for(const r of ST.live){ const E=r.E, sm=r.sm, sl=DF?r.sl:0, sr=DF?r.sr:0, toLL=q=>[+(r.cx+q[0]/r.kx).toFixed(7),+(r.cy+q[1]/r.ky).toFixed(7)];
     const o=ST.op[r.key]||0; ST.cache.push({gks:[],key:r.key,lng:r.cx+(E.a[0]+E.ux*sm)/r.kx,lat:r.cy+(E.a[1]+E.uy*sm)/r.ky});
     const put=(s0,s1,o0,o1,b,h,c,g)=>{ if(s1-s0<.02) return; const a=[E.a[0]+E.ux*s0,E.a[1]+E.uy*s0], z=[E.a[0]+E.ux*s1,E.a[1]+E.uy*s1];
       const ring=[[a[0]+E.nx*o0,a[1]+E.ny*o0],[z[0]+E.nx*o0,z[1]+E.ny*o0],[z[0]+E.nx*o1,z[1]+E.ny*o1],[a[0]+E.nx*o1,a[1]+E.ny*o1]].map(toLL); ring.push(ring[0]);
       feats.push({type:'Feature',properties:{c,b,h,g:g?1:0},geometry:{type:'Polygon',coordinates:[ring]}}); };
     const AL='#dfe2e4', GL='#27313e', BK='#16181b', YL='#f1d21c', PANEL='#d3d6d8', SEE='#9db4c6';          // SEE: clear glass, drawn on its own see-through layer
-    put(sm-2.75,sm+2.45,.04,.08,0,4.7,PANEL);                                                            // the white storefront, tall like the photo
-    for(const [a0,a1] of [[sm-2.6,sm-.55],[sm+.55,sm+2.3]]){ const m=(a0+a1)/2;
+    if(DF) for(const q of r.doors.concat(r.garages)){ const F=q.slide||q.fit; if(!F) continue; fits.push({at:toLL([(q.x0+q.x1)/2,(q.y0+q.y1)/2]),u:[-q.ny,q.nx],n:[q.nx,q.ny],fit:F,bk:r.key,dk:q.dk,mv:q.gk!=null?()=>window.GARAGE?GARAGE.openness(q.gk):0:()=>slideOf(q.dk)}); fsig+=r.key+(q.dk||q.gk)+q.x0.toFixed(2)+q.y0.toFixed(2)+F.W+F.sl+F.sr+';'; }
+    if(DF){ put(sm-2.75-sl,sm-2.6,.04,.08,0,2.62,PANEL); put(sm+2.3,sm+2.45+sr,.04,.08,0,2.62,PANEL); put(sm-2.75-sl,sm+2.45+sr,.04,.08,2.62,4.7,PANEL); }   /* open at the doorways, so you see out through the glass from inside */
+    else put(sm-2.75-sl,sm+2.45+sr,.04,.08,0,4.7,PANEL);                                                            // the white storefront, tall like the photo
+    for(const [a0,a1] of [[sm-2.6-sl,sm-.55],[sm+.55,sm+2.3+sr]]){ const m=(a0+a1)/2;
       put(a0,a1,.08,.1,2.95,4.35,'#262e36'); put(a0,a1,.1,.12,2.95,4.35,SEE,1); put(m-.03,m+.03,.12,.15,2.95,4.35,AL); put(a0,a1,.12,.15,3.62,3.68,AL);   // two rows of dark glass with a mullion and a rail
       put(a0,a1,.08,.14,2.62,2.95,PANEL); }                                                              // the grey band over the doors
     put(sm-.5,sm+.5,.04,.2,0,4.7,'#c6c9cb');                                                             // the tall pillar between the pairs
     // the automatic doors: each pair's two leaves slide apart towards the jambs as you come up, and close behind you
-    for(const [c0,c1] of [[sm-2.6,sm-.5],[sm+.5,sm+2.3]]){ const cm=(c0+c1)/2;
+    if(!DF) for(const [c0,c1] of [[sm-2.6,sm-.5],[sm+.5,sm+2.3]]){ const cm=(c0+c1)/2;
       put(c0,c1,.08,.12,0,2.62,o>.02?'#0d0f12':'#6c737a');                                              // the doorway: dark once they open
       put(cm-.2,cm+.2,.14,.2,2.5,2.6,BK);                                                                // the sensor over each pair
       for(const z of [-1,1]){ const J=cm+z*(c1-c0)/2, lw=(c1-c0)/2-.02, F=J-z*lw*(1-.92*o), A=Math.min(J,F), B=Math.max(J,F);
@@ -241,18 +247,19 @@ function drawDoors(){ const feats=[]; ST.cache=[];
       put(cm-.05,cm+.05,.2,.3,0,.95,BK); }                                                               // black post between each pair's doors
     put(sm+.5,sm+.56,.1,1.9,0,1.05,BK); put(sm+2.3,sm+2.36,.1,1.9,0,1.05,BK);                            // the black gates in front of the exit doors
     put(sm+.56,sm+2.3,1.84,1.9,0,1.05,BK);
-    put(sm-2.85,sm+2.85,.06,.9,4.7,4.9,'#c9ccd0');
+    put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0');
     for(const q of r.garages){ const go=window.GARAGE?GARAGE.openness(q.gk):0, H=2.4, rise=go*(H-.1), gw=Math.hypot(q.x1-q.x0,q.y1-q.y0)||4, ux=(q.x1-q.x0)/gw, uy=(q.y1-q.y0)/gw;      // the overhead door rolls up out of the opening
       ST.cache[ST.cache.length-1].gks.push(q.gk);
       // the door is on ITS wall (not always the entrance wall): s runs along it from the door's left edge, o out from it
       const pg=(s0,s1,o0,o1,b,h,c)=>{ const a=[q.x0+ux*s0,q.y0+uy*s0], z=[q.x0+ux*s1,q.y0+uy*s1];
         const ring=[[a[0]+q.nx*o0,a[1]+q.ny*o0],[z[0]+q.nx*o0,z[1]+q.ny*o0],[z[0]+q.nx*o1,z[1]+q.ny*o1],[a[0]+q.nx*o1,a[1]+q.ny*o1]].map(toLL); ring.push(ring[0]);
         feats.push({type:'Feature',properties:{c,b,h,g:0},geometry:{type:'Polygon',coordinates:[ring]}}); };
-      pg(-.2,gw+.2,.03,.14,0,2.75,AL);                                                                   // white surround
+      if(!DF){ pg(-.2,gw+.2,.03,.14,0,2.75,AL);                                                                   // white surround
       pg(0,gw,.05,.1,0,H,'#101215');                                                                     // the dark store behind
       pg(0,gw,.1,.15,rise,H,q.col);                                                                      // the door panel: its bottom rises
-      for(let k=1;k<4;k++){ const y=rise+k*.6; if(y<H-.05) pg(0,gw,.15,.17,y,y+.035,'#a7adb3'); }        // the joints between its panels
+      for(let k=1;k<4;k++){ const y=rise+k*.6; if(y<H-.05) pg(0,gw,.15,.17,y,y+.035,'#a7adb3'); } }        // the joints between its panels
       pg(-.55,-.4,.7,.85,0,1.05,YL); pg(gw+.4,gw+.55,.7,.85,0,1.05,YL); } }                              // yellow bollards each side
+  if(DF&&fsig!==ST.fsig){ ST.fsig=fsig; DOORFIT.set(fits,'stores'); }
   safe('stores',()=>{ const src=map.getSource('stores'); if(src) src.setData({type:'FeatureCollection',features:feats}); }); }
 function layers(){ safe('stores layer',()=>{ if(map.getSource('stores')) return;
   map.addSource('stores',{type:'geojson',data:{type:'FeatureCollection',features:[]},maxzoom:19,tolerance:0});
@@ -262,8 +269,19 @@ function layers(){ safe('stores layer',()=>{ if(map.getSource('stores')) return;
     map.getLayer('hn-big')?'hn-big':undefined); }); }
 
 // the doors are automatic: a sensor within 5 m opens every Meijer entrance, in about half a second, and they shut again when you leave
-ST.op={}; ST.gop={}; ST.cache=[]; let lastDraw=0;
-FRAME_HOOKS.push(function storeDoors(dt){ if(!ST.cache.length) return false; let ch=false;
+ST.op={}; ST.gop={}; ST.cache=[]; ST.live=[]; let lastDraw=0;
+/* the sliding doors (owner 2026-12-22: "a proper auto opening door with sensor like the real thing"): each pair has its own sensor over it that sees
+   anyone within SEE_M of that doorway, outside or in (you, your car, shoppers: sense()). It opens in about two thirds of a second, stays open HOLD seconds after
+   the last time it saw somebody, then closes slower, and opens again at once if somebody comes. ST.sd: dk -> {o: how far, t: seconds left} */
+const SEE_M=3.2, HOLD=1.6; ST.sd={};
+const slideOf=dk=>{ const d=ST.sd[dk]; return d?d.o*d.o*(3-2*d.o):0; };
+function sense(dk){ const d=ST.sd[dk]||(ST.sd[dk]={o:0,t:0}); d.t=HOLD; }
+function sensors(dt){ const kx0=111320*Math.cos(S.lat*Math.PI/180);
+  if(mode!=='glider') for(const r of ST.live){ if(Math.abs(r.cx-S.lng)*kx0>300||Math.abs(r.cy-S.lat)*111320>300) continue; const X=(S.lng-r.cx)*r.kx, Y=(S.lat-r.cy)*r.ky;
+    for(const q of r.doors){ const dx=q.x1-q.x0, dy=q.y1-q.y0, t=Math.max(0,Math.min(1,((X-q.x0)*dx+(Y-q.y0)*dy)/(dx*dx+dy*dy||1))); if(Math.hypot(q.x0+dx*t-X,q.y0+dy*t-Y)<SEE_M) sense(q.dk); } }
+  let ch=false; for(const k in ST.sd){ const d=ST.sd[k], o=Math.max(0,Math.min(1,d.o+(d.t>0?dt/.65:-dt/1.3))); d.t-=dt; if(o!==d.o){ d.o=o; ch=true; } else if(!o&&d.t<0) delete ST.sd[k]; }
+  if(ch) map.triggerRepaint(); return ch; }
+FRAME_HOOKS.push(function storeDoors(dt){ if(!ST.cache.length) return false; if(window.DOORFIT&&DOORFIT.state.ok) return sensors(dt); let ch=false;
   for(const c of ST.cache){ const near=meters(c.lat,c.lng,S.lat,S.lng)<8, o0=ST.op[c.key]||0, o=Math.max(0,Math.min(1,o0+(near?1:-1)*dt/.4)); if(o!==o0){ ST.op[c.key]=o; ch=true; } }
   for(const c of ST.cache) for(const gk of c.gks){ const go=window.GARAGE?GARAGE.openness(gk):0; if(go!==ST.gop[gk]){ ST.gop[gk]=go; ch=true; } }
   const now=performance.now(); if(ch&&now-lastDraw>45){ lastDraw=now; safe('store doors',drawDoors); } return false; });
@@ -274,7 +292,7 @@ onTick(1500,function storeTick(){
   if(PTS.some(q=>!q.done)) safe('stores pts',resolvePts);
   const om=ST.ovAt?meters(ST.ovAt[1],ST.ovAt[0],S.lat,S.lng):1e9; if(om>2500&&performance.now()-ST.ovT>60000) scanOverpass();
   const nm=ST.nsAt?meters(ST.nsAt[1],ST.nsAt[0],S.lat,S.lng):1e9; if(nm>3000) scanSearch();
-  if(ST.list.length) safe('store doors',drawDoors);
+  if(ST.list.length||ST.fsig) safe('store doors',drawDoors);
 });
-window.STORES={list:ST.list,at,own,recs,covers,add,frontDir,markHere,greet,greeterOn,speak,brandOf,pts:PTS,state:ST,refresh:()=>{ ST.dirty=true; }};
+window.STORES={list:ST.list,at,own,recs,covers,add,frontDir,markHere,slideOf,sense,greet,greeterOn,speak,brandOf,pts:PTS,state:ST,refresh:()=>{ ST.dirty=true; }};
 })();

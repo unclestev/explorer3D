@@ -907,8 +907,10 @@ function facades(P,kx,ky,res,rich){
         const gk=seed*4+GKS[k], a=[E.a[0]+E.ux*s0,E.a[1]+E.uy*s0], mx=a[0]+E.ux*gw/2, my=a[1]+E.uy*gw/2;
         let depth=0; for(const q of p) depth=Math.max(depth,-((q[0]-mx)*E.nx+(q[1]-my)*E.ny));
         garages.push({ei:E.ei,s0:s0+E.off,s1:s0+gw+E.off,x0:a[0],y0:a[1],x1:a[0]+E.ux*gw,y1:a[1]+E.uy*gw,nx:E.nx,ny:E.ny,gk,col:gcol,D:Math.max(4,Math.min(7.5,depth-.3))});
+        const GF=garages[garages.length-1].fit={k:'gar',st:HM?0:[0,0,1,2][Math.floor(hash(seed,239)*4)%4],c:gcol,tc:trim,W:+gw.toFixed(2),H:GT,win:gWins};
         put(E,s0+.05,s0+gw-.05,-.04,-.02,0,GT-.05,'#141518');
         // four sectional panels with a thin dark joint between them; some doors have a row of windows in the top panel
+        if(DF){ if(!open(E,s0,s0+gw,0)) res.fits.push({at:toLL([mx,my]),u:[E.ux,E.uy],n:[E.nx,E.ny],fit:GF,dk:null,mv:()=>window.GARAGE?window.GARAGE.openness(gk):0}); continue; }   /* the panels, their trim and how they roll: js/enh/doorfit.js */
         const ph=GT/4, wins=gWins, rp=(f)=>Object.assign(out[out.length-1].properties,{gk,gr:1.95,gt:GT});
         for(let q=0;q<4;q++){ put(E,s0,s0+gw,-.04,.06,q*ph+(q?.012:0),(q+1)*ph-.012,gcol); rp();
           if(fine&&!(wins&&q===3)) for(const z of [q*ph+ph*.22,q*ph+ph*.78-.04]){ put(E,s0+.12,s0+gw-.12,.06,.072,z,z+.04,shadeG(gcol,-.12)); rp(); } }   // raised panel edges
