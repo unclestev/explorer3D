@@ -98,10 +98,10 @@ void main(){
   OUT=vec4(clamp(c,0.,1.),1.); }`;
 
 const N=23, hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
-function program(gl){ const two=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext; if(!two&&!gl.getExtension('OES_standard_derivatives')) return null;
+function program(gl,vs,fs){ const two=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext; if(!two&&!gl.getExtension('OES_standard_derivatives')) return null;
   const make=(type,src,v)=>{ const s=gl.createShader(type), head=two?'#version 300 es\n'+(v?'#define ATT in\n#define VOUT out\n':'#define VIN in\nprecision highp float;\nout vec4 oC;\n#define OUT oC\n'):(v?'#define ATT attribute\n#define VOUT varying\n':'#extension GL_OES_standard_derivatives : enable\n#define VIN varying\n#define OUT gl_FragColor\n');
     gl.shaderSource(s,head+src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  const p=gl.createProgram(); gl.attachShader(p,make(gl.VERTEX_SHADER,VS,true)); gl.attachShader(p,make(gl.FRAGMENT_SHADER,FS,false)); gl.linkProgram(p);
+  const p=gl.createProgram(); gl.attachShader(p,make(gl.VERTEX_SHADER,vs||VS,true)); gl.attachShader(p,make(gl.FRAGMENT_SHADER,fs||FS,false)); gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
 
 /* the panes as triangles, in metres from the first one's place */
@@ -118,13 +118,14 @@ const ATTR=[['aP',3],['aU',4],['aN',2],['aK',4],['aS',4],['aT',3],['aC',3]], UNI
 function eye(m){ const r=i=>[m[i],m[i+4],m[i+8],-m[i+12]], A=r(0), B=r(1), C=r(3), det=(a,b,c)=>a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]), D=det(A,B,C);
   return [0,1,2].map(i=>{ const s=R=>{ const q=R.slice(0,3); q[i]=R[3]; return q; }; return det(s(A),s(B),s(C))/D; }); }
 function css(c,f){ const m=/^#([0-9a-f]{6})$/i.exec(c||''); if(m) return hex('#'+m[1]); const r=/(\d+)\D+(\d+)\D+(\d+)/.exec(c||''); return r?[r[1]/255,r[2]/255,r[3]/255]:f; }
-function draw(gl){ if(W.dirty) fill(gl); if(!count) return; const T=map.transform, ws=T.worldSize, [ox,oy,mu]=W.o, m=T.projMatrix, sx=mu*ws, M=new Float64Array(16);
-  for(let i=0;i<4;i++){ M[i]=m[i]*sx; M[i+4]=-m[i+4]*sx; M[i+8]=m[i+8]; M[i+12]=m[i]*ox*ws+m[i+4]*oy*ws+m[i+12]; }
-  const L=map.style.light.properties, lp=L.get('position'), lc=L.get('color'), A=YD.AT||{}, k=A.k||0, sp=A.sun, al=sp?sp.alt*Math.PI/180:1, az=sp?sp.az*Math.PI/180:0;
-  gl.useProgram(P); gl.uniformMatrix4fv(loc.uM,false,new Float32Array(M)); gl.uniform3fv(loc.uEye,eye(M));
+/* the light, the sky and the sun as they are now (js/enh/doorfit.js uses the same) */
+function light(gl,loc){  const L=map.style.light.properties, lp=L.get('position'), lc=L.get('color'), A=YD.AT||{}, k=A.k||0, sp=A.sun, al=sp?sp.alt*Math.PI/180:1, az=sp?sp.az*Math.PI/180:0;
   gl.uniform3f(loc.uLP,lp.x,lp.y,lp.z); gl.uniform3f(loc.uLC,lc.r,lc.g,lc.b); gl.uniform1f(loc.uLI,L.get('intensity')); gl.uniform1f(loc.uK,k); gl.uniform1f(loc.uLow,POWER?1:0);
   gl.uniform3fv(loc.uSky,css(A.sky,[.48,.72,.92])); gl.uniform3fv(loc.uHor,css(A.hor,[.92,.95,.98]));
-  gl.uniform3f(loc.uSun,Math.sin(az)*Math.cos(al),Math.cos(az)*Math.cos(al),Math.sin(al)); gl.uniform1f(loc.uGl,al>0?Math.max(0,1-1.4*(A.cloud||0))*Math.min(1,al*12):0);
+  gl.uniform3f(loc.uSun,Math.sin(az)*Math.cos(al),Math.cos(az)*Math.cos(al),Math.sin(al)); gl.uniform1f(loc.uGl,al>0?Math.max(0,1-1.4*(A.cloud||0))*Math.min(1,al*12):0); }
+function draw(gl){ if(W.dirty) fill(gl); if(!count) return; const T=map.transform, ws=T.worldSize, [ox,oy,mu]=W.o, m=T.projMatrix, sx=mu*ws, M=new Float64Array(16);
+  for(let i=0;i<4;i++){ M[i]=m[i]*sx; M[i+4]=-m[i+4]*sx; M[i+8]=m[i+8]; M[i+12]=m[i]*ox*ws+m[i+4]*oy*ws+m[i+12]; }
+  gl.useProgram(P); gl.uniformMatrix4fv(loc.uM,false,new Float32Array(M)); gl.uniform3fv(loc.uEye,eye(M)); light(gl,loc);
   gl.bindBuffer(gl.ARRAY_BUFFER,vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); let o=0; for(const [n,c] of ATTR){ const a=loc[n]; if(a>=0){ gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,c,gl.FLOAT,false,N*4,o); } o+=c*4; }
   gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
   for(const [n] of ATTR) if(loc[n]>=0) gl.disableVertexAttribArray(loc[n]); }
@@ -141,5 +142,5 @@ function set(list){ next=list; clearTimeout(due); if(!list.length) swap(); else 
 onReady(function windowGlass(){ map.on('sourcedata',e=>{ if(next&&e.sourceId==='roofs'&&e.sourceDataType!=='metadata'&&map.isSourceLoaded('roofs')) swap(); }); });
 /* the building you are in shows its real room instead (js/enh/walk.js) */
 function hide(keys){ W.hidden=keys&&keys.length?new Set(keys):null; W.dirty=true; map.triggerRepaint(); }
-window.WINDOWS={state:W,layer:b=>safe('window glass',()=>layer(b)),set,hide,look,pull,KIND,TREAT,VS,FS};
+window.WINDOWS={program,eye,light,state:W,layer:b=>safe('window glass',()=>layer(b)),set,hide,look,pull,KIND,TREAT,VS,FS};
 })();

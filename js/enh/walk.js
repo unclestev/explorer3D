@@ -170,6 +170,7 @@ function hideBuilding(r){
     if(window.TRJ&&TRJ.hide) safe('trj hide',()=>TRJ.hide(!!(r&&r.key==='trj-gym')));
     HIDE.walk=id; tm('hide.filters',()=>applyHides());              // js/game.js: with the smashed ones and the redrawn groups
     if(window.WINDOWS) WINDOWS.hide(r?(r.keys||[]).concat([r.key]):null);
+    if(window.DOORFIT) DOORFIT.hide(r?(r.keys||[]).concat([r.key]):null);
     if(map.getLayer('roof-3d')) safe('inside roofs',()=>tm('hide.roofs',()=>map.setFilter('roof-3d',r?['!',['in',['coalesce',['get','bk'],''],['literal',(r.keys||[]).concat([r.key])]]]:null)));
     for(const lid of ['inrest-3d']) if(r&&!blockIds.includes(lid)) blockIds.push(lid); };                 // the redrawn ones still stop you (and the car)
   const doData=()=>{ if(tok!==HTOK) return; REST.features=feats; safe('inside rest',()=>{ restLayers(); tm('hide.setData '+feats.length,()=>map.getSource('inrest').setData(REST)); }); };
@@ -218,6 +219,8 @@ const MATS={};
 function rmat(k,c,emi){ if(!MATS[k]) MATS[k]=new THREE.MeshLambertMaterial({color:c,emissive:emi||0x000000,side:THREE.DoubleSide}); return MATS[k]; }
 const to3=(x,y)=>[x,-y];                                           // local (east, north) metres -> car-layer (x, z)
 function quad(pos,a,b,y0,y1){ const [ax,az]=to3(a[0],a[1]), [bx,bz]=to3(b[0],b[1]); pos.push(ax,y0,az, bx,y0,bz, bx,y1,bz, ax,y0,az, bx,y1,bz, ax,y1,az); }
+/* the same between two level edges at different heights: a0-b0 at y0, a1-b1 at y1 */
+function slope(pos,a0,b0,y0,a1,b1,y1){ const A=to3(...a0), B=to3(...b0), C=to3(...b1), D=to3(...a1); pos.push(A[0],y0,A[1], B[0],y0,B[1], C[0],y1,C[1], A[0],y0,A[1], C[0],y1,C[1], D[0],y1,D[1]); }
 function meshOf(pos,mat,uv){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); if(uv) g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.computeVertexNormals(); return new THREE.Mesh(g,mat); }
 /* ---------- what the rooms look like (owner 2026-11-23: "floors and walls and ceiling textures inside the buildings, only loaded
    when you enter... use your best judgement for the building type... the same textures when you enter it multiple times").
@@ -521,10 +524,10 @@ function buildRoom(r){
   const fl=new THREE.Mesh(new THREE.ShapeGeometry(csh),floorM); fl.rotation.x=-Math.PI/2; fl.position.y=.01; g.add(fl);   // shape (x, y=north) -> (x, z=-north)
   const ce=new THREE.Mesh(new THREE.ShapeGeometry(csh),ceilM); ce.rotation.x=-Math.PI/2; ce.position.y=HC; g.add(ce); g.userData.ce=ce;
   // walls along the outline, with the doorways (and garage openings) cut out; jambs give them depth
-  const wall=[], wuv=[], trim=[], wq=(a,b,y0,y1,u0,u1)=>{ quad(wall,a,b,y0,y1); wuv.push(u0,y0,u1,y0,u1,y1,u0,y0,u1,y1,u0,y1); }, ways=r.doors.map(d=>({d,h:DH,gar:false})).concat((r.garages||[]).map(d=>({d,h:d.h||2.2,gar:true})));
+  const wall=[], wuv=[], trim=[], jambs={}, wq=(a,b,y0,y1,u0,u1)=>{ quad(wall,a,b,y0,y1); wuv.push(u0,y0,u1,y0,u1,y1,u0,y0,u1,y1,u0,y1); }, ways=r.doors.map(d=>({d,h:DH,gar:false})).concat((r.garages||[]).map(d=>({d,h:d.h||2.2,gar:true})));
   for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue;
     const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=(t,o)=>[a[0]+ux*t-nx*o,a[1]+uy*t-ny*o];
-    const gaps=ways.filter(w=>w.d.ei===i).map(w=>({s0:w.d.s0,s1:w.d.s1,h:w.h})).sort((x,y)=>x.s0-y.s0);
+    const gaps=ways.filter(w=>w.d.ei===i).map(w=>({s0:w.d.s0,s1:w.d.s1,h:w.h,gar:w.gar,fit:w.d.fit})).sort((x,y)=>x.s0-y.s0);
     const E=TH2+.03;                                                 // walls run on past the corners, so inside corners close up
     const WN=(LK.kind==='store'?[]:(r.win||[]).filter(w=>w.ei===i&&w.b<HC-.4)).map(w=>({s0:w.s0,s1:w.s1,b:Math.max(.05,w.b),h:Math.min(w.h,HC-.12)})).sort((x,y)=>x.s0-y.s0);
     // a stretch of wall with the window openings cut out of it (the map building is hidden while you're in, so you see the outside through them)
@@ -535,16 +538,25 @@ function buildRoom(r){
         c=w.s1; }
       if(a1>c+.001) wq(at(c,TH2),at(a1,TH2),0,HC,c,a1); };
     let t=-E; for(const q of gaps){ if(q.s0>t) solid(t,q.s0); wq(at(q.s0,TH2),at(q.s1,TH2),q.h,HC,q.s0,q.s1);   // wall up to the gap, header over it
-      wq(at(q.s0,0),at(q.s0,TH2),0,q.h,0,TH2); wq(at(q.s1,0),at(q.s1,TH2),0,q.h,0,TH2);                                   // jambs
-      { const P=at(q.s0,0), Q=at(q.s1,0), R2=at(q.s1,TH2), S2=at(q.s0,TH2); const [px,pz]=to3(...P),[qx,qz]=to3(...Q),[rx,rz]=to3(...R2),[sx,sz]=to3(...S2);
+      if(!q.gar){ const mc=!r.store&&q.fit&&q.fit.k!=='house'?q.fit.tc:null, trim0=trim; { const trim=mc?(jambs[mc]=jambs[mc]||[]):trim0;   /* a shop's metal frame keeps its own colour */
+        for(const s of [q.s0,q.s1]) quad(trim,at(s,0),at(s,TH2),0,q.h); slope(trim,at(q.s0,0),at(q.s1,0),q.h,at(q.s0,TH2),at(q.s1,TH2),q.h);   /* a door's frame: painted like its casing... */
+        if(!r.store){ for(const [s,e] of [[q.s0,q.s0+.045],[q.s1,q.s1-.045]]){ quad(trim,at(s,.03),at(e,.03),0,q.h); quad(trim,at(e,0),at(e,.03),0,q.h); }                    /* ...with the stop the shut leaf rests against */
+          quad(trim,at(q.s0,.03),at(q.s1,.03),q.h-.055,q.h); slope(trim,at(q.s0,0),at(q.s1,0),q.h-.055,at(q.s0,.03),at(q.s1,.03),q.h-.055); } } }
+      else { wq(at(q.s0,0),at(q.s0,TH2),0,q.h,0,TH2); wq(at(q.s1,0),at(q.s1,TH2),0,q.h,0,TH2);                                   // jambs
+ const P=at(q.s0,0), Q=at(q.s1,0), R2=at(q.s1,TH2), S2=at(q.s0,TH2); const [px,pz]=to3(...P),[qx,qz]=to3(...Q),[rx,rz]=to3(...R2),[sx,sz]=to3(...S2);
         wall.push(px,q.h,pz, qx,q.h,qz, rx,q.h,rz, px,q.h,pz, rx,q.h,rz, sx,q.h,sz); wuv.push(0,0,0,0,0,0,0,0,0,0,0,0); }                                    // underside of the header
-      for(const [s0,s1] of [[q.s0-.1,q.s0],[q.s1,q.s1+.1]]) quad(trim,at(s0,TH2+.01),at(s1,TH2+.01),0,q.h+.1);                // casing round the opening
-      quad(trim,at(q.s0-.1,TH2+.01),at(q.s1+.1,TH2+.01),q.h,q.h+.1);
+      /* the casing round the opening, a moulded board: [how far from the opening, how far out from the wall]; the head has the same shape and a cap */
+      const CP=[[0,0],[0,.016],[.012,.02],[.022,.012],[.07,.014],[.08,.024],[.1,.026],[.1,0]];
+      for(let k=0;k+1<CP.length;k++){ const [u0,o0]=CP[k], [u1,o1]=CP[k+1]; quad(trim,at(q.s0-u0,TH2+o0),at(q.s0-u1,TH2+o1),0,q.h); quad(trim,at(q.s1+u0,TH2+o0),at(q.s1+u1,TH2+o1),0,q.h);
+        slope(trim,at(q.s0-.1,TH2+o0),at(q.s1+.1,TH2+o0),q.h+u0,at(q.s0-.1,TH2+o1),at(q.s1+.1,TH2+o1),q.h+u1); }
+      for(const [y0,y1,o] of [[.1,.115,.034],[.115,.135,.044]]){ quad(trim,at(q.s0-.1-o/2,TH2+o),at(q.s1+.1+o/2,TH2+o),q.h+y0,q.h+y1); slope(trim,at(q.s0-.1-o/2,TH2+o),at(q.s1+.1+o/2,TH2+o),q.h+y1,at(q.s0-.1-o/2,TH2),at(q.s1+.1+o/2,TH2),q.h+y1); slope(trim,at(q.s0-.1-o/2,TH2),at(q.s1+.1+o/2,TH2),q.h+y0,at(q.s0-.1-o/2,TH2+o),at(q.s1+.1+o/2,TH2+o),q.h+y0); }
       t=Math.max(t,q.s1); }
     if(L+E>t) solid(t,L+E);
-    quad(trim,at(0,TH2+.005),at(L,TH2+.005),0,.09);                 // skirting board
+    /* skirting board: a flat with a rounded top edge, stopping at the casings; not across the doorways */
+    let sk=0; for(const q of gaps.concat([{s0:L,s1:L}])){ const a0=sk, a1=q.s0-(q.s0<L?.1:0); if(a1-a0>.02){ quad(trim,at(a0,TH2+.014),at(a1,TH2+.014),0,.085);
+        slope(trim,at(a0,TH2+.014),at(a1,TH2+.014),.085,at(a0,TH2+.007),at(a1,TH2+.007),.1); slope(trim,at(a0,TH2+.007),at(a1,TH2+.007),.1,at(a0,TH2),at(a1,TH2),.104); } sk=Math.max(sk,q.s1+.1); }
   }
-  g.add(meshOf(wall,wallM,wuv)); g.add(meshOf(trim,trimM));
+  g.add(meshOf(wall,wallM,wuv)); g.add(meshOf(trim,trimM)); for(const c in jambs) g.add(meshOf(jambs[c],rmat('jamb'+c,parseInt(c.slice(1),16),0x0c0c0c)));
   if(r.gym){ safe('gym',()=>gymDecor(g,p,HC,r,TH2)); if(window.HOOPGAME) safe('hoop game',()=>HOOPGAME.build(g,r,{HC,court:ROOM.court,hoops:ROOM.hoops,board:ROOM.board})); }   /* the ball cart and shooting */
   if(GZ) safe('gym zone',()=>gymZone(g,r,GZ,TH2));
   LKEY=r.key; { const sv=LSWS[r.key]; LSW[0]=sv?sv[0]:true; LSW[1]=sv?sv[1]:true; }     // each building keeps its own switch positions
@@ -591,11 +603,13 @@ function buildRoom(r){
       const hx=side?d.x1-ux*.02:d.x0+ux*.02, hy=side?d.y1-uy*.02:d.y0+uy*.02;    // hinge point on the jamb
       const cdx=side?-ux:ux, cdy=side?-uy:uy;                        // closed: along the wall, from the hinge
       const pv=new THREE.Group(); const [hx3,hz3]=to3(hx-d.nx*.06,hy-d.ny*.06); pv.position.set(hx3,0,hz3);
-      const leaf=new THREE.Mesh(new THREE.BoxGeometry(lw,2.04,.045),AUTO?rmat('alu',0xdfe2e4,0x282a2c):leafM); leaf.position.set(lw/2,1.03,0); pv.add(leaf);
+      /* the same door as outside (js/enh/doorfit.js): d.fit, or for a door another module made, one that suits it */
+      const FT=!AUTO&&window.DOORFIT?(d.fit||(d.fit=DOORFIT.of(Math.round(Math.abs(d.x0*31+d.y0*17)*10),two?{lit:0}:{house:1,c:'#7a5236',tc:'#f1efe9'}))):null;
+      if(FT) pv.add(DOORFIT.leaf(FT,lw,2.07,side?-1:1)); else { const leaf=new THREE.Mesh(new THREE.BoxGeometry(lw,2.04,.045),AUTO?rmat('alu',0xdfe2e4,0x282a2c):leafM); leaf.position.set(lw/2,1.03,0); pv.add(leaf); }
       if(AUTO){ const gl=new THREE.Mesh(new THREE.BoxGeometry(lw-.16,1.5,.05),SEE()); gl.position.set(lw/2,1.3,0); pv.add(gl);   // a white aluminium door round dark glass...
         for(const [y,h,w] of [[.85,.07,lw-.16],[.2,.14,lw-.1]]){ const bar=new THREE.Mesh(new THREE.BoxGeometry(w,h,.07),rmat('blackbar',0x16181b,0x050505)); bar.position.set(lw/2,y,0); pv.add(bar); }
         const st=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.056),new THREE.MeshBasicMaterial({color:0xf1d21c})); st.position.set(lw/2,1.3,0); pv.add(st); }   // ...with the photo's two black bars
-      else { const kn=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),rmat('knob',0xc9a14a,0x30240c)); kn.position.set(lw-.08,1.0,.04); pv.add(kn);
+      else if(!FT){ const kn=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),rmat('knob',0xc9a14a,0x30240c)); kn.position.set(lw-.08,1.0,.04); pv.add(kn);
         const kn2=kn.clone(); kn2.position.z=-.04; pv.add(kn2); }
       const angC=Math.atan2(-to3(cdx,cdy)[1],cdx), angO=Math.atan2(-to3(-d.nx,-d.ny)[1],-d.nx);   // rotation.y for a leaf pointing along / in
       let dA=angO-angC; dA=((dA+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
@@ -641,8 +655,8 @@ function buildRoom(r){
 function wayOpen(w){ if(w.gar) return !!(window.GARAGE&&GARAGE.openness(w.d.gk)>.02); return ROOM.leaves.some(L=>L.d===w.d&&L.o>.02); }
 function shellSync(){ const U=ROOM.g&&ROOM.g.userData, A=U&&U.shellArgs; if(!A) return;
   const open=A.ways.map(wayOpen), sig=open.map(x=>x?1:0).join(''); if(sig===U.shellSig) return; U.shellSig=sig;
-  const {p,ways,sh,H}=A, sp=[], O=-.3;                               /* a little outside the outline: the room's walls run on past the corners */
-  for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue;
+  const {p,ways,sh,H}=A, sp=[];                                      /* a little outside the outline (the room's walls run on past the corners), and on the wall itself, so the trim round an open door isn't covered by the room's wall */
+  for(const O of [-.3,-.004]) for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.05) continue;
     const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, nx=uy, ny=-ux, at=t=>[a[0]+ux*t-nx*O,a[1]+uy*t-ny*O];
     const gaps=ways.filter((w,k)=>open[k]&&w.d.ei===i).map(w=>({s0:w.d.s0,s1:w.d.s1,h:w.h})).sort((x,y)=>x.s0-y.s0);
     let t=0; for(const q of gaps){ if(q.s0>t) quad(sp,at(t),at(q.s0),0,H); quad(sp,at(q.s0),at(q.s1),q.h,H); t=Math.max(t,q.s1); }
@@ -1283,8 +1297,8 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   }
   if(IN.rec&&window.RINK&&RINK.arena(IN.rec)) safe('rink',()=>{ const q=loc(IN.rec,S.lat,S.lng), ice=W.medium==='ice', hh=rad(S.hdg);
     RINK.step(IN.rec,dt,{x:q[0],y:q[1],vx:ice?W.vx:Math.sin(hh)*W.v,vy:ice?W.vy:Math.cos(hh)*W.v,h:hh}); });
-  // the door you're at shows open
-  if(window.ROOFS&&ROOFS.openDoor){ const nd=recs.length?nearDoor(recs,S.lat,S.lng):null, dk=nd&&nd.dist<2.2?nd.d.dk:null;
+  // the door you're at shows open: once its room is there and its own leaf swings, so there is never a black hole in between
+  if(window.ROOFS&&ROOFS.openDoor){ const nd=recs.length?nearDoor(recs,S.lat,S.lng):null, dk=nd&&ROOM.leaves.some(L=>L.d.dk===nd.d.dk&&L.o>.02)?nd.d.dk:null;
     if(dk!==IN.open){ IN.open=dk; ROOFS.openDoor(dk); } }
   S.v=W.v; S.dist+=W.v*dt;
   // walk cycle

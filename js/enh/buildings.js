@@ -147,6 +147,7 @@ function addCaps(){
     map.addLayer({id:'roof-3d',type:'fill-extrusion',source:'roofs',
       paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['min',['+',['get','b'],up],gt],'fill-extrusion-height':['min',['+',['get','h'],up],gt],'fill-extrusion-vertical-gradient':false}},before);
     if(window.WINDOWS) WINDOWS.layer(before);                       // the window glass (js/enh/windows.js)
+    if(window.DOORFIT) DOORFIT.layer(before);                       // the doors and their trim (js/enh/doorfit.js)
   }
   /* the pools of light the accent fixtures throw on school and shop walls (owner 2026-11-23): a night-only layer of thin
      slices hugging the wall, so by day there is nothing to see */
@@ -430,7 +431,7 @@ function* build(){
   if(CACHE.size>4000) CACHE.clear();
   // new work is limited by time (not count) per tick, so the phone never stalls; results are only sent to the map
   // when the set of buildings shown actually changed, and at most every 2.5 s while still catching up
-  const out=[], pads=[], sig=[], reg=[], glow=[], wsh=[], glass=[], t0=performance.now(), tb=POWER?6:10; let nh=0, nb=0, nf=0, budget=1e9, near=0; R.pending=false;
+  const out=[], pads=[], sig=[], reg=[], glow=[], wsh=[], glass=[], fits=[], t0=performance.now(), tb=POWER?6:10; let nh=0, nb=0, nf=0, budget=1e9, near=0; R.pending=false;
   // roofs are stacked slices (map extrusions can't slope): the nearest houses get thin slices, so up close the slope reads
   // as a smooth roof rather than a staircase (owner 2026-11-23: "sharpen the roofs so that they don't look like jagged shapes")
   const fine=Q3(14,20,26), nFine=Q3(20,35,50), TER=!!map.terrain, LIFT=[], LQ={t:performance.now()+(POWER?3:5),more:false,did:0};
@@ -445,7 +446,7 @@ function* build(){
     if(C.house){ if(nh>=maxHouses) continue; nh++; } else if(C.feats.length||C.fac&&C.fac.length){ if(nb>=maxBig) continue; nb++; }
     LIFT.push([C,P]);
     for(const f of C.feats) out.push(f);
-    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld){ C.bld.roof=C.feats; reg.push(C.bld); } if(C.glass) for(const g of C.glass){ g.e=TER?C.we||0:0; g.bk=bkOf(P); glass.push(g); } if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
+    let w=0; if(C.fac&&C.fac.length&&nf<maxFac){ nf++; w=1; for(const f of C.fac) (f.properties.pad?pads:out).push(f); if(C.bld){ C.bld.roof=C.feats; reg.push(C.bld); } if(C.glass) for(const g of C.glass){ g.e=TER?C.we||0:0; g.bk=bkOf(P); glass.push(g); } if(C.fits&&C.fits.length&&C.bld&&window.STORES&&STORES.list.length&&STORES.covers(C.bld)) sig.push(key+'s'); /* a big store has its own way in (js/enh/stores.js) */ else if(C.fits) for(const g of C.fits){ g.e=TER?C.we||0:0; g.bk=bkOf(P); fits.push(g); } if(C.glow) for(const g of C.glow) glow.push(g); if(C.wash) for(const g of C.wash) wsh.push(g); }
     if(C.feats.length||w) sig.push(key+w+(TER?'t'+(C.we!=null?1:0):''));
   }
   /* after the buildings themselves, with its own few ms (it must not eat the time new buildings are made in) */
@@ -458,6 +459,7 @@ function* build(){
     const g=map.getSource('porch-glow'); if(g) safe('porch glow',()=>g.setData({type:'FeatureCollection',features:glow}));
     const aw=map.getSource('accent-wash'); if(aw) safe('accent wash',()=>aw.setData({type:'FeatureCollection',features:wsh}));
     if(window.WINDOWS) safe('window glass',()=>WINDOWS.set(glass));
+    if(window.DOORFIT) safe('doors',()=>DOORFIT.set(fits));
     safe('lamp glow',()=>lampsSet(glow)); R.last=key; R.setT=now; R.count=out.length; }
   R.at=at0; R.t=now; R.n=n0; R.pin=pin0; R.reg=reg;
 }
@@ -745,7 +747,7 @@ function facades(P,kx,ky,res,rich){
   if(area(p)<0) p.reverse();
   const A=area(p), house=isHouseA(P.h,0,A,P.cx,P.cy,kx,ky), seed=(Math.floor(P.cx*1e5)^Math.floor(P.cy*1e5))>>>0, out=res.fac=[];
   if(!house&&A<80) return;                                        // sheds and kiosks: plain
-  res.glow=[]; res.wash=[]; res.glass=[]; const WG=window.WINDOWS&&WINDOWS.state.ok?WINDOWS:null, WL={};
+  res.glow=[]; res.wash=[]; res.glass=[]; res.fits=[]; const DF=window.DOORFIT&&DOORFIT.state.ok?DOORFIT:null; const WG=window.WINDOWS&&WINDOWS.state.ok?WINDOWS:null, WL={};
   const zone=house?null:zoneAt(P.cx,P.cy,A,kx,ky), school=zone==='school', industrial=zone==='industrial';
   const toLL=q=>[+(P.cx+q[0]/kx).toFixed(7),+(P.cy+q[1]/ky).toFixed(7)], frames=!POWER, fine=frames&&rich;                  // fine: the nearest houses get the small trim too
   // one shape standing out from a wall: along the wall from s0 to s1 (m), o0..o1 m out from it, z from b to h
@@ -832,9 +834,13 @@ function facades(P,kx,ky,res,rich){
   const doors=[], garages=[]; let dn=0;
   const door=(E,s0,s1)=>{ const d={ei:E.ei,s0:s0+E.off,s1:s1+E.off,x0:E.a[0]+E.ux*s0,y0:E.a[1]+E.uy*s0,x1:E.a[0]+E.ux*s1,y1:E.a[1]+E.uy*s1,nx:E.nx,ny:E.ny,dk:seed*8+(dn++)};
     if(!open(E,s0,s1,0)) doors.push(d); return d.dk; };
+  /* the door itself, with its panels, glass, handle and trim (js/enh/doorfit.js); false: that can't run here, so the caller draws a plain one */
+  const fit=(E,s,dk,o)=>{ const F=window.DOORFIT?DOORFIT.of(seed,o):null; if(F){ const d=doors[doors.length-1]; if(d&&d.dk===dk) d.fit=F; } if(!DF) return false;
+    if(!open(E,s-.6,s+.6,0)) res.fits.push({at:toLL([E.a[0]+E.ux*s,E.a[1]+E.uy*s]),u:[E.ux,E.uy],n:[E.nx,E.ny],fit:F,dk}); return true; };
   // glass entrance doors (stores, lobbies): dark frame, two glass leaves, push bars
   const entrance=(E,s)=>{ const dk=door(E,s-.95,s+.95);
-    putD(E,s-.95,s+.95,-.04,.05,0,2.45,'#3b4048',dk);
+    putD(E,s-(DF?.9:.95),s+(DF?.9:.95),-.04,.05,0,DF?2.4:2.45,'#3b4048',dk);
+    if(fit(E,s,dk,{steel:industrial,lit:hash(seed+E.ei,5)<.8})) return;
     for(const z of [-1,1]){ putD(E,z<0?s-.87:s+.05,z<0?s-.05:s+.87,-.02,.06,.06,2.37,'#4d6172',dk); putD(E,z<0?s-.4:s+.1,z<0?s-.1:s+.4,.05,.1,1,1.06,'#c7ccd1'); } };
   const putD=(E,s0,s1,o0,o1,b,h,c,dk)=>{ if(open(E,s0,s1,b)) return; put(E,s0,s1,o0,o1,b,h,c); if(dk!=null) out[out.length-1].properties.dk=dk; };
   if(P.f.id!=null) res.bld={key:P.cx.toFixed(6)+','+P.cy.toFixed(6),id:P.f.id,cx:P.cx,cy:P.cy,kx,ky,p,h:P.h,house,doors,garages,bb:P.bb,zone,area:A,win:wins,gym:school&&isGym(P.cx,P.cy)};
@@ -996,7 +1002,8 @@ function facades(P,kx,ky,res,rich){
       for(const E of edges) put(E,0,E.L,-.03,.035,0,.45,fnd);
       if(fine&&!HL.brick) for(const E of edges){ if(E.off||E.L<3) continue; for(const s0 of [0,E.L-.13]) put(E,s0,s0+.13,-.02,.07,.45,P.h-.05,trim); } }
     doorRoom=(E,a,b)=>free(E,a,b);
-    addDoor=(E,s)=>{ const dk=door(E,s-.55,s+.55), dc=HM&&HM.door?HM.door:DORS(seed);      /* a side or back door where another walk comes in */
+    addDoor=(E,s)=>{ const dk=door(E,s-.5,s+.5), dc=HM&&HM.door?HM.door:DORS(seed);      /* a side or back door where another walk comes in */
+      if(fit(E,s,dk,{house:1,c:dc,tc:trim,side:1})){ putD(E,s-.48,s+.48,-.04,.012,0,2.1,dc,dk); occupy(E,s-.7,s+.7); return; }
       if(frames){ put(E,s-.57,s+.57,-.04,.06,0,2.28,trim); } putD(E,s-.45,s+.45,-.04,.07,0,2.1,dc,dk); occupy(E,s-.6,s+.6); };
     // front door on the street side, in the free part of the wall
     { let E=front, s=null;
@@ -1004,12 +1011,13 @@ function facades(P,kx,ky,res,rich){
       if(s==null){ const fr=(busy.get(E)||[])[0], span=fr?(fr[0]>E.L/2?[.8,fr[0]-.3]:[fr[1]+.3,E.L-.8]):[.8,E.L-.8];
         if(span[1]-span[0]>=1.6) s=(span[0]+span[1])/2+(fr?0:(hash(seed,41)-.5)*E.L*.3); }
       if(s!=null){
-        const dk=door(E,s-.6,s+.6), dc=HM&&HM.door?HM.door:DORS(seed);
+        const dk=door(E,s-.5,s+.5), dc=HM&&HM.door?HM.door:DORS(seed);
         const porch=fine&&!HM&&hash(seed,85)<.6; if(porch) doors[doors.length-1].porch=1;                                                                                  // porch roof and posts (below)
-        if(frames){ put(E,s-.62,s+.62,-.04,.06,0,2.32,trim); put(E,s-.74,s+.74,-.04,.08,2.32,2.44,trim); }       // casing and head trim
-        putD(E,s-.48,s+.48,-.04,.05,0,2.1,dc,dk);
-        if(fine){ for(const z of [[.25,.95],[1.15,1.85]]) for(const x of [[-.38,-.06],[.06,.38]]) put(E,s+x[0],s+x[1],.05,.065,z[0],z[1],shadeG(dc,-.14));   // four raised panels
-          put(E,s+.3,s+.36,.05,.11,.98,1.04,'#c9a64a');                                                                      // brass knob
+        const fitted=fit(E,s,dk,{house:1,c:dc,tc:trim,porch:porch||!!(HM&&HM.entry),lit:hash(seed,43)<.45,step:fine?(porch?.2:.17):0});
+        if(frames&&!fitted){ put(E,s-.62,s+.62,-.04,.06,0,2.32,trim); put(E,s-.74,s+.74,-.04,.08,2.32,2.44,trim); }       // casing and head trim
+        putD(E,s-.48,s+.48,-.04,fitted?.012:.05,0,2.1,dc,dk);
+        if(fine){ if(!fitted){ for(const z of [[.25,.95],[1.15,1.85]]) for(const x of [[-.38,-.06],[.06,.38]]) put(E,s+x[0],s+x[1],.05,.065,z[0],z[1],shadeG(dc,-.14));   // four raised panels
+          put(E,s+.3,s+.36,.05,.11,.98,1.04,'#c9a64a'); }                                                                    // brass knob
           put(E,s-.9,s+.9,.0,1.15,0,.17,'#c4c1ba'); }                                                                        // concrete stoop
         /* a porch roof with two posts over the door on about 6 houses in 10 (owner 2026-12-12), in the house's roof colour, on a
            wider, deeper step; the other houses keep the plain stoop */
@@ -1096,13 +1104,13 @@ function facades(P,kx,ky,res,rich){
         if(best){ const L=bizS.get(best.F)||[]; L.push(best.s); bizS.set(best.F,L); } }); }
     for(const F of SF){ const strip=SF.length>1, a0=strip?.8:(F.L>40?F.L*.2:1), a1=strip?F.L-.8:(F.L>40?F.L*.8:F.L-1); if(a1-a0<=2) continue;
       { const lit=hash(seed+F.ei,5)<.8?1:0; if(!pane(F,a0,a1,.3,2.9,.035,'shop',500+F.ei,lit,FRAME)) put(F,a0,a1,-.04,.03,.3,2.9,GLASS,lit); } wins.push({ei:F.ei,s0:+(a0+F.off).toFixed(2),s1:+(a1+F.off).toFixed(2),b:.3,h:2.9});
-      if(frames) for(let s=a0;s<=a1+.01;s+=1.6) put(F,s-.05,s+.05,.03,.08,.3,2.9,'#b9bec4');
       put(F,a0-.2,a1+.2,.02,.5,2.9,3.2,'#d6d8da');                 // canopy fascia above the glass
       if(perBiz&&a1-a0>=2.4){ const L=(bizS.get(F)||[]).slice().sort((x,y)=>x-y), all=L.slice();
         for(const [g0,g1] of [[a0,L.length?L[0]:a1]].concat(L.map((s,i)=>[s,i+1<L.length?L[i+1]:a1]))){ const n=Math.floor((g1-g0)/25); for(let i=1;i<=n;i++) all.push(g0+i*(g1-g0)/(n+1)); }   // empty units
         for(const s of all) entrance(F,s); }
       else if(a1-a0>=2.4){ const n=Math.max(1,Math.floor((a1-a0)/25)), w=wkSpots.find(q=>q.E===F&&q.s>a0+1.4&&q.s<a1-1.4);   // the way in: where a path or a mapped entrance reaches the glass, else spread along it
-        if(w&&n===1) entrance(F,w.s); else for(let i=0;i<n;i++) entrance(F,a0+(i+.5)*(a1-a0)/n); } }
+        if(w&&n===1) entrance(F,w.s); else for(let i=0;i<n;i++) entrance(F,a0+(i+.5)*(a1-a0)/n); }
+      if(frames) for(let s=a0;s<=a1+.01;s+=1.6) if(!doors.some(d=>d.ei===F.ei&&s+F.off>d.s0-.06&&s+F.off<d.s1+.06)) put(F,s-.05,s+.05,.03,.08,.3,2.9,'#b9bec4'); }   /* the posts between the panes, none in a doorway */
     if(perBiz) for(const F of FB) if(!SF.includes(F)) for(const s of bizS.get(F)||[]) entrance(F,s);   // a business on a front wall without the glass band
     for(const F of edges){ if(SF.includes(F)||F.L<12||hash(seed,F.L|0)<.5) continue;   // a few high windows on some side walls
       const n=Math.min(6,Math.floor(F.L/8)); for(let i=1;i<=n;i++) window1(F,i*F.L/(n+1),1.6,P.h*.55,P.h*.55+1,k++); }
@@ -1147,7 +1155,7 @@ function paintRoofs(){ if(!map.getLayer('roof-3d')) return;
   safe('roof colours',()=>map.setPaintProperty('roof-3d','fill-extrusion-color',c)); }
 function setNight(on){ if(on===night||!map.getLayer('roof-3d')) return; night=on; paintRoofs(); glowVis(); LG.dirty=true; }
 function glowVis(){ for(const id of ['porch-glow','accent-wash']) if(map.getLayer(id)) safe(id,()=>map.setLayoutProperty(id,'visibility',night&&!POWER?'visible':'none')); }
-function openDoor(dk){ dk=dk==null?null:dk; if(dk===openDk) return; openDk=dk; paintRoofs(); }
+function openDoor(dk){ dk=dk==null?null:dk; if(dk===openDk) return; openDk=dk; if(window.DOORFIT) DOORFIT.open(dk); paintRoofs(); }
 onTick(2000,function litTick(){ const A=YD.AT; setNight(!!(A&&A.k>.55)); });
 
 /* the lit lanterns themselves: the map shades its 3D shapes by its own (dim, bluish) night light, so a lantern drawn as a
@@ -1203,7 +1211,7 @@ onReady(function buildings(){
 });
 onTick(700,function roofTick(){
   if(!map.getSource('roofs')) return;
-  if(flying()){ YD.cancel('roofs'); if(R.count){ if(window.WINDOWS) WINDOWS.set([]); safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
+  if(flying()){ YD.cancel('roofs'); if(R.count){ if(window.WINDOWS) WINDOWS.set([]); if(window.DOORFIT) DOORFIT.set([]); safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
   entLoad(); if(Math.random()<.2) safe('drive pads',padLayer);
   const moved=R.at?meters(R.at[1],R.at[0],S.lat,S.lng):1e9, age=performance.now()-R.t;
   if(moved>(POWER?160:120)||destroyed.length!==R.n||TRJV()!==R.pin||(R.tiles&&age>(POWER?8000:5000))||R.pending) start();
