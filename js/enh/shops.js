@@ -17,7 +17,7 @@ let X=null, seq=0;                     /* X: the shop you are in (or looking int
 /* ---------- looks ---------- */
 const SKIN=[0xf0c9a8,0xe2b48c,0xc68c62,0xa06a44,0x7a4c30,0xdca888], HAIR=[0x2a1c14,0x4a3020,0x7a5230,0x8e6638,0x1a1614,0x5a4a40,0x6a2e1c,0xb98a4e,0xdcc38a], TOP=[0x3a5a7a,0x8a3a3a,0x4a6a4a,0xd8d2c4,0x5a4a7a,0xb8863a,0x2e3238,0x7a9ab0,0xa85a72], JEANS=[0x2e3e58,0x3a4a66,0x24262c,0x6a5e4c,0x4a4e54];
 /* somebody new, who doesn't look like anyone already in the shop (js/enh/faces.js) */
-const looks=(R,staff)=>{ const one=()=>{ const o=someone(R,staff); if(window.FACES) o.face=FACES.roll(R,o,{staff:!!staff,hatC:staff?X.G.apron:null}); return o; }; return window.FACES?FACES.meet(one,X.ppl.map(q=>q.lk)):one(); };
+const looks=(R,staff)=>{ const one=()=>{ const o=someone(R,staff); if(window.FACES) o.face=FACES.roll(R,o,{staff:!!staff,hatC:staff?(X.G.hat!=null?X.G.hat:X.G.apron):null}); return o; }; return window.FACES?FACES.meet(one,X.ppl.map(q=>q.lk)):one(); };
 const someone=(R,staff)=>{ const p=a=>a[Math.floor(R()*a.length)%a.length], fem=R()<.5, skin=p(SKIN); return {fem,h:fem?1.58+R()*.14:1.70+R()*.17,skin,hair:p(skin===0xa06a44||skin===0x7a4c30?HAIR.filter((c,i)=>i===0||i===4):HAIR),top:staff||p(TOP),jeans:staff?0x24262c:p(JEANS)}; };
 /* an apron: bib, straps, a pocket, a name tag */
 const APR={};
@@ -37,7 +37,7 @@ function embody(p){ if(!window.CROWD||!CROWD.ready(p.lk)) return false; const ri
   const D=WALK.dims&&WALK.dims(), M=rig.userData.crowd.mats; if(D){ for(const m of M){ m.emissiveIntensity=D.length?D[0].emissiveIntensity:1; D.push(m); } }
   p.stale=9; put(p); if(p.item) give(p,p.item,p.side); return true; }
 function unbody(p){ if(!p.g) return; const D=WALK.dims&&WALK.dims(); if(D) for(const m of p.rig.userData.crowd.mats){ const i=D.indexOf(m); if(i>=0) D.splice(i,1); }
-  setMesh(p,null); bubble(p,null); p.rig.traverse(o=>{ if(o.name==='apron') o.visible=false; }); CROWD.free(p.rig); if(p.g.parent) p.g.parent.remove(p.g); p.g=null; }
+  setMesh(p,null); clearTray(p); bubble(p,null); p.rig.traverse(o=>{ if(o.name==='apron') o.visible=false; }); CROWD.free(p.rig); if(p.g.parent) p.g.parent.remove(p.g); p.g=null; }
 const put=p=>{ if(p.g){ p.g.position.set(p.u,0,-p.v); p.g.rotation.y=Math.PI-p.th; } };
 /* a place in the room in the person's own frame: x right, y up, z minus = ahead */
 const local=(p,u,v,y)=>{ const a=u-p.u, b=v-p.v, s=Math.sin(p.th), c=Math.cos(p.th); return [a*c-b*s,y,-(a*s+b*c)]; };
@@ -50,18 +50,23 @@ const reach=(p,side,at,curl,finger,palm)=>{ const A=p[side], k=p.h/1.78, sx=side
 const rest=(p,side)=>{ p[side].tw=0; };
 function setMesh(p,m){ if(p.mesh){ if(p.mesh.parent) p.mesh.parent.remove(p.mesh); p.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } p.mesh=m; if(m&&p.rig) p.rig.add(m); }
 function give(p,it,side){ p.item=it; p.side=side||'R'; if(p.rig) setMesh(p,it?SHOPFIT.item(it):null); }
-const setHeld=(m,at,al)=>{ m.quaternion.setFromUnitVectors(UP,V1.set(al[0],al[1],al[2]).normalize()); m.position.set(at[0],at[1],at[2]).addScaledVector(V1,-m.userData.gy); }, UP=new THREE.Vector3(0,1,0), V1=new THREE.Vector3();
+/* more than one thing: a tray in both hands, pizzas in both hands, a bag by its handles */
+function load(p,its,tray){ p.item=null; p.kit=its; p.side='R'; setMesh(p,tray?SHOPFAST.tray(its):its.length>1&&!its.every(i=>i.hold==='box')?SHOPFIT.bag(its):SHOPFIT.thing(C.things(its)[0])); }
+/* the tray on the table in front of you, without what is in your hand */
+function lay(p){ clearTray(p); const s=p.seat, m=p.tray=SHOPFAST.tray(p.its.filter(i=>i!==p.item)); m.position.set(s.u+s.d[0]*.44,s.t[2]+.002,-(s.v+s.d[1]*.44)); m.rotation.y=Math.atan2(-s.d[0],s.d[1]); m.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; }); X.root.add(m); X.dirty=true; }
+function clearTray(p){ if(!p.tray) return; if(p.tray.parent) p.tray.parent.remove(p.tray); p.tray.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); p.tray=null; }
+const setHeld=(m,at,al)=>{ if(m.userData.hang){ m.rotation.set(0,Math.PI/2,0); m.position.set(at[0],at[1]-m.userData.gy,at[2]); return; } m.quaternion.setFromUnitVectors(UP,V1.set(al[0],al[1],al[2]).normalize()); m.position.set(at[0],at[1],at[2]).addScaledVector(V1,-m.userData.gy); }, UP=new THREE.Vector3(0,1,0), V1=new THREE.Vector3();
 /* one arm on its way to where it should be */
 function armTick(A,dt){ const w0=A.w; A.w+=clamp(A.tw-A.w,-dt*3.4,dt*3.4); if(!A.tat) return A.w!==w0; if(!A.at||w0<.02) { A.at=A.tat.slice(); A.al=(A.tal||[0,1,0]).slice(); return A.w!==w0; } const k=1-Math.exp(-dt*6.5); let d=0; for(let i=0;i<3;i++){ const q=(A.tat[i]-A.at[i])*k; A.at[i]+=q; d+=Math.abs(q); A.al[i]+=(A.tal[i]-A.al[i])*k; } return d>.0006||A.w!==w0; }
 const spec=A=>A.w>.01&&A.at&&A.s?Object.assign({at:A.at,along:A.al,t:ease(A.w)},A.s):null;
 function poseIt(p){ const o=PEOPLE.act(p.rig,{gv:p.spd>.05?p.spd:0,phase:p.ph,sit:ease(p.sit),seat:p.seat?p.seat.h:.46,lean:p.lean+(p.sit>.5?.07:0),look:p.look,L:spec(p.L),R:spec(p.R)});
-  if(p.mesh){ const g=o[p.side]; p.mesh.visible=!!g; if(g) setHeld(p.mesh,g,p[p.side].al); } p.stale=0; }
+  if(p.mesh){ const g=o[p.side]; p.mesh.visible=!!g; const U=p.mesh.userData; if(U.half){ const l=o.L; p.mesh.visible=!!(g&&l); if(g&&l){ p.mesh.rotation.set(0,0,0); p.mesh.position.set((g[0]+l[0])/2,(g[1]+l[1])/2-U.gy,(g[2]+l[2])/2); } } else if(g) setHeld(p.mesh,g,p[p.side].al); } p.stale=0; }
 
 /* ---------- getting about ---------- */
 function go(p,to,then){ const path=C.path(X.grid,[p.u,p.v],to); p.path=path||[[p.u,p.v],to]; p.pi=1; p.then=then||null; p.blk=0; }
 const straight=(p,pts,then)=>{ p.path=[[p.u,p.v]].concat(pts); p.pi=1; p.then=then||null; p.blk=0; };
 function inWay(p,nu,nv,du,dv){ if(X.me&&!p.staff){ const a=X.me.u-nu, b=X.me.v-nv; if(hyp(a,b)<.52&&a*du+b*dv>0) return 'me'; }
-  for(const q of X.ppl){ if(q===p||!q.g||q.sit>.3) continue; const a=q.u-nu, b=q.v-nv, d=hyp(a,b); if(d<.46&&a*du+b*dv>.05&&!(q.path&&q.id>p.id&&q.blk>.2)) return q; } return null; }
+  for(const q of X.ppl){ if(q===p||!q.g||q.sit>.3||q.staff==='cook'&&p.staff) continue; const a=q.u-nu, b=q.v-nv, d=hyp(a,b); if(d<.46&&a*du+b*dv>.05&&!(q.path&&q.id>p.id&&q.blk>.2)) return q; } return null; }
 function walk(p,dt){ if(!p.path){ if(p.spd>0){ p.spd=Math.max(0,p.spd-dt*4); p.ph+=p.spd*dt/cyc(p.spd)*TAU; return true; } return false; }
   const T=p.path[p.pi], du=T[0]-p.u, dv=T[1]-p.v, d=hyp(du,dv), end=p.pi===p.path.length-1;
   if(d<(end?.03:.14)){ if(!end){ p.pi++; return true; } p.path=null; const f=p.then; p.then=null; if(f) f(); return true; }
@@ -92,15 +97,16 @@ function open(P){ const G=P.shop; X={P,G,root:G.root,ppl:[],tk:[],line:C.newLine
   X.grid=C.grid(P.u0,P.v0,P.u1,P.v1,.25,(u,v)=>{ if(v>G.cv-.3&&u>G.a-.2&&u<G.b+.2) return false; const k=P.cell(u,v); if(k<0||(P.st[k]!==1&&P.st[k]!==3)) return false; for(const o of P.obs){ const a=u-o.c[0], b=v-o.c[1], c=Math.cos(o.a), s=Math.sin(o.a); if(Math.abs(a*c+b*s)<o.h[0]+.2&&Math.abs(-a*s+b*c)<o.h[1]+.2) return false; } return true; });
   /* the same two people work here every time */
   let h=7; for(const ch of P.rec.key+'|staff') h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0; const R=()=>{ h=(h+0x6D2B79F5)>>>0; let t=Math.imul(h^h>>>15,1|h); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
-  const shirt=G.prof.shirt, S=G.st, mk=(job,s)=>{ const lk=looks(R,shirt), p=person({staff:job,lk,h:lk.h,u:s.at[0],v:s.at[1],th:Math.PI,st:'idle'}); X.ppl.push(p); return p; };
+  const shirt=G.prof.shirt==null?G.shirt:G.prof.shirt, S=G.st, mk=(job,s)=>{ const lk=looks(R,shirt), p=person({staff:job,lk,h:lk.h,u:s.at[0],v:s.at[1],th:Math.PI,st:'idle'}); X.ppl.push(p); return p; };
   X.cash=mk('cash',S.reg); X.bar=G.solo?X.cash:mk('bar',S.pick);
+  if(G.hot&&G.hot.length&&gfx('ppl')>0){ X.cook=mk('cook',S[G.hot[0]]); X.cook.th=0; }                        /* a kitchen you can see has somebody cooking in it */
   /* people who were here already: friends at a table, somebody ordering */
   const n=N(), T={}; G.seats.forEach(s=>{ const k=s.t.slice(0,2).join(); (T[k]=T[k]||[]).push(s); }); const tables=Object.values(T).sort(()=>Math.random()-.5); let left=Math.min(Math.max(0,n-1),4);
-  for(const t of tables){ if(left<=0) break; const two=left>1&&t.length>1&&Math.random()<.7; t.slice(0,two?2:1).forEach((s,i,a)=>{ const lk=looks(Math.random), it=want(); it.left=rnd(.45,1); const p=person({lk,h:lk.h,u:s.u,v:s.v,th:Math.atan2(s.d[0],s.d[1]),st:'sit',seat:s,sit:1,item:it,t:rnd(0,6),stay:rnd(25,110)}); s.by=p; if(two) p.pair=true; X.ppl.push(p); left--; }); }
+  for(const t of tables){ if(left<=0) break; const two=left>1&&t.length>1&&Math.random()<.7; t.slice(0,two?2:1).forEach((s,i,a)=>{ const lk=looks(Math.random), its=wants(true), it=its[0]; its.forEach(q=>{ q.left=rnd(.45,1); }); const p=person({lk,h:lk.h,u:s.u,v:s.v,th:Math.atan2(s.d[0],s.d[1]),st:'sit',seat:s,sit:1,item:it,its:G.prof.tray?its:null,t:rnd(0,6),stay:rnd(25,110)}); s.by=p; if(p.its) lay(p); if(two) p.pair=true; X.ppl.push(p); left--; }); }
   if(n>1){ const lk=looks(Math.random), q=G.queue[0], p=person({lk,h:lk.h,u:q[0],v:q[1],th:0,st:'line',t:0}); X.line.join(p.id); X.ppl.push(p); }
 }
 /* what a customer would like, in the shop's own cup */
-const want=()=>own(C.random(X.shop,Math.random)), own=it=>{ if(it&&X.G.pal) it.pal=X.G.pal; return it; };
+const wants=stay=>C.meal(X.shop,Math.random,stay).map(own), own=it=>{ if(it&&X.G.pal) it.pal=X.G.pal; return it; };
 function close(){ if(!X) return; for(const p of X.ppl) try{ unbody(p); }catch(e){} for(const s of X.spots) if(s&&s.mesh) s.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); menu(false); X=null; }
 function arrive(){ const G=X.G, lk=looks(Math.random), s=Math.random()<.5?-1:1, p=person({lk,h:lk.h,u:s*4.5,v:-2.6,st:'enter'}); X.ppl.push(p); X.line.join(p.id);
   straight(p,[[s*.9,-1.7],[0,-.75],[0,.75]],()=>{ p.st='line'; p.t=0; }); p.th=Math.atan2(-s,.2); }
@@ -109,13 +115,17 @@ function arrive(){ const G=X.G, lk=looks(Math.random), s=Math.random()<.5?-1:1, 
 const NICE=['Thanks!','Thank you!','Perfect, thanks.'], OK=['Coming right up!','You got it!','Sure thing!'];
 function freeSeat(){ const L=X.G.seats.filter(s=>!s.by&&!(X.me&&hyp(X.me.u-s.u,X.me.v-s.v)<.9)); if(!L.length) return null; const lone=L.filter(s=>!X.G.seats.some(q=>q!==s&&q.by&&q.t[0]===s.t[0]&&q.t[1]===s.t[1])); return pick(lone.length?lone:L); }
 /* where you stand before you sit: beside the chair, or behind it */
-function beside(s){ const [a,b]=s.d; for(const [f,r] of [[0,.58],[0,-.58],[-.62,0],[-.3,.75],[-.3,-.75]]){ const q=[s.u+a*f+b*r,s.v+b*f-a*r], g=X.grid, i=Math.floor((q[0]-g.u0)/g.c), j=Math.floor((q[1]-g.v0)/g.c); if(i>=0&&j>=0&&i<g.w&&j<g.h&&g.ok[j*g.w+i]) return q; } return [s.u-a*.6,s.v-b*.6]; }
-const carry=p=>hold(p,p.side,[(p.side==='L'?-1:1)*.17,p.h*.585,-.30]);
+function beside(s){ if(s.out) return s.out; const [a,b]=s.d; for(const [f,r] of [[0,.58],[0,-.58],[-.62,0],[-.3,.75],[-.3,-.75]]){ const q=[s.u+a*f+b*r,s.v+b*f-a*r], g=X.grid, i=Math.floor((q[0]-g.u0)/g.c), j=Math.floor((q[1]-g.v0)/g.c); if(i>=0&&j>=0&&i<g.w&&j<g.h&&g.ok[j*g.w+i]) return q; } return [s.u-a*.6,s.v-b*.6]; }
+const carry=p=>{ const U=p.mesh&&p.mesh.userData; if(U&&U.half) for(const s of ['L','R']) hold(p,s,[(s==='L'?-1:1)*U.half,eyeOf(p)*.62,-.36],[0,0,-1]); else if(U&&U.hang) hold(p,'R',[.25,p.h*.445,-.05],[0,0,-1]); else carry1(p); };
+const carry1=p=>hold(p,p.side,[(p.side==='L'?-1:1)*.17,p.h*.585,-.30]);
 const mouth=(p,m,a)=>{ const d=m.userData.top-m.userData.gy; return [(p.side==='L'?-1:1)*.015,eyeOf(p)-.085-Math.cos(a)*d,-.135-Math.sin(a)*d-(p.sit>.5?.05:0)]; };
 const tilt=it=>it.hold==='cup'?(it.m.hot?.75:.3):it.hold==='bag'?.5:.35;
+/* what somebody asks for: the same thing more than once is said as a number */
+const NUM=['','','two','three','four'], many=(w,n)=>n<2?w:NUM[n]?(/s$| with |, /.test(w)?NUM[n]+' orders of '+w:NUM[n]+' '+w+(/(ch|sh|x)$/.test(w)?'es':'s')):n+' '+w;
+function asks(l){ return [...new Set(l)].map(w=>many(w[0].toLowerCase()+w.slice(1),l.filter(q=>q===w).length)).join(', ').replace(/, ([^,]*)$/,' and $1'); }
 function leave(p){ if(p.seat){ p.seat.by=null; } p.seat=null; p.st='leave'; const s=Math.random()<.5?-1:1; go(p,[0,.7],()=>straight(p,[[0,-.9],[s*1.2,-1.9],[s*6,-2.7]],()=>{ p.gone=true; })); }
 function customer(p,dt){ const G=X.G, L=X.line; p.t+=dt; p.tl=null;
-  if(p.item&&p.st!=='sit') carry(p);
+  if((p.item||p.kit)&&p.st!=='sit') carry(p);
   switch(p.st){
     case 'enter': { const m=X.me, door=m&&Math.abs(m.u)<1.1&&m.v<1.9; if(p.v>-.05) break;                       /* someone coming out goes first: step aside, then come in */
       if(door&&!p.aside&&p.v>-1.7&&Math.abs(p.u)<1){ const f=p.then; p.aside=f||true; straight(p,[[p.u<0?-1.15:1.15,-1.15]],()=>{ faceTo(p,0,0); }); }
@@ -124,24 +134,24 @@ function customer(p,dt){ const G=X.G, L=X.line; p.t+=dt; p.tl=null;
     case 'line': { const i=L.pos(p.id), q=G.queue[Math.min(i,3)], to=i>3?[q[0]+(G.pick[1][0]>G.reg[0]?-.75:.75)*0,q[1]-(i-3)*.86]:q, d=hyp(to[0]-p.u,to[1]-p.v);
       if(d>.12&&(!p.path||hyp(p.path[p.path.length-1][0]-to[0],p.path[p.path.length-1][1]-to[1])>.1)) go(p,[to[0],Math.max(.6,to[1])]);
       if(!p.path){ p.tth=0; const m=Math.sin(p.t*.35+p.idle); if(m>.2) p.tl=[.25*Math.sin(p.t*.5),.28]; else if(m<-.75&&i>0) phone(p,true); if(m>-.7) phone(p,false); }
-      if(i===0&&p.blk>2.5&&X.me&&L.q[1]==='me'){ L.leave(p.id); L.q.splice(1,0,p.id); p.blk=0; }                     /* you stepped up first: after you */
-      if(i===0&&!p.path&&d<.3&&!X.cash.with&&!busy()&&p.rig&&X.cash.rig&&X.my.st!=='menu'){ phone(p,false); X.cash.with=p; p.st='order'; p.t=0; p.sd=0; p.want=want(); } break; }
+      if(i===0&&p.blk>2.5&&X.me&&L.q.includes('me')&&hyp(X.me.u-G.reg[0],X.me.v-G.cv)<1.75){ L.leave('me'); L.q.unshift('me'); p.blk=0; }                     /* you stepped up first: after you */
+      if(i===0&&!p.path&&d<.3&&!X.cash.with&&!busy()&&p.rig&&X.cash.rig&&X.my.st!=='menu'){ phone(p,false); X.cash.with=p; p.st='order'; p.t=0; p.sd=0; const seat=G.prof.tray&&Math.random()<.65&&freeSeat(); if(seat){ seat.by=p; p.seat=seat; } p.want=wants(!!seat); } break; }
     case 'order': { lookAt(p,X.cash.u,X.cash.v,eyeOf(X.cash)); p.tth=0; const t=p.t;
-      if(p.sd===0&&t>.5){ p.sd=1; say(X.cash,pick(G.prof.hi)); } if(t>2&&t<3.4) p.tl=[.25,.32]; if(p.sd===1&&t>3.3){ p.sd=2; say(p,cap(C.label(p.want))+', please.'); } if(t>3.3&&t<4.6) reach(p,'R',[.2,p.h*.68,-.42],.35,[-.1,.2,-1],[-1,.1,0]); else rest(p,'R');
-      if(p.sd===2&&t>5.6){ p.sd=3; say(X.cash,pick(OK)); snd('beep',G.reg[0],G.cv); X.tk.push({who:p,its:[p.want]}); } if(t>6.6){ rest(p,'R'); L.leave(p.id); X.cash.with=null; p.st='wait'; p.t=0; const s=G.wait.findIndex((_,i)=>!X.ppl.some(q=>q!==p&&q.ws===i&&/wait|get/.test(q.st))); p.ws=s; const w=s>=0?G.wait[s]:[G.pickAt[0]+rnd(-.4,.4),G.cv-1.7]; go(p,w); } break; }
+      if(p.sd===0&&t>.5){ p.sd=1; say(X.cash,pick(G.prof.hi)); } if(t>2&&t<3.4) p.tl=[.25,.32]; if(p.sd===1&&t>3.3){ p.sd=2; say(p,cap(asks(p.want.map(C.label)))+', please.'); } if(t>3.3&&t<4.6) reach(p,'R',[.2,p.h*.68,-.42],.35,[-.1,.2,-1],[-1,.1,0]); else rest(p,'R');
+      if(p.sd===2&&t>5.6){ p.sd=3; say(X.cash,pick(OK)); snd('beep',G.reg[0],G.cv); X.tk.push({who:p,its:p.want,tray:!!p.seat}); } if(t>6.6){ rest(p,'R'); L.leave(p.id); X.cash.with=null; p.st='wait'; p.t=0; const s=G.wait.findIndex((_,i)=>!X.ppl.some(q=>q!==p&&q.ws===i&&/wait|get/.test(q.st))); p.ws=s; const w=s>=0?G.wait[s]:[G.pickAt[0]+rnd(-.4,.4),G.cv-1.7]; go(p,w); } break; }
     case 'wait': if(!p.path){ faceTo(p,G.pickAt[0],G.cv+1); phone(p,Math.sin(p.t*.3+p.idle)>.1); if(p.spot!=null){ phone(p,false); p.st='get'; p.t=0; go(p,[X.G.pick[p.spot][0],G.cv-.42],()=>{ p.t=0; }); } } break;
     case 'get': if(!p.path){ const s=X.spots[p.spot], q=G.pick[p.spot]; p.tth=0; lookAt(p,q[0],q[1],1.05); if(p.t<.7) reach(p,'R',[local(p,q[0],q[1],0)[0],1.11,local(p,q[0],q[1],0)[2]+.05],.4,[0,-.1,-1],[-1,-.1,0]);
-        else { give(p,s.its[0],'R'); clearSpot(p.spot); p.spot=null; p.ws=-1; lookAt(p,X.bar.u,X.bar.v,eyeOf(X.bar)); say(p,pick(NICE)); const seat=Math.random()<.62&&freeSeat(); if(seat){ seat.by=p; p.seat=seat; p.st='toseat'; const b=beside(seat); go(p,b,()=>{ p.st='down'; p.t=0; p.from=[p.u,p.v]; p.stay=rnd(35,120); }); } else leave(p); } } break;
+        else { if(p.seat){ p.its=s.its; load(p,s.its,true); } else if(s.its.length>1||s.its[0].hold==='box') load(p,s.its); else give(p,s.its[0],'R'); clearSpot(p.spot); p.spot=null; p.ws=-1; lookAt(p,X.bar.u,X.bar.v,eyeOf(X.bar)); say(p,pick(NICE)); const seat=p.seat||!p.kit&&!G.prof.tray&&Math.random()<.62&&freeSeat(); if(seat){ seat.by=p; p.seat=seat; p.st='toseat'; const b=beside(seat); go(p,b,()=>{ p.st='down'; p.t=0; p.from=[p.u,p.v]; p.stay=rnd(35,120); }); } else leave(p); } } break;
     case 'toseat': break;
-    case 'down': { const s=p.seat, t=ease(p.t/1.25); p.u=mix(p.from[0],s.u,ease(p.t/.8)); p.v=mix(p.from[1],s.v,ease(p.t/.8)); p.tth=Math.atan2(s.d[0],s.d[1]); p.sit=t; if(p.t>1.3){ p.sit=1; p.st='sit'; p.t=rnd(0,3); } break; }
+    case 'down': { const s=p.seat, t=ease(p.t/1.25); p.u=mix(p.from[0],s.u,ease(p.t/.8)); p.v=mix(p.from[1],s.v,ease(p.t/.8)); p.tth=Math.atan2(s.d[0],s.d[1]); p.sit=t; if(p.t>1.3){ p.sit=1; p.st='sit'; p.t=rnd(0,3); if(p.its){ p.kit=null; rest(p,'L'); rest(p,'R'); give(p,p.its[0],'R'); lay(p); } } break; }
     case 'sit': { const s=p.seat, mate=X.ppl.find(q=>q!==p&&q.st==='sit'&&q.seat&&q.seat.t[0]===s.t[0]&&q.seat.t[1]===s.t[1]); p.tth=Math.atan2(s.d[0],s.d[1]); const cy=p.t%11, sip=p.item&&cy>7.5&&cy<9.4;
       const talk=mate&&Math.sin(X.t*.31+Math.min(p.id,mate.id)*2)*(p.id<mate.id?1:-1)>0;
-      if(p.item&&p.mesh){ const U=p.mesh.userData, sx=p.side==='L'?-1:1; if(sip){ const a=cy>8&&cy<9?tilt(p.item):.1; hold(p,p.side,mouth(p,p.mesh,a),[0,Math.cos(a),Math.sin(a)]); p.sipd=true; } else { hold(p,p.side,s.t[2]>.6?[sx*.13,s.t[2]+.006+U.gy,-.43]:[sx*.17,.66,-.32]); if(p.sipd){ p.sipd=false; const it=p.item; it.left=Math.max(0,it.left-.09); if(it.left>.02) give(p,it,p.side); } } }
+      if(p.item&&p.mesh){ const U=p.mesh.userData, sx=p.side==='L'?-1:1; if(sip){ const a=cy>8&&cy<9?tilt(p.item):.1; hold(p,p.side,mouth(p,p.mesh,a),[0,Math.cos(a),Math.sin(a)]); p.sipd=true; } else { hold(p,p.side,s.t[2]>.6?[sx*.13,s.t[2]+(p.its?.019:.006)+U.gy,-.43]:[sx*.17,.66,-.32]); if(p.sipd){ p.sipd=false; const it=p.item; it.left=Math.max(0,it.left-.09); if(p.its){ const o=p.its.filter(i=>i.left>.03), n=o[(o.indexOf(it)+1)%o.length]||it; give(p,n,'R'); lay(p); } else if(it.left>.02) give(p,it,p.side); } } }
       const o=p.side==='L'?'R':'L'; if(talk&&Math.sin(p.t*1.3)>.1) reach(p,o,[(o==='L'?-1:1)*(.2+.05*Math.sin(p.t*3)),s.t[2]+.24+.05*Math.sin(p.t*2.3),-.34],.3,[0,.45,-1],[o==='L'?.6:-.6,.6,0]); else if(!mate&&Math.sin(p.t*.12+p.idle)>-.2) phone(p,true,o); else { phone(p,false); rest(p,o); }
       if(mate) lookAt(p,mate.u,mate.v,eyeOf(mate)-.02); else if(!p.ph1) p.tl=[.5*Math.sin(p.t*.23+p.idle),-.05+.1*Math.sin(p.t*.31)];
-      if((p.stay-=dt)<0||p.item&&p.item.left<=.03){ phone(p,false); p.st='up'; p.t=0; const b=beside(s); p.to=b; } break; }
-    case 'up': { const s=p.seat, t=1-ease(p.t/1.1); p.sit=t; const m=ease((p.t-.45)/.75); p.u=mix(s.u,p.to[0],m); p.v=mix(s.v,p.to[1],m); if(p.t>1.25){ p.sit=0; s.by=null; p.seat=null; if(G.bin&&p.item&&p.item.left<.5){ p.st='bin'; go(p,[G.bin[0],G.bin[1]],()=>{ p.t=0; }); } else leave(p); } break; }
-    case 'bin': if(!p.path){ faceTo(p,G.bin[2],G.bin[3]); lookAt(p,G.bin[2],G.bin[3],.85); if(p.item){ const q=local(p,G.bin[2],G.bin[3],.86); hold(p,p.side,[q[0],.98,Math.max(-.48,q[2]+.12)]); if(p.t>1.1){ snd('paper',p.u,p.v); give(p,null); rest(p,p.side); p.t=0; } } else if(p.t>.4) leave(p); } break;
+      if((p.stay-=dt)<0||p.item&&p.item.left<=.03){ phone(p,false); p.st='up'; p.t=0; const b=beside(s); p.to=b; if(p.its){ clearTray(p); if(G.bin) load(p,p.its,true); else give(p,null); p.its=null; } } break; }
+    case 'up': { const s=p.seat, t=1-ease(p.t/1.1); p.sit=t; const m=ease((p.t-.45)/.75); p.u=mix(s.u,p.to[0],m); p.v=mix(s.v,p.to[1],m); if(p.t>1.25){ p.sit=0; s.by=null; p.seat=null; if(G.bin&&(p.kit||p.item&&p.item.left<.5)){ p.st='bin'; go(p,[G.bin[0],G.bin[1]],()=>{ p.t=0; }); } else leave(p); } break; }
+    case 'bin': if(!p.path){ faceTo(p,G.bin[2],G.bin[3]); lookAt(p,G.bin[2],G.bin[3],.85); if(p.item||p.kit){ const q=local(p,G.bin[2],G.bin[3],.86); if(!p.kit) hold(p,p.side,[q[0],.98,Math.max(-.48,q[2]+.12)]); if(p.t>1.1){ snd('paper',p.u,p.v); p.kit=null; give(p,null); rest(p,'L'); rest(p,'R'); p.t=0; } } else if(p.t>.4) leave(p); } break;
     case 'leave': break; } }
 /* a phone in the hand: a dark slab with a lit face */
 let PHONE=null; function phone(p,on,side){ if(!!on===!!p.ph1) { if(on) p.tl=[p.ph1==='L'?.12:-.12,-.52]; return; } if(on){ side=side||(p.side==='R'&&p.item?'L':'R'); if(p.item&&side===p.side) return; p.ph1=side; if(!PHONE){ PHONE=[new THREE.BoxGeometry(.072,.15,.009),new THREE.MeshLambertMaterial({color:0x202226,emissive:0x101114}),new THREE.PlaneGeometry(.064,.136),new THREE.MeshBasicMaterial({color:0xbfd8ee})]; }
@@ -154,7 +164,7 @@ const clearSpot=i=>{ const s=X.spots[i]; for(let k=0;k<3;k++) if(X.spots[k]===s)
 /* the one employee of a small shop is making something: the till waits */
 const busy=()=>X.G.solo&&(X.tk.length>0||!!X.bar.job||X.bar.near>0);
 /* what the thing looks like part of the way through: an empty cup, a cone with the first scoop on it */
-function partly(it,done,steps,quick){ if(quick) return done>0?Object.assign({},it,{left:1}):null; const cup=steps.slice(0,done).some(s=>/^(cups|cones|case)$/.test(s[0])); if(!cup) return null; const n=steps.slice(0,done).filter(s=>/^tub/.test(s[0])).length, k=it.flav.length;
+function partly(it,done,steps,quick){ if(quick) return done>0?Object.assign({},it,{left:1}):null; const cup=steps.slice(0,done).some(s=>/^(cups|cones|case)$/.test(s[0]))||done>=steps.length-1; if(!cup) return null; const n=steps.slice(0,done).filter(s=>/^tub/.test(s[0])).length, k=it.flav.length;
   const q=Object.assign({},it); if(it.m.scoops&&it.id!=='shake'){ q.m=Object.assign({},it.m,done<steps.length-1?{fudge:0}:{}); q.flav=it.flav.slice(0,Math.max(1,n)); q.left=n?1:0; } else q.left=done>=steps.length-1?1:0; return q; }
 function cashier(p,dt){ p.t+=dt; const G=X.G, S=G.st.reg, me=X.me, my=X.my, w=p.with; let tgt=null; p.tl=null;
   if(w&&w!=='me') tgt=[w.u,w.v,eyeOf(w)]; else if(me&&(w==='me'||my.st==='menu'||hyp(me.u-p.u,me.v-p.v)<3.4&&me.v<G.cv)) tgt=[me.u,me.v,me.eye];
@@ -166,7 +176,7 @@ function cashier(p,dt){ p.t+=dt; const G=X.G, S=G.st.reg, me=X.me, my=X.my, w=p.
     else if(!tgt){ /* nobody: wipes the counter, looks round the room */ const c=(p.t+p.idle)%14; if(c<6.5){ reach(p,'R',[.16+.16*Math.sin(p.t*3.4),1.075,-.44+.05*Math.cos(p.t*3.4)],.15,[-.2,-.15,-1],[0,-1,0]); p.tl=[-.15+.12*Math.sin(p.t*1.7),-.5]; } else { rest(p,'R'); p.tl=[.7*Math.sin(p.t*.4),-.05]; } reach(p,'L',[-.2,1.09,-.36],.2,[.1,-.12,-1],[0,-1,0]); }
     else { rest(p,'R'); if(w&&p.bubT>0) reach(p,'L',[-.22,1.18+.05*Math.sin(p.t*4),-.34],.3,[-.1,.35,-1],[.5,.8,0]); else reach(p,'L',[-.2,1.09,-.36],.2,[.1,-.12,-1],[0,-1,0]); } } }
 /* past the cashier along the back counter, not through them */
-const behind=(p,at)=>{ const b=X.G.back-1.0; return Math.abs(p.u-at[0])>.45?[[p.u+Math.sign(at[0]-p.u)*.12,b],[at[0]-Math.sign(at[0]-p.u)*.12,b],at]:[at]; };
+const behind=(p,at)=>{ const b=X.G.lane||X.G.back-1.0; return Math.abs(p.u-at[0])>.45?[[p.u+Math.sign(at[0]-p.u)*.12,b],[at[0]-Math.sign(at[0]-p.u)*.12,b],at]:[at]; };
 function barista(p,dt){ p.t+=dt; const G=X.G, S=G.st, me=X.me; p.tl=null;
   if(!p.job){ if(p.item) give(p,null); rest(p,'L');
     if(p.near>0&&me){ p.near-=dt; p.tth=Math.PI+clamp(wrap(Math.atan2(me.u-p.u,me.v-p.v)-Math.PI),-.8,.8); lookAt(p,me.u,me.v,me.eye); rest(p,'R'); return; }   /* it's yours: they look at you as they hand it over */
@@ -181,20 +191,26 @@ function barista(p,dt){ p.t+=dt; const G=X.G, S=G.st, me=X.me; p.tl=null;
   p.tth=T.s>0?0:Math.PI; const q=local(p,T.to[0],T.to[1],T.y), low=T.y<1; p.tlean=low?.34:T.y<1.1?.1:.02;
   if(!J.snd&&Math.abs(wrap(p.tth-p.th))<.3){ J.snd=true; if(s[2]) snd(s[2],p.u,p.v); }
   const last=s[0]==='pick';
-  if(last){ const wide=C.things(J.t.its).length>1, sp=J.sp!=null?J.sp:(J.sp=wide?(X.spots.some(z=>z)?-1:1):X.spots.findIndex(z=>!z)); if(sp<0){ J.sp=null; p.t=0; return; } const at=G.pick[sp], e=local(p,at[0],at[1],0), U=p.mesh?p.mesh.userData:{gy:.06}; if(!X.spots[sp]){ const z={hold:true,its:[],who:J.t.who}; if(wide) X.spots.fill(z); else X.spots[sp]=z; } if(p.item) hold(p,'L',[e[0],1.022+U.gy+.02*(p.t<.5?1:0),Math.max(-.60,e[2])]); rest(p,'R'); lookAt(p,at[0],at[1],1.05);
-    if(p.t>.95){ const z=X.spots[sp]; if(z.mesh){ X.root.remove(z.mesh); z.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } J.done.push(...J.its); z.its=J.done.slice(); const mesh=z.mesh=SHOPFIT.pack(z.its); mesh.position.set(at[0],1.022,-at[1]); mesh.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; }); X.root.add(mesh); give(p,null); snd(J.it.hold==='bag'?'paper':'cup',at[0],at[1]); p.tlean=0; J.t.n=J.done.length;
+  if(last){ const wide=J.t.tray||J.t.its[0].hold==='box'||C.things(J.t.its).length>1, sp=J.sp!=null?J.sp:(J.sp=wide?(X.spots.some(z=>z)?-1:1):X.spots.findIndex(z=>!z)); if(sp<0){ J.sp=null; p.t=0; return; } const at=G.pick[sp], e=local(p,at[0],at[1],0), U=p.mesh?p.mesh.userData:{gy:.06}; if(!X.spots[sp]){ const z={hold:true,its:[],who:J.t.who}; if(wide) X.spots.fill(z); else X.spots[sp]=z; } if(p.item) hold(p,'L',[e[0],1.022+U.gy+.02*(p.t<.5?1:0),Math.max(-.60,e[2])]); rest(p,'R'); lookAt(p,at[0],at[1],1.05);
+    if(p.t>.95){ const z=X.spots[sp]; if(z.mesh){ X.root.remove(z.mesh); z.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } J.done.push(...J.its); z.its=J.done.slice(); const mesh=z.mesh=SHOPFIT.pack(z.its,J.t.tray); mesh.position.set(at[0],1.022,-at[1]); mesh.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; }); X.root.add(mesh); give(p,null); snd(J.it.hold==='bag'?'paper':'cup',at[0],at[1]); p.tlean=0; J.t.n=J.done.length;
       if(J.k+1<J.jobs.length){ J.k++; Object.assign(J,{quick:false},J.jobs[J.k],{it:J.jobs[J.k].its[0],i:0,st:'go'}); p.t=0; return; }   /* the next thing of the same order, a little quicker */
       z.hold=false; X.tk.splice(X.tk.indexOf(J.t),1); p.job=null; const n=C.say(J.t.its);
-      if(J.t.who==='me'){ X.my.st='ready'; X.my.spot=sp; say(p,(J.t.its.length>2?'Your order is ready':cap(n)+' for you')+'! Enjoy.','me'); p.near=3.5; } else { J.t.who.spot=sp; say(p,cap(n)+'!'); } p.t=0; } return; }
+      if(J.t.who==='me'){ X.my.st='ready'; X.my.spot=sp; say(p,(J.t.its.length>2?'Your order is ready':cap(n)+' for you')+'! Enjoy.','me'); p.near=3.5; } else { J.t.who.spot=sp; say(p,(J.t.its.length>1?'Order up':cap(n))+'!'); } p.t=0; } return; }
   const w=.5+.5*Math.sin(p.t*5), dig=/^tub/.test(s[0]); reach(p,'R',[q[0]+(dig?.05*Math.sin(p.t*4):.012*Math.sin(p.t*6)),T.y+(dig?.03*w:.02*w),q[2]+.06],/tub|pick/.test(s[0])?.9:.45,low||dig?[0,-.75,-.8]:[0,-.05,-1],dig?[-.5,-.5,.2]:[-.8,-.5,0]); lookAt(p,T.to[0],T.to[1],T.y);
   if(p.t>s[1]){ J.i++; J.st='go'; p.tlean=0; const it=partly(J.it,J.i,J.steps,J.quick); if(it) give(p,it,'L'); } }
+
+/* the cook: from one hot thing to the next, turning what is on it, a look up now and then. Nothing you order waits for them */
+function cook(p,dt){ p.t+=dt; const G=X.G, H=G.hot; p.k=p.k||0; p.tl=null; if(p.stay==null) p.stay=rnd(7,14); if(p.t>p.stay&&H.length>1&&!p.path){ p.t=0; p.stay=rnd(7,14); p.k=(p.k+1)%H.length; const s=G.st[H[p.k]]; rest(p,'L'); rest(p,'R'); straight(p,[s.at]); }
+  if(p.path) return; const s=G.st[H[p.k]], q=local(p,s.to[0],s.to[1],s.y), c=(p.t+p.idle)%9, up=c>7.4; p.tth=0; p.tlean=up?.02:.12;
+  reach(p,'R',[q[0]+.12+.09*Math.sin(p.t*1.9),s.y+.09+.035*Math.sin(p.t*3.8),q[2]+.12],.6,[-.1,-.35,-1],[-.6,-.7,0]); reach(p,'L',[q[0]-.16,s.y+.07+(c<3?.03*Math.sin(p.t*3):0),q[2]+.16],.4,[.1,-.3,-1],[.4,-.8,0]);
+  if(up) p.tl=[.5*Math.sin(p.idle+p.t*.2),-.05]; else p.tl=[.1*Math.sin(p.t),-.48]; }
 
 /* ---------- each frame ---------- */
 function tick(dt){ if(!X) return false; const G=X.G, now=X.t=(X.t||0)+dt; let mv=false;
   X.born-=dt; if(X.born<=0){ const p=X.ppl.find(q=>!q.rig); if(p){ if(embody(p)) mv=true; X.born=.12; } }
   X.spawn-=dt; if(X.spawn<0){ X.spawn=rnd(9,20); const cust=X.ppl.filter(p=>!p.staff&&p.st!=='leave').length; if(cust<N()&&X.line.length<(G.lineMax||4)) arrive(); }
   for(const p of X.ppl){ if(!p.rig){ if(p.path) continue; if(!p.staff) continue; continue; }
-    const was=p.path||p.spd>0; if(p.staff==='cash') (busy()&&!(p.with&&p.with!=='me'&&p.with.st==='order')?barista:cashier)(p,dt); else if(p.staff) barista(p,dt); else customer(p,dt);
+    const was=p.path||p.spd>0; if(p.staff==='cook') cook(p,dt); else if(p.staff==='cash') (busy()&&!(p.with&&p.with!=='me'&&p.with.st==='order')?barista:cashier)(p,dt); else if(p.staff) barista(p,dt); else customer(p,dt);
     let ch=walk(p,dt)||was||/down|up/.test(p.st);
     if(!p.path&&p.tth!=null){ const d=wrap(p.tth-p.th); if(Math.abs(d)>.01){ p.th=wrap(p.th+clamp(d*Math.min(1,dt*7),-dt*4,dt*4)); ch=true; if(Math.abs(d)>.25&&!p.sit) p.ph+=dt*4; } }
     const L=p.tl||[0,0], k=1-Math.exp(-dt*5.5); for(let i=0;i<2;i++){ const d=(L[i]-p.look[i])*k; p.look[i]+=d; if(Math.abs(d)>.001) ch=true; } p.lean+=(p.tlean-p.lean)*k;
@@ -221,13 +237,14 @@ function show(title,list,back){ box.textContent=''; const hd=document.createElem
   const g=document.createElement('div'); g.className='gr'; MN.cells=list.map((o,i)=>{ const e=document.createElement('button'); if(o.dot!=null){ const d=document.createElement('i'); d.style.background=hexs(o.dot); e.append(d); } else if(o.e){ const s=document.createElement('span'); s.className='e'; s.textContent=o.e; e.append(s); } e.append(document.createTextNode(o.t)); e.onclick=()=>{ MN.i=i; o.f(); }; g.append(e); return e; }); MN.cells.push(x); box.append(hd,g); box.style.display='block'; box.scrollTop=0; MN.on=true; mark(0); }
 function mark(i){ MN.i=clamp(i,0,MN.cells.length-1); MN.cells.forEach((e,k)=>e.classList.toggle('on',k===MN.i)); const e=MN.cells[MN.i]; if(e&&e.scrollIntoView) e.scrollIntoView({block:'nearest'}); }
 /* the menu, with what you have asked for so far; what no longer fits in your hands is left off */
-function menu(on){ if(!on){ box.style.display='none'; MN.on=false; return; } const K=X.my.cart, n=K.length, have=CARRY.list.concat(K), L=X.G.prof.menu.filter(m=>!C.room(have,C.make(X.shop,m.id)));
+function menu(on){ if(!on){ box.style.display='none'; MN.on=false; return; } const K=X.my.cart, n=K.length, have=CARRY.list.concat(K), L=X.G.prof.menu.filter(m=>!C.roomFor(have,C.order(X.shop,m.id)));
   const top=n?[{t:"That's all ("+n+')',e:'✅',f:order},{t:'Take off '+K[n-1].m.n.toLowerCase(),e:'↩️',f:()=>{ K.pop(); menu(true); }}]:[];
   show(n?(L.length?'Anything else? ':'That\'s all you can carry. ')+'So far: '+tally(K):'What would you like?',top.concat(L.map(m=>({t:m.n,e:m.i,f:()=>choose(m)})))); }
 const tally=K=>{ const M=new Map(); for(const i of K){ const t=C.label(i); M.set(t,(M.get(t)||0)+1); } return [...M].map(([t,n])=>n>1?n+' × '+t:t).join(', '); };
-const add=it=>{ X.my.cart.push(own(it)); X.my.tap=.6; menu(true); };
+const add=(...its)=>{ X.my.cart.push(...its.map(own)); X.my.tap=.6; menu(true); };
 function choose(m){ X.my.tap=.9; const again=()=>menu(true);
-  if(m.ask==='size') show(m.n+': what size?',C.SIZES.map((t,i)=>({t,e:m.i,f:()=>add(C.make(X.shop,m.id,{size:i}))})),again);
+  if(m.set) show(m.n+': what size drink?',C.SIZES.map((t,i)=>({t,e:'🥤',f:()=>add(...C.order(X.shop,m.id,{size:i}))})),again);
+  else if(m.ask==='size') show(m.n+': what size?',C.SIZES.map((t,i)=>({t,e:m.i,f:()=>add(C.make(X.shop,m.id,{size:i}))})),again);
   else if(m.ask==='flavor') flavor(m,[]); else add(C.make(X.shop,m.id)); }
 function flavor(m,got){ show(m.n+': '+(m.scoops>1?(got.length?'and the second scoop?':'first scoop?'):'which flavor?'),C.FLAVORS.map((f,i)=>({t:f.n,dot:f.c,f:()=>{ X.my.tap=.6; const g=got.concat(i); if(g.length<m.scoops) flavor(m,g); else add(C.make(X.shop,m.id,{flav:g})); }})),()=>got.length?flavor(m,[]):menu(true)); }
 function order(){ menu(false); const my=X.my, its=my.its=my.cart; if(!its.length) return cancel(); X.tk.push(my.tk={who:'me',its,n:0}); my.st='made'; my.tap=1.1; X.line.leave('me'); X.cash.with=null; X.cash.linger=2; snd('beep',X.G.reg[0],X.G.cv); say(X.cash,(its.length===1?'One '+C.label(its[0]):cap(C.say(its)))+', '+pick(['coming right up!','you got it!','no problem!']),'me'); dirty=true; }
@@ -241,7 +258,7 @@ function mine(dt,me,rec){ const G=X.G, my=X.my, q=X.P.uv(me.x,me.y), u=q[0], v=q
   if(my.st==='made') return {hud:(my.its.length>1?'Your order is being made ('+my.tk.n+' of '+my.its.length+' ready).':'Your '+C.label(my.its[0])+' is being made.')+' Wait at the pick-up end.'};
   if(my.st==='ready'){ const at=G.pick[my.spot], d=hyp(at[0]-u,at[1]-v), k={t:'Pick up',go:true,f:take}, o=my.its.length>1?'order':C.label(my.its[0]); return d<1.6?{hud:'Your '+o+' is ready.',buttons:[k]}:{hud:'Your '+o+' is ready at the pick-up end.'}; }
   const inL=X.line.pos('me')>=0;
-  const full=!G.prof.menu.some(m=>!C.room(CARRY.list,C.make(X.shop,m.id)));
+  const full=!G.prof.menu.some(m=>!C.roomFor(CARRY.list,C.order(X.shop,m.id)));
   if(lane&&!inL&&!full&&!(my.no>0)){ X.line.join('me'); my.t=0; my.hi=false; } else if(inL&&!lane){ my.t+=dt; if(my.t>1.1){ X.line.leave('me'); if(X.cash.with==='me') X.cash.with=null; } } else my.t=0;
   if(full&&near) return {hud:'Your hands are full. Put something in the car first.'};
   const i=X.line.pos('me'); if(i<0) return near&&my.no>0?{hud:'',buttons:[{t:'Order',go:true,f:()=>{ my.no=0; }}]}:null;

@@ -149,6 +149,7 @@ const NOT=new Set(['charging_station','atm','vending_machine','parking','bicycle
 /* the shop's own name or kind refines the type: a barber is a salon of its own look, a fuel point is a gas station (not a grocery) */
 const typeOf=b=>{ if(!b||NOT.has(b.sub)) return null; const t=SUB[b.sub]||CLS[b.cls]||null;
   if(t==='salon'&&/barber/i.test(b.name||'')) return 'barber';
+  if(t==='restaurant'&&window.SHOPCORE&&SHOPCORE.quick(b.name)) return 'fast_food';   /* you order at the counter there */
   if(t==='grocery'&&(b.sub==='fuel'||b.cls==='fuel')) return 'gas';
   return t; };
 
@@ -444,8 +445,8 @@ function iceCounter(K,S,P,a,b,v,front,HC,R){
 /* the dining layouts: restaurant, fast food, café, bar */
 function dining(K,P,R,L,HC){
   const ty=L.type, S=brandUp(diningSet(K,R,ty,L.wallHex),L.brand,ty==='fast_food'?'front uph seat':'uph','shade'), A=P.rec.area||((P.u1-P.u0)*P.D), D=P.D;
-  /* cafés and ice cream shops are fitted out by js/enh/shopfit.js (owner 2026-12-21); a room too small for that keeps the plain layout below */
-  if((ty==='cafe'||ty==='icecream')&&window.SHOPFIT){ const s=SHOPFIT.plan(P,R,L,HC,{partition,kitchen,spread,K,S}); if(s) return s.seats.length; }
+  /* cafés, ice cream shops and fast food are fitted out by js/enh/shopfit.js and shopfast.js (owner 2026-12-21, 2026-12-23); a room too small for that keeps the plain layout below */
+  if(window.SHOPFIT&&SHOPCORE.profileOf(ty,L.name)){ const s=SHOPFIT.plan(P,R,L,HC,{partition,kitchen,spread,K,S}); if(s) return s.seats.length; }
   const wantKitchen=(ty==='restaurant'&&D>=11&&A>=110)||(ty==='fast_food'&&D>=9&&A>=80)||(ty==='cafe'&&D>=14&&A>=180)||(ty==='bar'&&D>=16&&A>=220);
   const k=Math.max(3.5,Math.min(7,D*(ty==='fast_food'?.38:.3))); let vp=null, gap=null;
   if(wantKitchen&&D-k>=6){ vp=D-k; P.vp=vp; gap=partition(K,S,P,vp,HC,R()<.5?1:-1); kitchen(K,S,P,vp,R); }

@@ -74,7 +74,7 @@ const CARN=[[/^(the )?(70'?s |seventies )?muscle( car)?$/,'muscle70','the 70\'s 
   [/^(2024 )?(ford )?((f ?-? ?150|f one fifty) )?raptor( r)?$|^(ford )?f ?-? ?150$/,'raptor','the Raptor'],
   [/^((2021|twenty twenty one) )?(cadillac )?escalade$|^cadillac$/,'escalade','the Escalade'],
   [/^(ford )?explorer( st)?$|^st$/,'explorer','the Explorer'],[/^(snow ?plow|plow truck|plow|snow truck)$/,'snowplow','the snow plow'],[/^tractor$/,'tractor','the tractor'],
-  [/^((the )?green )(garbage|trash)( truck)?$/,'garbage2','the green garbage truck'],[/^(garbage|trash|refuse)( truck)?$/,'garbage','the garbage truck'],[/^(speed ?)?boat$/,'boat','the boat']];
+  [/^((the )?green )(garbage|trash)( truck)?$/,'garbage2','the green garbage truck'],[/^(scooper|cream|big)( garbage| trash)?( truck)?$/,'garbagetruck','the Scooper garbage truck'],[/^(garbage|trash|refuse)( truck)?$/,'garbage','the garbage truck'],[/^(speed ?)?boat$/,'boat','the boat']];
 function carName(q){ for(const [re,k,n] of CARN) if(re.test(q)) return [k,n]; return null; }
 async function radio(q){ showBar('Finding '+q+'…',true); const n=await MUSIC.playRadio(q); return say(n?'Playing '+n+'.':'I couldn\'t find '+q+' on the radio.'); }
 function setVol(v){ const e=$('musicVol'); if(!e) return null; v=Math.max(0,Math.min(1,v)); e.value=v; e.dispatchEvent(new Event('input')); return Math.round(v*100); }

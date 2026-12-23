@@ -92,7 +92,7 @@ function Fit(){
       else if(U) l.u.push(U[i*2]*(kind==='waffle'?4:1),U[i*2+1]*(kind==='waffle'?2:1)); else l.u.push(0,0); }
     const I=g.index; if(I) for(let i=0;i<I.count;i++) l.i.push(n0+I.array[i]); else for(let i=0;i<cnt;i++) l.i.push(n0+i); };
   /* a piece standing at (u, v), y up; turn: 0 = its front faces the door, PI = faces the back */
-  F.at=(u,v,y,turn)=>{ const B=new THREE.Matrix4().makeRotationY(turn||0); B.setPosition(u,y||0,-v); const p={B,
+  F.at=(u,v,y,turn)=>{ const B=new THREE.Matrix4().makeRotationY(turn||0); B.setPosition(u,y||0,-v); const p={B,F,
     box:(k,c,x,y,z,w,h,d,r,rx,ry,rz)=>{ F.put(k,c,boxG(w,h,d,r),B,x,y,z,rx,ry,rz); return p; },
     cyl:(k,c,x,y,z,r,h,o)=>{ o=o||{}; F.put(k,c,cylG(r,o.r2==null?r:o.r2,h,o.s||18,o.open),B,x,y,z,o.rx,o.ry,o.rz); return p; },
     sph:(k,c,x,y,z,r,sc,rot)=>{ F.put(k,c,sphG(r,12),B,x,y,z,0,rot||0,0,sc); return p; },
@@ -199,25 +199,36 @@ const PIECE={
 };
 const PLAIN=()=>tex('plain',64,32,(x,w,h)=>{ x.fillStyle='#fffdf6'; x.fillRect(0,0,w,h); x.fillStyle='#7a6a5a'; x.fillRect(8,9,w-16,5); x.fillRect(14,20,w-28,3); });
 /* a pen of its own inside another piece */
-let FC=null; const F_at=(p,x,y,z)=>{ const q=FC.at(0,0,0,0); q.B.copy(p.B).multiply(new THREE.Matrix4().makeTranslation(x,y,z)); return q; };
+let FC=null; const F_at=(p,x,y,z)=>{ const q=p.F.at(0,0,0,0); q.B.copy(p.B).multiply(new THREE.Matrix4().makeTranslation(x,y,z)); return q; };
 
-/* ====================================================================================================================
-   the plan. P: the room's plan (js/enh/interiors.js); H = its helpers {partition, kitchen, spread, K, S}. null = too small, the old layout stands */
-function plan(P,R,L,HC,H){
-  const prof=C.profileOf(L.type); if(!prof) return null;
-  const ice=prof.layout==='ice', D=P.D, BR=L.brand||null; if(P.u1-P.u0<2.4||D<4) return null;
-  const mk=(a0,b0,a1,b1,s)=>P.mark(Math.max(P.u0,a0),Math.max(P.v0,b0),Math.min(P.u1,a1),Math.min(P.v1,b1),s);
+/* where the counter goes: {a, b (its ends), cv (its front), back (the wall behind the staff), gap (the way to the back room), tiny (one
+   employee)} or null. o: wide = the longest counter, min = the narrowest room for two, deep / tiny = from the counter's front to the back wall */
+function frame(P,R,HC,H,o){ const D=P.D;
   /* a deep room gets a back room, so the counter isn't at the end of a hall */
-  let back=P.v1, gap=null;
+  let back=P.v1, gap=null; const hw=o.wide/2;
   const backAt=u=>{ for(let v=P.v1-.1;v>0;v-=P.c){ const k=P.cell(u,v); if(k>=0&&P.st[k]) return v+P.c/2; } return 0; };
-  const mid=(P.u0+P.u1)/2, w0=P.u1-P.u0; let a=P.u0, b=P.u1; if(w0>8.6){ const c=Math.max(P.u0+4.3,Math.min(P.u1-4.3,(mid)*.7)); a=c-4; b=c+4; }
+  const mid=(P.u0+P.u1)/2, w0=P.u1-P.u0; let a=P.u0, b=P.u1; if(w0>o.wide+.6){ const c=Math.max(P.u0+hw+.3,Math.min(P.u1-hw-.3,(mid)*.7)); a=c-hw; b=c+hw; }
   if(D>=12.5){ back=Math.max(9.2,Math.min(14.2,D*.66)); let deep=true; for(let u=a+.4;u<b;u+=.5) if(backAt(u)<back+1.5) deep=false; if(deep){ P.vp=back; gap=H.partition(H.K,H.S,P,back,HC,R()<.5?1:-1); H.kitchen(H.K,H.S,P,back,R); back-=.07; } else back=P.v1; }
   if(!P.vp){ for(let u=a+.4;u<b-.3;u+=.4) back=Math.min(back,backAt(u)); back-=.02; }
   /* the counter runs between the side walls where the room is narrow */
   const side=(u0,s,cv)=>{ let u=u0; for(let i=0;i<60;i++,u+=s*.1){ let ok=true; for(let v=cv+.1;v<back-.15;v+=.3){ const k=P.cell(u,v); if(k<0||!P.st[k]) ok=false; } if(ok) return u; } return null; };
   /* tiny: a short counter that one person runs */
-  const fitIn=t=>{ const cv=back-(t?2.1:2.52); if(cv<(t?1.7:2.5)) return null; const A=side(a+.05,1,cv), B=side(b-.05,-1,cv); return A==null||B==null||B-A<(t?2.1:3.3)?null:{cv,A,B}; };
-  let q0=w0>=3.6&&D>=5?fitIn(false):null; const tiny=!q0; if(tiny) q0=fitIn(true); if(!q0) return null; const cv=q0.cv; a=q0.A; b=q0.B; const W=b-a;
+  const fitIn=t=>{ const cv=back-(t?o.tiny:o.deep); if(cv<(t?1.7:2.5)) return null; const A=side(a+.05,1,cv), B=side(b-.05,-1,cv); return A==null||B==null||B-A<(t?2.1:o.min-.3)?null:{cv,a:A,b:B}; };
+  let q=w0>=o.min&&D>=5?fitIn(false):null; const tiny=!q; if(tiny) q=fitIn(true); return q&&Object.assign(q,{back,gap,tiny}); }
+/* f(pen) stands something len long and dep deep against a side wall, as near v = pv as there is room */
+function wallStand(P,F,cv,mk,len,dep,pv,f){ let best=null; for(const s of ['l','r']) for(let v=1.2;v+len<cv-1.3;v+=.25) for(let i=0;i<8;i++){ const u0=s==='l'?P.u0+.2+i*.25:P.u1-.2-dep-i*.25; if(!P.free(u0,v,u0+dep,v+len)) continue; if(!P.touch(u0,v,u0+dep,v+len,s,.3)) continue; const e=Math.abs(v+len/2-pv); if(!best||e<best.e) best={e,u:u0+dep/2,v:v+len/2,turn:s==='l'?Math.PI/2:-Math.PI/2,s}; break; }
+  const q=best; if(!q) return null; mk(q.u-dep/2-.1,q.v-len/2-.1,q.u+dep/2+.1,q.v+len/2+.1,2); P.block(q.u-dep/2,q.v-len/2,q.u+dep/2,q.v+len/2); f(F.at(q.u,q.v,0,q.turn)); return q; }
+/* f(pen, k): something flat on the bare walls of the room in front of the counter, every 2.3 m, up to n */
+function onWalls(P,F,cv,n,f){ const q=P.q, rec=P.rec; let k=0; for(let i=0;i<q.length;i++){ const A2=q[i], B2=q[(i+1)%q.length], LL=Math.hypot(B2[0]-A2[0],B2[1]-A2[1]); if(LL<2) continue; const eu=(B2[0]-A2[0])/LL, ev=(B2[1]-A2[1])/LL; let nu=-ev, nv=eu; { const c=P.cell((A2[0]+B2[0])/2+nu*.5,(A2[1]+B2[1])/2+nv*.5); if(c<0||!P.st[c]){ nu=-nu; nv=-nv; } }
+  const holes=(rec.win||[]).concat(rec.doors||[],rec.garages||[]).filter(h=>h.ei===i); for(let s=1.2;s<LL-.8;s+=2.3){ const v=A2[1]+ev*s, u=A2[0]+eu*s; if(v>cv-.5||v<.6||holes.some(h=>s>h.s0-.6&&s<h.s1+.6)) continue; f(F.at(u+nu*.225,v+nv*.225,0,Math.atan2(nu,-nv)),k); if(++k>=n) return; } } }
+
+/* ====================================================================================================================
+   the plan. P: the room's plan (js/enh/interiors.js); H = its helpers {partition, kitchen, spread, K, S}. null = too small, the old layout stands */
+function plan(P,R,L,HC,H){
+  const prof=C.profileOf(L.type,L.name); if(!prof) return null; if(prof.layout==='fast') return window.SHOPFAST?SHOPFAST.plan(P,R,L,HC,H,prof):null;
+  const ice=prof.layout==='ice', BR=L.brand||null; if(P.u1-P.u0<2.4||P.D<4) return null;
+  const mk=(a0,b0,a1,b1,s)=>P.mark(Math.max(P.u0,a0),Math.max(P.v0,b0),Math.min(P.u1,a1),Math.min(P.v1,b1),s);
+  const fr=frame(P,R,HC,H,{wide:8,min:3.6,deep:2.52,tiny:2.1}); if(!fr) return null; const {a,b,cv,back,gap,tiny}=fr, W=b-a;
   const F=FC=Fit(), flip=R()<.5, X=t=>flip?b-t:a+t;
   const wood=pick(ice?[0xe9d3ae,0xf3e6d0]:[0x8a5a38,0x6b452b,0xa9754a],R), acc0=pick(ice?[0xf2a7bd,0x9ad8c8,0xa6cdf0]:[0x3f5b4c,0x7c3a2c,0x33505f],R), acc=BR?BR.main:acc0, top=ice?0xfbf8f2:pick([0x35332f,0xe8e3d8,0x8f8a82],R), base=ice?CHR:0x34363a;
   const G={ice,prof,solo:tiny,pal:BR?[BR.main,BR.acc]:null,apron:BR?BR.main:prof.apron==null?acc:prof.apron,cv,back,a,b,W,F,acc,wood,seats:[],st:{},art:[]};
@@ -282,8 +293,7 @@ function plan(P,R,L,HC,H){
   G.reg=[ru,cv]; G.pickAt=[pu,cv-.6];
 
   /* ---- along the walls ---- */
-  const wallSpot=(len,dep,prefV)=>{ let best=null; for(const s of ['l','r']) for(let v=1.2;v+len<cv-1.3;v+=.25) for(let i=0;i<8;i++){ const u0=s==='l'?P.u0+.2+i*.25:P.u1-.2-dep-i*.25; if(!P.free(u0,v,u0+dep,v+len)) continue; if(!P.touch(u0,v,u0+dep,v+len,s,.3)) continue; const e=Math.abs(v+len/2-prefV); if(!best||e<best.e) best={e,u:u0+dep/2,v:v+len/2,turn:s==='l'?Math.PI/2:-Math.PI/2,s}; break; } return best; };
-  const stand=(len,dep,pv,f)=>{ const q=wallSpot(len,dep,pv); if(!q) return null; mk(q.u-dep/2-.1,q.v-len/2-.1,q.u+dep/2+.1,q.v+len/2+.1,2); P.block(q.u-dep/2,q.v-len/2,q.u+dep/2,q.v+len/2); f(F.at(q.u,q.v,0,q.turn)); return q; };
+  const stand=(len,dep,pv,f)=>wallStand(P,F,cv,mk,len,dep,pv,f);
   const bin=stand(.5,.5,2.2,p=>PIECE.bin(p,wood)); if(bin) G.bin=[bin.u+(bin.s==='l'?.62:-.62),bin.v,bin.u,bin.v];
   if(!ice){ stand(1.2,.55,cv-2.4,p=>PIECE.condiments(p,wood,top)); if(cv>5.5) stand(1.1,.62,cv-3.4,p=>PIECE.cooler(p,1.05)); }
   stand(.5,.5,cv-1.6,p=>PIECE.plant(p,1.0,ice?0xffffff:0xb5623c)); if(cv>6) stand(.5,.5,1.4,p=>PIECE.plant(p,.8,ice?acc:0x3a3c3f));
@@ -304,8 +314,7 @@ function plan(P,R,L,HC,H){
   H.spread(P,1.1,cv-1.25,2.15,1.6,ice?10:12,tb); if(nt<2) H.spread(P,.8,cv-1.2,2.05,1.45,4,tb);
 
   /* ---- pictures on the bare walls ---- */
-  { const q=P.q, rec=P.rec; let k=0; for(let i=0;i<q.length;i++){ const A2=q[i], B2=q[(i+1)%q.length], LL=Math.hypot(B2[0]-A2[0],B2[1]-A2[1]); if(LL<2) continue; const eu=(B2[0]-A2[0])/LL, ev=(B2[1]-A2[1])/LL; let nu=-ev, nv=eu; { const c=P.cell((A2[0]+B2[0])/2+nu*.5,(A2[1]+B2[1])/2+nv*.5); if(c<0||!P.st[c]){ nu=-nu; nv=-nv; } }
-      const holes=(rec.win||[]).concat(rec.doors||[],rec.garages||[]).filter(h=>h.ei===i); for(let s=1.2;s<LL-.8;s+=2.3){ const v=A2[1]+ev*s, u=A2[0]+eu*s; if(v>cv-.5||v<.6||holes.some(h=>s>h.s0-.6&&s<h.s1+.6)) continue; const p=F.at(u+nu*.225,v+nv*.225,0,Math.atan2(nu,-nv)), h=k%2?.72:.86; p.box('wood',ice?0xffffff:wood,0,1.72,0,h*.8+.05,h+.05,.025,.004).pic(artT(k%4,ice),0,1.72,.014,h*.8,h,false); if(++k>7) break; } } }
+  onWalls(P,F,cv,8,(p,k)=>{ const h=k%2?.72:.86; p.box('wood',ice?0xffffff:wood,0,1.72,0,h*.8+.05,h+.05,.025,.004).pic(artT(k%4,ice),0,1.72,.014,h*.8,h,false); });
   return P.shop=G; }
 
 /* ====================================================================================================================
@@ -314,6 +323,7 @@ const IM={}; const im=k=>IM[k]||(IM[k]=finish(k));
 function item(it){ const g=new THREE.Group(), F=Fit(), p=F.at(0,0,0,0), m=it.m, pal=it.pal, prof=C.PROFILES[it.shop], left=Math.max(0,it.left), U=g.userData; U.item=it;
   const ball=(f,y,r,k)=>{ const q=FL[f]; p.geo('gloss',q.c,scoopG(r,k),0,y,0); if(q.b!=null) for(let j=0;j<16;j++){ const a=j*2.4+k, e=-.25+1.15*hash(j,k), c=Math.sqrt(Math.max(0,1-e*e)); p.box('gloss',q.b,Math.cos(a)*c*r,y+e*r,Math.sin(a)*c*r,.0075,.005,.0065,0,a,a,j); } };
   const swirl=(y,r,col,n)=>{ for(let i=0;i<n;i++){ const q=r*(1-i/n*.8); p.tor('gloss',col,0,y+i*r*.42,0,q*.55,q*.5,Math.PI/2+.09,i*1.3); } p.cyl('gloss',col,0,y+n*r*.42+r*.1,0,r*.2,r*.55,{r2:.0008,s:10,rz:.25}); };
+  if(m.shape&&window.SHOPFAST&&SHOPFAST.shape(p,it,U)) return done(F,g);
   if(m.hold==='cup'){ const h=[.098,.122,.15][it.size], r0=.029, r1=.041; U.r=.037; U.gy=h*.52; U.top=h+.012;
     if(m.hot){ p.cyl('gloss',0xfaf8f3,0,h/2,0,r0,h,{r2:r1,s:28}).tor('gloss',0xfaf8f3,0,h,0,r1,.0022,Math.PI/2); const y0=h*.27, y1=h*.72, rr=y=>r0+(r1-r0)*y/h+.0016; const sl=pal?pal[0]:KRAFT, rib=pal?new THREE.Color(sl).multiplyScalar(.86).getHex():0xae8858; p.cyl('paint',sl,0,(y0+y1)/2,0,rr(y0),y1-y0,{r2:rr(y1),s:28}); for(let i=0;i<28;i++){ const a=i/28*TAU; p.box('paint',rib,Math.sin(a)*rr((y0+y1)/2),(y0+y1)/2,Math.cos(a)*rr((y0+y1)/2),.0012,y1-y0-.003,.0012,0,Math.atan((r1-r0)/h),a); }
       p.cyl('gloss',0x2a2a2d,0,h+.004,0,r1+.0028,.009,{s:28}).cyl('gloss',0x2a2a2d,0,h+.013,0,r1-.002,.011,{r2:r1-.006,s:28}).box('gloss',0x0c0c0d,0,h+.0188,-.026,.011,.0008,.005); }
@@ -341,8 +351,10 @@ function carrier(its){ const g=new THREE.Group(), F=Fit(), p=F.at(0,0,0,0), U=g.
   p.box('paint',KRAFT,0,.004,0,D,.008,L).box('paint',KRAFT,0,.11,0,.008,.21,L*.62); for(const s of [-1,1]) p.box('paint',c,s*D/2,.036,0,.004,.07,L).box('paint',c,0,.036,s*L/2,D,.07,.004).box('paint',KRAFT,s*D/4,.036,0,D/2,.066,.004); p.box('paint',c,0,.225,0,.02,.024,L*.62,.008);
   done(F,g); its.forEach((it,i)=>{ const m=item(it); m.position.set(i%2?.054:-.054,.0085,i<2?-.052:.052); m.userData.it=it; g.add(m); }); return g; }
 /* what a hand holds: one thing, a carrier or a bag (SHOPCORE.things) */
-const thing=t=>{ if(t.k==='bag') return bag(t.its); if(t.k==='carrier') return carrier(t.its); const m=item(t.its[0]); m.userData.it=t.its[0]; return m; };
-/* an order on the counter, side by side; its lot stands on its base */
-function pack(its){ const T=C.things(its), g=new THREE.Group(); T.forEach((t,i)=>{ const m=thing(t); m.position.x=(i-(T.length-1)/2)*.25; g.add(m); }); return g; }
-window.SHOPFIT={plan,item,thing,bag,carrier,pack,PIECE,Fit};
+const thing=t=>{ if(t.k==='bag') return bag(t.its); if(t.k==='carrier') return carrier(t.its); if(t.k==='box') return SHOPFAST.boxes(t.its); const m=item(t.its[0]); m.userData.it=t.its[0]; return m; };
+/* an order on the counter, side by side; its lot stands on its base. tray = to eat here */
+function pack(its,tray){ if(tray) return SHOPFAST.tray(its); const T=C.things(its), g=new THREE.Group(), w=T.map(t=>t.k==='box'?.4:.25), all=w.reduce((x,y)=>x+y,0); let x=-all/2; T.forEach((t,i)=>{ const m=thing(t); m.position.x=x+w[i]/2; x+=w[i]; g.add(m); }); return g; }
+/* the tools a layout in a file of its own needs (js/enh/shopfast.js) */
+const kit={start:()=>FC=Fit(),F_at,frame,wallStand,onWalls,tex,done,hash,pick,sphG,ST,DK,BLK,WH,CHR,KRAFT};
+window.SHOPFIT={plan,item,thing,bag,carrier,pack,kit,PIECE,Fit};
 })();

@@ -563,11 +563,15 @@ function signFor(out,r){
     word(F2,'BOWLING',0,.17,3.25,p2,'#ffffff');
     for(const sd of [-1,1]) pin(F2,sd*(w2/2+.32),.22,3.21,.7,.35); } }
 let SIG='';
+/* other businesses are known to be in it: not the alley's own building, unless the point is right beside it */
+const taken=r=>!!(window.ROOFS&&ROOFS.bizOf)&&(ROOFS.bizOf(r)||[]).some(b=>b.name&&!isPoi(b.name,b.cls,b.sub)&&!/bowl/i.test(b.name));
 /* a point that stands in no footprint gives its alley to the nearest sizeable building */
 function choose(list){ for(const q of pts()){ let inside=false, best=null, bd=45;
     for(const r of list){ if(!r.p||!r.kx) continue; const x=(q.lng-r.cx)*r.kx, y=(q.lat-r.cy)*r.ky; if(Math.abs(x)>200||Math.abs(y)>200) continue;
-      if(inP(r.p,x,y)){ inside=true; break; } const d=edgeDist(r.p,x,y); if(d<4){ inside=true; break; } if(d<bd&&(r.area||0)>300){ bd=d; best=r; } }
-    if(!inside&&best&&!CHOSEN.has(best.key)){ CHOSEN.set(best.key,q); delete best._bw; } } }
+      if(inP(r.p,x,y)){ inside=true; break; } const d=edgeDist(r.p,x,y); if(d<4){ inside=true; break; } if(d<bd&&(r.area||0)>300&&(d<10||!taken(r))){ bd=d; best=r; } }
+    /* buildings come in as you get nearer: a better one takes the alley over, so the first one on the list doesn't keep it (Pinz sat in the Subway next door) */
+    const was=[...CHOSEN].filter(e=>e[1].k===q.k).map(e=>e[0]), to=!inside&&best?best.key:null; if(!inside&&!best||was.length===1&&was[0]===to) continue;
+    for(const k of was) if(k!==to) CHOSEN.delete(k); if(to&&!CHOSEN.has(to)) CHOSEN.set(to,q); for(const r of list) if(r.key===to||was.includes(r.key)) delete r._bw; } }
 function draw(){
   if(!window.ROOFS||!ROOFS.doorsNear||typeof map==='undefined'||!pts().length) return;
   const list=ROOFS.doorsNear(); choose(list);

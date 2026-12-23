@@ -190,7 +190,7 @@ SPECS.garbage={style:'sport', glb:'models/garbage-cabin.glb?v=1', own:'gt', lamp
     col:{dash:0x1b1c1e,top:0x161719,trim:0x4a4d52,lower:0x1b1c1e,seat:0x1b1c1e,head:0x55585c,stitch:0,accent:'ash',carpet:0x141415},
     eng:'jd68', vmaxG:90, red:2.3, tachMax:3, wiperK:[1.2,1.2]};
 const ckKey=()=>mode==='boat'?'boat':CARKEY;   /* the boat has its own seat, whatever car you left behind */
-const specKey=k=>/^garbage2?$/.test(k||'')?'garbage':k==='boat'?'boat':k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='navi23'?'navi23':k==='aviator'?'aviator':k==='raptor'?'raptor':k==='explorerxlt'?'explorerxlt':k==='escalade'?'escalade':k==='explorer'?'explorerst':k==='tractor'?'tractor':k==='timemachine'?'timemachine':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'?'expedition':'explorer';
+const specKey=k=>/^garbage2?$/.test(k||'')?'garbage':k==='boat'?'boat':k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='navi23'?'navi23':k==='aviator'?'aviator':k==='raptor'?'raptor':k==='explorerxlt'?'explorerxlt':k==='escalade'?'escalade':k==='explorer'?'explorerst':k==='tractor'?'tractor':k==='timemachine'?'timemachine':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'||k==='garbagetruck'?'expedition':'explorer';
 
 /* ---------- procedural textures ---------- */
 function cnv(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
