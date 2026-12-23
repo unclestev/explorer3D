@@ -107,21 +107,16 @@ for sx in (1, -1):
     box(trim, 'Flap', (sx*(HW-.1)+(-.0), .52, -3.95), (.04, .5, .5))
 box(trim, 'Plate', (0, .70, zr-.06), (.46, .22, .02))
 # ---------- lift arms: one tall hoop each side of the cab, in the plane of the truck's side (as in the screenshot) ----------
-AZ, AR, AY, AH, AX = 2.95, 1.05, 1.6, 1.85, 1.42                                         # hoop centre z, half-length, foot height, rise, x
-def side_arch(sx, n=30, t=.10, mat='Green'):
+AZ, AR, AY, AH, AX = 2.75, 1.40, .95, 3.30, 1.45                                         # hoop centre z, half-length, foot height, rise, x
+def side_arch(sx, n=30, t=.22, mat='Green'):
     pts = [np.array((sx*AX, AY+AH*math.sin(math.pi*k/n), AZ+AR*math.cos(math.pi*k/n))) for k in range(n+1)]
     for a, b in zip(pts[:-1], pts[1:]): cyl(body, mat, a, b, t, 10, caps=False)
     for a in pts[1:-1]: cyl(body, mat, a-np.array((.001, 0, 0)), a+np.array((.001, 0, 0)), t*1.02, 10, caps=True)   # round the joints
-    cyl(body, mat, (sx*AX, AY, AZ+AR), (sx*AX, 1.1, AZ+AR), t, 10); cyl(body, mat, (sx*AX, AY, AZ-AR), (sx*AX, 1.3, AZ-AR), t, 10)                 # the legs down to the frame
+    for ez in (AZ+AR, AZ-AR): cyl(body, mat, (sx*AX, AY, ez), (sx*AX, .75, ez), t, 10)                 # the legs down to the frame
 for sx in (1, -1): side_arch(sx)
-cyl(body, 'Green', (-AX, AY+AH, AZ), (AX, AY+AH, AZ), .07, 10)                         # cross beam over the cab roof joining the two hoops
-box(body, 'GreenDark', (0, AY+AH-.12, AZ+.2), (2*AX-.1, .05, 1.5))                      # a curved cab-roof canopy piece, as in the picture
-for sx in (1, -1): cyl(body, 'GreenDark', (sx*AX, 1.1, AZ+AR), (sx*1.35, 1.0, 3.92), .08, 10)   # arm from each hoop's front leg to the tray
-# ---------- grabber claw (as in the photo: the arms end in a yellow and black clamp with two prongs that hold the cart) ----------
-for sx in (1, -1): cyl(body, 'GreenDark', (sx*1.35, 1.0, 3.92), (sx*.62, 2.0, 4.3), .075, 10)                  # arm from each side up to the clamp
-box(body, 'GreenDark', (0, 2.0, 4.3), (1.3, .16, .16))                                                    # cross bar
-box(trim, 'Yellow', (0, 2.0, 4.42), (.9, .34, .24)); box(trim, 'Hazard', (-.2, 2.0, 4.42), (.06, .35, .25)); box(trim, 'Hazard', (.2, 2.0, 4.42), (.06, .35, .25))
-for sx in (1, -1): box(body, 'Hose', (sx*.4, 1.98, 4.75), (.09, .22, .6)); box(body, 'Hose', (sx*.4, 1.86, 5.0), (.09, .5, .09))   # the two prongs
+cyl(body, 'Green', (-AX, AY+AH, AZ), (AX, AY+AH, AZ), .12, 10)                         # cross beam over the cab roof joining the two hoops
+box(body, 'GreenDark', (0, AY+AH-.25, AZ+.7), (2*AX-.1, .07, 1.2))                      # a curved cab-roof canopy piece, as in the picture
+for sx in (1, -1): cyl(body, 'GreenDark', (sx*AX, 1.05, AZ+AR), (sx*1.35, 1.05, AZ+AR+.05), .12, 10)   # arm from each hoop's front leg to the tray
 # ---------- front hopper tray in the lifting arms: an open box with a lip, green, with reflective tape ----------
 HZ0, HZ1, HY0, HY1 = 3.92, 5.1, .66, 1.6
 box(body, 'GreenDark', (0, HY0+.04, (HZ0+HZ1)/2), (2.7, .08, HZ1-HZ0))                  # floor
@@ -208,7 +203,7 @@ def wheel_mesh(name, outward, dual):
     return m
 
 MATS = {
- 'Green':   dict(c=[.012, .06, .032, 1], m=.05, r=.55),
+ 'Green':   dict(c=[.018, .10, .045, 1], m=.05, r=.55),
  'GreenDark': dict(c=[.004, .022, .011, 1], m=.05, r=.6),
  'GreenRib': dict(c=[.008, .075, .026, 1], m=.15, r=.5),
  'Cream':   dict(c=[.80, .70, .40, 1], m=.05, r=.55),
