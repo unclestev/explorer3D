@@ -84,7 +84,8 @@ g.mesh('Windows', shifted({'Glass': vert(R['glass']['glassy'])}))
 _S = np.array([[0, 0, -1, 0], [0, 1, 0, 0], [1, 0, 0, -SHIFT], [0, 0, 0, 1]], float)    # artifact point -> game point
 def game_matrix(m):   # a matrix in the artifact's frame (column-major) -> the same move in the game's frame (column-major)
     M = np.array(m, float).reshape(4, 4).T
-    return (_S @ M @ np.linalg.inv(_S)).T.flatten()
+    Rinv = np.eye(4); Rinv[:3, :3] = _S[:3, :3].T      # these meshes hold rotated but NOT shifted vertices (q = R p), so the node is S M R^-1: world = R M p + shift
+    return (_S @ M @ Rinv).T.flatten()
 for name, nm in (('arms', 'Arms'), ('bucket', 'Bucket'), ('ramL', 'RamL'), ('ramR', 'RamR'), ('plate', 'ClawPlate'), ('fingerL', 'FingerL'), ('fingerR', 'FingerR'),
                  ('bandL', 'BandL'), ('bandR', 'BandR'), ('rail', 'ClawRail'), ('rod', 'ClawRod'), ('mast', 'ClawMast'), ('armM', 'ClawArm')):
     pt = R['parts'][name]
