@@ -4,13 +4,16 @@ const cat=list=>{const o={};for(const m of list)for(const[k,a]of Object.entries(
 /* the stowed pose: claws flat, arms down. Every moving part is exported on its own, in its own frame, with the matrix it has at rest;
    js/enh/garbage.js moves them with the same maths as the owner's game */
 const FLAT=PI/2,NEAR=1.78,SHUT=-.06,PYY=PY;
-const gm=mul(T(BX,.62,NEAR));
+/* jjcodesnow 2026-12-23: "make the arches more towards the truck": the arches are squeezed toward the cab by KX and the bucket and claws move back with them (DX) */
+const KX=1,DX=6.95-(3.8+3.15*KX),AM=mul(T(3.8,0,0),S(KX,1,1),T(-3.8,0,0));
+const gm=mul(T(BX-DX,.62,NEAR));
 const statics=[inst(body,I())];
 for(const s of[-1,1])statics.push(inst(beacon,mul(T(4.3,3.12,s*.9))));
-const ramM=s=>{const q=[3.5,1.9],dx=q[0]-1,dy=q[1]-1.2,L=hypot(dx,dy);return mul(T(1,1.2,s*1.5),RZ(atan2(dy,dx)),S(L,1,1))};
-const fm=s=>mul(gm,T(s*.4,0,-.42),RY(s*FLAT),S(s,1,1));
-const JXX=JX;
-const parts={arms:[inst(arms,I()),I()],bucket:[inst(bucket,I()),I()],ramL:[inst(ram,I()),ramM(-1)],ramR:[inst(ram,I()),ramM(1)],
+const ramM=s=>{const q=[3.8+(3.5-3.8)*KX,1.9],dx=q[0]-1,dy=q[1]-1.2,L=hypot(dx,dy);return mul(T(1,1.2,s*1.5),RZ(atan2(dy,dx)),S(L,1,1))};
+/* stowed: the fingers lie flat along the bucket's side, one each side of the hub, as on the owner's photo (see FOLD in js/enh/garbage.js) */
+const fm=s=>mul(gm,T(s*.1+.15,0,-.3),RY(s*FLAT),S(s,1,s<0?.8:.6));   /* and shorter, so they stay within the bucket's side (jjcodesnow: "not coming off the truck, on the bucket when flat") */
+const JXX=JX-DX;
+const parts={arms:[inst(arms,AM),I()],bucket:[inst(bucket,T(-DX,0,0)),I()],ramL:[inst(ram,I()),ramM(-1)],ramR:[inst(ram,I()),ramM(1)],
  plate:[inst(plate,I()),gm],fingerL:[inst(finger2,I()),fm(-1)],fingerR:[inst(finger2,I()),fm(1)],bandL:[inst(bandM,I()),fm(-1)],bandR:[inst(bandM,I()),fm(1)],
  rail:[inst(rail,I()),T(JXX,.45,NEAR-.5-ARM)],rod:[inst(rod,I()),mul(T(JXX,.45,-1.1),S(1,1,max(.05,NEAR-.5-ARM+1.1)))],mast:[inst(mast,I()),T(JXX,PYY,NEAR-.5-ARM)],armM:[inst(armM,I()),T(JXX,PYY,NEAR-.5-ARM)]};
 const wheels=[['Wheel_FL',3.95,1.04],['Wheel_FR',3.95,-1.04],['Wheel_RL',-1.65,.98],['Wheel_RR',-1.65,-.98],['Wheel_RL2',-.28,.98],['Wheel_RR2',-.28,-.98]];
