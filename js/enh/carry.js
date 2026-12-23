@@ -19,7 +19,7 @@ function changed(){ save(); H.re=true; draw(); dirty=true; }
 const cur=()=>{ if(H.sel&&H.list.includes(H.sel)) return H.sel; const T=C.things(H.list); return T.length?T[0].its[0]:null; };
 function add(its){ let n=0; for(const it of its) if(!C.room(H.list,it)){ H.list.push(it); n++; } H.sip=0; changed(); return n; }
 function drop(it){ const i=H.list.indexOf(it); if(i>=0) H.list.splice(i,1); if(H.sel===it) H.sel=null; H.sip=0; changed(); }
-function sip(it){ it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; dirty=true; return true; }
+function sip(it){ it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; draw(); dirty=true; return true; }
 function toss(it){ it=it&&it.hold?it:cur(); if(!it) return false; const n=low(it); drop(it); say('Threw away your '+n+'.',1800); return true; }
 function sipTick(dt){ if(!(H.sip>0)) return false; const it=H.sel; if(!it||!H.list.includes(it)){ H.sip=0; return true; } H.sip-=dt;
   if(!H.took&&H.sip<.75){ H.took=true; it.left=Math.max(0,it.left-1/(it.hold==='cup'?6+it.size*2:5)); const P=window.PLAY; if(P&&P.noise) try{ eats(it)?P.noise(.12,.1,1900,1):P.noise(.32,.07,2600,2); }catch(e){} changed(); }
@@ -49,25 +49,31 @@ const free=m=>{ if(!m) return; if(m.parent) m.parent.remove(m); m.traverse(o=>{ 
 const MESH=new Map(), IDS=new WeakMap(); let ids=0; const idOf=i=>{ if(!IDS.has(i)) IDS.set(i,++ids); return IDS.get(i)+':'+i.left.toFixed(3); };
 function meshOf(t,use){ const k=t.k+t.its.map(idOf).join(); let m=MESH.get(k); if(!m){ m=SHOPFIT.thing(t); m.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled=false; o.renderOrder=/clear|glass/.test(o.name)?14:13; o.onBeforeRender=WALK.nearOn; o.onAfterRender=WALK.nearOff; }); MESH.set(k,m); } use.add(k); return m; }
 const sweep=use=>{ for(const [k,m] of MESH) if(!use.has(k)){ free(m); MESH.delete(k); } };
-/* which thing is in which hand just now: [right, left] */
-function hands(){ const T=C.things(H.list), it=H.sip>0?H.sel:null; let R=T[0]||null, L=T[1]||null; if(!it||!R||R.k==='one'&&R.its[0]===it) return [R,L];
-  const less=t=>t&&t.k==='carrier'&&t.its.includes(it)?{k:'carrier',its:t.its.filter(i=>i!==it)}:t; const l=L&&L.k==='one'&&L.its[0]===it?null:L; return [{k:'one',its:[it]},l?less(l):less(R)]; }
+/* which thing is in which hand: {R,L,up,sling}. A kind of thing stays in the hand that took it, also when the bag gets down to its last cookie.
+   What you sip or eat goes up in the hand that holds it (up); out of a bag or carrier, that hand takes it and the rest slides to the crook
+   of its arm (sling) */
+const kind=t=>C.fits(t.its[0])?'cup':t.its[0].hold, SIDE={};
+function hands(){ const T=C.things(H.list), it=H.sip>0?H.sel:null, o={R:null,L:null,up:null,sling:null}; for(const k in SIDE) if(!T.some(t=>kind(t)===k)) delete SIDE[k];
+  for(const t of T){ const k=kind(t); if(!SIDE[k]) SIDE[k]=Object.values(SIDE).includes('R')?'L':'R'; o[SIDE[k]]=t; }
+  for(const s of ['R','L']) if(it&&o[s]&&o[s].its.includes(it)){ o.up=s; if(o[s].k!=='one'){ o.sling={k:o[s].k,its:o[s].its.filter(i=>i!==it)}; o[s]={k:'one',its:[it]}; } }
+  return o; }
 const upright=(m,at,al)=>{ if(m.userData.hang){ m.quaternion.setFromAxisAngle(UP,m.userData.top<.21&&m.userData.gy>.22?0:Math.PI/2); m.position.set(at[0],at[1]-m.userData.gy,at[2]); }
   else { m.quaternion.setFromUnitVectors(UP,V1.set(al[0],al[1],al[2]).normalize()); m.position.set(at[0],at[1],at[2]).addScaledVector(V1,-m.userData.gy); } };
 const hideFp=()=>{ if(H.fp) H.fp.group.visible=false; };
 let last='';
 function onFoot(dt,mv){ const W=WALK.state, who=WALK.person, wet=W.medium==='swim', busy=window.PLAY&&PLAY.busy&&PLAY.busy(), body=who.visible, off=wet||busy, use=new Set(), k=sipK(), t=performance.now()/1000, bob=Math.min(1,Math.abs(W.gv||0)/1.6), ph=W.phase||0;
   const st=(body?'b':'f')+(off?'x':''); if(st!==last){ last=st; mv=true; } if(off){ hideFp(); for(const m of MESH.values()) m.visible=false; return mv; }
-  const [R,L]=hands(), h=who.userData&&who.userData.fig?1.78*who.userData.fig.scale.x*(who.userData.met?who.userData.met.h/1.78:1):1.75;
+  const {R,L,up,sling}=hands(), h=who.userData&&who.userData.fig?1.78*who.userData.fig.scale.x*(who.userData.met?who.userData.met.h/1.78:1):1.75;
   if(!body){ if(!H.fp){ H.fp=PEOPLE.fpArms(); H.fp.group.renderOrder=13; scene.add(H.fp.group); mv=true; } const G=H.fp.group; G.visible=true; G.position.copy(camera.position); G.quaternion.copy(camera.quaternion); G.scale.setScalar(who.scale.x); G.updateMatrixWorld(true); }
   else hideFp();
   for(const [th,side] of [[R,'R'],[L,'L']]){ const sx=side==='L'?-1:1; if(!th){ if(!body&&H.fp) H.fp[side].show(false); continue; }
-    const m=meshOf(th,use), U=m.userData, hang=!!U.hang, q=side==='R'?k:0, a=q*tilt(th.its[0]), d=U.top-U.gy; let at, al, g;
-    if(body){ at=hang?[sx*.25,h*.445+.01*bob*Math.sin(ph*2),-.05-sx*.05*bob*Math.sin(ph)]:[mix(sx*.25,.02,q),mix(h*.585+.012*bob*Math.sin(ph*2),h*.925-.085-Math.cos(a)*d,q),mix(-.31,-.15-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[0,Math.cos(a),Math.sin(a)];
+    const m=meshOf(th,use), U=m.userData, hang=!!U.hang, q=side===up?k:0, lo=side===up&&sling?.8:0, food=eats(th.its[0]),   /* food stops a little further out, or you'd never see it */ a=q*tilt(th.its[0]), d=U.top-U.gy; let at, al, g;
+    if(body){ at=hang?[sx*.25,h*.445+.01*bob*Math.sin(ph*2),-.05-sx*.05*bob*Math.sin(ph)]:[mix(sx*.25,.02,q),mix(h*(.585-.1*lo)+.012*bob*Math.sin(ph*2),h*.925-.085-Math.cos(a)*d,q),mix(-.31,-.15-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[0,Math.cos(a),Math.sin(a)];
       g=PEOPLE.arm(who,side,Object.assign({at,along:al,r:U.r},hang?{palm:[-sx,0,0]}:{})); if(m.parent!==who) who.add(m); }
-    else { at=hang?[sx*.24+.006*bob*Math.sin(ph),-.155+.008*bob*Math.cos(ph*2),-.47]:[mix(sx*.115+.006*bob*Math.sin(ph),.01,q),mix(-.155+.008*bob*Math.cos(ph*2)+.0015*Math.sin(t*1.6),-.115-Math.cos(a)*d,q),mix(-.43,-.17-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[mix(-sx*.05,0,q),Math.cos(a),Math.sin(a)];
+    else { at=hang?[sx*.24+.006*bob*Math.sin(ph),-.155+.008*bob*Math.cos(ph*2),-.47]:[mix(sx*.115+.006*bob*Math.sin(ph),food?sx*.03:.01,q),mix(-.155-.12*lo+.008*bob*Math.cos(ph*2)+.0015*Math.sin(t*1.6),(food?-.075:-.115)-Math.cos(a)*d,q),mix(-.43,(food?-.27:-.17)-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[mix(-sx*.05,0,q),Math.cos(a),Math.sin(a)];
       H.fp[side].show(true); g=H.fp[side].grip(at,al,hang?[-sx,0,0]:[-sx,0,-.35],[sx*.42,-.62,-.05],U.r,PEOPLE.cupFold(U.r)); if(m.parent!==H.fp.group) H.fp.group.add(m); }
-    m.visible=!!g; if(g) upright(m,g,al); }
+    m.visible=!!g; if(g) upright(m,g,al);
+    if(side===up&&sling){ const c=meshOf(sling,use), par=body?who:H.fp.group; if(c.parent!==par) par.add(c); c.visible=true; upright(c,body?[sx*.27,h*.6,-.07]:[sx*.34,-.4,-.2],[0,1,0]); } }
   if(!body) H.fp.rig.traverse(o=>{ if(!o.isMesh) return; if(o.onBeforeRender!==WALK.nearOn){ o.onBeforeRender=WALK.nearOn; o.onAfterRender=WALK.nearOff; } o.renderOrder=12; });
   if(!body) for(const s of ['R','L']) if(!(s==='R'?R:L)) H.fp[s].set([(s==='L'?-1:1)*.3,-.95,.15]);
   sweep(use); return mv; }
