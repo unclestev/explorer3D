@@ -3,7 +3,8 @@
    drink up, have another or go home. Drinks in a glass are finished at the bar, food and soft drinks you can also have to go
    (js/enh/carry.js takes them to the car). The room is js/enh/shopbar.js; walking, talking and hands are lent by js/enh/shops.js
    (SHOPS.kit); it takes over for a profile with flow 'bar'. No money, and a drink changes nothing about how you walk or drive.
-   window.BARLIFE = {sip, state} */
+   Sitting at a table and what you do there is lent to js/enh/dinelife.js (restaurants) as BARLIFE.kit.
+   window.BARLIFE = {sip, state, kit} */
 (()=>{
 'use strict';
 const C=window.SHOPCORE, K=window.SHOPS&&SHOPS.kit; if(!K) return;
@@ -17,7 +18,9 @@ const food=i=>!!i.m.plate, glassy=i=>i.hold==='glass', here=i=>{ i.here=true; if
 /* ---------- what stands in front of somebody ---------- w = {seat, on: [items], item: the one in the hand, set: the shapes} */
 const lay=w=>{ kill(w.set); w.set=null; if(!w.on||!w.on.length||!w.seat) return; const g=new THREE.Group(); let d=0, f=0; for(const it of w.on){ const p=spotOf(w.seat,food(it),food(it)?f++:d++); if(w.item===it&&!food(it)) continue; it.up=w.item===it; const m=SHOPFIT.item(it); m.position.set(p[0],p[2],-p[1]); m.rotation.y=p[3]; g.add(m); } w.set=show(g); };
 /* drinks to the right of the middle, food to the left: [u, v, y, turn] */
-function spotOf(s,isFood,i){ const z=clamp(hyp(s.t[0]-s.u,s.t[1]-s.v),.43,.5), r=isFood?-.11-.25*i:.13+.1*i, f=z+(isFood?.03:i*.05), [a,b]=s.d; return [s.u+a*f+b*r,s.v+b*f-a*r,s.t[2]+.003,Math.atan2(-a,b)]; }
+function spotOf(s,isFood,i){ const z=clamp(hyp(s.t[0]-s.u,s.t[1]-s.v),.43,.5), r=isFood?-.11-.25*i:.13+.1*i, f=z+(isFood?.03:i*.05), [a,b]=s.d; if(G.dine) return tableSpot(s,isFood,i); return [s.u+a*f+b*r,s.v+b*f-a*r,s.t[2]+.003,Math.atan2(-a,b)]; }
+/* at a table: the plate right in front of you, a second one to the left of it, glasses up on the right */
+function tableSpot(s,isFood,i){ const r=isFood?-.02-.3*i:.2+.085*i, f=isFood?.53+.05*i:.62+.05*i, [a,b]=s.d; return [s.u+a*f+b*r,s.v+b*f-a*r,s.t[2]+.003,Math.atan2(-a,b)]; }
 const take=(p,it,side,bite)=>{ p.item=it; p.side=side||'R'; setMesh(p,it?bite?SHOPBAR.bite(it):SHOPFIT.item(it):null); };
 /* a second thing, in the other hand: a bottle, a cloth */
 const off=(p,kind,side)=>{ const k=kind||null; if((p.offK||null)===k) return; if(p.off) kill(p.off.m); p.off=null; p.offK=k; if(k&&p.rig){ const m=SHOPBAR.tool(k,p.id); m.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; }); p.rig.add(m); p.off={m,side:side||'R'}; } };
@@ -41,15 +44,16 @@ function sitting(p,dt){ const s=p.seat, w=X.me; p.t+=dt; p.tl=null; p.tth=Math.a
   const mate=p.pair&&X.ppl.find(q=>q!==p&&q.st==='sit'&&p.pair.includes(q.seat)), talk=mate&&Math.sin(X.t*.31+Math.min(p.id,mate.id)*2)*(p.id<mate.id?1:-1)>0, z=clamp(hyp(s.t[0]-s.u,s.t[1]-s.v),.43,.5);
   if(p.o==='have'){ p.stay-=dt; p.c=(p.c==null?rnd(0,6):p.c)+dt; const D=p.on.filter(i=>!food(i)&&i.left>.03), E=p.on.filter(i=>food(i)&&i.left>.03), cy=p.c, act=cy>6.4&&cy<8.6;
     if(cy>9.4){ p.c=0; p.turn=!p.turn; } const eat=E.length&&(p.turn||!D.length), want=act&&eat?E[0]:D[0]||null; if(p.item!==want){ take(p,want,'R',want&&food(want)); lay(p); }
-    if(p.item&&p.mesh){ const U=p.mesh.userData, f=food(p.item); if(act&&cy>6.7&&cy<8.3){ const a=cy>7.2&&cy<8?(f?.2:tilt(p.item)):.1; hold(p,'R',mouth(p,p.mesh,a),[0,Math.cos(a),Math.sin(a)]); p.did=true; } else { hold(p,'R',f?[-.05,s.t[2]+.08,-z]:[.13,s.t[2]+.004+U.gy,-z]); if(p.did&&cy>=8.3){ p.did=false; const it=p.item; it.left=Math.max(0,it.left-(f?.14:.1)); if(it.left<.04) it.left=0; take(p,it.left&&!f?it:null,'R'); lay(p); } } }
+    if(p.item&&p.mesh){ const U=p.mesh.userData, f=food(p.item); if(act&&cy>6.7&&cy<8.3){ const a=cy>7.2&&cy<8?(f?.2:tilt(p.item)):.1; hold(p,'R',mouth(p,p.mesh,a),[0,Math.cos(a),Math.sin(a)]); p.did=true; } else { hold(p,'R',f?[-.05,s.t[2]+.08,-z]:[s.bar||!G.dine?.13:.19,s.t[2]+.004+U.gy,-z]); if(p.did&&cy>=8.3){ p.did=false; const it=p.item; it.left=Math.max(0,it.left-(f?.14:.1)); if(it.left<.04) it.left=0; take(p,it.left&&!f?it:null,'R'); lay(p); } } }
     else rest(p,'R');
-    if(!D.length&&!E.length){ if(!p.again&&p.stay>22&&Math.random()<.6){ p.again=true; p.o=''; p.want=[C.make(X.shop,(p.on.find(i=>!food(i))||p.on[0]).id)].map(here); p.t=0; } else done(p); } else if(p.stay<-40) done(p); }
+    if(p.due>0){ /* more is on its way */ } else if(!D.length&&!E.length){ if(!p.again&&!p.fin&&p.stay>22&&Math.random()<.6){ p.again=true; p.o=''; p.want=[C.make(X.shop,(p.on.find(i=>!food(i))||p.on[0]).id)].map(here); p.t=0; } else over(p); } else if(p.stay<-40) over(p); }
   else { if(p.item) take(p,null); if(!talk) rest(p,'R'); }
   if(p.st!=='sit') return;
   const hand=!!p.item, side=hand?'L':'R', on=p.o==='asked'&&p.by;
   if(on){ phone(p,false); lookAt(p,p.by.u,p.by.v,eyeOf(p.by)); return; }
   if(talk&&Math.sin(p.t*1.3)>.1) { phone(p,false); reach(p,'L',[-.2-.05*Math.sin(p.t*3),s.t[2]+.22+.05*Math.sin(p.t*2.3),-.34],.3,[0,.45,-1],[.6,.6,0]); } else if(!mate&&Math.sin(p.t*.13+p.idle)>.25) phone(p,true,side); else { phone(p,false); if(p.o==='have') reach(p,'L',[-.2,s.t[2]+.03,-z+.06],.25,[.2,-.1,-1],[0,-1,0]); else rest(p,'L'); }
   const tv=G.tvs[(p.id)%Math.max(1,G.tvs.length)]; if(mate) lookAt(p,mate.u,mate.v,eyeOf(mate)-.02); else if(!p.ph1&&tv&&s.bar&&Math.sin(p.t*.2+p.idle)>-.4) lookAt(p,tv[0],tv[1],tv[2]); else if(!p.ph1){ const me=w&&hyp(w.u-p.u,w.v-p.v)<1.7&&Math.sin(p.t*.4)>.5; if(me) lookAt(p,w.u,w.v,w.eye); else p.tl=[.5*Math.sin(p.t*.23+p.idle),-.05+.1*Math.sin(p.t*.31)]; } }
+const over=p=>X.fin?X.fin(p):done(p);
 /* finished: the glasses stay behind for the staff to clear away */
 function done(p){ phone(p,false); take(p,null); rest(p,'L'); rest(p,'R'); lay(p); if(p.set) X.left.push({m:p.set,s:p.seat,u:p.seat.u,v:p.seat.v,bar:!!p.seat.bar}); p.set=null; p.on=[]; p.st='up'; p.t=0; p.to=beside(p.seat); }
 const askers=(bar)=>X.ppl.filter(p=>p.st==='sit'&&p.o===''&&p.want&&p.t>1.4&&p.rig&&!!p.seat.bar===bar);
@@ -130,17 +134,17 @@ const rad=a=>a*Math.PI/180;
 /* a place in the plan as a place on the map */
 function toMap(P,u,v){ const o=P.uv(0,0), a=P.uv(1,0), b=P.uv(0,1), A=a[0]-o[0], B=b[0]-o[0], D=a[1]-o[1], E=b[1]-o[1], q=A*E-B*D, x=u-o[0], y=v-o[1]; return [(x*E-B*y)/q,(A*y-x*D)/q]; }
 const nearStool=()=>{ const m=X.me; let b=null, bd=1.05; if(m) for(const s of G.stools){ if(s.by) continue; const d=hyp(m.u-s.u,m.v-(s.v-.35)); if(d<bd){ bd=d; b=s; } } return b; };
-function sitDown(){ const s=nearStool(); if(!s||X.mw.seat) return false; const w=X.mw, W=WALK.state; s.by=w; w.seat=s; w.stand=false; w.k=0; w.up=false; w.from=[X.me.u,X.me.v]; W.v=0; const P=X.P, a=toMap(P,s.u,s.v), b=toMap(P,s.u,s.v+1); w.h1=(Math.atan2(b[0]-a[0],b[1]-a[1])*180/Math.PI+360)%360; w.h0=S.hdg+LOOK.yaw; LOOK.yaw=0; X.my.st=X.my.st||'sit'; dirty=true; return true; }
+function sitDown(at){ const s=at&&at.d?at:nearStool(); if(!s||X.mw.seat) return false; const w=X.mw, W=WALK.state; s.by=w; w.seat=s; w.stand=false; w.k=0; w.up=false; w.from=[X.me.u,X.me.v]; W.v=0; const P=X.P, a=toMap(P,s.u,s.v), b=toMap(P,s.u+s.d[0],s.v+s.d[1]); w.h1=(Math.atan2(b[0]-a[0],b[1]-a[1])*180/Math.PI+360)%360; w.h0=S.hdg+LOOK.yaw; LOOK.yaw=0; X.my.st=X.my.st||'sit'; dirty=true; return true; }
 function getUp(){ const w=X.mw; if(!w.seat||w.up||w.k<1||X.my.st==='menu') return false; w.up=true; X.my.call=false; if(w.go.length&&X.my.st!=='made') bagOff(w); return true; }
 /* to go: into your hands */
 function bagOff(w){ if(!w.go.length) return; CARRY.add(w.go); w.go=[]; kill(w.goM); w.goM=null; snd('paper',X.me?X.me.u:0,X.me?X.me.v:0); X.dirty=true; }
 /* on your stool: you stay where you are, look round with the steering, and see from sitting height */
-function seated(dt,me,rec){ const w=X.mw, s=w.seat, W=WALK.state, H=window.CTRL&&CTRL.held; w.k=clamp(w.k+(w.up?-dt:dt)/.75,0,1); const k=ease(w.k), out=w.up?[s.u,G.cv-1.0]:w.from, u=mix(out[0],s.u,k), v=mix(out[1],s.v,k), p=toMap(X.P,u,v), r=rec;
+function seated(dt,me,rec){ const w=X.mw, s=w.seat, W=WALK.state, H=window.CTRL&&CTRL.held; w.k=clamp(w.k+(w.up?-dt:dt)/.75,0,1); const k=ease(w.k), out=w.up?w.out||[s.u,G.cv-1.0]:w.from, u=mix(out[0],s.u,k), v=mix(out[1],s.v,k), p=toMap(X.P,u,v), r=rec;
   S.lng=r.cx+p[0]/r.kx; S.lat=r.cy+p[1]/r.ky; if(!w.up&&w.k<1) S.hdg=(w.h0+(((w.h1-w.h0)%360+540)%360-180)*k+360)%360; me.x=p[0]; me.y=p[1]; X.me.u=u; X.me.v=v;
   if(H&&X.my.st!=='menu'&&w.k===1){ const t=(H('steerR')?1:0)-(H('steerL')?1:0), q=(H('gas')?1:0)-(H('brake')?1:0); if(t) LOOK.yaw=clamp(LOOK.yaw+t*75*dt,-120,120); if(q) LOOK.pitch=clamp(LOOK.pitch+q*60*dt,-70,60); if(t||q) dirty=true; } if(!w.up&&w.k<1) LOOK.pitch=mix(LOOK.pitch,-24,k*.3);
   const h=PEOPLE.eye()/.93; W.sitY=-(h*.515-s.h)*k; W.sit={sit:k,seat:s.h,foot:s.foot,gv:0,lean:.05*k}; if(w.k<1) dirty=true;
   if(w.up&&w.k<=0) standing(); }
-function standing(){ const w=X.mw, W=WALK.state; if(w.seat){ if(w.set) X.left.push({m:w.set,s:w.seat,u:w.seat.u,v:w.seat.v,bar:true}); w.seat.by=null; } w.set=null; w.seat=null; w.on=[]; w.item=null; w.up=false; W.sitY=0; W.sit=null; W.posed=true; if(X.my.st==='sit') X.my.st=''; dirty=true; }
+function standing(){ const w=X.mw, W=WALK.state; if(w.seat){ if(w.set) X.left.push({m:w.set,s:w.seat,u:w.seat.u,v:w.seat.v,bar:!!w.seat.bar}); w.seat.by=null; } w.set=null; w.seat=null; w.on=[]; w.item=null; w.up=false; W.sitY=0; W.sit=null; W.posed=true; if(X.my.st==='sit') X.my.st=''; dirty=true; }
 /* what may still be added to an order: two glasses, and the rest must fit in front of you or in your hands */
 const hereOK=L=>{ const w=X.mw, A=w.on.filter(i=>i.left>.03).concat(L); return !!w.seat&&A.filter(i=>!food(i)).length<=2&&A.filter(food).length<=2; }, goes=L=>L.filter(i=>!glassy(i)), goOK=L=>!C.roomFor(CARRY.list.concat(X.mw.go),goes(L));
 function fit(cart,m){ const L=cart.concat(C.make(X.shop,m.id)); if(m.hold==='glass'&&(!X.mw.seat||!hereOK(L.filter(glassy)))) return false; return hereOK(L)||goOK(L); }
@@ -170,5 +174,5 @@ function tick(dt){ let mv=false; for(let i=X.slide.length-1;i>=0;i--){ const s=X
 function who(p,dt){ if(p.staff==='bar') bartender(p,dt); else if(p.staff==='server') server(p,dt); else if(p.st==='sit'){ if(p.keep){ p.stay=p.keep; p.keep=0; } if(p.on.length&&!p.set&&!p.laid){ p.laid=true; lay(p); } sitting(p,dt); } else customer(p,dt); }
 function close(){ if(!X) return; const w=X.mw; if(w.go.length) CARRY.add(w.go); for(const p of X.ppl){ kill(p.set); if(p.off) kill(p.off.m); } kill(w.set); kill(w.goM); if(X.sv) kill(X.sv.m); for(const l of X.left) kill(l.m); for(const s of X.slide) kill(s.m); const W=WALK.state; W.sitY=0; W.sit=null; W.posed=true; CARRY.table(false); for(const s of G.stools.concat(G.seats)) s.by=null; X=G=null; }
 K.flows.bar={open,arrive,who,tick,mine,act,fit,order,cancel,close,locked:()=>!!(X&&X.mw.seat)};
-window.BARLIFE={sip:()=>sip(),state:()=>X};
+window.BARLIFE={sip:()=>sip(),state:()=>X,kit:{use:x=>{ X=x; G=x&&x.G; },kill,show,food,glassy,here,lay,spotOf,take,wants,sitting,done,talk,pouring,okAt,sitDown,seated,bagOff,hereOK,goes,goOK,fit,sip,low,up,tick,close}};
 })();

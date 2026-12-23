@@ -208,7 +208,7 @@ function frame(P,R,HC,H,o){ const D=P.D;
   let back=P.v1, gap=null; const hw=o.wide/2;
   const backAt=u=>{ for(let v=P.v1-.1;v>0;v-=P.c){ const k=P.cell(u,v); if(k>=0&&P.st[k]) return v+P.c/2; } return 0; };
   const mid=(P.u0+P.u1)/2, w0=P.u1-P.u0; let a=P.u0, b=P.u1; if(w0>o.wide+.6){ const c=Math.max(P.u0+hw+.3,Math.min(P.u1-hw-.3,(mid)*.7)); a=c-hw; b=c+hw; }
-  if(D>=12.5){ back=Math.max(9.2,Math.min(14.2,D*.66)); let deep=true; for(let u=a+.4;u<b;u+=.5) if(backAt(u)<back+1.5) deep=false; if(deep){ P.vp=back; gap=H.partition(H.K,H.S,P,back,HC,R()<.5?1:-1); H.kitchen(H.K,H.S,P,back,R); back-=.07; } else back=P.v1; }
+  if(D>=(o.far?15:12.5)){ back=o.far?Math.max(10.8,Math.min(o.far,D-4.2)):Math.max(9.2,Math.min(14.2,D*.66)); let deep=true; for(let u=a+.4;u<b;u+=.5) if(backAt(u)<back+1.5) deep=false; if(deep){ P.vp=back; gap=H.partition(H.K,H.S,P,back,HC,R()<.5?1:-1); H.kitchen(H.K,H.S,P,back,R); back-=.07; } else back=P.v1; }
   if(!P.vp){ for(let u=a+.4;u<b-.3;u+=.4) back=Math.min(back,backAt(u)); back-=.02; }
   /* the counter runs between the side walls where the room is narrow */
   const side=(u0,s,cv)=>{ let u=u0; for(let i=0;i<60;i++,u+=s*.1){ let ok=true; for(let v=cv+.1;v<back-.15;v+=.3){ const k=P.cell(u,v); if(k<0||!P.st[k]) ok=false; } if(ok) return u; } return null; };
@@ -225,7 +225,7 @@ function onWalls(P,F,cv,n,f){ const q=P.q, rec=P.rec; let k=0; for(let i=0;i<q.l
 /* ====================================================================================================================
    the plan. P: the room's plan (js/enh/interiors.js); H = its helpers {partition, kitchen, spread, K, S}. null = too small, the old layout stands */
 function plan(P,R,L,HC,H){
-  const prof=C.profileOf(L.type,L.name,L.sub); if(!prof) return null; if(prof.layout==='bar') return window.SHOPBAR&&window.SHOPFAST?SHOPBAR.plan(P,R,L,HC,H,prof):null; if(prof.layout==='fast') return window.SHOPFAST?SHOPFAST.plan(P,R,L,HC,H,prof):null;
+  const prof=C.profileOf(L.type,L.name,L.sub); if(!prof) return null; if(prof.layout==='bar') return window.SHOPBAR&&window.SHOPFAST?SHOPBAR.plan(P,R,L,HC,H,prof):null; if(prof.layout==='dine') return window.SHOPDINE&&window.SHOPBAR&&window.SHOPFAST?SHOPDINE.plan(P,R,L,HC,H,prof):null; if(prof.layout==='fast') return window.SHOPFAST?SHOPFAST.plan(P,R,L,HC,H,prof):null;
   const ice=prof.layout==='ice', BR=L.brand||null; if(P.u1-P.u0<2.4||P.D<4) return null;
   const mk=(a0,b0,a1,b1,s)=>P.mark(Math.max(P.u0,a0),Math.max(P.v0,b0),Math.min(P.u1,a1),Math.min(P.v1,b1),s);
   const fr=frame(P,R,HC,H,{wide:8,min:3.6,deep:2.52,tiny:2.1}); if(!fr) return null; const {a,b,cv,back,gap,tiny}=fr, W=b-a;
@@ -324,6 +324,7 @@ function item(it){ if(it.here&&it.m.plate&&window.SHOPBAR) return SHOPBAR.plate(
   const ball=(f,y,r,k)=>{ const q=FL[f]; p.geo('gloss',q.c,scoopG(r,k),0,y,0); if(q.b!=null) for(let j=0;j<16;j++){ const a=j*2.4+k, e=-.25+1.15*hash(j,k), c=Math.sqrt(Math.max(0,1-e*e)); p.box('gloss',q.b,Math.cos(a)*c*r,y+e*r,Math.sin(a)*c*r,.0075,.005,.0065,0,a,a,j); } };
   const swirl=(y,r,col,n)=>{ for(let i=0;i<n;i++){ const q=r*(1-i/n*.8); p.tor('gloss',col,0,y+i*r*.42,0,q*.55,q*.5,Math.PI/2+.09,i*1.3); } p.cyl('gloss',col,0,y+n*r*.42+r*.1,0,r*.2,r*.55,{r2:.0008,s:10,rz:.25}); };
   if(it.here&&m.glass&&window.SHOPBAR){ SHOPBAR.glass(p,it,U); return done(F,g); }
+  if(m.shape==='clam'&&window.SHOPDINE){ SHOPDINE.clam(p,it,U); return done(F,g); }
   if(m.shape&&window.SHOPFAST&&SHOPFAST.shape(p,it,U)) return done(F,g);
   if(m.hold==='cup'){ const h=[.098,.122,.15][it.size], r0=.029, r1=.041; U.r=.037; U.gy=h*.52; U.top=h+.012;
     if(m.hot){ p.cyl('gloss',0xfaf8f3,0,h/2,0,r0,h,{r2:r1,s:28}).tor('gloss',0xfaf8f3,0,h,0,r1,.0022,Math.PI/2); const y0=h*.27, y1=h*.72, rr=y=>r0+(r1-r0)*y/h+.0016; const sl=pal?pal[0]:KRAFT, rib=pal?new THREE.Color(sl).multiplyScalar(.86).getHex():0xae8858; p.cyl('paint',sl,0,(y0+y1)/2,0,rr(y0),y1-y0,{r2:rr(y1),s:28}); for(let i=0;i<28;i++){ const a=i/28*TAU; p.box('paint',rib,Math.sin(a)*rr((y0+y1)/2),(y0+y1)/2,Math.cos(a)*rr((y0+y1)/2),.0012,y1-y0-.003,.0012,0,Math.atan((r1-r0)/h),a); }

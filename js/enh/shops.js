@@ -91,7 +91,7 @@ function say(p,text,to){ bubble(p,text); p.bubT=clamp(1.2+text.length*.055,1.8,4
 /* ---------- sounds, softer from further off ---------- */
 function snd(k,u,v){ const P=window.PLAY, m=X&&X.me; if(!P||!P.tone||!m) return; const q=clamp(1.6/Math.max(1,hyp(m.u-u,m.v-v)),.1,1), n=P.noise, t=P.tone;
   try{ if(k==='grind'){ n(1.3,.16*q,2300,.7); t(150,135,1.2,.03*q,'sawtooth'); } else if(k==='pour') n(1.9,.07*q,1500,1.1); else if(k==='steam') n(2.1,.13*q,5600,.6); else if(k==='ice') for(let i=0;i<5;i++) setTimeout(()=>n(.05,.16*q,2600+i*300,3),i*130);
-    else if(k==='blend'){ t(170,240,2.4,.035*q,'sawtooth'); n(2.4,.08*q,1200,.6); } else if(k==='scoop') n(.45,.07*q,800,1); else if(k==='soft') t(96,92,2.2,.05*q,'triangle'); else if(k==='paper') n(.35,.1*q,4200,.7); else if(k==='cup'){ t(620,420,.07,.07*q); n(.04,.1*q,1800,1); } else if(k==='clink'){ t(2350,2300,.12,.03*q); t(3900,3850,.08,.016*q); } else if(k==='shake') for(let i=0;i<9;i++) setTimeout(()=>n(.07,.13*q,3000+(i%2)*900,1.6),350+i*170); else if(k==='beep') t(1320,1310,.08,.03*q); else if(k==='sip') n(.3,.09,2600,2); else if(k==='bite') n(.12,.14,1900,1); }catch(e){} }
+    else if(k==='blend'){ t(170,240,2.4,.035*q,'sawtooth'); n(2.4,.08*q,1200,.6); } else if(k==='scoop') n(.45,.07*q,800,1); else if(k==='soft') t(96,92,2.2,.05*q,'triangle'); else if(k==='paper') n(.35,.1*q,4200,.7); else if(k==='cup'){ t(620,420,.07,.07*q); n(.04,.1*q,1800,1); } else if(k==='clink'){ t(2350,2300,.12,.03*q); t(3900,3850,.08,.016*q); } else if(k==='shake') for(let i=0;i<9;i++) setTimeout(()=>n(.07,.13*q,3000+(i%2)*900,1.6),350+i*170); else if(k==='sizzle') n(2.6,.07*q,5200,.5); else if(k==='bell'){ t(2100,2090,.5,.035*q); t(4210,4200,.3,.012*q); } else if(k==='beep') t(1320,1310,.08,.03*q); else if(k==='sip') n(.3,.09,2600,2); else if(k==='bite') n(.12,.14,1900,1); }catch(e){} }
 
 /* ---------- opening up ---------- */
 const N=()=>[2,4,6][gfx('ppl')];
@@ -284,6 +284,6 @@ PLAY.register({
 FRAME_HOOKS.push(function shopFrame(dt){ let mv=false; dt=Math.min(dt||.016,.05); if(X&&mode==='walk') try{ mv=tick(dt); }catch(e){ console.warn('shop',e); } return mv; });
 window.SHOPS={at:(x,y,d)=>{ if(!X) return false; const q=X.P.uv(x,y); return X.ppl.some(p=>p.rig&&!p.staff&&hyp(p.u-q[0],p.v-q[1])<d); },
   state:()=>X,
-  /* lent to js/enh/barlife.js */
+  /* lent to js/enh/barlife.js and js/enh/dinelife.js */
   kit:{flows:FLOWS,person,embody,go,straight,hold,reach,rest,setMesh,load,say,snd,looks,lookAt,faceTo,local,eyeOf,mouth,tilt,behind,carry,phone,customer,beside,asks,cap,pick,rnd,clamp,ease,mix,hyp,wrap,show,menu,keysTick,startMenu:startOrder,closeMenu:()=>menu(false)}};
 })();

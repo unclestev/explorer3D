@@ -66,7 +66,7 @@ Counts are the 2026-12-03 map count round Yorkville and Oswego. Each phase is fi
 **Phase 3: bars and pubs (12) (built 2026-12-23).** Realistic bar: taps, back bar with bottles and mirror, glass racks, stools you can sit on, TVs, bartender and server, regulars. Darts stay.
 *Done when:* you can sit down, order, be served and finish it at the bar, and order food to go.
 
-**Phase 4: restaurants (58).** Host, servers and cooks; be seated, order, eat; or takeout at the host stand. Looks by kind: diner, pizza, Mexican, Asian, steakhouse, family.
+**Phase 4: restaurants (58) (built 2026-12-23).** Host, servers and cooks; be seated, order, eat; or takeout at the host stand. Looks by kind: diner, pizza, Mexican, Asian, steakhouse, family.
 *Done when:* both ways work in a strip-mall unit and in a big stand-alone restaurant. **Your main request is complete here.**
 
 **Phase 5: buying off the shelves (about 100).** Gas station shops and convenience stores first (coffee, fountain drinks, snacks), then grocery, liquor, pharmacy, hardware, clothing, books, florist and the rest; last the Meijer and Walmart stores, which have their own room code (`stores.js`).

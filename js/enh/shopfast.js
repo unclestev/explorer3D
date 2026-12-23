@@ -4,7 +4,7 @@
    profile whose layout is 'fast' (SHOPCORE.PROFILES: burger, chicken, pizza, mexican, sub, asian) and lends its tools (SHOPFIT.kit).
    The cook works at G.hot; whoever makes your order takes it from the warmer. A known chain brings its colors, never its logo, lettering or
    the look of its real rooms or packaging.
-   window.SHOPFAST = {plan, shape, boxes, tray, PIECE} */
+   window.SHOPFAST = {plan, shape, pizza, slice, boxes, tray, PIECE} */
 (()=>{
 'use strict';
 const TAU=Math.PI*2, C=window.SHOPCORE, K=SHOPFIT.kit, {hash,tex,ST,DK,BLK,WH,CHR,KRAFT}=K, A=SHOPFIT.PIECE, F_at=K.F_at;
@@ -168,5 +168,5 @@ function plan(P,R,L,HC,H,prof){
   return P.shop=G; }
 /* the fourth board: the food in a row */
 const posterWide=(prof,col)=>tex('fwide|'+prof.id+'|'+col,768,440,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,css(col)); g.addColorStop(1,css(dim(col,.6))); x.fillStyle=g; x.fillRect(0,0,w,h); x.fillStyle='rgba(255,246,224,.92)'; x.beginPath(); x.ellipse(w/2,h*.55,w*.42,h*.34,0,0,TAU); x.fill(); x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#2a2422'; const L=[...new Set(prof.menu.filter(m=>!m.set).map(m=>m.i))].slice(0,3); x.font='150px system-ui, sans-serif'; L.forEach((e,i)=>x.fillText(e,w/2+(i-(L.length-1)/2)*185,h*.55)); });
-window.SHOPFAST={plan,shape,boxes,tray,PIECE};
+window.SHOPFAST={plan,shape,pizza,slice,boxes,tray,PIECE};
 })();
