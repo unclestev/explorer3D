@@ -26,7 +26,7 @@ function ceilOf(id){
   if(/roof|^wall-pat|^stores-|accent/.test(id)) return 110;      // roofs, wall textures, stores
   return 220;                                                    // building walls: building-3d, wall-3d, wall-cap, rebuilt-3d
 }
-function collect(){ ids=[]; for(const l of map.getStyle().layers) if(l.type==='fill-extrusion'&&!KEEP.has(l.id)) ids.push(l.id); }
+function collect(){ ids=[]; for(const l of map.getStyle().layers) if((l.type==='fill-extrusion'||l.id==='tree-real')&&!KEEP.has(l.id)) ids.push(l.id); }
 function scale(){ return (POWER?.6:1)*adapt; }
 function vis(id){ return (map.getLayoutProperty(id,'visibility')||'visible')==='visible'; }
 function update(){
@@ -58,5 +58,5 @@ FRAME_HOOKS.push(function glideLod(dt){
   else if(ema<.022&&adapt<1&&now-lastAdj>8){ adapt=Math.min(1,adapt*1.15); lastAdj=now; }             // smooth again: let detail back in slowly
   safe('glide lod',update);
 });
-window.GLIDELOD={treesOn:()=>!active||!hid.has('tree-crown'), get adapt(){ return adapt; }, get hidden(){ return [...hid]; }};
+window.GLIDELOD={treesOn:()=>!active||!hid.has('tree-crown')&&!hid.has('tree-real'), get adapt(){ return adapt; }, get hidden(){ return [...hid]; }};
 })();

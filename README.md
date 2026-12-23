@@ -117,6 +117,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `marks.js` — skid marks
   - `comfort.js` — ⚙️ Comfort: reduced motion (`window.CALM`), text size, high contrast, settings search, back up / restore saved data
   - `roadside.js` — sidewalks, curbs, poles and street lights near the car; ⚙️ Asphalt roads
+  - `trees.js` — how every tree looks: shaped trunks and branches, see-through leaves by season, soft shadows, flat pictures far off; the holiday lights hang on its branches
   - `parktrees.js` — right-of-way trees between curb and sidewalk on residential streets (clear of corners, driveways, lamps), bare branches in winter, and front-yard evergreens
   - `holiday.js` — Christmas lights from Thanksgiving to January 15 (roofs, windows, garages, porches, wrapped trees) and yard uplights all year; ⚙️ View → Holiday lights
   - `roadlabels.js` — hides road-name labels and route shields (performance; `ydRoadLabels=1` brings them back)

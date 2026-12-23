@@ -53,13 +53,13 @@ const put=(a,x,y,z,c,k)=>{ const q=RGB[c]; k=k==null?1:k; a.push(x,y,z,q[0]*k,q[
 /* bulbs every `step` m along a straight run; i carries the colour count on from run to run */
 function string(a,p,q,step,col,i,test){ const L=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]), n=Math.max(1,Math.round(L/step));
   for(let k=0;k<=n;k++){ const t=k/n, x=p[0]+(q[0]-p[0])*t, y=p[1]+(q[1]-p[1])*t; if(test&&!test(x,y)) continue; put(a,x,y,p[2]+(q[2]-p[2])*t,col(i),1); i++; } return i; }
-/* a string wound round a limb (a polyline), `turns` times a metre at radius r */
-function wrap(a,pts,r,turns,step,col,i){ let ph=0;
-  for(let s=1;s<pts.length;s++){ const p=pts[s-1], q=pts[s], dx=q[0]-p[0], dy=q[1]-p[1], dz=q[2]-p[2], L=Math.hypot(dx,dy,dz)||1;
+/* a string wound round a limb (a polyline), `turns` times a metre at radius r0, or lying on the bark where r0 is a list: how thick the limb is at each point */
+function wrap(a,pts,r0,turns,step,col,i){ let ph=0;
+  for(let s=1;s<pts.length;s++){ const ra=r0.length?r0[s-1]+.035:r0, rb=r0.length?r0[s]+.035:r0, r=(ra+rb)/2, p=pts[s-1], q=pts[s], dx=q[0]-p[0], dy=q[1]-p[1], dz=q[2]-p[2], L=Math.hypot(dx,dy,dz)||1;
     let ux=-dy, uy=dx, uz=0; const ul=Math.hypot(ux,uy); if(ul<1e-3){ ux=1; uy=0; } else { ux/=ul; uy/=ul; }
     const vx=(dy*uz-dz*uy)/L, vy=(dz*ux-dx*uz)/L, vz=(dx*uy-dy*ux)/L;
     const circ=Math.hypot(6.283*r*turns,1), n=Math.max(1,Math.round(L*circ/step));
-    for(let k=0;k<n;k++){ const t=k/n, a2=ph+t*L*turns*6.283, c=Math.cos(a2)*r, sn=Math.sin(a2)*r;
+    for(let k=0;k<n;k++){ const t=k/n, a2=ph+t*L*turns*6.283, rt=ra+(rb-ra)*t, c=Math.cos(a2)*rt, sn=Math.sin(a2)*rt;
       put(a,p[0]+dx*t+ux*c+vx*sn,p[1]+dy*t+uy*c+vy*sn,p[2]+dz*t+vz*sn,col(i),1); i++; }
     ph+=L*turns*6.283; }
   return i; }
@@ -149,25 +149,27 @@ function evergreenLights(B,s,sp){
   for(let k=0;k<n;k++){ const t=k/n, a=t*turns*6.283, r=s.r*(1-t*.85)+.07, z=.3+(s.h-.3)*t; put(B.small,s.x+Math.cos(a)*r,s.y+Math.sin(a)*r,z,col(k),1); }
   put(B.big,s.x,s.y,s.h+.08,WHITE,1);
 }
-/* draped: one string laid round the outside of the branches, climbing from the lowest limbs to the top in loose loops,
-   hanging a little between the places where it rests on them */
-function drape(a,t,col){
-  const limbs=t.sk.limbs.slice(2), lo=t.sk.fork+.25, hi=t.sk.H-.35, TAU=6.283;
-  const arms=limbs.map(l=>{ const e=l.p[l.p.length-1]; return {a:Math.atan2(e[1],e[0]),r:Math.hypot(e[0],e[1])}; });
-  const reach=arms.reduce((m,l)=>Math.max(m,l.r),0), loops=3+rnd(t.seed,321)*1.5, a0=rnd(t.seed,323)*TAU;
-  const at=u=>{ const g=a0+u*loops*TAU;                              /* u 0..1 from the bottom loop to the top */
-    let near=0, w=0; for(const l of arms){ const k=Math.pow(Math.max(0,Math.cos(g-l.a)),4)+.05; near+=l.r*k; w+=k; }
-    const r=(.55*reach+.45*near/w)*(1-.78*u)+.12, sag=Math.abs(Math.sin(u*loops*Math.PI*5))*.2*(1-u*.6);
-    return [Math.cos(g)*r,Math.sin(g)*r,lo+(hi-lo)*u-sag]; };
-  let p=at(0), i=0; const N=Math.round(loops*40);
-  for(let k=1;k<=N;k++){ const q=at(k/N), L=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]); if(L<.17&&k<N) continue;
-    const n=Math.max(1,Math.round(L/.17)); for(let j=0;j<n;j++){ const u=j/n; put(a,p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,p[2]+(q[2]-p[2])*u,col(i),1); i++; } p=q; }
+/* draped: one string going round and up through the crown, laid over each branch it meets on the way (points: garland()) and hanging a little
+   between them (owner 2026-12-23: the new trees "keep the christmas lights concept on them") */
+function garland(t){
+  const K=t.sk, TAU=6.283, all=K.limbs.slice(2).concat(K.twigs||[]), lo=K.fork+.2, hi=K.H-.3, loops=4+rnd(t.seed,321)*1.5, a0=rnd(t.seed,323)*TAU, reach=all.reduce((m,l)=>Math.max(m,...l.p.map(q=>Math.hypot(q[0],q[1]))),0), hits=[];
+  for(const l of all) for(let n=1;n<l.p.length;n++){ const p=l.p[n-1], q=l.p[n];
+    for(let k=0;k<5;k++){ const f=(k+.5)/5, x=p[0]+(q[0]-p[0])*f, y=p[1]+(q[1]-p[1])*f, z=p[2]+(q[2]-p[2])*f, r=Math.hypot(x,y), u=(z-lo)/(hi-lo); if(u<0||u>1||r<reach*.38*(1-u*.7)) continue;
+      /* the turn of the string that passes this side of the tree nearest this height */
+      const g=(((Math.atan2(y,x)-a0)%TAU)+TAU)%TAU/TAU, turn=Math.round(u*loops-g), w=(g+turn)/loops; if(w<0||w>1) continue; const off=Math.abs(w-u)*(hi-lo); if(off<.32) hits.push({w,off:off-r*.12,p:[x,y,z+.05]}); } }
+  hits.sort((a,b)=>a.w-b.w); const out=[], gap=.085/loops;
+  for(const h of hits){ const e=out[out.length-1]; if(!e||h.w-e.w>gap) out.push(h); else if(h.off<e.off) out[out.length-1]=h; }
+  return out.map(h=>h.p).concat([[K.limbs[1].p[K.limbs[1].p.length-1][0],K.limbs[1].p[K.limbs[1].p.length-1][1],hi+.1]]); }
+function drape(a,t,col){ const P=garland(t); let i=0;
+  for(let k=1;k<P.length;k++){ const p=P[k-1], q=P[k], L=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]), r0=Math.hypot(p[0],p[1]), r1=Math.hypot(q[0],q[1]), n=Math.max(1,Math.round(L*1.06/.17)), sag=Math.min(.3,L*.1);
+    for(let j=0;j<n;j++){ const u=j/n, b=4*u*(1-u); let x=p[0]+(q[0]-p[0])*u, y=p[1]+(q[1]-p[1])*u; const r=Math.hypot(x,y)||1, w=1+Math.max(0,(r0+(r1-r0)*u)*.8/r-1)*(r>.25?1:0);   /* a long reach stays outside the trunk */
+      put(a,x*w,y*w,p[2]+(q[2]-p[2])*u-sag*b,col(i),1); i++; } }
 }
 /* a parkway tree: strings up the trunk and round the branches, and sometimes an uplight at its foot */
 /* Delta Sonic overdoes it in blue (owner 2026-12-18): every tree and bush on their lots, a deep blue (js/enh/dslights.js
    plants them) */
 function blueTree(t){ const B=bag(), limbs=t.sk.limbs, one=cyc([DEEP]);
-  wrap(B.small,limbs[0].p,.21,3.6,.14,one,0); for(let n=1;n<limbs.length;n++) wrap(B.small,limbs[n].p,.11,2.6,.19,one,0); drape(B.small,t,one); return B; }
+  wrap(B.small,limbs[0].p,limbs[0].r||.21,3.6,.14,one,0); for(let n=1;n<limbs.length;n++) wrap(B.small,limbs[n].p,limbs[n].r||.11,2.6,.19,one,0); drape(B.small,t,one); return B; }
 function blueBush(s){ const B=bag(), n=Math.round(s.h*70), one=cyc([DEEP]);
   for(let k=0;k<n;k++){ const t=k/n, a=t*7*6.283, r=s.r*(1-t*.8)+.08, z=.15+(s.h-.15)*t; put(B.small,Math.cos(a)*r,Math.sin(a)*r,z,one(k),1); }
   return B; }
@@ -181,9 +183,9 @@ function treeLights(t,house,season){
   const D=TREE[d], limbs=t.sk.limbs, trunkOnly=uni==null&&rnd(seed,315)<.18;
   /* two ways of doing the branches: wound tight along each one, or draped round the outside (a unified street all the same) */
   const draped=uni!=null?rnd(nk(t.street),35)<.5:rnd(seed,317)<.4;
-  wrap(B.small,limbs[0].p,.21,3.2,.13,D.trunk,0);
+  wrap(B.small,limbs[0].p,limbs[0].r||.21,3.2,.13,D.trunk,0);
   if(!trunkOnly&&draped) drape(B.small,t,D.limb);
-  else if(!trunkOnly){ let i=0; for(let n=1;n<limbs.length;n++) i=wrap(B.small,limbs[n].p,.1,2,.17,D.limb,i); }
+  else if(!trunkOnly){ let i=0; for(let n=1;n<limbs.length;n++) i=wrap(B.small,limbs[n].p,limbs[n].r||.1,2,.17,D.limb,i); }
   return B;
 }
 
@@ -286,5 +288,5 @@ onReady(function holidayPick(){
   paint();
 });
 SCALE.on(r=>{ if(H.o) H.o[0]*=r; });
-window.HOLIDAY={wants,inSeason,state:H,build,get level(){ return level; },setLevel(v){ if(v in RATE){ level=v; H.cache.clear(); was=''; } }};
+window.HOLIDAY={garland,wants,inSeason,state:H,build,get level(){ return level; },setLevel(v){ if(v in RATE){ level=v; H.cache.clear(); was=''; } }};
 })();

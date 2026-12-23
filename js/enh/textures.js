@@ -143,7 +143,8 @@ function addTextureLayers(){
         !/^(mk|tx|sg|nav|trail|lu|lc)-/.test(l.id))                    // only the style's own roads, not our markings
       .forEach(l=>{ const i=cur.indexOf(l.id), next=cur[i+1];
         const c={id:'tx-asph-'+l.id,type:'line',source:l.source,'source-layer':l['source-layer'],minzoom:Math.max(l.minzoom||0,14),
-          layout:{'line-cap':(l.layout&&l.layout['line-cap'])||'butt','line-join':'round'},paint:{'line-pattern':'tx-asphalt','line-width':l.paint['line-width'],'line-opacity':.45}};
+          layout:{'line-cap':'butt','line-join':'round'},   /* straight ends: round a road's end the picture is smeared, a streaky patch on every road it joins (owner 2026-12-23) */
+          paint:{'line-pattern':'tx-asphalt','line-width':l.paint['line-width'],'line-opacity':.45}};
         if(l.filter) c.filter=/service_track/.test(l.id)?['all',l.filter,['!=',['get','class'],'track']]:l.filter; if(l.maxzoom) c.maxzoom=l.maxzoom;
         add(c,next&&map.getLayer(next)?next:undefined); });
   });
@@ -169,7 +170,8 @@ window.TXLOT={name:lotImg, apply(){ const img=lotImg();
   for(const id of ['pk-stalls','pk-padtx']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-pattern',img); });
   const on=img!=='tx-parking';
   for(const id of ['pk-base','pk-pad']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-color',on?'#434548':'#5f6368'); });
-  for(const [id,c] of [['pk-curb','#b9bcc0'],['pk-gcurb','#c9c7c0']]) safe('lot-curb',()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'line-color',on?'#a8a79f':c); }); }};
+  const lane=map.getLayer('road_service_track_casing')&&map.getPaintProperty('road_service_track_casing','line-color'), c=on?'#a8a79f':typeof lane==='string'?lane:'#b9bcc0';   /* as a lane's own curb: they run on into each other */
+  for(const id of ['pk-curb','pk-gcurb']) safe('lot-curb',()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'line-color',c); }); }};
 
 /* the style's own ground fills that our opaque textures cover completely (same source layer, same classes): they were drawn
    first and then painted over, every frame and once per terrain tile (~6 ms and ~90k triangles a frame in Yorkville).

@@ -9,8 +9,8 @@
       Side streets have the most, highways the least. The map doesn't know where real ones are.
    3. One finish where surfaces meet (owner 2026-12-22: "the parking spaces don't blend in with the aisle … make sure that the roads and lots
       blend together … also, can we do this with sidewalks and curbs and grass?"). Lots carry the same asphalt as the service roads (picture
-      rw-lot, textures.js TXLOT). A lane through a lot is a service road with curbs of its own: `rw-skin` lays plain lot asphalt over it,
-      curbs and all, wherever it runs inside a lot. Sidewalks and curbs get concrete pictures whose edges are ragged, so grass creeps over
+      rw-lot, textures.js TXLOT). A lane through a lot is a service road with curbs of its own: `rw-skin` lays the lot's own asphalt over
+      it (the same fill pattern, so its stones run on without a seam), and over its curb on each side where the lot goes on beside it. Sidewalks and curbs get concrete pictures whose edges are ragged, so grass creeps over
       them, and a soft strip of soil (rw-soil-*) lies under them where they meet the grass.
    Not on Graphics Low (but for the lanes in lots), nor with ⚙️ Asphalt roads off. Off with localStorage ydRoadWear=0. window.ROADWEAR = {on, look, n, ms, apply(asphalt)} */
 (()=>{
@@ -67,6 +67,8 @@ function paint(rgb,seed){ const W=512, H=16, d=new Uint8ClampedArray(W*H*4); for
     const a=p<.025?.4:q<.07?.55:.9-.16*hash(x>>5,3,seed); d[i]=rgb[0]; d[i+1]=rgb[1]; d[i+2]=rgb[2]; d[i+3]=255*a*(e?.7:1); } return new ImageData(d,W,H); }
 
 /* ---------- 2. what stands out, near you ---------- */
+const LANE=2.25, WIDE=2.42, LOOK=2.45;                            // a lane's half width, with its curb (roads.js), and just past it: metres from the centre line
+const segNear=(a,b)=>{ const dx=b[0]-a[0], dy=b[1]-a[1], t=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/(dx*dx+dy*dy||1))); return Math.hypot(a[0]+dx*t,a[1]+dy*t); };
 const HALF={minor:4,tertiary:5,secondary:5,primary:6,trunk:6,motorway:7};
 const LOTS={minor:1,tertiary:.7,secondary:.55,primary:.4,trunk:.35,motorway:.2};   // how many cracks and patches
 const EDGE={secondary:4.55,primary:5.4,trunk:5.4,motorway:6.2};                    // white edge line, metres from the centre
@@ -74,9 +76,8 @@ function* build(){
   const src=map.getSource('roads-smooth'), fs=src&&src._data&&src._data.features; if(!fs||!map.getSource(SRC)){ RW.at=null; return; }
   const t0=performance.now(), lng0=S.lng, lat0=S.lat, kx=111320*Math.cos(lat0*Math.PI/180), ky=111320, R=Q3(110,150,230), low=QL===0, out=[], J=(window.CORNERS&&CORNERS.list||[]).map(o=>[(o.at[0]-lng0)*kx,(o.at[1]-lat0)*ky,o.x]);
   const back=(x,y)=>[lng0+x/kx,lat0+y/ky], put=(t,type,c,p)=>out.push({type:'Feature',properties:Object.assign({t},p),geometry:{type,coordinates:c}});
-  const LB=(window.PARKING?PARKING.state.polys:[]).map(o=>o.b).filter(b=>(b[0]-lng0)*kx<R&&(b[2]-lng0)*kx>-R&&(b[1]-lat0)*ky<R&&(b[3]-lat0)*ky>-R);   // the lots near you
-  const inLot=(x,y)=>LB.some(b=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3])&&PARKING.at(x,y);
-  const beside=(x,y)=>inLot(x,y)||!!(LB.length&&window.PARKING.paved&&(PARKING.paved(x,y)||PARKING.curbAt(x,y)));   // paved as part of a lot, or the lot's own curb runs here (js/enh/lotshape.js)
+  const LB=(window.PARKING?PARKING.state.pave||[]:[]).concat(window.PARKING?PARKING.state.polys:[]).map(o=>o.b).filter(b=>(b[0]-lng0)*kx<R&&(b[2]-lng0)*kx>-R&&(b[1]-lat0)*ky<R&&(b[3]-lat0)*ky>-R);   // the lots near you
+  const open=(x,y)=>LB.some(b=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3])&&PARKING.open(x,y);                  // the lot's pavement (js/enh/lotshape.js), as drawn
   const CX=1.2e-4, CY=9e-5; let n=0;                                               // about 10 m squares of ground, one chance each
   for(const f of fs){ if(++n%200===0) yield; const p=f.properties||{}, half=low?0:HALF[p.class]; if(p.class==='service'&&!p.brunnel){ yield* skin(f,p); continue; } if(!half||p.brunnel==='tunnel'||+p.ramp===1) continue;
     const c=f.geometry.coordinates; if(f.geometry.type!=='LineString') continue;
@@ -93,15 +94,28 @@ function* build(){
         const e=run[run.length-1]; if(!e||q===m||Math.hypot(x-e[0],y-e[1])>4) run.push([x,y,ux,uy]);
         const g0=Math.floor((lng0+x/kx)/CX), g1=Math.floor((lat0+y/ky)/CY), g=g0+','+g1; if(g!==cell){ flush(); cell=g; } walk.push([x,y,ux,uy,g0,g1]); } }
     endRun(); flush(); }
-  /* a lane through or along a lot: plain asphalt over it and its curbs, where the lot is paved up to it or its curb runs there;
-     where that is so on one side only, just that side's curb goes and the other keeps it against the grass */
-  function* skin(f,p){ const c=f.geometry.coordinates, aisle=p.service==='parking_aisle'; if(f.geometry.type!=='LineString') return; let run=[], is=0, k=0;
-    const end=()=>{ if(run.length>1){ if(is===3) put('skin','LineString',run.map(q=>[q[0],q[1]]),{w:aisle?4.6:4.82}); else { const s=is===1?1.71:-1.71; put('skin','LineString',run.map(q=>[q[0]+q[2]*s/kx,q[1]+q[3]*s/ky]),{w:1.4}); } } run=[]; };
-    for(let i=1;i<c.length;i++){ const dx=(c[i][0]-c[i-1][0]), dy=(c[i][1]-c[i-1][1]), l=Math.hypot(dx*kx,dy*ky)||1, nx=dy*ky/l, ny=-dx*kx/l, m=Math.max(1,Math.ceil(l/1.5));
-      for(let q=0;q<m;q++){ if(++k%25===0) yield; const x=c[i-1][0]+dx*(q+.5)/m, y=c[i-1][1]+dy*(q+.5)/m, far=Math.abs(x-lng0)*kx>R||Math.abs(y-lat0)*ky>R,
-          now=far?0:aisle?3:(beside(x+nx*2.6/kx,y+ny*2.6/ky)?1:0)|(beside(x-nx*2.6/kx,y-ny*2.6/ky)?2:0); if(now!==is){ end(); is=now; } if(!now) continue;
-        if(!run.length) run.push([c[i-1][0]+dx*q/m,c[i-1][1]+dy*q/m,nx,ny]); const e=[c[i-1][0]+dx*(q+1)/m,c[i-1][1]+dy*(q+1)/m,nx,ny]; if(q&&run.length>1) run[run.length-1]=e; else run.push(e); } }
-    end(); }
+  /* a lane through or along a lot: the lot's asphalt over it. Its curb is covered on the sides where the lot is open to it and nowhere else: the
+     lot's own curb runs on the lane's (parking.js LANE), so one simply becomes the other. Where the lane leaves the lots the finish fades out. */
+  function* skin(f,p){ if(f.geometry.type!=='LineString'||!LB.length) return; const aisle=p.service==='parking_aisle', P=[], at=[0]; let k=0;
+    for(const q of f.geometry.coordinates){ const x=(q[0]-lng0)*kx, y=(q[1]-lat0)*ky, e=P[P.length-1], h=e?Math.hypot(x-e[0],y-e[1]):1; if(h<.01) continue; if(e) at.push(at[at.length-1]+h); P.push([x,y]); }
+    if(P.length<2||!P.some((q,i)=>i&&segNear(P[i-1],q)<R)) return; const L=at[at.length-1], N=P.length-1, dir=i=>{ const h=at[i+1]-at[i]; return [(P[i+1][0]-P[i][0])/h,(P[i+1][1]-P[i][1])/h]; };
+    const U=P.map((_,i)=>{ if(!i||i===N) return dir(i?N-1:0); const a=dir(i-1), b=dir(i), h=Math.hypot(a[0]+b[0],a[1]+b[1]); if(h<.6) return b; const c=[(a[0]+b[0])/h,(a[1]+b[1])/h]; c.m=2/h; return c; });   // which way it runs at each point; m: how much longer the corner's offset is
+    let hint=0; const spot=s=>{ if(at[hint]>s) hint=0; while(hint<N-1&&at[hint+1]<s) hint++; const u=dir(hint), t=s-at[hint]; return [P[hint][0]+u[0]*t,P[hint][1]+u[1]*t,u]; };
+    const look=s=>{ const [x,y,u]=spot(s); if(Math.hypot(x,y)>R) return 0; const o=q=>open(...back(x+u[1]*q,y-u[0]*q)), m=(o(LOOK)?1:0)|(o(-LOOK)?2:0); return m||!aisle?m:4; };   // 1: open on the right, 2: on the left, 4: the finish alone
+    let run=[], s0=0, m0=look(0); const n=Math.max(1,Math.ceil(L/1.5));
+    for(let i=1;i<=n;i++){ if(++k%20===0) yield; const s=L*i/n, m=look(s); if(m===m0) continue; let a=L*(i-1)/n, b=s; for(let q=0;q<5;q++){ const c=(a+b)/2; if(look(c)===m0) a=c; else b=c; } run.push([s0,b,m0]); s0=b; m0=m; }
+    run.push([s0,L,m0]); if(!run.some(r=>r[2])) return;
+    run.forEach((r,i)=>{ if(!r[2]&&i&&i<run.length-1&&r[1]-r[0]<14) r[2]=4; });                          // a short stretch between two lots keeps the finish
+    const turn=aisle?[]:run.slice(1).map(r=>r[0]); run.forEach((r,i)=>{ if(r[2]) return; const w=Math.min(1.3,(r[1]-r[0])/3); if(i) run[i-1][1]=r[0]+=w; if(i<run.length-1) run[i+1][0]=r[1]-=w; });   // turn: where a side opens or closes
+    /* how far out the asphalt goes at s on one side. Where the lot's curb leaves the lane's in a curve, up to that curb: it keeps its width */
+    const cover=(s,sg,m)=>{ if(aisle) return LANE; if(!turn.some(t=>Math.abs(t-s)<1.35)) return m?WIDE:LANE; const [x,y,u]=spot(s), o=q=>open(...back(x+u[1]*q*sg,y-u[0]*q*sg)); if(o(2.52)) return WIDE; let a=LANE, b=2.52; for(let q=0;q<4;q++){ const c=(a+b)/2; if(o(c)) a=c; else b=c; } return Math.max(LANE,Math.min(WIDE,a-.09)); };
+    const lay=(a,b,m,o)=>{ if(b-a<.01) return; const A=[], B=[], put2=(s,x,y,u,e)=>{ const c=u.m||1, w=o<1?LANE:cover(s,1,m&1)*c, v=o<1?LANE:cover(s,-1,m&2)*c; A.push(back(x+u[1]*w+u[0]*e,y-u[0]*w+u[1]*e)); B.push(back(x-u[1]*v+u[0]*e,y+u[0]*v+u[1]*e)); };
+      const past=(s,d)=>{ const [x,y,u]=spot(s); return (s<=0||s>=L)&&!aisle&&open(...back(x+u[0]*LOOK*d,y+u[1]*LOOK*d))?WIDE*d:0; };   // it ends in the middle of a lot: over its round end too
+      const at2=[]; for(let i=1;i<N;i++) if(at[i]>a+.01&&at[i]<b-.01) at2.push([at[i],i]); if(o===1) for(const t of turn) for(let q=-9;q<=9;q++) if(t+q*.13>a+.01&&t+q*.13<b-.01) at2.push([t+q*.13,0]); at2.sort((p,q)=>p[0]-q[0]);
+      put2(a,...spot(a),past(a,-1)); for(const [s,i] of at2) i?put2(s,P[i][0],P[i][1],U[i],0):put2(s,...spot(s),0); put2(b,...spot(b),past(b,1));
+      const r=A.concat(B.reverse()); r.push(r[0]); put('skin','Polygon',[r],o<1?{o}:{}); };
+    for(let i=0;i<run.length;i++){ const [a,b,m]=run[i]; if(++k%20===0) yield; if(m){ lay(a,b,m,1); continue; } const h=(b-a)/2;
+      if(i) for(let q=0;q<5&&q<h;q++) lay(a+q,Math.min(a+q+1,a+h),0,.84-q*.17); if(i<run.length-1) for(let q=0;q<5&&q<h;q++) lay(Math.max(b-q-1,b-h),b-q,0,.84-q*.17); } }
   function place(w,half,lots,cls){ const [x,y,ux,uy,a,b]=w[w.length>>1]; lots*=.35+1.1*hash(Math.floor(a/45),Math.floor(b/45),9);   // some neighbourhoods were repaved lately (about 450 m squares)
     const r=k=>hash(a,b,k), W=half-.35, at=(s,o)=>back(x+ux*s+uy*o,y+uy*s-ux*o), roll=r(1),
       drift=(k,q)=>{ const i=Math.floor(q), f=q-i, g=f*f*(3-2*f); return hash(a,b,k+i)*(1-g)+hash(a,b,k+i+1)*g-.5; };   // wanders smoothly, -.5 to .5
@@ -118,6 +132,7 @@ function layers(){
   for(const k in IM) map.addImage('rw-'+k,strip(KINDS[k],s+=10),{pixelRatio:1});
   map.addImage('rw-lot',lotPic(),{pixelRatio:1});
   map.addImage('rw-walk',concrete([180,179,172],512,64,1.6,0,.035,91),{pixelRatio:1}); map.addImage('rw-curb',concrete([168,167,159],512,128,8.9,3,.02,95),{pixelRatio:1}); map.addImage('rw-slab',concrete([180,179,172],128,128,3.6,0,.0001,99),{pixelRatio:1});
+  map.addImage('rw-lcurb',concrete([168,167,159],512,8,.15,1.6,.002,95),{pixelRatio:1});            // a lot's curb: the outer edge of rw-curb, a lane's
   map.addImage('rw-gut',concrete([128,127,121],512,128,8.6,3,.05,103,.55),{pixelRatio:1});          // its dark rim is the curb's shadow
   map.addImage('rw-curbc',concrete([168,167,159],128,128,3.6,0,.0001,107),{pixelRatio:1}); map.addImage('rw-gutc',concrete([128,127,121],128,128,3.6,0,.0001,109),{pixelRatio:1});
   map.addImage('rw-padc',grain(true,111),{pixelRatio:1}); map.addImage('rw-pada',grain(false,115),{pixelRatio:1});
@@ -134,10 +149,11 @@ function layers(){
   add({id:'rw-patch-rim',type:'line',filter:two,paint:{'line-color':H('#85817a','#111214'),'line-opacity':H(.75,.5),'line-width':mz(.055)}});
   add({id:'rw-crack',type:'line',filter:is('crack'),layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#131416','line-opacity':.72,'line-width':YD.mzE(['get','w'])}});
   add({id:'rw-edge',type:'line',filter:is('edge'),layout:{'line-join':'round'},paint:{'line-pattern':['match',['get','y'],1,'rw-yellow','rw-white'],'line-width':mz(.13,.6)}});
+  const O=['coalesce',['get','o'],1];
   /* lanes in lots: over the service roads, under driveway pads and sidewalks (buildings.js padLayer keeps those above) */
-  const L=map.getStyle().layers, sv=L.findIndex(l=>l.id==='tx-asph-road_service_track'), up=sv<0?before:(L[sv+1]||{}).id, W=YD.mzE(['get','w']);
-  map.addLayer({id:'rw-skin',type:'line',source:SRC,minzoom:15,filter:is('skin'),layout:{'line-join':'round'},paint:{'line-pattern':'rw-lot','line-width':W}},up);
-  map.addLayer({id:'rw-skin-snow',type:'line',source:SRC,minzoom:15,filter:is('skin'),layout:{'line-join':'round'},paint:{'line-color':'#f3f6fa','line-opacity':0,'line-width':W}},up);   // the snow on the lot (js/enh/snowcover.js snow-ground) lies under the roads: the lanes need their own
+  const L=map.getStyle().layers, sv=L.findIndex(l=>l.id==='tx-asph-road_service_track'), up=sv<0?before:(L[sv+1]||{}).id;
+  map.addLayer({id:'rw-skin',type:'fill',source:SRC,minzoom:15,filter:is('skin'),paint:{'fill-pattern':'rw-lot','fill-opacity':O,'fill-antialias':false}},up);
+  map.addLayer({id:'rw-skin-snow',type:'fill',source:SRC,minzoom:15,filter:is('skin'),paint:{'fill-color':'#f3f6fa','fill-opacity':0,'fill-antialias':false}},up);   // the snow on the lot (js/enh/snowcover.js snow-ground) lies under the roads: the lanes need their own
   /* soil and thin grass beside the concrete, under every road and sidewalk */
   const first=(L.find(l=>/^(road|tunnel|bridge)_/.test(l.id)&&l.type==='line')||{}).id, soil=(id,l,w)=>map.addLayer(Object.assign({id,type:'line',minzoom:16,layout:{'line-join':'round'},paint:{'line-color':'#4d4a2c','line-opacity':.55,'line-width':w,'line-blur':mz(.55)}},l),first);
   soil('rw-soil-road',{source:'roads-smooth',filter:['match',['get','class'],['minor','tertiary','secondary','primary','trunk','motorway'],['!',['has','brunnel']],false]},YD.mzE(['match',['get','class'],['tertiary','secondary'],12,['primary','trunk'],14,'motorway',16.5,10]));
@@ -163,6 +179,7 @@ RW.apply=v=>{ RW.look=v; for(const l of map.getStyle().layers) if(/^tx-asph-/.te
   const c=v&&QL>0, pic=(id,k,p)=>safe('concrete',()=>{ if(map.getLayer(id)) map.setPaintProperty(id,k,c?p:undefined); });
   for(const id of ['rs-walk','rs-mwalk','rs-fw']) pic(id,'line-pattern','rw-walk');
   for(const id of ['road_service_track_casing','road_minor_casing','road_link_casing','road_secondary_tertiary_casing','road_trunk_primary_casing','road_motorway_casing','road_motorway_link_casing']) pic(id,'line-pattern','rw-curb');
+  for(const id of ['pk-curb','pk-gcurb']) pic(id,'line-pattern','rw-lcurb');
   pic('rw-gutter','line-pattern','rw-gut'); pic('rc-gut','fill-pattern','rw-gutc'); pic('rc-curb','fill-pattern','rw-curbc'); pic('glf-path','line-pattern','rw-walk');
   pic('rc-walk','fill-pattern','rw-slab'); pic('rs-wslab','line-opacity',.35); };
 SCALE.on(()=>{ YD.cancel('road wear'); RW.at=null; });
@@ -170,9 +187,9 @@ onReady(function roadWear(){ if(window.SMOOTH&&SMOOTH.on) layers(); });
 onTick(600,function roadWearTick(){ if(!RW.on||flying()) return;
   if(RW.q!==QL){ RW.q=QL; RW.at=null; RW.apply(RW.look); }
   const sg=map.getLayer('snow-ground'), sn=sg&&map.getLayoutProperty('snow-ground','visibility')!=='none'?+map.getPaintProperty('snow-ground','fill-opacity')||0:0;
-  if(sn!==RW.snow){ RW.snow=sn; safe('snow on lot lanes',()=>{ map.setPaintProperty('rw-skin-snow','line-opacity',sn); map.setLayoutProperty('rw-skin-snow','visibility',sn&&RW.look?'visible':'none'); }); }
+  if(sn!==RW.snow){ RW.snow=sn; safe('snow on lot lanes',()=>{ map.setPaintProperty('rw-skin-snow','fill-opacity',sn?['*',sn,['coalesce',['get','o'],1]]:0); map.setLayoutProperty('rw-skin-snow','visibility',sn&&RW.look?'visible':'none'); }); }
   if(!RW.fw&&map.getLayer('rs-fw')){ RW.fw=true; safe('soil by the mapped walks',RW.walks); RW.apply(RW.look); }               // the mapped sidewalks' layer comes a little later
-  { const k=(map.getLayer('drive-pads')?1:0)+(map.getLayer('gas-pad')?2:0)+(map.getLayer('glf-path')?4:0); if(k!==RW.pk){ RW.pk=k; safe('pad grain',RW.pads); RW.apply(RW.look); } }   // these come when there are any
+  { const k=(map.getLayer('drive-pads')?1:0)+(map.getLayer('gas-pad')?2:0)+(map.getLayer('glf-path')?4:0)+(map.getLayer('pk-curb')?8:0); if(k!==RW.pk){ RW.pk=k; safe('pad grain',RW.pads); RW.apply(RW.look); } }   // these come when there are any
   const list=window.CORNERS&&CORNERS.list, lots=window.PARKING?PARKING.state.polys.length+':'+(PARKING.state.shapeN||0):0, moved=RW.at?meters(RW.at[1],RW.at[0],S.lat,S.lng):1e9; if(moved<50&&RW.keys===SMOOTH.keys&&RW.list===list&&RW.lots===lots) return;
   RW.at=[S.lng,S.lat]; RW.keys=SMOOTH.keys; RW.list=list; RW.lots=lots; job('road wear',build,true); });
 })();

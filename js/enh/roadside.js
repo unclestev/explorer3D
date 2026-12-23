@@ -164,6 +164,7 @@ function footways(){
 }
 
 function* build(){
+  const TR=window.TREES&&TREES.ok?[]:null;
   if(typeof roadGeo!=='object') return;
   if(!roadGeo.segs||meters(roadGeo.lat,roadGeo.lng,S.lat,S.lng)>300||performance.now()-roadGeo.t>8000) rebuildRoadGeo();
   const segs=roadGeo.segs, G0={lng:roadGeo.lng,lat:roadGeo.lat,t:roadGeo.t}, at0=[S.lng,S.lat]; let ny0=0;   /* this run's own origin: the game may read its roads again before the run ends */ if(!segs||!segs.length) return;
@@ -212,7 +213,7 @@ function* build(){
       if(gfx('tree')>0) each(26,13,(px,py,d)=>{ const h0=hash(lid,Math.round(d)); if(h0>.28) return; const sd=h0<.14?1:-1, off=half+5+hash(Math.round(d),lid)*7;
         const x=px+nx*sd*off, y=py+ny*sd*off; if(!ok(x,y,s,3)) return; const q=L(x,y);
         if(typeof roadClear==='function'&&roadClear(q[0],q[1])<2.5) return;   // clear of every street's drawn edge too
-        treeFeats(q[0],q[1],hash(lid+1,Math.round(d)),.95,Math.hypot(x-ox,y-oy)<TREE_NEAR(),out); });   // game.js: round trunk, limbs, leafy crown
+        if(TR) TR.push(TREES.tree(q[0],q[1],hash(lid+1,Math.round(d)),.95)); else treeFeats(q[0],q[1],hash(lid+1,Math.round(d)),.95,Math.hypot(x-ox,y-oy)<TREE_NEAR(),out); });   // game.js: round trunk, limbs, leafy crown
     } else {
       // street lights: one side, arm out over the road, lamp lit after dark
       const big=/trunk|primary|secondary/.test(cls), stepL=big?38:52;
@@ -266,7 +267,7 @@ function* build(){
         if(run&&run.length>1) out.push(Line(run.map(q=>L(q[0],q[1])),{k:'mwalk'})); } } }catch(e){ console.warn('[sidewalks]',e); }
   yield;
   RS.n=out.length; RS.obs=obs.map(([x,y,r])=>{ const q=L(x,y); return [q[0]*MLNG,q[1]*MLAT,r]; });   // street lights, hydrants and mailboxes, for the parking sensors (m)
-  const src=map.getSource('roadside'); if(src) src.setData({type:'FeatureCollection',features:out});
+  if(TR) TREES.set('road',TR); const src=map.getSource('roadside'); if(src) src.setData({type:'FeatureCollection',features:out});
   RS.at=at0; RS.geoT=G0.t; dirty=true;
   if(window.PARKWAY) safe('parkway spots',()=>PARKWAY.offer(SPOTS));
 }

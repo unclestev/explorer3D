@@ -20,7 +20,7 @@ const SRC='roads-smooth', DEV=1.8, MIN_TURN=.6*Math.PI/180, STEP=4*Math.PI/180;
 let on=true; try{ on=localStorage.getItem('ydSmooth')!=='0'; }catch(e){}
 const KID=new Map();                                             // road properties -> short id, for joining
 const SM={on:false, vec:null, cache:new Map(), keys:'', t:0, want:false, n:0, ms:0};
-window.SMOOTH=SM;
+window.SMOOTH=SM; SM.joinEnds=joinEnds;
 
 /* ---------- geometry ---------- */
 const tileBox=(z,x,y)=>{ const n=2**z, lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI;
@@ -96,6 +96,33 @@ function* join(items,exact){
     out.push({k:it.k,p:it.p,c}); }
   return out;
 }
+/* Where a road ends on another one, its end is put exactly on that road's line as drawn (owner 2026-12-23: a dark bump on the curb where a
+   lot's lane begins). The tiles are simplified, so a side lane's last point lies up to ~.7 m off the line it joins, and a bend rounded above
+   moves up to DEV away from it. Roads have round ends as wide as themselves: an end past the line stuck out over the far curb.
+   items: {p,c: as drawn,raw: as in the tile}; only ends that lie on the other road in the tile data (NEAR m) are moved. Changes it.c. */
+const JOINS=/^(motorway|trunk|primary|secondary|tertiary|minor|service|track)$/, NEAR=1.2, CELLJ=40;
+function* joinEnds(items,lat0){
+  const kx=111320*Math.cos(lat0*Math.PI/180), ky=111320, L=items.filter(o=>JOINS.test(o.p.class)&&o.c.length>1); if(!L.length) return;
+  const o0=L[0].c[0], M=p=>[(p[0]-o0[0])*kx,(p[1]-o0[1])*ky], back=p=>[o0[0]+p[0]/kx,o0[1]+p[1]/ky], G=new Map(); let n=0;
+  for(const o of L){ if(++n%40===0) yield; o.R=o.raw.map(M); o.C=o.c.map(M); o.lv=(o.p.brunnel||'')+(o.p.layer||0);
+    for(const w of ['R','C']) for(let i=1;i<o[w].length;i++){ const [a,b]=[o[w][i-1],o[w][i]], s={o,i,a,b}; for(let x=Math.floor((Math.min(a[0],b[0])-4)/CELLJ);x<=Math.floor((Math.max(a[0],b[0])+4)/CELLJ);x++) for(let y=Math.floor((Math.min(a[1],b[1])-4)/CELLJ);y<=Math.floor((Math.max(a[1],b[1])+4)/CELLJ);y++){ const k=w+x+','+y; let l=G.get(k); if(!l) G.set(k,l=[]); l.push(s); } } }
+  const cell=(w,p)=>G.get(w+Math.floor(p[0]/CELLJ)+','+Math.floor(p[1]/CELLJ))||[], D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),
+    foot=(p,s)=>{ const dx=s.b[0]-s.a[0], dy=s.b[1]-s.a[1], t=Math.max(0,Math.min(1,((p[0]-s.a[0])*dx+(p[1]-s.a[1])*dy)/(dx*dx+dy*dy||1e-9))); return [s.a[0]+dx*t,s.a[1]+dy*t]; };
+  for(const o of L){ if(++n%25===0) yield; const N=o.R.length-1; if(D(o.R[0],o.R[N])<.05) continue;
+    for(const tail of [true,false]){ const E=o.R[tail?N:0]; let T=null, td=NEAR;                     // the road it ends on: somewhere along it, not at its end (two ends that meet share their point)
+      for(const s of cell('R',E)){ const q=s.o; if(q===o||q.lv!==o.lv) continue; const f=foot(E,s), d=D(E,f); if(d<td&&D(E,q.R[0])>.05&&D(E,q.R[q.R.length-1])>.05&&D(f,q.R[0])>.5&&D(f,q.R[q.R.length-1])>.5){ td=d; T=q; } }
+      if(!T) continue; const P=tail?o.C.slice():o.C.slice().reverse(), e=P[P.length-1], S=cell('C',e).filter(s=>s.o===T); if(!S.length) continue;
+      let cut=null, gone=0;                                                                           // past the line: cut off where it crosses
+      for(let i=P.length-1;i>0&&gone<8&&!cut;gone+=D(P[i],P[i-1]),i--) for(const s of S){ const rx=P[i][0]-P[i-1][0], ry=P[i][1]-P[i-1][1], sx=s.b[0]-s.a[0], sy=s.b[1]-s.a[1], den=rx*sy-ry*sx; if(Math.abs(den)<1e-9) continue;
+          const t=((s.a[0]-P[i-1][0])*sy-(s.a[1]-P[i-1][1])*sx)/den, u=((s.a[0]-P[i-1][0])*ry-(s.a[1]-P[i-1][1])*rx)/den; if(t>=0&&t<=1&&u>=0&&u<=1&&gone+(1-t)*Math.hypot(rx,ry)<4){ cut={i,p:[P[i-1][0]+rx*t,P[i-1][1]+ry*t]}; break; } }
+      if(cut){ P.length=cut.i; if(D(P[P.length-1],cut.p)<.02) P.pop(); P.push(cut.p); }
+      else { let f=null, fd=4; for(const s of S){ const q=foot(e,s), d=D(e,q); if(d<fd){ fd=d; f=q; } } if(!f||fd<.005) continue;            // short of it: on to the nearest point, straight ahead when that is close by
+        const b=P[P.length-2], h=D(b,e)||1, ux=(e[0]-b[0])/h, uy=(e[1]-b[1])/h; for(const s of S){ const sx=s.b[0]-s.a[0], sy=s.b[1]-s.a[1], den=ux*sy-uy*sx; if(Math.abs(den)<1e-9) continue; const t=((s.a[0]-e[0])*sy-(s.a[1]-e[1])*sx)/den, u=((s.a[0]-e[0])*uy-(s.a[1]-e[1])*ux)/den; if(t>0&&t<fd*2&&u>=0&&u<=1){ f=[e[0]+ux*t,e[1]+uy*t]; break; } }
+        P[P.length-1]=f; }
+      if(P.length<2||D(P[0],P[P.length-1])<.3) continue;
+      o.C=tail?P:P.reverse(); o.done=true; } }                                                         // the grid keeps the lines as they were, so the order doesn't matter
+  for(const o of L){ if(o.done) o.c=o.C.map(back); }
+}
 // one tile's roads: joined, smoothed, cut to the tile
 function* buildTile(z,x,y,feats){
   const items=[]; let n=0;
@@ -105,7 +132,9 @@ function* buildTile(z,x,y,feats){
     const p=Object.assign({},f.properties), j=JSON.stringify(p); let k=KID.get(j); if(k==null) KID.set(j,k=KID.size);
     for(const c of lines) if(c.length>1) items.push({k,p,c}); }
   const box=tileBox(z,x,y), out=[], step=z>=14?STEP:STEP*2.5;    // far-off, less detailed tiles: fewer points per bend
-  for(const it of yield* join(items,true)){ if(++n%40===0) yield; for(const c of clipLine(smoothLine(it.c,step),box)) out.push({k:it.k,p:it.p,c,cut:!!(c.cs||c.ce)}); }
+  const rows=[]; for(const it of yield* join(items,true)){ if(++n%40===0) yield; rows.push({k:it.k,p:it.p,raw:it.c,c:smoothLine(it.c,step)}); }
+  if(z>=14) yield* joinEnds(rows,box[1]);
+  for(const it of rows){ if(++n%40===0) yield; for(const c of clipLine(it.c,box)) out.push({k:it.k,p:it.p,c,cut:!!(c.cs||c.ce)}); }
   return out;
 }
 

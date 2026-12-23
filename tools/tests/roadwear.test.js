@@ -28,12 +28,25 @@ test('nothing is drawn across a junction, in a tunnel or on Graphics Low',()=>{ 
 test('asphalt roads off: the plain grain and no wear, back on again after',()=>{ build([road('minor',0)]); const W=c.ROADWEAR; A.strictEqual(out['tx-asph-road_minorline-pattern'],'rw-minor');
   W.apply(false); A.strictEqual(out['tx-asph-road_minorline-pattern'],'tx-asphalt'); A.strictEqual(out['rw-crackvisibility'],'none'); W.apply(true); A.strictEqual(out['rw-crackvisibility'],'visible'); });
 test('the game loads it after the smoothed roads and corners it reads',()=>{ const h=read('index.html'); A.ok(h.indexOf('corners.js')<h.indexOf('roadwear.js')&&h.indexOf('smooth.js')<h.indexOf('roadwear.js')); });
-test('a lane through a lot gets the lot\'s own asphalt over its curbs, as far as the lot goes; other driveways keep their curbs',()=>{ const [a,b]=[at(-30,-20),at(40,20)], lot=[a[0],a[1],b[0],b[1]];
-  c.PARKING={state:{polys:[{b:lot}]},at:(x,y)=>x>lot[0]&&x<lot[2]&&y>lot[1]&&y<lot[3]};
-  for(const ql of [0,2]){ const r=of(build([road('service',0),road('service',60)],{ql}),'skin'); A.strictEqual(r.length,1); const q=pts(r[0]).map(X); A.ok(Math.abs(Math.min(...q)+30)<1.6&&Math.abs(Math.max(...q)-40)<1.6,q.join()); }
-  const s=of(build([road('service',60,{service:'parking_aisle'})]),'skin'); A.strictEqual(s.length,1); delete c.PARKING; });
-test('a lane along a lot loses only the curb on the lot\'s side',()=>{ const e=at(0,62.4)[1]; c.PARKING={state:{polys:[{b:[-180,-90,180,90]}]},at:()=>false,curbAt:()=>false,paved:(x,y)=>y>e};   // the lane runs at 60 m, the lot starts just north of it
-  const r=of(build([road('service',60)]),'skin'); A.strictEqual(r.length,1); A.strictEqual(r[0].properties.w,1.4); delete c.PARKING; });
+const lots=(open,b=[-180,-90,180,90])=>{ c.PARKING={state:{polys:[{b}]},open}; }, full=r=>of(r,'skin').filter(f=>f.properties.o==null), span=(f,g)=>[Math.min(...pts(f).map(g)),Math.max(...pts(f).map(g))];
+const over=f=>{ const x=pts(f).filter(p=>Math.abs(Y(p))>2.35).map(X); return [Math.min(...x),Math.max(...x)]; };      // where it covers a curb (the road at 0 m)
+const close=(a,b,m)=>a.forEach((v,i)=>A.ok(Math.abs(v-b[i])<.12,(m||'')+' '+a.map(q=>q.toFixed(2))+' not '+b));
+test('a lane through a lot gets the lot\'s own asphalt over it and its curbs, as far as the lot goes; other driveways keep their curbs',()=>{ const [a,b]=[at(-30,-20),at(40,20)], lot=[a[0],a[1],b[0],b[1]]; lots((x,y)=>x>lot[0]&&x<lot[2]&&y>lot[1]&&y<lot[3],lot);
+  for(const ql of [0,2]){ const r=full(build([road('service',0),road('service',60)],{ql})); A.strictEqual(r.length,1); close(over(r[0]),[-30,40]); close(span(r[0],Y),[-2.42,2.42]); }
+  delete c.PARKING; });
+test('a lane along a lot loses only the curb on the lot\'s side',()=>{ const e=at(0,62.4)[1]; lots((x,y)=>y>e);   // the lane runs at 60 m, the lot starts at the outside of its curb
+  const r=full(build([road('service',60)])); A.strictEqual(r.length,1); close(span(r[0],Y),[57.75,62.42]); delete c.PARKING; });
+test('every stretch of a lane has its curb, or is open to the lot: the cover starts where the lot opens',()=>{ const o=at(-17.3,0)[0], o2=at(21.9,0)[0], e=at(0,0)[1]; lots((x,y)=>y>e&&x>o&&x<o2);
+  const r=full(build([road('service',0)])).filter(f=>span(f,Y)[1]>2.3); A.strictEqual(r.length,1); close(over(r[0]),[-17.3,21.9]); delete c.PARKING; });
+test('where the lot\'s curb curves away from a lane the cover follows it: the curb keeps its width, with no square tip',()=>{ const edge=x=>x<0?2.325:2.325+.8-Math.sqrt(Math.max(0,.64-x*x));   // a corner of .8 m radius starting at x = 0, then open
+  lots((x,y)=>{ const u=X([x,y]), v=Y([x,y]); return v<2.325&&v>-2.325||v>0&&(u>.8||v<edge(u)); }); const r=full(build([road('service',0)])).filter(f=>span(f,Y)[1]>2.3); A.strictEqual(r.length,1); let n=0;
+  for(const p of pts(r[0])){ const u=X(p), v=Y(p); if(v<2||u<-3||u>3) continue; n++; const inner=edge(Math.min(u,.8))-.075; A.ok(v<=Math.max(2.251,Math.min(2.421,inner+.02)),u.toFixed(2)+' '+v.toFixed(2)); if(u<.8) A.ok(Math.min(2.4,inner)-v<.05,'tip at '+u.toFixed(2)+' '+v.toFixed(2)); } A.ok(n>8,String(n)); delete c.PARKING; });
+test('the lot\'s finish fades out along a lane that leaves it, on the asphalt only, and a short stretch between two lots keeps it',()=>{ const a=at(-60,0)[0], b=at(-10,0)[0], d=at(0,0)[0], f=at(40,0)[0]; lots(x=>x>a&&x<b||x>d&&x<f);
+  const r=of(build([road('service',0)]),'skin'), fade=r.filter(q=>q.properties.o!=null); A.strictEqual(full({fs:r}).length,3); A.strictEqual(fade.length,10); for(const q of fade){ close(span(q,Y),[-2.25,2.25]); const [x0,x1]=span(q,X); A.ok(x1<-59.8||x0>39.8,x0+' '+x1); } delete c.PARKING; });
+test('a lane that ends in a lot has its round end covered',()=>{ lots(()=>true); const r=full(build([{type:'Feature',properties:{class:'service'},geometry:{type:'LineString',coordinates:[at(-20,0),at(10,0)]}}])); close(span(r[0],X),[-22.42,12.42]); delete c.PARKING; });
+test('a parking aisle gets the lot\'s finish on its asphalt; the curb beside it is the lot\'s and stays',()=>{ lots(()=>false); const r=full(build([road('service',60,{service:'parking_aisle'})])); A.strictEqual(r.length,1); close(span(r[0],Y),[57.75,62.25]); delete c.PARKING; });
+test('the lot\'s curb runs exactly on a lane\'s own curb',()=>{ const src=read('js/enh/parking.js'), rw=read('js/enh/roadwear.js'), n=(s,k)=>+s.match(new RegExp('\\b'+k+'=([\\d.]+)'))[1], half=2.25, curb=.15;      // roads.js: ROAD_W 4.5, EDGE_W .3 both sides, checked below
+  A.strictEqual(n(src,'LANE'),half+curb/2); A.strictEqual((src.match(/'line-width':YD\.mz\(\.15\)/g)||[]).length,2); A.strictEqual(n(rw,'LANE'),half); A.ok(n(rw,'WIDE')>=half+curb&&n(rw,'LOOK')>half+curb); });
 test('driveway pads and field paint stay above the lot lanes',()=>{ for(const f of ['js/enh/buildings.js','js/enh/fields.js']) A.ok(read(f).includes('road_service_track$|^rw-skin'),f); });
 test('curbs are a real width, and the gutter fits inside them',()=>{ const src=read('js/enh/roads.js'), w=new Function(src.match(/const EDGE_W=.*;/)[0]+src.match(/const ROAD_W=[\s\S]*?\]\];/)[0]+'return {EDGE_W,ROAD_W};')();
   for(const [id,edge] of [['road_minor_casing',.45],['road_secondary_tertiary_casing',.45],['road_service_track_casing',.15],['road_link_casing',.15],['road_motorway_casing',.7],['bridge_street_casing',.7]]) A.strictEqual(w.EDGE_W(id)/2,edge,id);
