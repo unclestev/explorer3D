@@ -10,7 +10,7 @@
    Not tried in the real game with real streets; the state machines follow his game line by line. */
 (function(){
   'use strict';
-  const CAP=4, OPEN=.62, FLAT=Math.PI/2, SHUT=-.06, NEAR=1.5, BX=8.12, JX=7.51, ARM=1.3, PY=1.5, AP=[3.8,2.05], FP=[6.95,.72];
+  const CAP=4, OPEN=.62, FLAT=Math.PI/2, SHUT=-.06, NEAR=1.58, KX=.8, DX=6.95-(3.8+3.15*KX), BX=8.12-DX, JX=7.51-DX, ARM=1.3, PY=1.5, AP=[3.8,2.05], FP=[3.8+3.15*KX,.72];   /* the arches are squeezed toward the truck (tools/scooper-truck/p4.js) */
   const SWING=[0,.015,.05,.13,.38,.76,1.17,1.58,1.99,2.42,2.8], UPS=2, DOWNS=1.45, OVER=1.15, SHIFT=1.15;
   const BAGS=['#2f3a40','#e8e4d8','#5a7d3a','#c9a24a','#7a4a2a','#3a5a8a','#b04a3a','#6a6a6a'];
   const G={ active:false, load:0, emptied:0, ready:false }; window.GARBAGE=G;
@@ -129,7 +129,7 @@
       u.lv+=((target-u.la)*70-u.lv*7)*dt; u.la+=u.lv*dt; if(u.la<0){ u.la=0; u.lv*=-.25; } u.lid.rotation.x=u.la; }
     /* the big arms */
     if(B.s==='up'){ B.a=Math.min(1,B.a+dt/3.1); if(B.a>.97&&G.load&&!B.sp){ B.sp=26; B.w=0; } if(B.a===1&&!(B.sp>0)){ B.s='hold'; B.w=.7; } }
-    if(B.sp>0){ B.w-=dt; if(B.w<=0){ B.w=.035; B.sp--; spill(bucketM().b,1,'h',()=>[8.1+Math.random()*1.1,1.8,(Math.random()-.5)*1.9],0); if(!B.sp){ B.sp=-1; G.load=0; say('Dumped'); } } }
+    if(B.sp>0){ B.w-=dt; if(B.w<=0){ B.w=.035; B.sp--; spill(bucketM().b,1,'h',()=>[8.1-DX+Math.random()*1.1,1.8,(Math.random()-.5)*1.9],0); if(!B.sp){ B.sp=-1; G.load=0; say('Dumped'); } } }
     if(B.s==='hold'){ B.w-=dt; if(B.w<=0){ B.s='dn'; B.sp=0; } }
     if(B.s==='dn'){ B.a=Math.max(0,B.a-dt/2.8); if(B.a===0) B.s='down'; }
     for(const b of bits){ if(!b.on) continue; b.v.y-=9.8*dt; b.p.addScaledVector(b.v,dt); b.r+=b.w*dt;
@@ -142,7 +142,7 @@
   function place(){
     const bm=bucketM(), g=grip(), gm=mul(bm.b,T(BX+A.dx,g[1],g[0]),RX(-g[2])), set=(k,m)=>{ nodes[k].matrix.copy(toGame(m)); nodes[k].matrixWorldNeedsUpdate=true; };
     set('arms',bm.arms); set('bucket',bm.b);
-    const q=ap(mul(T(AP[0],AP[1],0),RZ(B.a*2.02),T(-AP[0],-AP[1],0)),3.5,1.9,0), dx=q.x-1, dy=q.y-1.2, L=Math.hypot(dx,dy);
+    const q=ap(mul(T(AP[0],AP[1],0),RZ(B.a*2.02),T(-AP[0],-AP[1],0)),3.8+(3.5-3.8)*KX,1.9,0), dx=q.x-1, dy=q.y-1.2, L=Math.hypot(dx,dy);
     set('ramL',mul(T(1,1.2,-1.5),RZ(Math.atan2(dy,dx)),SC(L,1,1))); set('ramR',mul(T(1,1.2,1.5),RZ(Math.atan2(dy,dx)),SC(L,1,1)));
     set('plate',gm);
     const tight=A.claw<.12&&!!(A.cart||A.pick)&&A.s!=='stow', slack=Math.max(.06,Math.min(1,(A.claw-SHUT)/.6));
@@ -151,7 +151,7 @@
     set('rail',mul(bm.b,T(jx,.45,w.sz))); set('rod',mul(bm.b,T(jx,.45,-1.1),SC(1,1,Math.max(.05,w.sz+1.1)))); set('mast',mast); set('armM',mul(mast,RX(-w.f)));
     if(held&&A.cart){ held.matrix.copy(SM.clone().multiply(heldM(bm.b))); held.matrixWorldNeedsUpdate=true; }
     const fill=B.sp>0?G.load*B.sp/26:G.load;
-    if(fill>0){ pile.visible=true; pile.matrix.copy(SM.clone().multiply(mul(bm.b,T(8.35,.5,0),SC(1.05,.12+.55*fill/CAP,2.1)))); pile.matrixWorldNeedsUpdate=true; } else pile.visible=false;
+    if(fill>0){ pile.visible=true; pile.matrix.copy(SM.clone().multiply(mul(bm.b,T(8.35-DX,.5,0),SC(1.05,.12+.55*fill/CAP,2.1)))); pile.matrixWorldNeedsUpdate=true; } else pile.visible=false;
     for(const b of bits){ if(!b.on) continue; b.m.position.set(-b.p.z,b.p.y,b.p.x-SHIFT); b.m.rotation.set(b.r*.7,b.r,0); }
   }
 
