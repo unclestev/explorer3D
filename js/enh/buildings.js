@@ -328,8 +328,8 @@ const ZR={residential:1,commercial:2,industrial:3};
 /* a business or institution point in (or at the door of) this footprint */
 /* the business points standing in this footprint (p: its outline in metres round cx, cy), or on its wall (a point drawn at the
    door), for the room inside (js/enh/interiors.js): [{cls, sub, name, x, y}] with x, y in metres like p */
-function bizIn(p,cx,cy,A,kx,ky){ const rad=Math.sqrt(A)*.75+4, out=[];
-  for(const q of BIZ){ const x=(q[0]-cx)*kx, y=(q[1]-cy)*ky; if(Math.abs(x)>rad||Math.abs(y)>rad) continue;
+function bizIn(p,cx,cy,A,kx,ky){ const out=[]; let x0=1e9, x1=-1e9, y0=1e9, y1=-1e9; for(const a of p){ if(a[0]<x0) x0=a[0]; if(a[0]>x1) x1=a[0]; if(a[1]<y0) y0=a[1]; if(a[1]>y1) y1=a[1]; }   /* its real reach: a long strip's end shops were missed */
+  for(const q of BIZ){ const x=(q[0]-cx)*kx, y=(q[1]-cy)*ky; if(x<x0-3||x>x1+3||y<y0-3||y>y1+3) continue;
     let ok=inside(p,x,y); if(!ok) for(let i=0;i<p.length&&!ok;i++){ const a=p[i], b=p[(i+1)%p.length], dx=b[0]-a[0], dy=b[1]-a[1], L2=dx*dx+dy*dy||1, t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L2)); ok=Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y)<2.5; }
     if(ok) out.push({cls:q[2],sub:q[3],name:q[4],x:+x.toFixed(1),y:+y.toFixed(1)}); }
   return out; }

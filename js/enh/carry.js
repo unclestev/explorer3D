@@ -1,0 +1,118 @@
+/* What you bought, in your hands and in the car (owner 2026-12-23: "ability to buy items that can be placed in bags or drink holders and
+   placed in the car"; the first version, one thing at a time, was part of js/enh/shops.js).
+   The rules (what fits in two hands, what goes where in a car) are in js/enh/shopcore.js, the shapes in js/enh/shopfit.js.
+   On foot: a drink or cone in the right hand, a bag or drink carrier by its handle. What you eat or sip comes to the right hand for it.
+   In the car: drinks stand in the cup holders, the rest in a carrier and a bag on the passenger seat. Tap a cup to sip; tap the bag or the
+   carrier for the list. 3 = sip or eat (js/enh/controls.js). Kept over a reload (localStorage ydCarry).
+   A new car needs a row in HOLDERS if it has cup holders and one in SEAT if it has a passenger seat.
+   window.CARRY = {list, add, holding, sip, toss, open, HOLDERS, SEAT, well} */
+(()=>{
+'use strict';
+const C=window.SHOPCORE, KEY='ydCarry', clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>{ t=clamp(t,0,1); return t*t*(3-2*t); };
+const UP=new THREE.Vector3(0,1,0), V1=new THREE.Vector3();
+const H={list:[],sel:null,sip:0,took:false,fp:null,cab:null,car:null,re:true,told:'',mn:0,tk:0}, low=it=>it.m.n.toLowerCase(), eats=it=>it.hold!=='cup';
+try{ const a=JSON.parse(localStorage.getItem(KEY)||'[]'); if(Array.isArray(a)) for(const o of a.slice(0,12)){ const it=C.thaw(o); if(it&&!C.room(H.list,it)) H.list.push(it); } }catch(e){}
+const save=()=>{ try{ if(H.list.length) localStorage.setItem(KEY,JSON.stringify(H.list.map(C.freeze))); else localStorage.removeItem(KEY); }catch(e){} };
+const say=(t,ms)=>{ if(typeof toast==='function') toast(t,ms||2200); };
+function changed(){ save(); H.re=true; draw(); dirty=true; }
+/* the one you'd sip or eat next: what you picked, else the first thing in your hands */
+const cur=()=>{ if(H.sel&&H.list.includes(H.sel)) return H.sel; const T=C.things(H.list); return T.length?T[0].its[0]:null; };
+function add(its){ let n=0; for(const it of its) if(!C.room(H.list,it)){ H.list.push(it); n++; } H.sip=0; changed(); return n; }
+function drop(it){ const i=H.list.indexOf(it); if(i>=0) H.list.splice(i,1); if(H.sel===it) H.sel=null; H.sip=0; changed(); }
+function sip(it){ it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; draw(); dirty=true; return true; }
+function toss(it){ it=it&&it.hold?it:cur(); if(!it) return false; const n=low(it); drop(it); say('Threw away your '+n+'.',1800); return true; }
+function sipTick(dt){ if(!(H.sip>0)) return false; const it=H.sel; if(!it||!H.list.includes(it)){ H.sip=0; return true; } H.sip-=dt;
+  if(!H.took&&H.sip<.75){ H.took=true; it.left=Math.max(0,it.left-1/(it.hold==='cup'?6+it.size*2:5)); const P=window.PLAY; if(P&&P.noise) try{ eats(it)?P.noise(.12,.1,1900,1):P.noise(.32,.07,2600,2); }catch(e){} changed(); }
+  if(H.sip<=0){ H.sip=0; if(it.left<.02){ const n=low(it); drop(it); say('That was the last of your '+n+'.'); } } return true; }
+/* 0 at rest, 1 at your mouth */
+const sipK=()=>H.sip>0?ease(Math.min((1.7-H.sip)/.5,H.sip/.45)):0, tilt=it=>it.hold==='cup'?(it.m.hot?.75:.3):it.hold==='bag'?.5:.35;
+
+/* ---------- the chip (on foot) and the list ---------- */
+const css=document.createElement('style'); css.textContent=`#shopChip{position:fixed;left:12px;bottom:calc(var(--sb,10px) + var(--ctl-h,120px) + var(--gap,10px));z-index:32;display:none;align-items:center;gap:7px;padding:6px 7px;border-radius:14px;background:rgba(20,24,32,.88);color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#shopChip button,#carryList button{font:600 14px system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:10px;background:#3b4453;color:#fff;touch-action:manipulation;cursor:pointer}
+#shopChip .w{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#carryList{position:fixed;left:50%;bottom:calc(var(--sb,10px) + 4px);transform:translateX(-50%);z-index:60;width:min(460px,94vw);max-height:min(62vh,560px);overflow:auto;display:none;box-sizing:border-box;padding:14px;border-radius:18px;background:rgba(24,22,24,.94);color:#fbf6ee;font:500 15px/1.3 system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.5);touch-action:pan-y}
+#carryList .hd,#carryList .it{display:flex;align-items:center;gap:8px}#carryList .hd b{flex:1;font:700 18px Georgia,serif}#carryList .it{margin-top:8px}#carryList .it span{flex:1;min-width:0}#carryList .it i{display:block;height:4px;border-radius:2px;margin-top:5px;background:linear-gradient(90deg,#f0b767 var(--l),#4a4446 var(--l))}
+@media(max-width:600px){#shopChip .w span{display:none}}`; document.head.appendChild(css);
+const mkEl=(t,id)=>{ const e=document.createElement(t); if(id) e.id=id; return e; }, chip=mkEl('div','shopChip'), box=mkEl('div','carryList'); document.body.append(chip,box);
+for(const e of [chip,box]) for(const n of ['pointerdown','touchstart','wheel']) e.addEventListener(n,ev=>ev.stopPropagation(),{passive:true});
+const btn=(t,f,l)=>{ const e=mkEl('button'); e.textContent=t; e.setAttribute('aria-label',l||t); e.onclick=()=>{ e.blur(); f(); }; return e; };
+let open=false;
+function draw(){ const it=cur(), n=H.list.length; chip.style.display=it&&mode==='walk'?'flex':'none'; if(!n) open=false; box.style.display=open?'block':'none'; if(!it) return;
+  const k=it.m.i+it.m.n+n; if(chip.dataset.k!==k){ chip.dataset.k=k; chip.textContent=''; const w=btn('',()=>show(true),'What you carry: '+n+(n===1?' thing':' things')), s=mkEl('span'); w.className='w'; w.append(it.m.i); s.textContent=' '+it.m.n; w.append(s,n>1?' +'+(n-1):''); chip.append(w,btn(eats(it)?'Eat':'Sip',()=>sip())); if(n===1) chip.append(btn('🗑',()=>toss(),'Throw away')); }
+  if(open){ box.textContent=''; const hd=mkEl('div'), b=mkEl('b'); hd.className='hd'; b.textContent='What you bought'; hd.append(b,btn('Close',()=>show(false))); box.append(hd);
+    for(const q of H.list){ const r=mkEl('div'), s=mkEl('span'), l=mkEl('i'), t=C.label(q); r.className='it'; s.textContent=q.m.i+' '+t.charAt(0).toUpperCase()+t.slice(1); l.style.setProperty('--l',Math.round(q.left*100)+'%'); s.append(l); r.append(s,btn(eats(q)?'Eat':'Sip',()=>sip(q),(eats(q)?'Eat ':'Sip ')+t),btn('🗑',()=>toss(q),'Throw away '+t)); box.append(r); } } }
+function show(on){ open=!!on&&H.list.length>0; draw(); return open; }
+
+/* ---------- in your hands ---------- */
+const free=m=>{ if(!m) return; if(m.parent) m.parent.remove(m); m.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); };
+const MESH=new Map(), IDS=new WeakMap(); let ids=0; const idOf=i=>{ if(!IDS.has(i)) IDS.set(i,++ids); return IDS.get(i)+':'+i.left.toFixed(3); };
+function meshOf(t,use){ const k=t.k+t.its.map(idOf).join(); let m=MESH.get(k); if(!m){ m=SHOPFIT.thing(t); m.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled=false; o.renderOrder=/clear|glass/.test(o.name)?14:13; o.onBeforeRender=WALK.nearOn; o.onAfterRender=WALK.nearOff; }); MESH.set(k,m); } use.add(k); return m; }
+const sweep=use=>{ for(const [k,m] of MESH) if(!use.has(k)){ free(m); MESH.delete(k); } };
+/* which thing is in which hand: {R,L,up,sling}. A kind of thing stays in the hand that took it, also when the bag gets down to its last cookie.
+   What you sip or eat goes up in the hand that holds it (up); out of a bag or carrier, that hand takes it and the rest slides to the crook
+   of its arm (sling) */
+const kind=t=>C.fits(t.its[0])?'cup':t.its[0].hold, SIDE={};
+function hands(){ const T=C.things(H.list), it=H.sip>0?H.sel:null, o={R:null,L:null,up:null,sling:null}; for(const k in SIDE) if(!T.some(t=>kind(t)===k)) delete SIDE[k];
+  for(const t of T){ const k=kind(t); if(!SIDE[k]) SIDE[k]=Object.values(SIDE).includes('R')?'L':'R'; o[SIDE[k]]=t; }
+  for(const s of ['R','L']) if(it&&o[s]&&o[s].its.includes(it)){ o.up=s; if(o[s].k!=='one'){ o.sling={k:o[s].k,its:o[s].its.filter(i=>i!==it)}; o[s]={k:'one',its:[it]}; } }
+  return o; }
+const upright=(m,at,al)=>{ if(m.userData.hang){ m.quaternion.setFromAxisAngle(UP,m.userData.top<.21&&m.userData.gy>.22?0:Math.PI/2); m.position.set(at[0],at[1]-m.userData.gy,at[2]); }
+  else { m.quaternion.setFromUnitVectors(UP,V1.set(al[0],al[1],al[2]).normalize()); m.position.set(at[0],at[1],at[2]).addScaledVector(V1,-m.userData.gy); } };
+const hideFp=()=>{ if(H.fp) H.fp.group.visible=false; };
+let last='';
+function onFoot(dt,mv){ const W=WALK.state, who=WALK.person, wet=W.medium==='swim', busy=window.PLAY&&PLAY.busy&&PLAY.busy(), body=who.visible, off=wet||busy, use=new Set(), k=sipK(), t=performance.now()/1000, bob=Math.min(1,Math.abs(W.gv||0)/1.6), ph=W.phase||0;
+  const st=(body?'b':'f')+(off?'x':''); if(st!==last){ last=st; mv=true; } if(off){ hideFp(); for(const m of MESH.values()) m.visible=false; return mv; }
+  const {R,L,up,sling}=hands(), h=who.userData&&who.userData.fig?1.78*who.userData.fig.scale.x*(who.userData.met?who.userData.met.h/1.78:1):1.75;
+  if(!body){ if(!H.fp){ H.fp=PEOPLE.fpArms(); H.fp.group.renderOrder=13; scene.add(H.fp.group); mv=true; } const G=H.fp.group; G.visible=true; G.position.copy(camera.position); G.quaternion.copy(camera.quaternion); G.scale.setScalar(who.scale.x); G.updateMatrixWorld(true); }
+  else hideFp();
+  for(const [th,side] of [[R,'R'],[L,'L']]){ const sx=side==='L'?-1:1; if(!th){ if(!body&&H.fp) H.fp[side].show(false); continue; }
+    const m=meshOf(th,use), U=m.userData, hang=!!U.hang, q=side===up?k:0, lo=side===up&&sling?.8:0, food=eats(th.its[0]),   /* food stops a little further out, or you'd never see it */ a=q*tilt(th.its[0]), d=U.top-U.gy; let at, al, g;
+    if(body){ at=hang?[sx*.25,h*.445+.01*bob*Math.sin(ph*2),-.05-sx*.05*bob*Math.sin(ph)]:[mix(sx*.25,.02,q),mix(h*(.585-.1*lo)+.012*bob*Math.sin(ph*2),h*.925-.085-Math.cos(a)*d,q),mix(-.31,-.15-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[0,Math.cos(a),Math.sin(a)];
+      g=PEOPLE.arm(who,side,Object.assign({at,along:al,r:U.r},hang?{palm:[-sx,0,0]}:{})); if(m.parent!==who) who.add(m); }
+    else { at=hang?[sx*.24+.006*bob*Math.sin(ph),-.155+.008*bob*Math.cos(ph*2),-.47]:[mix(sx*.115+.006*bob*Math.sin(ph),food?sx*.03:.01,q),mix(-.155-.12*lo+.008*bob*Math.cos(ph*2)+.0015*Math.sin(t*1.6),(food?-.075:-.115)-Math.cos(a)*d,q),mix(-.43,(food?-.27:-.17)-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[mix(-sx*.05,0,q),Math.cos(a),Math.sin(a)];
+      H.fp[side].show(true); g=H.fp[side].grip(at,al,hang?[-sx,0,0]:[-sx,0,-.35],[sx*.42,-.62,-.05],U.r,PEOPLE.cupFold(U.r)); if(m.parent!==H.fp.group) H.fp.group.add(m); }
+    m.visible=!!g; if(g) upright(m,g,al);
+    if(side===up&&sling){ const c=meshOf(sling,use), par=body?who:H.fp.group; if(c.parent!==par) par.add(c); c.visible=true; upright(c,body?[sx*.27,h*.6,-.07]:[sx*.34,-.4,-.2],[0,1,0]); } }
+  if(!body) H.fp.rig.traverse(o=>{ if(!o.isMesh) return; if(o.onBeforeRender!==WALK.nearOn){ o.onBeforeRender=WALK.nearOn; o.onAfterRender=WALK.nearOff; } o.renderOrder=12; });
+  if(!body) for(const s of ['R','L']) if(!(s==='R'?R:L)) H.fp[s].set([(s==='L'?-1:1)*.3,-.95,.15]);
+  sweep(use); return mv; }
+
+/* ---------- in the car ---------- the cup holders of each cabin, [x, z, how far the cup sinks] in the cabin's metres (js/enh/cockpit.js),
+   measured from above; the height is found by feeling down. Most wells are only painted, so the cup is let down through the panel; the
+   Model Y's and Raptor's are real. */
+const XPH=[[.056,-.2,.045],[-.056,-.2,.045]], EXH=[[0,-.464,.045],[0,-.364,.045]], EPH=[[.055,-.255,.045],[.055,-.17,.045]];
+const HOLDERS={ explorer:EXH, explorerxlt:EXH, explorerphoto:EPH, golfcart:EPH, raptor:[[.072,-.208,-.02],[-.078,-.208,-.02]], escalade:[[.092,-.5,.035],[.091,-.405,.035]],
+  navi23:[[.064,-.105,.045],[-.064,-.105,.045]], modely:[[.046,-.1,0],[-.046,-.1,0]], modelx:[[.07,-.235,.03],[-.07,-.225,.03]], expedition:XPH, snowplow:XPH };
+/* a clear spot on the passenger seat's cushion, [x, z], measured in every cabin (2026-12-23); its height and slope are felt for. Not here:
+   vehicles with one seat, where you keep hold of your things */
+const SEAT={ explorer:[.5,-.33], explorerxlt:[.5,-.33], explorerphoto:[.38,-.08], raptor:[.46,-.5], escalade:[.44,-.25], navigator:[.38,-.03], navi19:[.46,-.14], navi23:[.47,-.08], aviator:[.42,-.31],
+  javelin3d2:[.38,.05], muscle70:[.38,.05], modely:[.37,.14], modelx:[.54,-.25], timemachine:[.4,.02], expedition:[.42,-.03], snowplow:[.42,-.03], garbage:[.74,-.17], garbage2:[.74,-.17], golfcart:[.38,.05] };
+const meshes=G=>{ let n=0; G.traverse(o=>{ if(o.isMesh) n++; }); return n; }, mine=o=>{ for(;o;o=o.parent) if(o===H.car) return true; return false; };
+function clearCar(){ free(H.car); H.car=null; H.cab=null; }
+function inCar(){ hideFp(); for(const m of MESH.values()) m.visible=false; const K=window.COCKPIT, cab=K&&K.cab; if(!cab||!cab.G) return false; hookTap();
+  if(cab===H.cab&&!H.re){ if((H.tk++)%30) return false; const k=meshes(cab.G)-(H.car?meshes(H.car):0); if(k===H.mn) return false; }   /* the cabin's own file came in: feel for the holders again */
+  clearCar(); H.cab=cab; H.re=false; H.mn=meshes(cab.G); const hl=HOLDERS[cab.key]||[], s=SEAT[cab.key], q=C.inCar(H.list,hl.length,!!s), G=new THREE.Group(); G.name='carried';
+  const put=(m,x,y,z,ry,tap)=>{ m.position.set(x,y,z); m.rotation.y=ry; m.userData.tap=tap; m.traverse(o=>{ if(o.isMesh) o.renderOrder=/clear/.test(o.name)?6:4; }); G.add(m); };
+  q.holders.forEach((it,i)=>{ const [x,z,d]=hl[i]; put(SHOPFIT.item(it),x,well(cab,x,z)-d,z,.5,it); });
+  const two=q.carrier.length&&q.bag.length, seat=(m,dx,ry)=>{ const x=s[0]+dx, y0=cab.P.eye[1]-.1, a=well(cab,x,s[1]-.08,undefined,y0), b=well(cab,x,s[1]+.08,undefined,y0), t=clamp(Math.atan2(a-b,.16),-.05,.24), h=Math.max((a+b)/2,well(cab,x,s[1],undefined,y0)); put(m,x,h,s[1],ry,'list'); m.rotation.order='XYZ'; m.rotation.x=t; };   /* it leans back with the cushion */
+  if(q.carrier.length) seat(SHOPFIT.carrier(q.carrier),two?-.12:0,.1); if(q.bag.length) seat(q.bag.length>1?SHOPFIT.bag(q.bag):SHOPFIT.item(q.bag[0]),two?.13:0,-.25);
+  H.car=G; cab.G.add(G);
+  const names=H.list.map(low).join(); if(H.told!==cab.key+names){ const was=H.told; H.told=cab.key+names; if(!was.startsWith(cab.key)) tell(q); } dirty=true; return true; }
+function tell(q){ const n=L=>L.length===1?'your '+low(L[0]):L.length+(L.every(C.fits)?' drinks':' things'), P=[]; if(q.holders.length) P.push(n(q.holders)+(q.holders.length>1?' are in the cup holders':' is in the cup holder'));
+  const s=q.carrier.concat(q.bag); if(s.length) P.push(n(s)+(s.length>1?' are':' is')+' on the passenger seat'); if(q.kept.length) P.push('you keep hold of '+n(q.kept)); const t=P.join(', '); if(t) say(t.charAt(0).toUpperCase()+t.slice(1)+'.',3000); }
+/* the floor of the holder: the highest thing under the cup's middle */
+function well(cab,x,z,miss,from){ cab.G.updateWorldMatrix(true,true); const o=cab.G.localToWorld(new THREE.Vector3(x,from||1.25,z)), b=cab.G.localToWorld(new THREE.Vector3(x,0,z)), R=new THREE.Raycaster(o,b.sub(o).normalize()), h=R.intersectObject(cab.G,true).find(q=>q.object.visible&&!mine(q.object)); return h?cab.G.worldToLocal(h.point.clone()).y+.002:miss===undefined?.6:miss; }
+/* tap a cup: a sip. Tap the bag or the carrier: the list */
+function hookTap(){ const K=window.COCKPIT; if(!K||!K.tapKey||K.tapKey.shop) return; const f=K.tapKey, g=function(e){ try{ if(H.car&&K.cab&&mode==='car'&&e&&e.clientX!=null){ const r=new THREE.Raycaster(), cam=K.cab.cam; cam.updateMatrixWorld(); r.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam); const h=r.intersectObject(H.car,true)[0];
+      if(h){ let o=h.object; while(o&&!o.userData.tap&&!o.userData.it) o=o.parent; const it=o&&(o.userData.it||o.userData.tap); if(it){ it==='list'?show(true):o.parent!==H.car?show(true):sip(it); return true; } } } }catch(err){} return f.apply(this,arguments); }; g.shop=true; K.tapKey=g; }
+
+FRAME_HOOKS.push(function carryFrame(dt){ dt=Math.min(dt||.016,.05); try{
+    if(!H.list.length){ if(MESH.size||H.car||H.fp&&H.fp.group.visible){ sweep(new Set()); clearCar(); hideFp(); H.told=''; return true; } return false; }
+    if(!window.SHOPFIT||!window.WALK||!window.PEOPLE) return false; const mv=sipTick(dt); if(!H.list.length) return true;
+    if(mode==='car') return inCar()||mv; if(H.car) clearCar(); if(mode!=='walk'){ hideFp(); for(const m of MESH.values()) m.visible=false; return mv; }
+    return onFoot(dt,mv); }catch(e){ if(!H.warned){ H.warned=true; console.warn('carry',e); } return false; } });
+const pm=window.onModeChange; window.onModeChange=(m,was)=>{ if(pm) pm(m,was); H.sip=0; if(m!=='car') H.told=''; show(false); };
+draw();
+window.CARRY={get list(){ return H.list; },add,holding:cur,sip,toss,open:()=>show(!open),HOLDERS,SEAT,well,state:H};
+})();

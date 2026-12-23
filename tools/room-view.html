@@ -1,11 +1,11 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Room</title><style>html,body{margin:0;background:#888;overflow:hidden}canvas{display:block}</style><body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-/* One furnished room without the game. ?t= business type (js/enh/interiors.js TYPES), ?sub= the map's subclass, ?w= &d= size in metres, ?q= graphics level 0-2,
+/* One furnished room without the game. ?t= business type (js/enh/interiors.js TYPES), ?sub= the map's subclass, ?w= &d= size in metres, ?q= graphics level 0-2, ?n= the business's name (a known chain brings its colors),
    ?u= &v= where you stand (across, in from the door), ?a= which way you look (degrees, 0 = away from the door), ?p= up / down, ?y= eye height, ?near=0 shelves as pictures only */
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.has(k)?+Q.get(k):d; let QL=num('q',2); window.FRAME_HOOKS=[]; window.S={lat:0,lng:0}; const T0=Date.now();
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); renderer.setSize(innerWidth,innerHeight); document.body.appendChild(renderer.domElement);
-(async()=>{ for(const f of ['shopcore','shopfit','finish','goods','interiors']) await new Promise(r=>{ const s=document.createElement('script'); s.src='../js/enh/'+f+'.js?t='+T0; s.onload=s.onerror=r; document.body.appendChild(s); });
+(async()=>{ for(const f of ['bizcolors','shopcore','shopfit','finish','goods','interiors']) await new Promise(r=>{ const s=document.createElement('script'); s.src='../js/enh/'+f+'.js?t='+T0; s.onload=s.onerror=r; document.body.appendChild(s); });
   const sc=new THREE.Scene(); sc.background=new THREE.Color(0x9ab); sc.add(new THREE.HemisphereLight(0xdfeeff,0x556070,.85)); const sun=new THREE.DirectionalLight(0xfff2dd,.9); sun.position.set(-4,8,3); sc.add(sun);
   const w=num('w',24), d=num('d',30), t=Q.get('t')||'grocery', L=INTERIOR.TYPES[t], p=[[-w/2,0],[w/2,0],[w/2,d],[-w/2,d]], door={ei:0,s0:w/2-1,s1:w/2+1,x0:-1,y0:0,x1:1,y1:0,nx:0,ny:-1};
   const rec={key:Q.get('k')||'demo',p,doors:[door],area:w*d,cx:0,cy:0,kx:1,ky:1,h:8,win:[],garages:[]}, HC=(L.HC[0]+L.HC[1])/2, g=new THREE.Group(), col=c=>new THREE.Color(c);
@@ -14,7 +14,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:tru
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),flat(F[1],'vct')); fl.rotation.x=-Math.PI/2; fl.position.set(0,.01,-d/2); fl.geometry.attributes.uv.array.forEach((v,i,a)=>a[i]=v*(i%2?d:w)); g.add(fl);
   const ce=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0xe4e4e0,side:THREE.DoubleSide})); ce.rotation.x=-Math.PI/2; ce.position.set(0,HC,-d/2); g.add(ce);
   for(const [x,z,ry,len] of [[0,-.2,0,w],[0,-d+.2,0,w],[-w/2+.2,-d/2,Math.PI/2,d],[w/2-.2,-d/2,Math.PI/2,d]]){ const G=new THREE.PlaneGeometry(len,HC); G.translate(0,HC/2,0); const m=new THREE.Mesh(G,wallM); m.position.set(x,0,z); m.rotation.y=ry; g.add(m); }
-  sc.add(g); const t1=performance.now(), look=Object.assign({type:t,fam:L.fam,label:L.label,name:'',sub:Q.get('sub')||'',cls:'',wall:W,floor:F,ceil:L.ceils[0]}); window.res=INTERIOR.build(g,rec,{look,HC,at:[0,0],wallM}); window.ms=performance.now()-t1;
+  sc.add(g); const t1=performance.now(), look=Object.assign({type:t,fam:L.fam,label:L.label,name:Q.get('n')||'',brand:BIZCOLORS.of(Q.get('n')||'',t),sub:Q.get('sub')||'',cls:'',wall:W,floor:F,ceil:L.ceils[0]}); window.res=INTERIOR.build(g,rec,{look,HC,at:[0,0],wallM}); window.ms=performance.now()-t1;
   const C=new THREE.PerspectiveCamera(num('f',65),innerWidth/innerHeight,.05,300);
   window.see=(u,v,a,p,y)=>{ C.position.set(u,y==null?1.62:y,-v); const r=a*Math.PI/180, q=(p||0)*Math.PI/180; C.lookAt(u+Math.sin(r)*Math.cos(q),C.position.y+Math.sin(q),-v-Math.cos(r)*Math.cos(q)); S.lng=u; S.lat=v; if(num('near',1)) for(const f of FRAME_HOOKS) f(0); else GOODS.tick(1e5,1e5); renderer.render(sc,C); const i=renderer.info.render; return {ms:Math.round(ms),calls:i.calls,tris:i.triangles,goods:GOODS.stats()}; };
   window.view=see(num('u',0),num('v',2),num('a',0),num('p',-5),num('y',1.62)); document.title='ready'; })();

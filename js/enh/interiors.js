@@ -1,7 +1,7 @@
 /* Business interiors (owner 2026-12-03: "make building interiors have color and features appropriate for the business type
    when you enter"; plan: docs/interiors-plan.md). Which business a building is comes from the map's own business points
    (OpenMapTiles `poi` class / subclass / name), so it works anywhere the map covers; js/enh/buildings.js puts the points that
-   stand in a footprint on its walk-in record as `rec.biz` (ROOFS.bizOf, filled by walk.js when the room is built). No real brand colours, logos or lettering (brand colours deferred).
+   stand in a footprint on its walk-in record as `rec.biz` (ROOFS.bizOf, filled by walk.js when the room is built). A known chain brings its own colors (js/enh/bizcolors.js, owner 2026-12-23); never logos or lettering.
    Phase 1 (this file now): the business type and its look — floor, walls, ceiling and ceiling height — which js/enh/walk.js
    roomLook paints with its own canvas textures. Furniture (counters, tables, aisles…) comes in later phases.
    Surfaces: js/enh/finish.js (what each part is made of). Goods on shelves: js/enh/goods.js (K.row, K.bay).
@@ -162,7 +162,13 @@ function pick(rec,at){ const L=((rec&&rec.biz)||[]).filter(b=>typeOf(b)); if(!L.
 function type(rec,at){ const b=pick(rec,at); if(!b) return null; const t=typeOf(b); return {type:t,fam:T[t].fam,label:T[t].label,name:b.name||'',cls:b.cls,sub:b.sub}; }
 // the look for walk.js roomLook: one floor, wall and ceiling, picked with the building's own seeded random R
 function look(rec,R,at){ const ty=type(rec,at); if(!ty) return null; const D=T[ty.type], pk=a=>a[Math.floor(R()*a.length)%a.length], H=(rec&&rec.h)||3;
-  return {type:ty.type,fam:ty.fam,label:ty.label,name:ty.name,sub:ty.sub,cls:ty.cls,floor:pk(D.floors),wall:pk(D.walls),ceil:pk(D.ceils),HC:Math.max(D.HC[0],Math.min(D.HC[1],H-D.HC[2]))}; }
+  const o={type:ty.type,fam:ty.fam,label:ty.label,name:ty.name,sub:ty.sub,cls:ty.cls,floor:pk(D.floors),wall:pk(D.walls),ceil:pk(D.ceils),HC:Math.max(D.HC[0],Math.min(D.HC[1],H-D.HC[2]))};
+  /* a known chain: its color as the wainscot where the room has painted walls you see up close, and on counters, seats and aprons (brandUp) */
+  const b=window.BIZCOLORS&&BIZCOLORS.of(ty.name,ty.type); if(b){ o.brand=b; if(/^(dining|counter)$/.test(ty.fam)||ty.type==='gas'||ty.type==='gym') o.wall=WAIN(ty.type==='bar'?'#d8cdbb':'#f3eee4',hex6(b.main)); }
+  return o; }
+const hex6=n=>'#'+n.toString(16).padStart(6,'0');
+/* the chain's colors on a set's parts: main on the first, second color on the other */
+const brandUp=(S,b,main,acc)=>{ if(!b) return S; for(const [l,c] of [[main,b.main],[acc,b.acc]]) for(const k of (l||'').split(' ')) if(S[k]&&S[k].color) S[k].color.setHex(c); return S; };
 
 /* ===================================================================================================================
    Phase 2: furniture (owner 2026-12-03). Everything is laid out in the frame of the door you came in by: u runs across the
@@ -437,7 +443,7 @@ function iceCounter(K,S,P,a,b,v,front,HC,R){
 
 /* the dining layouts: restaurant, fast food, café, bar */
 function dining(K,P,R,L,HC){
-  const ty=L.type, S=diningSet(K,R,ty,L.wallHex), A=P.rec.area||((P.u1-P.u0)*P.D), D=P.D;
+  const ty=L.type, S=brandUp(diningSet(K,R,ty,L.wallHex),L.brand,ty==='fast_food'?'front uph seat':'uph','shade'), A=P.rec.area||((P.u1-P.u0)*P.D), D=P.D;
   /* cafés and ice cream shops are fitted out by js/enh/shopfit.js (owner 2026-12-21); a room too small for that keeps the plain layout below */
   if((ty==='cafe'||ty==='icecream')&&window.SHOPFIT){ const s=SHOPFIT.plan(P,R,L,HC,{partition,kitchen,spread,K,S}); if(s) return s.seats.length; }
   const wantKitchen=(ty==='restaurant'&&D>=11&&A>=110)||(ty==='fast_food'&&D>=9&&A>=80)||(ty==='cafe'&&D>=14&&A>=180)||(ty==='bar'&&D>=16&&A>=220);
@@ -575,7 +581,7 @@ function gasBar(K,S,P,R){
   alongWalls(P,1.8,.5,'sides',(cu,cv,a,al)=>{ const b=al(0,.25); K.box(S.dark,b[0],b[1],1.0,1.8,2.0,.4,a);
       for(let y=.55;y<1.9;y+=.38) for(let t=-.82;t<.85;t+=.2){ const d=al(t,.45); K.box(S.goods,d[0],d[1],y,.17,.3,.03,a,pc(R,[0xd8283a,0xf0f0f0,0x2a5aa8,0xe8c030,0x3a3a3a,0x3ab04a])); } },1,null,(cu,cv)=>cv>2.6);
 }
-function aisles(K,P,R,L,HC){ const ty=L.type, S=storeSet(K,R,ty), A=P.rec.area||((P.u1-P.u0)*P.D), small=A<450;
+function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand,'front'), A=P.rec.area||((P.u1-P.u0)*P.D), small=A<450;
   const w=ty==='hardware'?1.4:1.2, aisle=ty==='hardware'?2.6:small?1.5:2.1, food=ty==='grocery'||ty==='gas';
   /* what each aisle sells: both sides of an aisle hold the same kind of thing, and the sign over it says which */
   const ORDER=small?['snacks','canned','drinks','household','breakfast']:['breakfast','canned','snacks','baking','drinks','household','pets','health'], off=K.seed%ORDER.length;
@@ -630,7 +636,7 @@ function bike(K,S,R,cu,cv,col){ for(const du of [-.53,.53]){ K.disc(S.tyre,cu+du
   K.box(S.bike,cu,cv,.72,.95,.035,.035,0,col); K.box(S.bike,cu+.12,cv,.52,.035,.42,.035,0,col); K.box(S.bike,cu-.25,cv,.52,.5,.035,.035,0,col);
   K.box(S.dark,cu-.3,cv,.98,.24,.05,.1); K.box(S.dark,cu+.45,cv,1.0,.04,.04,.5); K.cyl(S.leg,cu+.45,cv,.86,.015,.26); }
 
-function showroom(K,P,R,L,HC,g){ const ty=L.type, S=storeSet(K,R,ty), A=P.rec.area||((P.u1-P.u0)*P.D);
+function showroom(K,P,R,L,HC,g){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand,'front'), A=P.rec.area||((P.u1-P.u0)*P.D);
   if(ty==='car') return dealer(K,S,P,R,HC,g);
   cashWrap(K,S,P,ty==='jewelry'?1.8:2.4);
   let n=0;
@@ -800,7 +806,7 @@ function carwashRoom(K,P,R,L,HC){ const site=P.rec&&P.rec.wash; if(!site) return
   /* a service rail along one wall: pipes and a control cabinet */
   { const c=at(fr(.5),-2.9); K.box(steelD,c[0],c[1],1.0,.5,2.0,1.0,ang); K.box(gl.blue,c[0],c[1]+0,1.9,.1,.1,.1,0); const pp=at(o.L/2,-3.15); K.box(steel,pp[0],pp[1],2.2,o.L-4,.12,.12,ang); }
   return 1; }
-function services(K,P,R,L,HC){ const ty=L.type, S=serviceSet(K,R,ty), D=P.D, sub=L.sub||'';
+function services(K,P,R,L,HC){ const ty=L.type, S=brandUp(serviceSet(K,R,ty),L.brand,'front uph'), D=P.D, sub=L.sub||'';
   if(ty==='proshop'){                                                /* the golf pro shop (js/enh/golfshop.js): the check-in desk by the door, bags, shirts, a putting mat */
     cashWrap(K,S,P,3.2);
     const bag=()=>pc(R,[0x1f6b43,0x1d3557,0x7a1b1b,0x2b2b2b]), turf=K.mat(0x2f7d3a,0x0a1a0c,'carpet');
@@ -1358,5 +1364,5 @@ if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(function shelves(){ if(!CU
 
 /* how far (m) you are from the foot of this floor's stairs (null if there are none): walk.js changes floors when you step on them */
 function stairDist(lat,lng){ if(!CUR||!CUR.P.stair) return null; const P=CUR.P, r=P.rec, q=P.uv((lng-r.cx)*r.kx,(lat-r.cy)*r.ky); return Math.hypot(q[0]-P.stair.u,q[1]-P.stair.v); }
-window.INTERIOR={storeLook:()=>({type:'grocery',fam:'aisles',label:'Grocery',name:'',floor:T.grocery.floors[0],wall:['drywall','#ddd5c0'],ceil:T.grocery.ceils[0]}),homeLook:lvl=>({type:'home315',fam:'home315',label:'House',name:'',floor:['planks','#b98a52'],wall:['drywall','#e6dcc0'],ceil:['stipple','#f7f6f2'],HC:lvl?2.75:4.6}),type,stairDist,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,TYPES:T,SUB,CLS,cur:()=>CUR};
+window.INTERIOR={storeLook:()=>({type:'grocery',fam:'aisles',label:'Grocery',name:'',floor:T.grocery.floors[0],wall:['drywall','#ddd5c0'],ceil:T.grocery.ceils[0]}),homeLook:lvl=>({type:'home315',fam:'home315',label:'House',name:'',floor:['planks','#b98a52'],wall:['drywall','#e6dcc0'],ceil:['stipple','#f7f6f2'],HC:lvl?2.75:4.6}),type,stairDist,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,typeOf,TYPES:T,SUB,CLS,cur:()=>CUR};
 })();

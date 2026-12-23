@@ -3,7 +3,7 @@
    The map tiles' points of interest (shops, restaurants, fuel, banks...) near you that stand inside a building footprint (so
    parks, bus stops and the like are left out) get a sign cabinet fixed to the wall: over the business's own door in a strip of
    shops, sized to its stretch of wall; a building with one business also carries it on its other sides, so you can read it
-   from the street whichever way the entrance faces. White letters on a dark panel, all the same make; after dark the letters
+   from the street whichever way the entrance faces. White letters on a dark panel (a known chain: its colors), all the same make; after dark the letters
    light up. The size is real: a sign does not grow with distance. Drawn in the car layer, so buildings in front hide it.
    ⚙️ View -> Business names (ydNames, on by default). window.NAMES = {state, set, layout, wallsOf} (tests: tools/tests/names.test.js) */
 (()=>{
@@ -55,7 +55,7 @@ function layout(B,biz){ const walls=wallsOf(B.p), out=[]; if(!walls.length||!biz
 
 /* ---------- the sign itself ---------- */
 const FONT=px=>'700 '+px+'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
-const PANEL=['#1c232c','#26303a','#2b2622','#1f2b27','#2a2430'];    // the cabinets: dark, a slightly different paint per business (no real brand's colours)
+const PANEL=['#1c232c','#26303a','#2b2622','#1f2b27','#2a2430'];    // the cabinets: dark, a slightly different paint per business; a known chain has its own colors (js/enh/bizcolors.js; owner 2026-12-23), never its logo or lettering
 let MC=null; const AR=new Map();
 /* the name broken into two lines of about the same length */
 function halves(t){ const w=t.split(' '); if(w.length<2) return null; let b=null; for(let i=1;i<w.length;i++){ const l=[w.slice(0,i).join(' '),w.slice(i).join(' ')], d=Math.max(l[0].length,l[1].length); if(!b||d<b.d) b={l,d}; } return b.l; }
@@ -63,13 +63,17 @@ function ratio(t){ let r=AR.get(t); if(r) return r; if(!MC) MC=document.createEl
   AR.set(t,r=[Math.max(1,w(t)),h?Math.max(1,w(h[0]),w(h[1])):0]); return r; }
 /* two pictures per name: the panel with its letters, and the light the letters give after dark (their glow reaches past the panel by GL rows) */
 const GL=.9;
-function faces(name,g){ const key=name+'|'+g.two+'|'+(g.W/g.row).toFixed(1); let c=NM.cache.get(key); if(c) return c;
+const lum=h=>{ const n=parseInt(h.slice(1),16); return .3*(n>>16)+.59*(n>>8&255)+.11*(n&255); };
+function faces(name,g){ const BC=window.BIZCOLORS&&BIZCOLORS.of(name,g.type), key=name+'|'+(BC?BC.k:'')+'|'+g.two+'|'+(g.W/g.row).toFixed(1); let c=NM.cache.get(key); if(c) return c;
   const pr=Math.min(96,1000/(g.W/g.row+2*GL)), w=g.W/g.row*pr, h=g.H/g.row*pr, L=g.two?halves(name):[name], cv=(W,H)=>{ const e=document.createElement('canvas'); e.width=Math.ceil(W); e.height=Math.ceil(H); return e; };
   const text=(x,ox,oy)=>{ x.font=FONT(pr); x.textAlign='center'; x.textBaseline='middle'; L.forEach((t,i)=>x.fillText(t,ox+w/2,oy+h/2+(i-(L.length-1)/2)*pr*1.05+pr*.03,w-pr*.3)); };
   const a=cv(w,h), x=a.getContext('2d'); let hs=0; for(const q of name) hs=(hs*31+q.charCodeAt(0))>>>0;
-  x.fillStyle=PANEL[hs%PANEL.length]; x.fillRect(0,0,a.width,a.height); x.strokeStyle='#8d959d'; x.lineWidth=Math.max(2,pr*.07); x.strokeRect(x.lineWidth/2,x.lineWidth/2,a.width-x.lineWidth,a.height-x.lineWidth);
-  x.fillStyle='#f6f4ec'; text(x,0,0);
-  const o=GL*pr, e=cv(w+2*o,h+2*o), y=e.getContext('2d'); y.fillStyle='#fff6df'; y.shadowColor='rgba(255,226,170,.75)'; y.shadowBlur=o*.75; text(y,o,o); y.shadowBlur=0; text(y,o,o);
+  x.fillStyle=BC?BC.bg:PANEL[hs%PANEL.length]; x.fillRect(0,0,a.width,a.height); x.strokeStyle='#8d959d'; x.lineWidth=Math.max(2,pr*.07); x.strokeRect(x.lineWidth/2,x.lineWidth/2,a.width-x.lineWidth,a.height-x.lineWidth);
+  x.fillStyle=BC?BC.ink:'#f6f4ec'; text(x,0,0);
+  const o=GL*pr, e=cv(w+2*o,h+2*o), y=e.getContext('2d'); glow(BC?lum(BC.bg)>lum(BC.ink)?BC.bg:BC.ink:null);
+  /* after dark the letters light up; dark letters on a light panel stay dark and the panel lights up round them */
+  function glow(c){ if(BC&&c===BC.bg){ y.fillStyle=c; y.globalAlpha=.8; y.fillRect(o,o,w,h); y.globalAlpha=1; y.globalCompositeOperation='destination-out'; y.fillStyle='#000'; text(y,o,o); return; }
+    y.fillStyle=c||'#fff6df'; y.shadowColor=c?c+'bb':'rgba(255,226,170,.75)'; y.shadowBlur=o*.75; text(y,o,o); y.shadowBlur=0; text(y,o,o); }
   const tex=q=>{ const t=new THREE.CanvasTexture(q); t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); return t; };
   c={face:new THREE.MeshBasicMaterial({map:tex(a)}),lit:new THREE.MeshBasicMaterial({map:tex(e),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})};
   shade(c); NM.cache.set(key,c); return c; }
@@ -102,14 +106,14 @@ function pick(){ NM.at=[S.lng,S.lat]; NM.t=performance.now();
     let rec=null; for(const r of recs){ const b=r.bb; if(lng<b[0]||lng>b[2]||lat<b[1]||lat>b[3]) continue; if(inP(r.r,lng,lat)){ rec=r; break; } }
     if(!rec) continue;
     const w=recAt(lng,lat), id=w?'w'+w.key:rec.key, key=name+'@'+id; if(seen.has(key)) continue; seen.add(key);
-    let B=by.get(id); if(!B) by.set(id,B={id,w,rec,biz:[],d:1e9}); B.biz.push({name,lng,lat,d}); B.d=Math.min(B.d,d); }
+    let B=by.get(id); if(!B) by.set(id,B={id,w,rec,biz:[],d:1e9}); B.biz.push({name,lng,lat,d,type:window.INTERIOR&&INTERIOR.typeOf?INTERIOR.typeOf({cls:p.class,sub:p.subclass,name}):null}); B.d=Math.min(B.d,d); }
   const out=[]; let n=0;
   for(const B of [...by.values()].sort((q,r)=>q.d-r.d)){ if(B.d>RANGE||n>=MAXN()) break; const w=B.w, R=B.rec, cx=w?w.cx:(R.bb[0]+R.bb[2])/2, cy=w?w.cy:(R.bb[1]+R.bb[3])/2, kx=w?w.kx:kx0, ky=w?w.ky:111320;
     B.biz.sort((q,r)=>q.name<r.name?-1:1);
-    const biz=B.biz.map(q=>({name:q.name,x:(q.lng-cx)*kx,y:(q.lat-cy)*ky,ar:ratio(q.name)}));
+    const biz=B.biz.map(q=>({name:q.name,type:q.type,x:(q.lng-cx)*kx,y:(q.lat-cy)*ky,ar:ratio(q.name)}));
     const L=layout({p:w?w.p:R.r.map(q=>[(q[0]-cx)*kx,(q[1]-cy)*ky]),h:(w?w.h:R.h)||6,doors:w?w.doors:[],shut:(x,y)=>inAny(cx+x/kx,cy+y/ky,R)},biz);
     n+=biz.length; let mx=0, my=0; for(const q of R.r){ mx+=q[0]/R.r.length; my+=q[1]/R.r.length; }
-    for(const q of L) out.push(Object.assign(q,{name:biz[q.i].name,lng:cx+q.x/kx,lat:cy+q.y/ky,wc:[mx,my]})); }
+    for(const q of L) out.push(Object.assign(q,{name:biz[q.i].name,type:biz[q.i].type,lng:cx+q.x/kx,lat:cy+q.y/ky,wc:[mx,my]})); }
   /* signs that are still right stay as they are (this runs every few seconds) */
   const live=new Map(); NM.o=[S.lng,S.lat];
   for(const o of out){ const k=[o.name,o.lng.toFixed(6),o.lat.toFixed(6),o.W.toFixed(2),o.H.toFixed(2),o.b.toFixed(2),o.n[0].toFixed(2)].join('|'); if(live.has(k)) continue; const was=NM.live.get(k); if(was){ o.g=was.g; o.el=was.el; } else { o.g=build(o); NM.group.add(o.g); } live.set(k,o);
