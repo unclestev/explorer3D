@@ -57,7 +57,7 @@ This ends the 2026-12-03 deferral of brand colors, inside and on the wall signs 
 
 Counts are the 2026-12-03 map count round Yorkville and Oswego. Each phase is finished, checked and shown before the next.
 
-**Phase 1: engine and bags (built 2026-12-23, with the brand colors; not pushed yet).** Turn the two-shop code into profiles; café and ice cream become the first two. Add several items per order, bags, drink carrier, all cup holders, the passenger seat, saving, and a small-room layout with one employee.
+**Phase 1: engine and bags (built 2026-12-23, with the brand colors).** Turn the two-shop code into profiles; café and ice cream become the first two. Add several items per order, bags, drink carrier, all cup holders, the passenger seat, saving, and a small-room layout with one employee.
 *Done when:* both shops look and work as now, and you can buy two coffees and a muffin and drive off with them.
 
 **Phase 2: fast food (76) and colors.** Counter with registers, kitchen line you can see (grill, fryer, assembly, drink machine), cashier, cook and bagger; pizza, burger, chicken, Mexican, sandwich and Asian menus; combos. Color table and name / cuisine matching.
