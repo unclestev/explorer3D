@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Crowd</title><style>html,body{margin:0;background:#c9c2b4;overflow:hidden}canvas{display:block}</style><body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../js/lib/GLTFLoader.js"></script>
+<script>
+/* A line-up of the people CROWD.make gives shops and schools. ?n= how many, ?s= which crowd, ?c=1 close on the faces, ?a= turn (degrees) */
+const Q=new URLSearchParams(location.search), num=(k,d)=>Q.has(k)?+Q.get(k):d; window.gfx=()=>2;
+const files=['gait','player','people','faces','crowd'], T=Date.now(); (async()=>{
+  for(const f of files) await new Promise(r=>{ const s=document.createElement('script'); s.src='../js/enh/'+f+'.js?t='+T; s.onload=s.onerror=r; document.body.appendChild(s); });
+  await PEOPLE.ready();
+  const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); R.setSize(innerWidth,innerHeight); document.body.appendChild(R.domElement);
+  const S=new THREE.Scene(); S.background=new THREE.Color(0xc9c2b4); S.add(new THREE.HemisphereLight(0xffffff,0x666666,.55)); const sun=new THREE.DirectionalLight(0xffffff,.5); sun.position.set(-3,5,5); S.add(sun);
+  let q=num('s',7); const rn=()=>{ q=(q*16807)%2147483647; return q/2147483647; }; for(let i=0;i<5;i++) rn();
+  const SK=[0xf0c9a8,0xe2b48c,0xc68c62,0xa06a44,0x7a4c30,0xdca888], HR=[0x2a1c14,0x4a3020,0x7a5230,0x8e6638,0x1a1614,0x5a4a40,0x6a2e1c], TP=[0x3a5a7a,0x8a3a3a,0x4a6a4a,0xd8d2c4,0x5a4a7a,0xb8863a,0x2e3238], JN=[0x2e3e58,0x3a4a66,0x24262c,0x6a5e4c], p=a=>a[Math.floor(rn()*a.length)];
+  const n=num('n',12), per=Math.ceil(n/2), close=num('c',0), turn=num('a',20)*Math.PI/180, C=new THREE.PerspectiveCamera(close?14:26,innerWidth/innerHeight,.05,60); window.people=[]; window.took=[]; window.make=o=>CROWD.make(o);
+  for(const i of (close?[...Array(n).keys()].reverse():[...Array(n).keys()])){ const fem=i>=per, h=fem?1.58+rn()*.14:1.70+rn()*.17, o={fem,h,skin:p(SK),hair:p(HR),top:p(TP),jeans:p(JN)}, t=performance.now(), g=CROWD.make(o); took.push(Math.round(performance.now()-t)); if(!g) continue; people.push([o,g]);
+    const w=new THREE.Group(); w.add(g); w.rotation.y=turn; PEOPLE.pose(g,{amp:0}); const c=i%per-(per-1)/2; if(close) w.position.set(c*.36,(fem?-.27:.25)-h*.92,0); else w.position.set(c*.72,fem?-1.95:0,0); S.add(w); }
+  C.position.set(0,0,close?per*1.6:per*1.5+1); C.lookAt(0,0,0); window.turn=a=>{ for(const p of people) p[1].parent.rotation.y=a*Math.PI/180; draw(); }; window.draw=()=>{ R.render(S,C); }; draw(); window.S3={S,C,R}; document.title='ready'; })();
+</script></body>

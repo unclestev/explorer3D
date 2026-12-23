@@ -284,9 +284,11 @@ function gameTick(dt){ const g=R.g; if(!g) return;
 
 /* ---------- the other skater ---------- */
 function rivalOn(u,dt){ const g=R.g; if(R.mode!=='game'||!g){ if(R.riv) R.riv.fig.visible=false; return null; }
-  if(!R.riv){ const f=window.PEOPLE&&PEOPLE.extra&&PEOPLE.extra(false,1.85,{gear:true,look:{top:0x2457b8,pants:0x15233f,hat:'helmet',hatC:0x1d3f86}}); if(!f) return null;
+  if(!R.riv){ const f=window.PEOPLE&&PEOPLE.extra&&PEOPLE.extra(false,1.85,{gear:true,look:{...rivalFace(),top:0x2457b8,pants:0x15233f,hat:'helmet',hatC:0x1d3f86}}); if(!f) return null;
     f.traverse(m=>{ if(m.isMesh){ m.frustumCulled=false; m.renderOrder=4; } }); R.riv={fig:f,st:{medium:'ice',v:0,phase:0,sk:0,edge:0,side:.35,swing:0,stop:0,push:0},s:{x:g.e*1.75,y:0,vx:0,vy:0,a:g.e>0?Math.PI:0,edge:0,stun:0,cd:1}}; }
   const v=R.riv; if(v.fig.parent!==u.RG) u.RG.add(v.fig); v.fig.visible=true; return v; }
+/* another man every game */
+function rivalFace(){ const p=a=>a[Math.floor(Math.random()*a.length)]; return {skin:p([null,0xecbd9b,0xc98f6a,0x7d4e32]),hair:p([0x15100d,0x3b2a1e,0x6b4428,0x9a4a22]),hairStyle:p(['short','crop','buzz']),beard:p(['none','none','stubble','full','goatee','mustache'])}; }
 function drawRival(v,dt){ const s=v.s, q=v.st, sp=Math.hypot(s.vx,s.vy); v.fig.position.set(s.x,0,-s.y); v.fig.rotation.y=s.a-Math.PI/2; q.v=sp; q.edge=s.edge; q.stop+=((s.stop||0)-q.stop)*Math.min(1,dt*9); q.sk+=((s.push?1:0)-q.sk)*Math.min(1,dt*4); q.phase+=dt*(4.4+.35*sp)*Math.max(q.sk,.12); q.swing=Math.max(0,q.swing-dt); q.side=v.side||.35; PEOPLE.pose(v.fig,q); }
 
 /* ---------- every moment on the ice ---------- */

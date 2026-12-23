@@ -14,8 +14,10 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 let X=null, seq=0;                     /* X: the shop you are in (or looking into) */
 
 /* ---------- looks ---------- */
-const SKIN=[0xf0c9a8,0xe2b48c,0xc68c62,0xa06a44,0x7a4c30,0xdca888], HAIR=[0x2a1c14,0x4a3020,0x7a5230,0x8e6638,0x1a1614,0x5a4a40,0x6a2e1c], TOP=[0x3a5a7a,0x8a3a3a,0x4a6a4a,0xd8d2c4,0x5a4a7a,0xb8863a,0x2e3238,0x7a9ab0,0xa85a72], JEANS=[0x2e3e58,0x3a4a66,0x24262c,0x6a5e4c,0x4a4e54];
-const looks=(R,staff)=>{ const p=a=>a[Math.floor(R()*a.length)%a.length], fem=R()<.5; return {fem,h:fem?1.58+R()*.14:1.70+R()*.17,skin:p(SKIN),hair:p(HAIR),top:staff||p(TOP),jeans:staff?0x24262c:p(JEANS)}; };
+const SKIN=[0xf0c9a8,0xe2b48c,0xc68c62,0xa06a44,0x7a4c30,0xdca888], HAIR=[0x2a1c14,0x4a3020,0x7a5230,0x8e6638,0x1a1614,0x5a4a40,0x6a2e1c,0xb98a4e,0xdcc38a], TOP=[0x3a5a7a,0x8a3a3a,0x4a6a4a,0xd8d2c4,0x5a4a7a,0xb8863a,0x2e3238,0x7a9ab0,0xa85a72], JEANS=[0x2e3e58,0x3a4a66,0x24262c,0x6a5e4c,0x4a4e54];
+/* somebody new, who doesn't look like anyone already in the shop (js/enh/faces.js) */
+const looks=(R,staff)=>{ const one=()=>{ const o=someone(R,staff); if(window.FACES) o.face=FACES.roll(R,o,{staff:!!staff,hatC:staff?(X.G.ice?0xd9587c:X.G.acc):null}); return o; }; return window.FACES?FACES.meet(one,X.ppl.map(q=>q.lk)):one(); };
+const someone=(R,staff)=>{ const p=a=>a[Math.floor(R()*a.length)%a.length], fem=R()<.5, skin=p(SKIN); return {fem,h:fem?1.58+R()*.14:1.70+R()*.17,skin,hair:p(skin===0xa06a44||skin===0x7a4c30?HAIR.filter((c,i)=>i===0||i===4):HAIR),top:staff||p(TOP),jeans:staff?0x24262c:p(JEANS)}; };
 /* an apron: bib, straps, a pocket, a name tag */
 const APR={};
 function apronMat(hex){ if(APR[hex]) return APR[hex]; const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), col='#'+hex.toString(16).padStart(6,'0');
@@ -29,7 +31,7 @@ function apronMat(hex){ if(APR[hex]) return APR[hex]; const c=document.createEle
 const newArm=()=>({w:0,tw:0,at:null,al:[0,1,0],s:null});
 function person(o){ return Object.assign({id:++seq,u:0,v:0,th:0,tth:null,path:null,pi:0,spd:0,pace:rnd(1.0,1.22),ph:rnd(0,6),sit:0,look:[0,0],tl:null,lean:0,tlean:0,L:newArm(),R:newArm(),item:null,mesh:null,side:'R',st:'',t:0,stale:9,idle:rnd(0,9),blk:0},o); }
 /* the model itself (about 20 ms): one at a time, so nothing stutters */
-function embody(p){ const rig=window.CROWD&&CROWD.make(p.lk); if(!rig) return false; p.rig=rig; p.g=new THREE.Group(); p.g.add(rig); X.root.add(p.g); rig.userData.root=rig;
+function embody(p){ if(!window.CROWD||!CROWD.ready(p.lk)) return false; const rig=CROWD.make(p.lk); if(!rig) return false; p.rig=rig; p.g=new THREE.Group(); p.g.add(rig); X.root.add(p.g); rig.userData.root=rig;
   if(p.staff) try{ PEOPLE.apron(rig,apronMat(X.G.ice?0xd9587c:X.G.acc)); PEOPLE.act(rig,{}); }catch(e){ console.warn('apron',e); }
   const D=WALK.dims&&WALK.dims(), M=rig.userData.crowd.mats; if(D){ for(const m of M){ m.emissiveIntensity=D.length?D[0].emissiveIntensity:1; D.push(m); } }
   p.stale=9; put(p); if(p.item) give(p,p.item,p.side); return true; }

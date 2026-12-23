@@ -1110,7 +1110,7 @@ function extra(female,height,o){                       /* o: {gear: skates and a
 }
 /* sitting on a seat `seat` metres up, feet on the floor, hands in front */
 function sit(root,seat){ const J=root.userData; if(!J||!J.skinned) return;
-  const s=J.fig.scale.x, k=mk(J), y0=seat-J.met.hip*s; resetSkin(J); J.fig.position.y=y0; J.fig.updateWorldMatrix(true,true);
+  const s=J.fig.scale.y, k=mk(J), y0=seat-J.met.hip*s; resetSkin(J); J.fig.position.y=y0; J.fig.updateWorldMatrix(true,true);
   const floor=-y0/s+ank(J);
   legToSkin(J,'L',-.11*k,floor,-.40*k,0); legToSkin(J,'R',.11*k,floor,-.40*k,0);
   armToSkin(J,'L',-.13*k,J.met.hip+.16,-.30*k,[-.36*k,J.met.hip+.22,.08]); armToSkin(J,'R',.13*k,J.met.hip+.16,-.30*k,[.36*k,J.met.hip+.22,.08]);
@@ -1137,7 +1137,7 @@ function arm(root,side,a){
 /* the whole figure: walking or standing (gv, phase), sat down by `sit` (0..1) on a seat `seat` metres up, leaning ahead, turned at the
    waist, the head toward look = [left +, up +], then the arms L and R. Gives back where each hand holds its thing: {L, R} */
 function act(root,st){
-  const J=root.userData; if(!J||!J.skinned) return {}; const s=J.fig.scale.x, k=mk(J), t=st.sit||0;
+  const J=root.userData; if(!J||!J.skinned) return {}; const s=J.fig.scale.y, k=mk(J), t=st.sit||0;
   gaitSkin(J,{gv:st.gv||0,phase:st.gv?st.phase:PH0});
   if(t>0){ const y0=(st.seat-J.met.hip*s)*t; J.fig.position.y=y0; J.fig.updateWorldMatrix(true,true); const floor=-y0/s+ank(J);
     legToSkin(J,'L',-.11*k,floor,-.40*k*t,0); legToSkin(J,'R',.11*k,floor,-.40*k*t,0);
@@ -1153,10 +1153,10 @@ function act(root,st){
    Cut from the figure's own clothes: the part of its surface in front, moved out by a few millimetres and moving with the same bones, so
    it can't stick out or sink in. The picture on it (its outline, pocket, stitches) is laid on flat from the front. */
 function apronCut(J){ const key='apron'+(J.met&&J.met.key||J.gender); if(ARMB[key]) return ARMB[key];
-  resetSkin(J); const root=J.root, v=new THREE.Vector3(), out=[], k=J.fig.scale.x*mk(J)*MODEL_H; root.updateWorldMatrix(true,true); root.updateMatrixWorld(true); const inv=root.matrixWorld.clone().invert();
+  resetSkin(J); const root=J.root, v=new THREE.Vector3(), out=[], k=J.fig.scale.y*mk(J)*MODEL_H, kx=k*J.fig.scale.x/J.fig.scale.y; root.updateWorldMatrix(true,true); root.updateMatrixWorld(true); const inv=root.matrixWorld.clone().invert();
   J.model.traverse(m=>{ if(!m.isSkinnedMesh) return; const nm=(Array.isArray(m.material)?m.material.map(q=>q.name).join(' '):m.material&&m.material.name||'').toLowerCase(); if(/head|hair|opacity/.test(nm)) return;
     const g=m.geometry, n=g.attributes.position.count, P=[], arm=m.skeleton.bones.map(b=>/upperarm|forearm|hand|finger/i.test(b.name)), si=g.attributes.skinIndex, sw=g.attributes.skinWeight, W=[];
-    for(let i=0;i<n;i++){ m.boneTransform(i,v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); P.push([v.x/k,v.y/k,v.z/k]); let w=0; for(const c of ['getX','getY','getZ','getW']) if(arm[si[c](i)]) w+=sw[c](i); W.push(w); }
+    for(let i=0;i<n;i++){ m.boneTransform(i,v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); P.push([v.x/kx,v.y/k,v.z/kx]); let w=0; for(const c of ['getX','getY','getZ','getW']) if(arm[si[c](i)]) w+=sw[c](i); W.push(w); }
     const I=g.index?g.index.array:Array.from({length:n},(_,i)=>i), idx=[], map=new Map(), at=i=>{ let q=map.get(i); if(q==null) map.set(i,q=map.size); return q; };
     for(let i=0;i<I.length;i+=3){ const a=I[i],b=I[i+1],c=I[i+2], A=P[a],B=P[b],C=P[c], y=(A[1]+B[1]+C[1])/3; if(y<.44||y>.86||W[a]>.35||W[b]>.35||W[c]>.35||Math.max(Math.abs(A[0]),Math.abs(B[0]),Math.abs(C[0]))>.14) continue;
       const nz=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]); if(nz>=0) continue;      /* facing ahead (-z) only */
@@ -1173,6 +1173,7 @@ function apron(root,mat){ const J=root.userData; if(!J||!J.skinned) return []; J
   for(const [nm,G] of cut){ const m=all.find(q=>q.name===nm); if(!m) continue; const a=new THREE.SkinnedMesh(G,mat); a.name='apron'; a.position.copy(m.position); a.quaternion.copy(m.quaternion); a.scale.copy(m.scale); a.bind(m.skeleton,m.bindMatrix); a.frustumCulled=false; m.parent.add(a); made.push(a); }
   return made; }
 window.PEOPLE={
+  headPic:female=>{ let t=null; const s=female?SRC_F:SRC; if(s) s.traverse(m=>{ if(m.isMesh&&!Array.isArray(m.material)&&/head/i.test(m.material.name)) t=m.material.map; }); return t; },      /* the painted head, null until the model has loaded */
   extra, sit, act, arm, apron, cupFold,
   look:()=>sanitize(LOOK), set:setLook, build, attach, mount, pose, wave, golf, bowl, eye,
   mat:name=>playerMats()[name]||null, fpArms,

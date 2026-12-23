@@ -791,7 +791,7 @@ const sLimb=(r0,r1,y0,y1,x,z)=>{ const c=new THREE.CylinderGeometry(r0,r1,y0-y1,
 const stuHand=sg=>[...sLimb(.033,.022,0,-.21),sBall(.03,0,-.245,.004,.62,1.15,1.05),
   sBall(.024,-sg*.003,-.288,.012,.6,1.25,1),sBall(.017,-sg*.01,-.312,.022,.62,1,1),...sLimb(.011,.008,-.232,-.272,-sg*.012,.033)];
 function stuFig(h,rn,pose){ const sc=h/1.72, G=new THREE.Group(), F=new THREE.Group(); G.add(F); F.scale.setScalar(sc);
-  const pk=a=>a[Math.floor(rn()*a.length)], sk=stuMat(pk(STUCOL.skin)), hr=stuMat(pk(STUCOL.hair)), tp=stuMat(pk(STUCOL.top)), jn=stuMat(pk(STUCOL.jeans)), sh=stuMat(0xe8e6e1), ey=stuMat(0x241a16);
+  const pk=a=>a[Math.floor(rn()*a.length)], skc=pk(STUCOL.skin), hrc=pk(STUCOL.hair), dark=c=>.3*(c>>16&255)+.59*(c>>8&255)+.11*(c&255), sk=stuMat(skc), hr=stuMat(dark(skc)<125&&dark(hrc)>60?0x1a1614:hrc), tp=stuMat(pk(STUCOL.top)), jn=stuMat(pk(STUCOL.jeans)), sh=stuMat(0xe8e6e1), ey=stuMat(0x241a16);
   const part=(to,mt,key,parts)=>{ const o=new THREE.Mesh(stuGeo(key,parts),mt); to.add(o); return o; }, U={F,sc}, long=rn()<.45, sleeves=rn()<.55;
   for(const sg of [-1,1]){ const hip=new THREE.Group(); hip.position.set(sg*.085,.9,0); F.add(hip); part(hip,jn,'thigh',()=>sLimb(.078,.056,-.02,-.45));
     const kn=new THREE.Group(); kn.position.y=-.45; hip.add(kn); part(kn,jn,'shin',()=>sLimb(.056,.042,0,-.41)); part(kn,sh,'shoe',()=>[sBall(.052,0,-.45,.04,1,.68,2.1),sBall(.046,0,-.425,-.005,1.05,.9,1.1)]); U[sg<0?'hl':'hr']=hip; U[sg<0?'kl':'kr']=kn;
@@ -903,11 +903,14 @@ function greeterFig(g,r,SH){ let d=null, bd=1e9; const me=loc(r,S.lat,S.lng);   
   const at=(t,o)=>[a[0]+ux*t-nx*o,a[1]+uy*t-ny*o], mid=(d.s0+d.s1)/2; let pos=null;
   for(const t of [d.s0-1.1,d.s1+1.1,d.s0-2.2,d.s1+2.2]){ const q=at(t,1.5); if(t>.6&&t<L-.6&&inP(p,q[0],q[1])){ pos=q; break; } }
   if(!pos) return;
-  const walmart=(SH.brand||'')==='Walmart', who=PEOPLE.build({model:'female',height:walmart?1.74:1.68,build:walmart?1.02:.96},{order:5});
+  const walmart=(SH.brand||'')==='Walmart', own=window.CROWD&&window.FACES&&(()=>{      /* another woman in every store, the same one each time you come (js/enh/faces.js) */
+    const R=FACES.rng(FACES.hash('greeter|'+r.key)), p=a=>a[Math.floor(R()*a.length)], skin=p([0xf0c9a8,0xe2b48c,0xc68c62,0xa06a44,0x7a4c30]), o={fem:true,h:1.60+R()*.14,skin,hair:p(skin===0xa06a44||skin===0x7a4c30?[0x2a1c14,0x1a1614]:[0x2a1c14,0x4a3020,0x7a5230,0x8e6638,0xdcc38a])};
+    o.face=FACES.roll(R,o,{}); o.face.hat='none'; const rig=CROWD.make(o); if(!rig) return null; const w=new THREE.Group(); w.add(rig); w.userData.rig=rig; rig.rotation.y=0; return w; })(),
+    who=own||PEOPLE.build({model:'female',height:walmart?1.74:1.68,build:walmart?1.02:.96},{order:5});
   who.visible=true; who.traverse(o=>{ if(o.isMesh){ o.renderOrder=5; o.frustumCulled=false; } });   // plain opaque: always drawn with the room
   const [x3,z3]=to3(pos[0],pos[1]), dm=at(mid,0), fx=dm[0]-pos[0], fy=dm[1]-pos[1];
   who.position.set(x3,0,z3); who.rotation.y=Math.atan2(-fx,fy);            // front is -z; face the doors
-  g.add(who); ROOM.gr={who,pos,w:0,t:Math.random()*6}; }
+  g.add(who); ROOM.gr={who:own?own.userData.rig:who,own:!!own,pos,w:0,t:Math.random()*6}; }
 function greeterTick(dt,q){ const G=ROOM.gr; if(!G) return; G.t+=dt; const d=Math.hypot(q[0]-G.pos[0],q[1]-G.pos[1]), want=d<9?1:0;
   G.w+=Math.max(-1,Math.min(1,want-G.w))*dt*2.2; PEOPLE.wave(G.who,G.t,G.w); }
 const LSWS={}; let LKEY=null;                                     // switch positions by building
@@ -951,7 +954,7 @@ function switchNear(){ const r=ROOM.r; let near=false;
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=ROOM.hs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(hn!==(hoopBtn.style.display==='grid')){ hoopBtn.style.display=hn?'grid':'none'; if(hn) hoopLabel(); } }
   { let bn=false; if(r&&ROOM.bs&&ROOM.ble&&mode==='walk'){ const q=loc(r,S.lat,S.lng); bn=ROOM.bs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(bn!==(bleBtn.style.display==='block')){ bleBtn.style.display=bn?'block':'none'; if(bn) bleLabel(); } }
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
-function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; if(ROOM.stu&&window.CROWD) safe('crowd drop',()=>CROWD.drop(ROOM.stu.grp)); ROOM.stu=null; stuForce=false; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
+function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); if(ROOM.gr&&ROOM.gr.own) safe('greeter drop',()=>CROWD.free(ROOM.gr.who)); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; if(ROOM.stu&&window.CROWD) safe('crowd drop',()=>CROWD.drop(ROOM.stu.grp)); ROOM.stu=null; stuForce=false; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0, b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
   G2.m.scale.y=h; G2.m.position.y=b0+h/2; G2.m.visible=!G2.q.h; } }   /* a car wash doorway (q.h) has no door panel */
 // the room sits round the building's middle, turned with the camera, at the map's scale (like the cars)
