@@ -174,5 +174,6 @@ function tick(dt){ let mv=false; for(let i=X.slide.length-1;i>=0;i--){ const s=X
 function who(p,dt){ if(p.staff==='bar') bartender(p,dt); else if(p.staff==='server') server(p,dt); else if(p.st==='sit'){ if(p.keep){ p.stay=p.keep; p.keep=0; } if(p.on.length&&!p.set&&!p.laid){ p.laid=true; lay(p); } sitting(p,dt); } else customer(p,dt); }
 function close(){ if(!X) return; const w=X.mw; if(w.go.length) CARRY.add(w.go); for(const p of X.ppl){ kill(p.set); if(p.off) kill(p.off.m); } kill(w.set); kill(w.goM); if(X.sv) kill(X.sv.m); for(const l of X.left) kill(l.m); for(const s of X.slide) kill(s.m); const W=WALK.state; W.sitY=0; W.sit=null; W.posed=true; CARRY.table(false); for(const s of G.stools.concat(G.seats)) s.by=null; X=G=null; }
 K.flows.bar={open,arrive,who,tick,mine,act,fit,order,cancel,close,locked:()=>!!(X&&X.mw.seat)};
-window.BARLIFE={sip:()=>sip(),state:()=>X,kit:{use:x=>{ X=x; G=x&&x.G; },kill,show,food,glassy,here,lay,spotOf,take,wants,sitting,done,talk,pouring,okAt,sitDown,seated,bagOff,hereOK,goes,goOK,fit,sip,low,up,tick,close}};
+window.BARLIFE={stand:()=>{ const w=X&&X.mw, r=X&&X.P&&X.P.rec; if(!w||!w.seat||!w.from||!r) return null; const p=toMap(X.P,w.from[0],w.from[1]); return {lng:r.cx+p[0]/r.kx,lat:r.cy+p[1]/r.ky}; },   /* sitting: the free spot beside your seat (js/enh/savepos.js) */
+  sip:()=>sip(),state:()=>X,kit:{use:x=>{ X=x; G=x&&x.G; },kill,show,food,glassy,here,lay,spotOf,take,wants,sitting,done,talk,pouring,okAt,sitDown,seated,bagOff,hereOK,goes,goOK,fit,sip,low,up,tick,close}};
 })();

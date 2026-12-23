@@ -63,8 +63,10 @@ const START_PLACES=[
   {name:'Starved Rock State Park, Utica',lng:-88.99028,lat:41.32139}
 ];
 const START=(()=>{
-  let how='last'; try{ how=localStorage.getItem('ydStart')||'last';
-    const once=localStorage.getItem('ydStartOnce'); if(once){ how=once; localStorage.removeItem('ydStartOnce'); } }catch(e){}   // ⚙️ Go to now (random / home)
+  let how='last', ONCE=false; try{ how=localStorage.getItem('ydStart')||'last';
+    const once=localStorage.getItem('ydStartOnce'); if(once){ ONCE=true; how=once; localStorage.removeItem('ydStartOnce'); } }catch(e){}   // ⚙️ Go to now (random / home)
+  /* a refresh is not "opening the game": Random place only counts when you open it */
+  try{ if(how==='random'&&!ONCE&&performance.getEntriesByType('navigation')[0].type==='reload') how='last'; }catch(e){}
   if(how==='home') return HOME;
   if(how==='tp'){ try{ const t=JSON.parse(localStorage.getItem('ydTp')||'null'); localStorage.removeItem('ydTp');   // ⚡ teleport (js/enh/teleport.js)
     if(t&&isFinite(t.lat)&&isFinite(t.lng)) return {lng:t.lng,lat:t.lat,hdg:0,tp:true,place:{name:String(t.name||'Teleported').slice(0,140),lng:t.lng,lat:t.lat,back:+t.back||0}}; }catch(e){} }
@@ -75,7 +77,9 @@ const START=(()=>{
     const P=START_PLACES[i]; return {lng:P.lng,lat:P.lat,hdg:0,place:P};
   }
   try{ const p=JSON.parse(localStorage.getItem('ydPos')||'null');
-    if(p&&[p.lng,p.lat,p.hdg].every(Number.isFinite)&&Math.abs(p.lat)<85&&Math.abs(p.lng)<=180) return {lng:p.lng,lat:p.lat,hdg:p.hdg}; }catch(e){}
+    const good=q=>!!q&&[q.lng,q.lat,q.hdg].every(Number.isFinite)&&Math.abs(q.lat)<85&&Math.abs(q.lng)<=180;
+    /* on foot: you where you stood, and the vehicle where it was parked (js/enh/walk.js `resume`) */
+    if(good(p)) return good(p.foot)?{lng:p.foot.lng,lat:p.foot.lat,hdg:p.foot.hdg,foot:p.foot,park:{lng:p.lng,lat:p.lat,hdg:p.hdg}}:{lng:p.lng,lat:p.lat,hdg:p.hdg,boat:p.boat===1}; }catch(e){}
   return HOME; })();
 SCALE.fit(START.lat);                                             // metres per degree where you are (js/scale.js)
 /* ---------- MAP ---------- */

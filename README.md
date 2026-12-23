@@ -111,7 +111,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `voice.js` — voice commands: press ≡ (Options) on the G29 or V, say a command (start the car, hazards on, open the sunroof, play a song, navigate to …, what's my speed…), and the car does it and answers out loud (browser speech recognition and synthesis; Chrome / Edge)
   - `wheel.js` — the G29 / steering wheel: pedals learned in ⚙️, shifter, paddles, start button; the D-pad turns the camera (up / down look higher / lower, left / right look round); R2 switches the wipers on / off
   - `ignition.js` — engine start / stop: the G29's red-dial Enter button (or one set in ⚙️), the I key or ⏻; starter crank, catch and idle in the engine sound, gas off while stopped
-  - `savepos.js` — remembers where you are (`ydPos`) so the game reopens there
+  - `savepos.js` — remembers where you are (`ydPos`), in the car or on foot, indoors too, so the game reopens there
   - `quality.js` — ⚙️ Graphics (Auto / Battery / Balanced / Quality = levels Low / Medium / High in the code), Auto's speed test, Realistic driving switch, `?fps=1` frame meter
   - `gfx.js` — ⚙️ Graphics → Custom: overall detail, frame limit, sharpness, building distance, trees, people, mirrors and cockpit shadows, each on its own (`ydGfx`)
   - `bench.js` — ⚙️ A/V → Benchmark: a fixed test drive that measures smoothness and names the slowest pieces (`?bench=std`)
