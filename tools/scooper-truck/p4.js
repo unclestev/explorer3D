@@ -3,14 +3,15 @@ const inst=(bd,M)=>{const out={};for(const[mat,d]of Object.entries(bd.p)){const 
 const cat=list=>{const o={};for(const m of list)for(const[k,a]of Object.entries(m)){(o[k]=o[k]||[]).push(a)}for(const k in o){const L=o[k].reduce((s,a)=>s+a.length,0),r=new Float32Array(L);let q=0;for(const a of o[k]){r.set(a,q);q+=a.length}o[k]=r}return o};
 /* the stowed pose: claws flat, arms down. Every moving part is exported on its own, in its own frame, with the matrix it has at rest;
    js/enh/garbage.js moves them with the same maths as the owner's game */
-const FLAT=PI/2,NEAR=1.58,SHUT=-.06,PYY=PY;
+const FLAT=PI/2,NEAR=1.78,SHUT=-.06,PYY=PY;
 /* jjcodesnow 2026-12-23: "make the arches more towards the truck": the arches are squeezed toward the cab by KX and the bucket and claws move back with them (DX) */
-const KX=.8,DX=6.95-(3.8+3.15*KX),AM=mul(T(3.8,0,0),S(KX,1,1),T(-3.8,0,0));
+const KX=1,DX=6.95-(3.8+3.15*KX),AM=mul(T(3.8,0,0),S(KX,1,1),T(-3.8,0,0));
 const gm=mul(T(BX-DX,.62,NEAR));
 const statics=[inst(body,I())];
 for(const s of[-1,1])statics.push(inst(beacon,mul(T(4.3,3.12,s*.9))));
 const ramM=s=>{const q=[3.8+(3.5-3.8)*KX,1.9],dx=q[0]-1,dy=q[1]-1.2,L=hypot(dx,dy);return mul(T(1,1.2,s*1.5),RZ(atan2(dy,dx)),S(L,1,1))};
-const fm=s=>mul(gm,T(s*.4,0,-.42),RY(s*FLAT),S(s,1,1));
+/* stowed: the fingers lie flat along the bucket's side, one each side of the hub, as on the owner's photo (see FOLD in js/enh/garbage.js) */
+const fm=s=>mul(gm,T(s*.62,0,0),RY(s*FLAT),S(s,1,1));
 const JXX=JX-DX;
 const parts={arms:[inst(arms,AM),I()],bucket:[inst(bucket,T(-DX,0,0)),I()],ramL:[inst(ram,I()),ramM(-1)],ramR:[inst(ram,I()),ramM(1)],
  plate:[inst(plate,I()),gm],fingerL:[inst(finger2,I()),fm(-1)],fingerR:[inst(finger2,I()),fm(1)],bandL:[inst(bandM,I()),fm(-1)],bandR:[inst(bandM,I()),fm(1)],

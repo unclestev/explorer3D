@@ -10,7 +10,7 @@
    Not tried in the real game with real streets; the state machines follow his game line by line. */
 (function(){
   'use strict';
-  const CAP=4, OPEN=.62, FLAT=Math.PI/2, SHUT=-.06, NEAR=1.58, KX=.8, DX=6.95-(3.8+3.15*KX), BX=8.12-DX, JX=7.51-DX, ARM=1.3, PY=1.5, AP=[3.8,2.05], FP=[3.8+3.15*KX,.72];   /* the arches are squeezed toward the truck (tools/scooper-truck/p4.js) */
+  const CAP=4, OPEN=.62, FLAT=Math.PI/2, SHUT=-.06, NEAR=1.78, KX=1, DX=6.95-(3.8+3.15*KX), BX=8.12-DX, JX=7.51-DX, ARM=1.3, PY=1.5, AP=[3.8,2.05], FP=[3.8+3.15*KX,.72];   /* the arches are squeezed toward the truck (tools/scooper-truck/p4.js) */
   const SWING=[0,.015,.05,.13,.38,.76,1.17,1.58,1.99,2.42,2.8], UPS=2, DOWNS=1.45, OVER=1.15, SHIFT=1.15;
   const BAGS=['#2f3a40','#e8e4d8','#5a7d3a','#c9a24a','#7a4a2a','#3a5a8a','#b04a3a','#6a6a6a'];
   const G={ active:false, load:0, emptied:0, ready:false }; window.GARBAGE=G;
@@ -21,13 +21,13 @@
   const step=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
   const toward=(v,t,d)=>v<t?Math.min(v+d,t):Math.max(v-d,t);
   const wrap=a=>{ while(a>Math.PI) a-=2*Math.PI; while(a<-Math.PI) a+=2*Math.PI; return a; };
-  let md=null, nodes=null, rig=null, held=null, pile=null, bitsG=null, bits=[], time=0, last=0, msg='', msgT=0, UI=null, SM=null, SMi=null;
+  let md=null, nodes=null, rig=null, held=null, pile=null, bitsG=null, bits=[], time=0, last=0, msg='', msgT=0, UI=null, SM=null, RI=null;
 
   /* ---------- matrices (the owner's frame) ---------- */
   const M4=()=>new THREE.Matrix4(), T=(x,y,z)=>M4().makeTranslation(x,y,z), RX=a=>M4().makeRotationX(a), RY=a=>M4().makeRotationY(a), RZ=a=>M4().makeRotationZ(a), SC=(x,y,z)=>M4().makeScale(x,y,z);
   const mul=(...ms)=>ms.reduce((a,b)=>a.clone().multiply(b));
   const ap=(m,x,y,z)=>new THREE.Vector3(x,y,z).applyMatrix4(m);
-  const toGame=m=>SM.clone().multiply(m).multiply(SMi);
+  const toGame=m=>SM.clone().multiply(m).multiply(RI);   /* the node meshes hold rotated, unshifted vertices (q = R p): world = S M R^-1 q */
   function swing(){
     const n=SWING.length-1, q=Math.min(n-1e-6,A.L*n), i=Math.floor(q), k=q-i, v=j=>SWING[clamp(j,0,n)], p0=v(i-1), p1=v(i), p2=v(i+1), p3=v(i+2);
     return { f:Math.max(0,.5*(2*p1+(p2-p0)*k+(2*p0-5*p1+4*p2-p3)*k*k+(3*p1-p0-3*p2+p3)*k*k*k)), sz:lerp(A.r-.5-ARM,OVER,step(0,.62,A.L)), py:PY+.2*step(0,.3,A.L) };
@@ -80,7 +80,7 @@
     if(M===md&&nodes) return true;
     md=M; const root=M.g.children[0]; if(!root) return false;
     nodes={}; for(const k in NAMES){ const n=root.getObjectByName(NAMES[k]); if(!n) return false; n.matrixAutoUpdate=false; nodes[k]=n; }
-    SM=new THREE.Matrix4().set(0,0,-1,0, 0,1,0,0, 1,0,0,-SHIFT, 0,0,0,1); SMi=SM.clone().invert();
+    SM=new THREE.Matrix4().set(0,0,-1,0, 0,1,0,0, 1,0,0,-SHIFT, 0,0,0,1); RI=new THREE.Matrix4().set(0,0,1,0, 0,1,0,0, -1,0,0,0, 0,0,0,1);
     rig=root;
     pile=new THREE.Mesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), new THREE.MeshLambertMaterial({color:0x4a463d})); pile.matrixAutoUpdate=false; pile.visible=false; root.add(pile);
     bitsG=new THREE.Group(); root.add(bitsG);
@@ -145,8 +145,8 @@
     const q=ap(mul(T(AP[0],AP[1],0),RZ(B.a*2.02),T(-AP[0],-AP[1],0)),3.8+(3.5-3.8)*KX,1.9,0), dx=q.x-1, dy=q.y-1.2, L=Math.hypot(dx,dy);
     set('ramL',mul(T(1,1.2,-1.5),RZ(Math.atan2(dy,dx)),SC(L,1,1))); set('ramR',mul(T(1,1.2,1.5),RZ(Math.atan2(dy,dx)),SC(L,1,1)));
     set('plate',gm);
-    const tight=A.claw<.12&&!!(A.cart||A.pick)&&A.s!=='stow', slack=Math.max(.06,Math.min(1,(A.claw-SHUT)/.6));
-    for(const s of [-1,1]){ const fm=mul(gm,T(s*.4,0,-.42),RY(s*A.claw),SC(s,1,1)), n=s<0?'L':'R'; set('finger'+n,fm); set('band'+n,mul(fm,SC(slack,1,1))); nodes['band'+n].visible=!tight; }
+    const fold=step(.8,FLAT,A.claw), tight=A.claw<.12&&!!(A.cart||A.pick)&&A.s!=='stow', slack=Math.max(.06,Math.min(1,(A.claw-SHUT)/.6));
+    for(const s of [-1,1]){ const fm=mul(gm,T(s*(.4+.22*fold),0,-.42*(1-fold)),RY(s*A.claw),SC(s,1,1)), n=s<0?'L':'R'; set('finger'+n,fm); set('band'+n,mul(fm,SC(slack,1,1))); nodes['band'+n].visible=!tight; }
     const w=swing(), jx=JX+A.dx, mast=mul(bm.b,T(jx,w.py,w.sz));
     set('rail',mul(bm.b,T(jx,.45,w.sz))); set('rod',mul(bm.b,T(jx,.45,-1.1),SC(1,1,Math.max(.05,w.sz+1.1)))); set('mast',mast); set('armM',mul(mast,RX(-w.f)));
     if(held&&A.cart){ held.matrix.copy(SM.clone().multiply(heldM(bm.b))); held.matrixWorldNeedsUpdate=true; }
