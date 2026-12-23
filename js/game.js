@@ -1260,7 +1260,7 @@ function buildDecor(){
   const CKV=!!(window.COCKPIT&&COCKPIT.on), DS=CKV?.7:1;            // cockpit view: trees closer in and denser (the far ones are behind the haze)
   const t0=performance.now(), cx=S.lng, cy=S.lat, TL=gfx('tree'), R=(CKV?[250,340,430]:[350,500,650])[TL], TMAX=[300,1200,2500][TL], feats=[], seenT=new Set();
   const wx0=cx-R/MLNG, wx1=cx+R/MLNG, wy0=cy-R/MLAT, wy1=cy+R/MLAT;
-  let trees=0; const tp=[];
+  let trees=0; const tp=[], TR=window.TREES&&TREES.ok?[]:null;          /* js/enh/trees.js draws them; the block trees below only if it can't */
   /* a tree stands where the water polygons say land; within ~4 m of a shore it may stay (crowns overhang the bank and the two outlines never match exactly) */
   if(!landCache.at||meters(landCache.at[1],landCache.at[0],cy,cx)>250) rebuildLandCache();      /* a teleport or a long drive: the water list may be for somewhere else */
   const WL=landCache.water, dLng=4/MLNG, dLat=4/MLAT;
@@ -1307,7 +1307,7 @@ function buildDecor(){
           const cr=2.2+hash(ix+1,iy)*1.8; if(!clear(lng,lat,cr)) continue;
           if(roadClear(lng,lat)<Math.max(1.6,cr*.6)) continue;                // never on a street, and the crown barely over the curb
           const dn=Math.hypot((lng-cx)*MLNG,(lat-cy)*MLAT)<TREE_NEAR();
-          treeFeats(lng,lat,hash(ix+3,iy+9),1,dn,feats,list===wood&&hash(ix+5,iy+2)<.3?'spruce':null);
+          const pine=list===wood&&hash(ix+5,iy+2)<.3?'spruce':null; if(TR) TR.push(TREES.tree(lng,lat,hash(ix+3,iy+9),1,pine)); else treeFeats(lng,lat,hash(ix+3,iy+9),1,dn,feats,pine);
           tp.push(lng*MLNG,lat*MLAT);
           if(++trees>=TMAX || performance.now()-t0>35) break outer;
         } }
@@ -1330,7 +1330,7 @@ function buildDecor(){
       feats.push({type:'Feature',properties:{k:'pin',h:10.5,b:7,c},geometry:{type:'Polygon',coordinates:ngon(lng,lat,1.9,8,.2)}});
     }
   }catch(e){ console.warn('poi',e); }
-  treePts=tp; pois=np; decorN=feats.length; decorT=performance.now(); decorAt=[cx,cy];
+  if(TR) TREES.set('decor',TR); treePts=tp; pois=np; decorN=feats.length; decorT=performance.now(); decorAt=[cx,cy];
   try{ map.getSource('decor').setData({type:'FeatureCollection',features:feats}); }catch(e){}
 }
 const LAND={wood:'Forest',grass:'Grassland',farmland:'Farmland',wetland:'Wetland',sand:'Sand',ice:'Ice',rock:'Rock',

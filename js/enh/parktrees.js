@@ -58,19 +58,22 @@ function inPad(c,list){
 }
 function draw(){
   const src=map.getSource('parktrees'); if(!src) return;
-  const PD=pads(), trees=[], out=[], pts=[], obs=window.ROADSIDE?ROADSIDE.state.obs||[]:[], season=treeSeason();
+  const NEW=window.TREES&&TREES.ok?[]:null, PD=pads(), trees=[], out=[], pts=[], obs=window.ROADSIDE?ROADSIDE.state.obs||[]:[], season=treeSeason();
   for(const c of P.cand){
     if(inPad(c,PD)) continue;
     const x=c.lng*MLNG, y=c.lat*MLAT; if(obs.some(o=>o[2]!==.28&&Math.hypot(o[0]-x,o[1]-y)<2.3)) continue;
     const d=Math.hypot((c.lng-S.lng)*MLNG,(c.lat-S.lat)*MLAT), near=d<TREE_NEAR()*1.3;
-    const t={lng:c.lng,lat:c.lat,seed:c.seed,street:c.street,kind:c.kind,sk:skeleton(c.seed),bark:c.kind==='birch'?'#cfc9bb':c.kind==='oak'?'#4d3f33':'#5b4636'};
+    const t={lng:c.lng,lat:c.lat,seed:c.seed,street:c.street,kind:c.kind,H:6.6+rnd(c.seed,1)*2.2}; if(NEW){ t.sk=TREES.skeleton(t); NEW.push(t); trees.push(t); pts.push(x,y); continue; }
+    t.sk=skeleton(c.seed); t.bark=(c.kind==='birch'?'#cfc9bb':c.kind==='oak'?'#4d3f33':'#5b4636');
     trees.push(t); pts.push(x,y);
     if(season==='bare') bareFeats(t,near,out); else treeFeats(c.lng,c.lat,(c.seed%1000)/1000,.72,near,out,c.kind);
   }
-  for(const e of P.extra){ const t=Object.assign({},e,{sk:skeleton(e.seed),bark:'#5b4636'}), near=Math.hypot((t.lng-S.lng)*MLNG,(t.lat-S.lat)*MLAT)<TREE_NEAR()*1.3;
+  for(const e of P.extra){ if(NEW){ const t=Object.assign({},e,{H:5.8+rnd(e.seed,1)*1.6}); t.sk=TREES.skeleton(t); NEW.push(t); trees.push(t); pts.push(t.lng*MLNG,t.lat*MLAT); continue; }
+    const t=Object.assign({},e,{sk:skeleton(e.seed),bark:'#5b4636'}), near=Math.hypot((t.lng-S.lng)*MLNG,(t.lat-S.lat)*MLAT)<TREE_NEAR()*1.3;
     trees.push(t); pts.push(t.lng*MLNG,t.lat*MLAT);
     if(season==='bare') bareFeats(t,near,out); else treeFeats(t.lng,t.lat,(t.seed%1000)/1000,.55,near,out,t.kind); }
-  for(const s of P.shrubs.concat(P.extraShrubs)) shrubFeats(s,out);
+  for(const s of P.shrubs.concat(P.extraShrubs)) if(NEW) NEW.push({lng:s.lng,lat:s.lat,seed:nk(s.lng.toFixed(6)+','+s.lat.toFixed(6)),kind:'ever',h:s.h,r:s.r}); else shrubFeats(s,out);
+  if(NEW) TREES.set('street',NEW);
   P.trees=trees; P.pts=pts; P.season=season; P.ver++; P.dirty=false;
   if(window.ROADSIDE) ROADSIDE.state.obs=obs.filter(o=>o[2]!==.28).concat(trees.map(t=>[t.lng*MLNG,t.lat*MLAT,.28]));   /* for the parking sensors (.28 marks a tree) */
   src.setData({type:'FeatureCollection',features:out});
