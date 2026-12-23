@@ -7,15 +7,15 @@
    window.CARMENU = {open, close, toggle, isOpen} */
 (()=>{
 'use strict';
-const PICS='img/garage/', V='?v=6';
+const PICS='img/garage/', V='?v=7';
 /* [name on the card, small line, picture if not img/garage/<key>.webp] */
 const CARS_={ aviator:['Aviator','2020'], navi19:['Navigator','2019'], navi23:['Navigator','2023'], navigator:['Navigator','2026','img/navigator-rear.webp?v=2'],
   explorer:['Explorer ST',''], explorerphoto:['Explorer ST','Photo','img/explorer-front.webp?v=1'], explorerxlt:['Explorer XLT','2020'], raptor:['F-150 Raptor R','2024'], expedition:['Expedition','2025'], escalade:['Escalade','2021'], modely:['Model Y',''], modelx:['Model X',''],
   javelin3d2:['Javelin AMX','AMC'], muscle70:["70's Muscle Car",''], timemachine:['Time Machine',''], tractor:['Tractor',''],
-  garbage:['Garbage truck','Front loader'], garbage2:['Garbage truck','Green'],
+  garbage:['Garbage truck','Front loader'], garbage2:['Garbage truck','Green'], garbagetruck:['Garbage truck','Scooper'],
   snowplow:['Snow plow',''], snowmobile:['Snowmobile','While there is snow'], boat:['Boat','On the water'] };
 const GROUPS=[['Cadillac',['escalade']],['Lincoln',['aviator','navi19','navi23']],['Ford',['explorer','explorerxlt','raptor']],['Tesla',['modely','modelx']],
-  ['Classics & fun',['javelin3d2','muscle70','timemachine']],['Work & play',['tractor','garbage','garbage2','snowplow','snowmobile','boat']],
+  ['Classics & fun',['javelin3d2','muscle70','timemachine']],['Work & play',['tractor','garbage','garbage2','garbagetruck','snowplow','snowmobile','boat']],
   ['Graveyard',['explorerphoto','expedition','navigator']]];
 const $=id=>document.getElementById(id);
 const src=k=>document.querySelector('#carPick [data-car="'+k+'"]');

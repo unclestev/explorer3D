@@ -59,7 +59,7 @@ const TIRES=(()=>{
     escalade:{drv:'awd',punch:10.5},navigator:{drv:'awd',punch:11},navi19:{drv:'awd',punch:11.5},navi23:{drv:'awd',punch:11},
     aviator:{drv:'awd',punch:11.5},expedition:{drv:'awd',punch:11},modely:{drv:'awd',punch:10},modelx:{drv:'awd',punch:11},
     javelin3d2:{drv:'rwd',punch:10,old:true},muscle70:{drv:'rwd',punch:10,old:true},timemachine:{drv:'rwd',punch:6.4,old:true},
-    snowplow:{drv:'rwd',punch:2.8,hold:5},garbage:{drv:'rwd',punch:2.5,hold:5},garbage2:{drv:'rwd',punch:2.5,hold:5}}   // hold: heavy trucks' tyres hold far more than the engine gives;
+    snowplow:{drv:'rwd',punch:2.8,hold:5},garbage:{drv:'rwd',punch:2.5,hold:5},garbage2:{drv:'rwd',punch:2.5,hold:5},garbagetruck:{drv:'rwd',punch:2.8,hold:5}}   // hold: heavy trucks' tyres hold far more than the engine gives;
   const spec=k=>SPEC[k]||{drv:'awd',punch:9};
   /* wheels: ''= the car's own / fwd / rwd / awd; tc: auto / on / off (js/enh/drive.js, the Driving settings) */
   const setup=(k,wheels,tc)=>{ const s=spec(k); return {own:s.drv,drv:DRV[wheels]?wheels:s.drv,punch:s.punch,hold:s.hold||0,tc:tc==='on'||tc!=='off'&&!s.old}; };
