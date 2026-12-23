@@ -11,7 +11,7 @@ const statics=[inst(body,I())];
 for(const s of[-1,1])statics.push(inst(beacon,mul(T(4.3,3.12,s*.9))));
 const ramM=s=>{const q=[3.8+(3.5-3.8)*KX,1.9],dx=q[0]-1,dy=q[1]-1.2,L=hypot(dx,dy);return mul(T(1,1.2,s*1.5),RZ(atan2(dy,dx)),S(L,1,1))};
 /* stowed: the fingers lie flat along the bucket's side, one each side of the hub, as on the owner's photo (see FOLD in js/enh/garbage.js) */
-const fm=s=>mul(gm,T(s*.1,0,-.3),RY(s*FLAT),S(s,1,.6));   /* and shorter, so they stay within the bucket's side (jjcodesnow: "not coming off the truck, on the bucket when flat") */
+const fm=s=>mul(gm,T(s*.1,0,-.3),RY(s*FLAT),S(s,1,.72));   /* and shorter, so they stay within the bucket's side (jjcodesnow: "not coming off the truck, on the bucket when flat") */
 const JXX=JX-DX;
 const parts={arms:[inst(arms,AM),I()],bucket:[inst(bucket,T(-DX,0,0)),I()],ramL:[inst(ram,I()),ramM(-1)],ramR:[inst(ram,I()),ramM(1)],
  plate:[inst(plate,I()),gm],fingerL:[inst(finger2,I()),fm(-1)],fingerR:[inst(finger2,I()),fm(1)],bandL:[inst(bandM,I()),fm(-1)],bandR:[inst(bandM,I()),fm(1)],

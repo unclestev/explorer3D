@@ -146,7 +146,7 @@
     set('ramL',mul(T(1,1.2,-1.5),RZ(Math.atan2(dy,dx)),SC(L,1,1))); set('ramR',mul(T(1,1.2,1.5),RZ(Math.atan2(dy,dx)),SC(L,1,1)));
     set('plate',gm);
     const fold=step(.8,FLAT,A.claw), tight=A.claw<.12&&!!(A.cart||A.pick)&&A.s!=='stow', slack=Math.max(.06,Math.min(1,(A.claw-SHUT)/.6));
-    for(const s of [-1,1]){ const fm=mul(gm,T(s*(.4-.3*fold),0,-.42+.12*fold),RY(s*A.claw),SC(s,1,1-.4*fold)), n=s<0?'L':'R'; set('finger'+n,fm); set('band'+n,mul(fm,SC(slack,1,1))); nodes['band'+n].visible=!tight; }
+    for(const s of [-1,1]){ const fm=mul(gm,T(s*(.4-.3*fold),0,-.42+.12*fold),RY(s*A.claw),SC(s,1,1-.28*fold)), n=s<0?'L':'R'; set('finger'+n,fm); set('band'+n,mul(fm,SC(slack,1,1))); nodes['band'+n].visible=!tight; }
     const w=swing(), jx=JX+A.dx, mast=mul(bm.b,T(jx,w.py,w.sz));
     set('rail',mul(bm.b,T(jx,.45,w.sz))); set('rod',mul(bm.b,T(jx,.45,-1.1),SC(1,1,Math.max(.05,w.sz+1.1)))); set('mast',mast); set('armM',mul(mast,RX(-w.f)));
     if(held&&A.cart){ held.matrix.copy(SM.clone().multiply(heldM(bm.b))); held.matrixWorldNeedsUpdate=true; }
