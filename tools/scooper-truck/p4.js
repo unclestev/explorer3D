@@ -3,7 +3,7 @@ const inst=(bd,M)=>{const out={};for(const[mat,d]of Object.entries(bd.p)){const 
 const cat=list=>{const o={};for(const m of list)for(const[k,a]of Object.entries(m)){(o[k]=o[k]||[]).push(a)}for(const k in o){const L=o[k].reduce((s,a)=>s+a.length,0),r=new Float32Array(L);let q=0;for(const a of o[k]){r.set(a,q);q+=a.length}o[k]=r}return o};
 /* the stowed pose: claws flat, arms down. Every moving part is exported on its own, in its own frame, with the matrix it has at rest;
    js/enh/garbage.js moves them with the same maths as the owner's game */
-const FLAT=PI/2,NEAR=1.78,SHUT=-.06,PYY=PY;
+const FLAT=PI/2,NEAR=1.5,SHUT=-.06,PYY=PY;
 const gm=mul(T(BX,.62,NEAR));
 const statics=[inst(body,I())];
 for(const s of[-1,1])statics.push(inst(beacon,mul(T(4.3,3.12,s*.9))));

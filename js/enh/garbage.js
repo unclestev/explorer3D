@@ -10,7 +10,7 @@
    Not tried in the real game with real streets; the state machines follow his game line by line. */
 (function(){
   'use strict';
-  const CAP=4, OPEN=.62, FLAT=Math.PI/2, SHUT=-.06, NEAR=1.78, BX=8.12, JX=7.51, ARM=1.3, PY=1.5, AP=[3.8,2.05], FP=[6.95,.72];
+  const CAP=4, OPEN=.62, FLAT=Math.PI/2, SHUT=-.06, NEAR=1.5, BX=8.12, JX=7.51, ARM=1.3, PY=1.5, AP=[3.8,2.05], FP=[6.95,.72];
   const SWING=[0,.015,.05,.13,.38,.76,1.17,1.58,1.99,2.42,2.8], UPS=2, DOWNS=1.45, OVER=1.15, SHIFT=1.15;
   const BAGS=['#2f3a40','#e8e4d8','#5a7d3a','#c9a24a','#7a4a2a','#3a5a8a','#b04a3a','#6a6a6a'];
   const G={ active:false, load:0, emptied:0, ready:false }; window.GARBAGE=G;
