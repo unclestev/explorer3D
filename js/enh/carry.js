@@ -18,8 +18,12 @@ function changed(){ save(); H.re=true; draw(); dirty=true; }
 /* the one you'd sip or eat next: what you picked, else the first thing in your hands */
 const cur=()=>{ if(H.sel&&H.list.includes(H.sel)) return H.sel; const T=C.things(H.list); return T.length?T[0].its[0]:null; };
 function add(its){ let n=0; for(const it of its) if(!C.room(H.list,it)){ H.list.push(it); n++; } H.sip=0; changed(); return n; }
+/* eating at a table where you order at the counter (js/enh/shopseat.js): tray() = you carry one, tray(on,pal); at(f) = in your seat, f takes the bite */
+function tray(on,pal){ if(on===undefined) return !!H.tray; if(!!on===!!H.tray) return !!on; H.tray=on?{pal}:null; H.slots=H.list.slice(); H.sip=0; H.re=true; draw(); dirty=true; return !!on; }
+/* everything that has a place on the tray or table, also what is eaten: the rest doesn't move over */
+const slots=fresh=>{ if(fresh||!H.slots) H.slots=[]; for(const i of H.list) if(!H.slots.includes(i)) H.slots.push(i); return H.slots; };
 function drop(it){ const i=H.list.indexOf(it); if(i>=0) H.list.splice(i,1); if(H.sel===it) H.sel=null; H.sip=0; changed(); }
-function sip(it){ it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; draw(); dirty=true; return true; }
+function sip(it){ if(H.at) return H.at(it); it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; draw(); dirty=true; return true; }
 function toss(it){ it=it&&it.hold?it:cur(); if(!it) return false; const n=low(it); drop(it); say('Threw away your '+n+'.',1800); return true; }
 /* at a bar (js/enh/barlife.js): a sip or bite of what stands in front of you, in your hand only for that; table(on): your own things are put
    down while you sit */
@@ -52,13 +56,14 @@ function show(on){ open=!!on&&H.list.length>0; draw(); return open; }
 /* ---------- in your hands ---------- */
 const free=m=>{ if(!m) return; if(m.parent) m.parent.remove(m); m.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); };
 const MESH=new Map(), IDS=new WeakMap(); let ids=0; const idOf=i=>{ if(!IDS.has(i)) IDS.set(i,++ids); return IDS.get(i)+':'+i.left.toFixed(3); };
-function meshOf(t,use){ const k=t.k+t.its.map(idOf).join(); let m=MESH.get(k); if(!m){ m=t.k==='bite'?SHOPBAR.bite(t.its[0]):SHOPFIT.thing(t); m.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled=false; o.renderOrder=/clear|glass/.test(o.name)?14:13; o.onBeforeRender=WALK.nearOn; o.onAfterRender=WALK.nearOff; }); MESH.set(k,m); } use.add(k); return m; }
+function meshOf(t,use){ const k=t.k+t.its.map(idOf).join(); let m=MESH.get(k); if(!m){ m=t.k==='bite'?SHOPBAR.bite(t.its[0]):t.k==='tray'?SHOPFAST.tray(slots(),H.tray&&H.tray.pal,false,t.its):SHOPFIT.thing(t); m.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled=false; o.renderOrder=/clear|glass/.test(o.name)?14:13; o.onBeforeRender=WALK.nearOn; o.onAfterRender=WALK.nearOff; }); MESH.set(k,m); } use.add(k); return m; }
 const sweep=use=>{ for(const [k,m] of MESH) if(!use.has(k)){ free(m); MESH.delete(k); } };
 /* which thing is in which hand: {R,L,up,sling}. A kind of thing stays in the hand that took it, also when the bag gets down to its last cookie.
    What you sip or eat goes up in the hand that holds it (up); out of a bag or carrier, that hand takes it and the rest slides to the crook
    of its arm (sling) */
 const kind=t=>C.fits(t.its[0])?'cup':t.its[0].hold, SIDE={};
-function hands(){ const T=C.things(H.list), it=H.sip>0?H.sel:null, o={R:null,L:null,up:null,sling:null}; if(H.table){ if(H.g&&H.sip>0){ o.R={k:H.g.bite?'bite':'one',its:[H.g.it]}; o.up='R'; } return o; } for(const k in SIDE) if(!T.some(t=>kind(t)===k)) delete SIDE[k];
+function hands(){ const T=C.things(H.list), it=H.sip>0?H.sel:null, o={R:null,L:null,up:null,sling:null}; if(H.table){ if(H.g&&H.sip>0){ o.R={k:H.g.bite?'bite':'one',its:[H.g.it]}; o.up='R'; } for(const i of H.list) if(i.hold==='cone'&&!(H.g&&H.g.it===i)) o[o.R?'L':'R']={k:'one',its:[i]}; return o; }
+  if(H.tray){ if(it){ o.R={k:'one',its:[it]}; o.up='R'; } o.tray={k:'tray',its:H.list.filter(i=>i!==it)}; return o; } for(const k in SIDE) if(!T.some(t=>kind(t)===k)) delete SIDE[k];
   for(const t of T){ const k=kind(t); if(!SIDE[k]) SIDE[k]=Object.values(SIDE).includes('R')?'L':'R'; o[SIDE[k]]=t; }
   for(const s of ['R','L']) if(it&&o[s]&&o[s].its.includes(it)){ o.up=s; if(o[s].k!=='one'){ o.sling={k:o[s].k,its:o[s].k==='box'?o[s].its:o[s].its.filter(i=>i!==it)}; o[s]={k:'one',its:[it]}; } }
   return o; }
@@ -70,19 +75,22 @@ const hideFp=()=>{ if(H.fp) H.fp.group.visible=false; };
 let last='';
 function onFoot(dt,mv){ const W=WALK.state, who=WALK.person, wet=W.medium==='swim', busy=window.PLAY&&PLAY.busy&&PLAY.busy(), body=who.visible, off=wet||busy, use=new Set(), k=sipK(), t=performance.now()/1000, bob=Math.min(1,Math.abs(W.gv||0)/1.6), ph=W.phase||0;
   const st=(body?'b':'f')+(off?'x':''); if(st!==last){ last=st; mv=true; } if(off){ hideFp(); for(const m of MESH.values()) m.visible=false; return mv; }
-  const {R,L,up,sling}=hands(), h=who.userData&&who.userData.fig?1.78*who.userData.fig.scale.x*(who.userData.met?who.userData.met.h/1.78:1):1.75;
+  const {R,L,up,sling,tray:TR}=hands(), h=who.userData&&who.userData.fig?1.78*who.userData.fig.scale.x*(who.userData.met?who.userData.met.h/1.78:1):1.75;
   if(!body){ if(!H.fp){ H.fp=PEOPLE.fpArms(); H.fp.group.renderOrder=13; scene.add(H.fp.group); mv=true; } const G=H.fp.group; G.visible=true; G.position.copy(camera.position); G.quaternion.copy(camera.quaternion); G.scale.setScalar(who.scale.x); G.updateMatrixWorld(true); }
   else hideFp();
-  for(const [th,side] of [[R,'R'],[L,'L']]){ const sx=side==='L'?-1:1; if(!th){ if(!body&&H.fp) H.fp[side].show(false); continue; }
+  for(const [th,side] of [[R,'R'],[L,'L']]){ const sx=side==='L'?-1:1; if(!th){ if(!body&&H.fp&&!TR) H.fp[side].show(false); continue; }
     const m=meshOf(th,use), U=m.userData, hang=!!U.hang, flat=!!U.flat, q=side===up?k:0, lo=side===up&&sling?.8:0, food=eats(th.its[0]),   /* food stops a little further out, or you'd never see it */ a=q*tilt(th.its[0]), d=U.top-U.gy; let at, al, g;
-    if(body){ at=hang?[sx*.25,h*.445+.01*bob*Math.sin(ph*2),-.05-sx*.05*bob*Math.sin(ph)]:[mix(sx*.25,.02,q),mix(h*(.585-.1*lo)+.012*bob*Math.sin(ph*2),h*.925-.085-Math.cos(a)*d,q),mix(-.31,-.15-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[0,Math.cos(a),Math.sin(a)]; if(flat){ at=[sx*.17,h*.58+.01*bob*Math.sin(ph*2),-.33]; al=[sx,0,0]; }
+    if(body){ at=hang?[sx*.25,h*.445+.01*bob*Math.sin(ph*2),-.05-sx*.05*bob*Math.sin(ph)]:[mix(sx*.25,.02,q),mix(h*(.585-.1*lo)+.012*bob*Math.sin(ph*2),h*.925-.085-Math.cos(a)*d,q),mix(-.31,-.15-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[0,Math.cos(a),Math.sin(a)]; if(flat){ at=[sx*.17,h*.58+.01*bob*Math.sin(ph*2),-.33]; al=[sx,0,0]; } at[1]+=W.sitY||0;   /* sitting: your mouth is lower */
       g=PEOPLE.arm(who,side,Object.assign({at,along:al,r:flat?FLAT:U.r},hang?{palm:[-sx,0,0]}:flat?{palm:[0,1,0]}:{})); if(m.parent!==who) who.add(m); }
     else { at=hang?[sx*.24+.006*bob*Math.sin(ph),-.155+.008*bob*Math.cos(ph*2),-.47]:[mix(sx*.115+.006*bob*Math.sin(ph),food?sx*.03:.01,q),mix(-.155-.12*lo+.008*bob*Math.cos(ph*2)+.0015*Math.sin(t*1.6),(food?-.075:-.115)-Math.cos(a)*d,q),mix(-.43,(food?-.27:-.17)-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[mix(-sx*.05,0,q),Math.cos(a),Math.sin(a)]; if(flat){ at=[sx*.15,-.2+.006*bob*Math.cos(ph*2),-.5]; al=[sx,0,0]; } const r=flat?FLAT:U.r;
       H.fp[side].show(true); g=H.fp[side].grip(at,al,flat?[0,1,0]:hang?[-sx,0,0]:[-sx,0,-.35],[sx*.42,-.62,-.05],r,PEOPLE.cupFold(r)); if(m.parent!==H.fp.group) H.fp.group.add(m); }
     m.visible=!!g; if(g) upright(m,g,al);
     if(side===up&&sling){ const c=meshOf(sling,use), par=body?who:H.fp.group; if(c.parent!==par) par.add(c); c.visible=true; if(sling.k==='box'){ c.rotation.set(0,0,0); c.position.set(...(body?[sx*-.1,h*.52,-.36]:[sx*-.12,-.4,-.55])); } else upright(c,body?[sx*.27,h*.6,-.07]:[sx*.34,-.4,-.2],[0,1,0]); } }
+  if(TR){ /* in both hands; while you take a bite the left one has it */ const m=meshOf(TR,use), U=m.userData, x0=body?0:R?-.1:0; let g=null;
+    for(const s of R?['L']:['L','R']){ const sx=s==='L'?-1:1, by=.006*bob*Math.cos(ph*2), q=body?PEOPLE.arm(who,s,{at:[sx*U.half,h*.6+by*2,-.36],along:[0,0,-1],r:U.r,palm:[-sx,0,0]}):(H.fp[s].show(true),H.fp[s].grip([x0+sx*U.half,-.25+by,-.5],[0,0,-1],[-sx,0,0],[sx*.42,-.62,-.05],U.r,PEOPLE.cupFold(U.r))); if(s==='L') g=q; }
+    const par=body?who:H.fp.group; if(m.parent!==par) par.add(m); m.visible=!!g; if(g){ m.rotation.set(body?0:.12,0,0); m.position.set(g[0]+U.half,g[1]-U.gy,g[2]); } }
   if(!body) H.fp.rig.traverse(o=>{ if(!o.isMesh) return; if(o.onBeforeRender!==WALK.nearOn){ o.onBeforeRender=WALK.nearOn; o.onAfterRender=WALK.nearOff; } o.renderOrder=12; });
-  if(!body) for(const s of ['R','L']) if(!(s==='R'?R:L)) H.fp[s].set([(s==='L'?-1:1)*.3,-.95,.15]);
+  if(!body) for(const s of ['R','L']) if(!(s==='R'?R:L||TR)&&!(TR&&!R)) H.fp[s].set([(s==='L'?-1:1)*.3,-.95,.15]);
   sweep(use); return mv; }
 
 /* ---------- in the car ---------- the cup holders of each cabin, [x, z, how far the cup sinks] in the cabin's metres (js/enh/cockpit.js),
@@ -116,11 +124,11 @@ function hookTap(){ const K=window.COCKPIT; if(!K||!K.tapKey||K.tapKey.shop) ret
       if(h){ let o=h.object; while(o&&!o.userData.tap&&!o.userData.it) o=o.parent; const it=o&&(o.userData.it||o.userData.tap); if(it){ it==='list'?show(true):o.parent!==H.car?show(true):sip(it); return true; } } } }catch(err){} return f.apply(this,arguments); }; g.shop=true; K.tapKey=g; }
 
 FRAME_HOOKS.push(function carryFrame(dt){ dt=Math.min(dt||.016,.05); try{
-    if(!H.list.length&&!H.g){ if(MESH.size||H.car||H.fp&&H.fp.group.visible){ sweep(new Set()); clearCar(); hideFp(); H.told=''; return true; } return false; }
-    if(!window.SHOPFIT||!window.WALK||!window.PEOPLE) return false; const mv=sipTick(dt); if(!H.list.length&&!H.g) return true;
+    if(!H.list.length&&!H.g&&!H.tray){ if(MESH.size||H.car||H.fp&&H.fp.group.visible){ sweep(new Set()); clearCar(); hideFp(); H.told=''; return true; } return false; }
+    if(!window.SHOPFIT||!window.WALK||!window.PEOPLE) return false; const mv=sipTick(dt); if(!H.list.length&&!H.g&&!H.tray) return true;
     if(mode==='car') return inCar()||mv; if(H.car) clearCar(); if(mode!=='walk'){ hideFp(); for(const m of MESH.values()) m.visible=false; return mv; }
     return onFoot(dt,mv); }catch(e){ if(!H.warned){ H.warned=true; console.warn('carry',e); } return false; } });
-const pm=window.onModeChange; window.onModeChange=(m,was)=>{ if(pm) pm(m,was); H.sip=0; if(m!=='car') H.told=''; show(false); };
+const pm=window.onModeChange; window.onModeChange=(m,was)=>{ if(pm) pm(m,was); H.sip=0; if(m!=='walk') tray(false); if(m!=='car') H.told=''; show(false); };
 draw();
-window.CARRY={get list(){ return H.list; },add,taste,table,holding:cur,sip,toss,open:()=>show(!open),HOLDERS,SEAT,well,state:H};
+window.CARRY={get list(){ return H.list; },add,taste,table,tray,slots,at:f=>{ H.at=f; },finish:drop,holding:cur,sip,toss,open:()=>show(!open),HOLDERS,SEAT,well,state:H};
 })();
