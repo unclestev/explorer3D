@@ -41,9 +41,12 @@ const plate=make(b=>{const j=JX-BX;b.rbox(j-.16,.1,-.09,.09,-.6,-.48,YE,.025).rb
  for(const y of[-.15,-.02,.11])b.cyl([0,y,-.52],[0,y+.045,-.52],.21,y===-.02?YE:DK,26);b.cyl([0,-.19,-.52],[0,.2,-.52],.07,ST,16);
  b.rbox(-.4,.4,-.1,.1,-.48,-.41,DK,.02);for(const s of[-1,1])b.rbox(s*.38-.07,s*.38+.07,-.13,.13,-.5,-.38,DK,.02).cyl([s*.4,-.15,-.41],[s*.4,.15,-.41],.045,ST,14);b.box(-.24,.24,-.085,.085,-.41,-.38,'#2c2f2f')},'claw');
 const FC=[[.0,0],[.03,.1],[.045,.3],[.035,.5],[.0,.68],[-.03,.75]];
-const finger2=make(b=>{b.m=mul(b.m,RX(PI/2));b.path(FC,.032,-.06,.06,YE,6);for(const y of[-.066,.066])b.path(FC,.036,y-.007,y+.007,DK,6);b.path([[-.005,-.03],[.03,.1]],.07,-.075,.075,DK);
- b.path([[.004,.7],[-.03,.77],[-.075,.8]],.045,-.075,.075,DK,3);for(const y of[-.035,.035])b.cyl([-.03,.72,y],[.03,.725,y],.014,ST,8)},'claw');
-const bandM=make(b=>{b.m=mul(b.m,RX(PI/2));b.path([[-.02,.02],[-.1,.14],[-.16,.32],[-.17,.5],[-.12,.66],[-.07,.77]],.018,-.075,.075,'#191b1b',7)},'flat');
+/* the claws as on the owner's photo of the real thing (2026-12-23): a broad yellow bar, curved, with a black rubber pad let into the face that grips the cart, yellow tips, grey pins */
+const finger2=make(b=>{b.m=mul(b.m,RX(PI/2));b.path(FC,.07,-.085,.085,YE,6);
+ for(const k of[-1,1])b.path([[.033+k*.046,.12],[.045+k*.046,.3],[.035+k*.046,.5],[.02+k*.046,.6]],.03,-.068,.068,DK,4);
+ b.path([[-.005,-.03],[.03,.1]],.09,-.09,.09,DK);
+ b.path([[.004,.7],[-.03,.77],[-.075,.8]],.07,-.085,.085,YE,3);for(const y of[-.045,.045])b.cyl([-.03,.72,y],[.03,.725,y],.016,ST,8)},'claw');
+const bandM=make(b=>{b.box(0,.001,0,.001,0,.001,DK)},'flat');
 const canHX=y=>.232+(y-.05)*.078;
 const canMesh=make(b=>{const c='#ffffff',d='#4a4a4a';
  b.loft([[.05,canHX(.05),-.245,.21,.05],[.60,canHX(.6),-.295,.262,.05],[.675,canHX(.675),-.35,.315,.05],[.965,canHX(.965),-.372,.338,.05]],c);
