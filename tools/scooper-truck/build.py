@@ -49,7 +49,7 @@ class G:
             n, me, ro = MAT[key]
             m = dict(name=n, pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), baseColorFactor=[1, 1, 1, 1], metallicFactor=me, roughnessFactor=ro), doubleSided=True)
         s.J['materials'].append(m); s.mi[key] = len(s.J['materials']) - 1; return s.mi[key]
-    def mesh(s, name, parts, translation=None):
+    def mesh(s, name, parts, translation=None, matrix=None):
         prims = []
         for key, (P, N, C, UV) in parts.items():
             rows = np.concatenate([P, N, C, UV], 1)                       # share identical vertices (the smooth round parts), the rest stay as they are
@@ -62,6 +62,7 @@ class G:
             prims.append(dict(attributes=dict(POSITION=s.add(P.astype('<f4'), 5126, 'VEC3'), NORMAL=s.add(N.astype('<f4'), 5126, 'VEC3'), COLOR_0=ca, TEXCOORD_0=ua), indices=ia, material=s.mat(key)))
         s.J['meshes'].append(dict(name=name, primitives=prims)); nd = dict(name=name, mesh=len(s.J['meshes']) - 1)
         if translation: nd['translation'] = [float(v) for v in translation]
+        if matrix is not None: nd['matrix'] = [float(v) for v in matrix]
         s.J['nodes'].append(nd); s.J['nodes'][0]['children'].append(len(s.J['nodes']) - 1)
     def write(s, path):
         while len(s.B) % 4: s.B.append(0)
@@ -80,6 +81,14 @@ def shifted(parts):   # move the artifact's origin: game z = artifact x - SHIFT
 g = G(); g.png(atlas)
 g.mesh('Truck', shifted({k: vert(v) for k, v in R['truck'].items()}))
 g.mesh('Windows', shifted({'Glass': vert(R['glass']['glassy'])}))
+_S = np.array([[0, 0, -1, 0], [0, 1, 0, 0], [1, 0, 0, -SHIFT], [0, 0, 0, 1]], float)    # artifact point -> game point
+def game_matrix(m):   # a matrix in the artifact's frame (column-major) -> the same move in the game's frame (column-major)
+    M = np.array(m, float).reshape(4, 4).T
+    return (_S @ M @ np.linalg.inv(_S)).T.flatten()
+for name, nm in (('arms', 'Arms'), ('bucket', 'Bucket'), ('ramL', 'RamL'), ('ramR', 'RamR'), ('plate', 'ClawPlate'), ('fingerL', 'FingerL'), ('fingerR', 'FingerR'),
+                 ('bandL', 'BandL'), ('bandR', 'BandR'), ('rail', 'ClawRail'), ('rod', 'ClawRod'), ('mast', 'ClawMast'), ('armM', 'ClawArm')):
+    pt = R['parts'][name]
+    g.mesh(nm, {k: vert(v) for k, v in pt['d'].items()}, matrix=game_matrix(pt['m']))
 for name, ax, az in R['wheels']:
     g.mesh(name, {k: vert(v) for k, v in R['wheel'].items()}, translation=(-az, .5, ax - SHIFT))
 g.write(os.path.join(out, 'garbagetruck.glb'))
@@ -87,7 +96,8 @@ def lin(h): return [(int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)]
 for name, lid in (('garbagecart.glb', '#1b1c1e'), ('garbagecart-y.glb', '#e6d594')):   # the cart as in his game (back, with the wheels, = +z); green body, black or cream lid
     c = G(); c.png(atlas)
     body = vert(R['can']['body']['plastic'], tint=lin('#1d4a30'), ident=True); lidv = vert(R['can']['lid']['plastic'], tint=lin(lid), ident=True)
-    c.mesh('Cart', {'plastic': tuple(np.concatenate([x, y]) for x, y in zip(body, lidv))})
+    c.mesh('Cart', {'plastic': body})
+    c.mesh('Lid', {'plastic': lidv}, translation=(0, 1.045, .33))      # hinged at the back edge: js/enh/garbage.js and carts.js turn it about x
     for k in ('flat', 'pic'):
         if k in R['can']['body']: c.mesh('Cart_' + k, {k: vert(R['can']['body'][k], ident=True)})
     c.write(os.path.join(out, name))

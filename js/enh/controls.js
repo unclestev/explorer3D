@@ -19,7 +19,7 @@
 'use strict';
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1400); };
 const has=o=>typeof o!=='undefined'&&o;
-const GROUPS=['Driving','Gears','Car','Lights & signals','View','Music & voice','Getting around','Snow plow','F/A-18','Bowling','Game'];
+const GROUPS=['Driving','Gears','Car','Lights & signals','View','Music & voice','Getting around','Snow plow','Garbage truck','F/A-18','Bowling','Game'];
 // run: what a press does. undo: how to take back a press (used by combos). note: shown on the Controls screen.
 const A=[
   {id:'steerL',  g:'Driving', label:'Steer left',           t:'hold'},
@@ -66,6 +66,10 @@ const A=[
   {id:'deke',    g:'Getting around', label:'Hockey: deke (pull the puck across)', t:'press', run:()=>window.RINK&&RINK.deke(), note:'On a hockey rink'},
   {id:'glider',  g:'Getting around', label:'Hang glider',   t:'press', run:()=>typeof toggleGlider==='function'&&toggleGlider()},
   {id:'park',    g:'Car', label:'Park Assist (Explorer / Expedition): tap to scan, hold to park', t:'hold'},
+  {id:'trashMode', g:'Garbage truck', label:'Garbage route on / off', t:'press', run:()=>window.GARBAGE&&GARBAGE.toggle(), note:'Scooper truck only. Or the 🗑 button'},
+  {id:'trashGrab', g:'Garbage truck', label:'Claws: grab the cart', t:'press', run:()=>window.GARBAGE&&GARBAGE.grab()},
+  {id:'trashLift', g:'Garbage truck', label:'Claws: lift / lower the cart', t:'press', run:()=>window.GARBAGE&&GARBAGE.liftLower()},
+  {id:'trashBucket', g:'Garbage truck', label:'Lift the bucket and dump it over the top', t:'press', run:()=>window.GARBAGE&&GARBAGE.bucket(), note:'Wheel and controller buttons are not set; the on-screen buttons work on a phone'},
   {id:'plowL',   g:'Snow plow', label:'Turn the blade left (hold)',  t:'hold'},
   {id:'plowR',   g:'Snow plow', label:'Turn the blade right (hold)', t:'hold'},
   {id:'plowStraight', g:'Snow plow', label:'Straighten the blade', t:'press', run:()=>window.PLOW&&PLOW.straight()},
@@ -100,7 +104,7 @@ const DEFAULTS={
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
     jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
     music:['KeyM'], next:['Period'], prev:['Comma'], volUp:['Equal'], volDn:['Minus'], voice:['KeyV'],
-    walk:['KeyF'], glider:['KeyG'], phone:['KeyT'], plowL:['KeyZ'], plowR:['KeyX'], plowStraight:['KeyN'], plowLift:['KeyU'], plowWing:['KeyJ'], plowSalt:['KeyY'], park:['Digit0'], drive:['Digit9'], controls:['Slash'] },
+    walk:['KeyF'], glider:['KeyG'], phone:['KeyT'], plowL:['KeyZ'], plowR:['KeyX'], plowStraight:['KeyN'], plowLift:['KeyU'], plowWing:['KeyJ'], plowSalt:['KeyY'], trashMode:['Digit4'], trashGrab:['Digit5'], trashLift:['Digit6'], trashBucket:['Quote'], park:['Digit0'], drive:['Digit9'], controls:['Slash'] },
   wheel:{
     steer:[{axis:0}], gas:[{pedal:'gas'}], brake:[{pedal:'brake'}],
     gearD:[{shift:12}], gearR:[{shift:13},{shift:18}], gearN:[{shift:14},{shift:15},{shift:16},{shift:17}], gearToggle:[{b:[4,5]}],

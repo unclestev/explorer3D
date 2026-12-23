@@ -4,10 +4,12 @@
    hd = the compass heading (radians) the cart's back, the wheel side, points to: toward the house. */
 (function(){
   'use strict';
-  const MAX=28, RANGE=90, FILE={b:'models/garbagecart.glb?v=1', y:'models/garbagecart-y.glb?v=1'};
+  const MAX=28, RANGE=90, FILE={b:'models/garbagecart.glb?v=2', y:'models/garbagecart-y.glb?v=2'};
   const C={ list:new Map(), ok:false, shown:0 }; window.CARTS=C;
   let G=null, TPL={}, LIVE=new Map(), t0=0;
   C.add=function(c){ const k=(c.lng*1e5|0)+'_'+(c.lat*1e5|0); if(!C.list.has(k)) C.list.set(k,{k,lng:c.lng,lat:c.lat,hd:c.hd,lid:c.lid==='y'?'y':'b'}); };
+  /* js/enh/garbage.js (the Scooper's claws) picks carts up: c.held hides one here, c.empty marks one already emptied, and tpl() hands out the loaded model (its lid is a node called Lid) */
+  C.tpl=function(kind){ const t=TPL[kind]; return t&&typeof t==='object'?t:null; };
   const rad=d=>d*Math.PI/180;
   function load(kind){
     if(TPL[kind]) return; TPL[kind]='loading';
@@ -21,7 +23,7 @@
     if(!on){ if(G.visible){ G.visible=false; return true; } return false; }
     load('b'); load('y');
     const px=S.lng*MLNG, py=S.lat*MLAT, m=mpp(S.lat,S.zoom), b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b);
-    const near=[]; for(const c of C.list.values()){ const dx=c.lng*MLNG-px, dy=c.lat*MLAT-py, d=Math.hypot(dx,dy); if(d<RANGE) near.push([d,c,dx,dy]); }
+    const near=[]; for(const c of C.list.values()){ const dx=c.lng*MLNG-px, dy=c.lat*MLAT-py, d=Math.hypot(dx,dy); if(d<RANGE&&!c.held) near.push([d,c,dx,dy]); }
     near.sort((a,z)=>a[0]-z[0]); near.length=Math.min(near.length,MAX);
     const want=new Set(near.map(n=>n[1].k));
     for(const [k,o] of LIVE) if(!want.has(k)){ G.remove(o); LIVE.delete(k); }
