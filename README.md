@@ -57,7 +57,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `faces.js` / `crowd.js` — makes customers, staff, students and greeters different people: face shape, hair, beard, glasses, hat, build / puts them on the figure
   - `crowd.js` — the students nearest you drawn with the person model in their own colours (up to 10; 4 on Graphics Low)
   - `bizcolors.js` — colors of well-known chains, by name: their wall signs, counters, aprons, cups and bags (colors only, no logos)
-  - `shopcore.js`, `shopfit.js`, `shops.js` — shops you can buy from (coffee and ice cream so far): a profile per kind of business with its menu, the room and its equipment, and the staff and customers; order several things at the till and pick them up. Small rooms get a short counter with one employee
+  - `shopcore.js`, `shopfit.js`, `shopfast.js`, `shops.js` — shops you can buy from (coffee, ice cream, and fast food with its own room in `shopfast.js`): a profile per kind of business with its menu, the room and its equipment, and the staff and customers; order several things at the till and pick them up. Small rooms get a short counter with one employee
   - `carry.js` — what you bought: in your hands (cup, cone, bag, drink carrier), in the car's cup holders and on the passenger seat; sip, eat or throw away; kept over a reload
   - `walk.js` — 🚶 get out of the car and walk/run as a person; the car stays parked, 🚗 gets back in. Walk into buildings (first-person rooms, light switches, school gym), swim in water, skate on ice. Space, controller A or wheel ✕ hops on land. C switches chase and first person, outdoors and indoors
 - `js/enh/gymspk.js` — the gym's hung speaker cabinets and floor subs (original models, no lettering).

@@ -22,7 +22,7 @@ function drop(it){ const i=H.list.indexOf(it); if(i>=0) H.list.splice(i,1); if(H
 function sip(it){ it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; draw(); dirty=true; return true; }
 function toss(it){ it=it&&it.hold?it:cur(); if(!it) return false; const n=low(it); drop(it); say('Threw away your '+n+'.',1800); return true; }
 function sipTick(dt){ if(!(H.sip>0)) return false; const it=H.sel; if(!it||!H.list.includes(it)){ H.sip=0; return true; } H.sip-=dt;
-  if(!H.took&&H.sip<.75){ H.took=true; it.left=Math.max(0,it.left-1/(it.hold==='cup'?6+it.size*2:5)); const P=window.PLAY; if(P&&P.noise) try{ eats(it)?P.noise(.12,.1,1900,1):P.noise(.32,.07,2600,2); }catch(e){} changed(); }
+  if(!H.took&&H.sip<.75){ H.took=true; it.left=Math.max(0,it.left-1/(it.hold==='cup'?6+it.size*2:it.hold==='box'?8:5)); const P=window.PLAY; if(P&&P.noise) try{ eats(it)?P.noise(.12,.1,1900,1):P.noise(.32,.07,2600,2); }catch(e){} changed(); }
   if(H.sip<=0){ H.sip=0; if(it.left<.02){ const n=low(it); drop(it); say('That was the last of your '+n+'.'); } } return true; }
 /* 0 at rest, 1 at your mouth */
 const sipK=()=>H.sip>0?ease(Math.min((1.7-H.sip)/.5,H.sip/.45)):0, tilt=it=>it.hold==='cup'?(it.m.hot?.75:.3):it.hold==='bag'?.5:.35;
@@ -55,10 +55,12 @@ const sweep=use=>{ for(const [k,m] of MESH) if(!use.has(k)){ free(m); MESH.delet
 const kind=t=>C.fits(t.its[0])?'cup':t.its[0].hold, SIDE={};
 function hands(){ const T=C.things(H.list), it=H.sip>0?H.sel:null, o={R:null,L:null,up:null,sling:null}; for(const k in SIDE) if(!T.some(t=>kind(t)===k)) delete SIDE[k];
   for(const t of T){ const k=kind(t); if(!SIDE[k]) SIDE[k]=Object.values(SIDE).includes('R')?'L':'R'; o[SIDE[k]]=t; }
-  for(const s of ['R','L']) if(it&&o[s]&&o[s].its.includes(it)){ o.up=s; if(o[s].k!=='one'){ o.sling={k:o[s].k,its:o[s].its.filter(i=>i!==it)}; o[s]={k:'one',its:[it]}; } }
+  for(const s of ['R','L']) if(it&&o[s]&&o[s].its.includes(it)){ o.up=s; if(o[s].k!=='one'){ o.sling={k:o[s].k,its:o[s].k==='box'?o[s].its:o[s].its.filter(i=>i!==it)}; o[s]={k:'one',its:[it]}; } }
   return o; }
-const upright=(m,at,al)=>{ if(m.userData.hang){ m.quaternion.setFromAxisAngle(UP,m.userData.top<.21&&m.userData.gy>.22?0:Math.PI/2); m.position.set(at[0],at[1]-m.userData.gy,at[2]); }
+const upright=(m,at,al)=>{ if(m.userData.flat){ m.rotation.set(0,0,0); m.position.set(at[0]-Math.sign(at[0])*.07,at[1]-FLAT+.012,at[2]-.05); }   /* pizzas lie on the open hand */
+  else if(m.userData.hang){ m.quaternion.setFromAxisAngle(UP,m.userData.top<.21&&m.userData.gy>.22?0:Math.PI/2); m.position.set(at[0],at[1]-m.userData.gy,at[2]); }
   else { m.quaternion.setFromUnitVectors(UP,V1.set(al[0],al[1],al[2]).normalize()); m.position.set(at[0],at[1],at[2]).addScaledVector(V1,-m.userData.gy); } };
+const FLAT=.09;                                       /* how round an open hand is */
 const hideFp=()=>{ if(H.fp) H.fp.group.visible=false; };
 let last='';
 function onFoot(dt,mv){ const W=WALK.state, who=WALK.person, wet=W.medium==='swim', busy=window.PLAY&&PLAY.busy&&PLAY.busy(), body=who.visible, off=wet||busy, use=new Set(), k=sipK(), t=performance.now()/1000, bob=Math.min(1,Math.abs(W.gv||0)/1.6), ph=W.phase||0;
@@ -67,13 +69,13 @@ function onFoot(dt,mv){ const W=WALK.state, who=WALK.person, wet=W.medium==='swi
   if(!body){ if(!H.fp){ H.fp=PEOPLE.fpArms(); H.fp.group.renderOrder=13; scene.add(H.fp.group); mv=true; } const G=H.fp.group; G.visible=true; G.position.copy(camera.position); G.quaternion.copy(camera.quaternion); G.scale.setScalar(who.scale.x); G.updateMatrixWorld(true); }
   else hideFp();
   for(const [th,side] of [[R,'R'],[L,'L']]){ const sx=side==='L'?-1:1; if(!th){ if(!body&&H.fp) H.fp[side].show(false); continue; }
-    const m=meshOf(th,use), U=m.userData, hang=!!U.hang, q=side===up?k:0, lo=side===up&&sling?.8:0, food=eats(th.its[0]),   /* food stops a little further out, or you'd never see it */ a=q*tilt(th.its[0]), d=U.top-U.gy; let at, al, g;
-    if(body){ at=hang?[sx*.25,h*.445+.01*bob*Math.sin(ph*2),-.05-sx*.05*bob*Math.sin(ph)]:[mix(sx*.25,.02,q),mix(h*(.585-.1*lo)+.012*bob*Math.sin(ph*2),h*.925-.085-Math.cos(a)*d,q),mix(-.31,-.15-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[0,Math.cos(a),Math.sin(a)];
-      g=PEOPLE.arm(who,side,Object.assign({at,along:al,r:U.r},hang?{palm:[-sx,0,0]}:{})); if(m.parent!==who) who.add(m); }
-    else { at=hang?[sx*.24+.006*bob*Math.sin(ph),-.155+.008*bob*Math.cos(ph*2),-.47]:[mix(sx*.115+.006*bob*Math.sin(ph),food?sx*.03:.01,q),mix(-.155-.12*lo+.008*bob*Math.cos(ph*2)+.0015*Math.sin(t*1.6),(food?-.075:-.115)-Math.cos(a)*d,q),mix(-.43,(food?-.27:-.17)-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[mix(-sx*.05,0,q),Math.cos(a),Math.sin(a)];
-      H.fp[side].show(true); g=H.fp[side].grip(at,al,hang?[-sx,0,0]:[-sx,0,-.35],[sx*.42,-.62,-.05],U.r,PEOPLE.cupFold(U.r)); if(m.parent!==H.fp.group) H.fp.group.add(m); }
+    const m=meshOf(th,use), U=m.userData, hang=!!U.hang, flat=!!U.flat, q=side===up?k:0, lo=side===up&&sling?.8:0, food=eats(th.its[0]),   /* food stops a little further out, or you'd never see it */ a=q*tilt(th.its[0]), d=U.top-U.gy; let at, al, g;
+    if(body){ at=hang?[sx*.25,h*.445+.01*bob*Math.sin(ph*2),-.05-sx*.05*bob*Math.sin(ph)]:[mix(sx*.25,.02,q),mix(h*(.585-.1*lo)+.012*bob*Math.sin(ph*2),h*.925-.085-Math.cos(a)*d,q),mix(-.31,-.15-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[0,Math.cos(a),Math.sin(a)]; if(flat){ at=[sx*.17,h*.58+.01*bob*Math.sin(ph*2),-.33]; al=[sx,0,0]; }
+      g=PEOPLE.arm(who,side,Object.assign({at,along:al,r:flat?FLAT:U.r},hang?{palm:[-sx,0,0]}:flat?{palm:[0,1,0]}:{})); if(m.parent!==who) who.add(m); }
+    else { at=hang?[sx*.24+.006*bob*Math.sin(ph),-.155+.008*bob*Math.cos(ph*2),-.47]:[mix(sx*.115+.006*bob*Math.sin(ph),food?sx*.03:.01,q),mix(-.155-.12*lo+.008*bob*Math.cos(ph*2)+.0015*Math.sin(t*1.6),(food?-.075:-.115)-Math.cos(a)*d,q),mix(-.43,(food?-.27:-.17)-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[mix(-sx*.05,0,q),Math.cos(a),Math.sin(a)]; if(flat){ at=[sx*.15,-.2+.006*bob*Math.cos(ph*2),-.5]; al=[sx,0,0]; } const r=flat?FLAT:U.r;
+      H.fp[side].show(true); g=H.fp[side].grip(at,al,flat?[0,1,0]:hang?[-sx,0,0]:[-sx,0,-.35],[sx*.42,-.62,-.05],r,PEOPLE.cupFold(r)); if(m.parent!==H.fp.group) H.fp.group.add(m); }
     m.visible=!!g; if(g) upright(m,g,al);
-    if(side===up&&sling){ const c=meshOf(sling,use), par=body?who:H.fp.group; if(c.parent!==par) par.add(c); c.visible=true; upright(c,body?[sx*.27,h*.6,-.07]:[sx*.34,-.4,-.2],[0,1,0]); } }
+    if(side===up&&sling){ const c=meshOf(sling,use), par=body?who:H.fp.group; if(c.parent!==par) par.add(c); c.visible=true; if(sling.k==='box'){ c.rotation.set(0,0,0); c.position.set(...(body?[sx*-.1,h*.52,-.36]:[sx*-.12,-.4,-.55])); } else upright(c,body?[sx*.27,h*.6,-.07]:[sx*.34,-.4,-.2],[0,1,0]); } }
   if(!body) H.fp.rig.traverse(o=>{ if(!o.isMesh) return; if(o.onBeforeRender!==WALK.nearOn){ o.onBeforeRender=WALK.nearOn; o.onAfterRender=WALK.nearOff; } o.renderOrder=12; });
   if(!body) for(const s of ['R','L']) if(!(s==='R'?R:L)) H.fp[s].set([(s==='L'?-1:1)*.3,-.95,.15]);
   sweep(use); return mv; }
@@ -95,12 +97,13 @@ function inCar(){ hideFp(); for(const m of MESH.values()) m.visible=false; const
   clearCar(); H.cab=cab; H.re=false; H.mn=meshes(cab.G); const hl=HOLDERS[cab.key]||[], s=SEAT[cab.key], q=C.inCar(H.list,hl.length,!!s), G=new THREE.Group(); G.name='carried';
   const put=(m,x,y,z,ry,tap)=>{ m.position.set(x,y,z); m.rotation.y=ry; m.userData.tap=tap; m.traverse(o=>{ if(o.isMesh) o.renderOrder=/clear/.test(o.name)?6:4; }); G.add(m); };
   q.holders.forEach((it,i)=>{ const [x,z,d]=hl[i]; put(SHOPFIT.item(it),x,well(cab,x,z)-d,z,.5,it); });
-  const two=q.carrier.length&&q.bag.length, seat=(m,dx,ry)=>{ const x=s[0]+dx, y0=cab.P.eye[1]-.1, a=well(cab,x,s[1]-.08,undefined,y0), b=well(cab,x,s[1]+.08,undefined,y0), t=clamp(Math.atan2(a-b,.16),-.05,.24), h=Math.max((a+b)/2,well(cab,x,s[1],undefined,y0)); put(m,x,h,s[1],ry,'list'); m.rotation.order='XYZ'; m.rotation.x=t; };   /* it leans back with the cushion */
-  if(q.carrier.length) seat(SHOPFIT.carrier(q.carrier),two?-.12:0,.1); if(q.bag.length) seat(q.bag.length>1?SHOPFIT.bag(q.bag):SHOPFIT.item(q.bag[0]),two?.13:0,-.25);
+  const two=q.carrier.length&&q.bag.length, seat=(m,dx,ry,up)=>{ const x=s[0]+dx, y0=cab.P.eye[1]-.1, a=well(cab,x,s[1]-.08,undefined,y0), b=well(cab,x,s[1]+.08,undefined,y0), t=clamp(Math.atan2(a-b,.16),-.05,.24), h=Math.max((a+b)/2,well(cab,x,s[1],undefined,y0)); put(m,x,h+(up||0),s[1],ry,'list'); m.rotation.order='XYZ'; m.rotation.x=t; };   /* it leans back with the cushion */
+  let up=0; if(q.box.length){ const m=SHOPFIT.thing({k:'box',its:q.box}); up=m.userData.top; seat(m,0,.06); }                /* pizzas lie flat, the rest stands on them */
+  if(q.carrier.length) seat(SHOPFIT.carrier(q.carrier),two?-.12:0,.1,up); if(q.bag.length) seat(q.bag.length>1?SHOPFIT.bag(q.bag):SHOPFIT.item(q.bag[0]),two?.13:0,-.25,up);
   H.car=G; cab.G.add(G);
   const names=H.list.map(low).join(); if(H.told!==cab.key+names){ const was=H.told; H.told=cab.key+names; if(!was.startsWith(cab.key)) tell(q); } dirty=true; return true; }
 function tell(q){ const n=L=>L.length===1?'your '+low(L[0]):L.length+(L.every(C.fits)?' drinks':' things'), P=[]; if(q.holders.length) P.push(n(q.holders)+(q.holders.length>1?' are in the cup holders':' is in the cup holder'));
-  const s=q.carrier.concat(q.bag); if(s.length) P.push(n(s)+(s.length>1?' are':' is')+' on the passenger seat'); if(q.kept.length) P.push('you keep hold of '+n(q.kept)); const t=P.join(', '); if(t) say(t.charAt(0).toUpperCase()+t.slice(1)+'.',3000); }
+  const s=q.carrier.concat(q.bag,q.box); if(s.length) P.push(n(s)+(s.length>1?' are':' is')+' on the passenger seat'); if(q.kept.length) P.push('you keep hold of '+n(q.kept)); const t=P.join(', '); if(t) say(t.charAt(0).toUpperCase()+t.slice(1)+'.',3000); }
 /* the floor of the holder: the highest thing under the cup's middle */
 function well(cab,x,z,miss,from){ cab.G.updateWorldMatrix(true,true); const o=cab.G.localToWorld(new THREE.Vector3(x,from||1.25,z)), b=cab.G.localToWorld(new THREE.Vector3(x,0,z)), R=new THREE.Raycaster(o,b.sub(o).normalize()), h=R.intersectObject(cab.G,true).find(q=>q.object.visible&&!mine(q.object)); return h?cab.G.worldToLocal(h.point.clone()).y+.002:miss===undefined?.6:miss; }
 /* tap a cup: a sip. Tap the bag or the carrier: the list */

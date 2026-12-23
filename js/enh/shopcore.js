@@ -38,27 +38,72 @@ const MENU={
     {id:'swirl',n:'Soft serve cone',i:'🍦',hold:'cone',swirl:1,way:'swirl'},
     {id:'shake',n:'Milkshake',i:'🥤',hold:'cup',scoops:1,ask:'flavor',top:'cream',way:'shake'},
     {id:'float',n:'Root beer float',i:'🥤',hold:'cup',col:0x5a2c16,top:'foam',way:'float'}]};
+/* fast food (owner 2026-12-23, docs/open-businesses-plan.md phase 2). hold box = a pizza, flat in its box; shape = what the food looks like
+   (js/enh/shopfast.js); set = a combo, these things in one tap (the last is the drink, which asks for the size). Plain names only */
+const soda=(id,n,i,col)=>({id,n,i,hold:'cup',ask:'size',col,way:'soda'}), food=(id,n,i,shape,way,food)=>({id,n,i,hold:'bag',shape,way,food}), combo=(id,n,i,set)=>({id,n,i,hold:'bag',set});
+const SODA=[soda('cola','Cola','🥤',0x2a120a),soda('lime','Lemon-lime soda','🥤',0xdfe9c8),soda('lemon','Lemonade','🍋',0xf3e08a),soda('itea','Iced tea','🧋',0x9a5424)];
+Object.assign(MENU,{
+  burger:[combo('c1','Cheeseburger combo','🍔',['cheese','fries','cola']),combo('c2','Chicken sandwich combo','🍗',['chick','fries','cola']),
+    food('cheese','Cheeseburger','🍔','burger','burger',0xf0b030),food('double','Double cheeseburger','🍔','burger2','burger',0xf0b030),food('chick','Chicken sandwich','🥪','burger','burger',0xd9954a),food('dog','Hot dog','🌭','dog','burger',0xb5522e),
+    food('fries','Fries','🍟','fries','fried',0xf0c45a),food('rings','Onion rings','🧅','rings','fried',0xd9a04a),food('nug','Chicken nuggets','🍗','nuggets','fried',0xd0913f),
+    {id:'vshake',n:'Vanilla shake',i:'🥤',hold:'cup',ask:'size',col:0xf6ecd0,top:'cream',way:'fshake'},{id:'cshake',n:'Chocolate shake',i:'🥤',hold:'cup',ask:'size',col:0x7a4e34,top:'cream',way:'fshake'}].concat(SODA),
+  chicken:[combo('c1','Tenders combo','🍗',['tend','fries','cola']),combo('c2','Chicken sandwich combo','🥪',['chick','fries','cola']),
+    food('fried','Fried chicken','🍗','nuggets','fried',0xb9742e),food('tend','Chicken tenders','🍗','nuggets','fried',0xcf9040),food('wings','Hot wings','🌶️','nuggets','fried',0xb8431f),food('chick','Chicken sandwich','🥪','burger','burger',0xd9954a),
+    food('fries','Fries','🍟','fries','fried',0xf0c45a),food('bisc','Biscuit','🫓','roll','fried',0xe0b87a),food('corn','Corn on the cob','🌽','roll','fried',0xf2cf4a)].concat(SODA),
+  pizza:[combo('c1','Slice combo','🍕',['pslice','sticks','cola']),food('cslice','Cheese slice','🍕','slice','slice',0xf2c75c),food('pslice','Pepperoni slice','🍕','slice','slice',0xb8321f),
+    {id:'cpie',n:'Cheese pizza',i:'🍕',hold:'box',shape:'slice',food:0xf2c75c,way:'pie'},{id:'ppie',n:'Pepperoni pizza',i:'🍕',hold:'box',shape:'slice',food:0xb8321f,way:'pie'},{id:'vpie',n:'Veggie pizza',i:'🍕',hold:'box',shape:'slice',food:0x4a8a3a,way:'pie'},
+    food('sticks','Breadsticks','🥖','fries','slice',0xdcae66),food('wings','Hot wings','🌶️','nuggets','slice',0xb8431f)].concat(SODA),
+  mexican:[combo('c1','Taco combo','🌮',['btaco','chips','cola']),combo('c2','Burrito combo','🌯',['burr','chips','cola']),food('btaco','Beef taco','🌮','taco','line',0x7a4426),food('ctaco','Chicken taco','🌮','taco','line',0xd9a45c),
+    food('burr','Burrito','🌯','burrito','line',0xe6cfa2),food('ques','Quesadilla','🫓','slice','line',0xf0c060),food('rbowl','Rice bowl','🍚','ricebox','line',0xa8522c),food('chips','Chips and salsa','🥣','fries','quick',0xe8c25a)].concat(SODA),
+  sub:[combo('c1','Turkey sub combo','🥪',['turkey','chips','cola']),food('ital','Italian sub','🥪','sub','toast',0xc4574a),food('turkey','Turkey sub','🥪','sub','line',0xe8c8a4),food('ball','Meatball sub','🥪','sub','toast',0x8a3a22),food('veg','Veggie sub','🥬','sub','line',0x6fa04a),
+    food('chips','Potato chips','🥔','fries','quick',0xf0d070),food('cookie','Cookie','🍪','roll','quick',0xb57a42)].concat(SODA),
+  asian:[combo('c1','Orange chicken combo','🥡',['orange','eggr','cola']),food('orange','Orange chicken','🥡','ricebox','line',0xd9681e),food('beef','Beef and broccoli','🥡','ricebox','line',0x5a7a34),food('mein','Chow mein','🍜','ricebox','line',0xd9a850),food('rice','Fried rice','🍚','ricebox','line',0xead29a),
+    food('eggr','Egg rolls','🥟','fries','quick',0xc98a3c),food('dump','Dumplings','🥟','nuggets','quick',0xead9b8)].concat(SODA)});
+{ const c=id=>MENU.coffee.find(m=>m.id===id), dn=(id,n,col)=>({id,n,i:'🍩',hold:'bag',shape:'donut',food:col,way:'case'}), bagel=food('bagel','Bagel','🥯','donut','case',0xd9a860);
+  MENU.donut=['drip','latte','capp','cocoa','tea','iced','cold','blend'].map(c).concat([dn('glaze','Glazed donut',0xe8c08a),dn('choc','Chocolate donut',0x5a3220),dn('pink','Sprinkle donut',0xf2a0b8),bagel,food('egg','Egg and cheese sandwich','🥪','burger','case',0xf2c040),c('muffin')]);
+  MENU.bakery=['drip','latte','cocoa','tea','iced','cold'].map(c).concat([food('tsand','Turkey sandwich','🥪','sub','case',0xe8c8a4),food('csand','Grilled cheese','🥪','sub','case',0xf0b84a),bagel,c('crois'),c('muffin'),c('cookie')]); }
 /* A profile: types = the business types (js/enh/interiors.js) it runs; layout = which room js/enh/shopfit.js builds; boards = the three menu
    boards, each a heading and either the things on it or 'flavors'; colors: apron and hat (null = the shop's own accent), shirt; straw.
+   match = names that make it this kind (the first that fits; none = the usual one of its type), tray = people who stay get a tray, hot = where the cook works.
    A new kind of business is a menu, a profile here and, if it looks different, a layout there. */
 const PROFILES={
   coffee:{types:['cafe'],layout:'coffee',menu:MENU.coffee,shirt:0x26282c,apron:null,straw:0x2f6b4f,
     boards:[['HOT',m=>m.hot],['COLD',m=>m.hold==='cup'&&!m.hot],['FROM THE OVEN',m=>m.hold==='bag']]},
   ice:{types:['icecream'],layout:'ice',menu:MENU.ice,shirt:0xf2f0ec,apron:0xd9587c,straw:0xe05a7a,
-    boards:[['CONES & CUPS',(m,i)=>i<5],['FLAVORS','flavors'],['TREATS',(m,i)=>i>=5]]}};
+    boards:[['CONES & CUPS',(m,i)=>i<5],['FLAVORS','flavors'],['TREATS',(m,i)=>i>=5]]},
+  donut:{types:['fast_food'],layout:'coffee',menu:MENU.donut,shirt:0x26282c,apron:null,straw:0xef6a1f,match:/dunkin|dou?gh?nut|krispy|horton|coffee|starbucks|bagel|espresso|\bcafe\b/,
+    boards:[['HOT',m=>m.hot],['COLD',m=>m.hold==='cup'&&!m.hot],['BAKED TODAY',m=>m.hold==='bag']]},
+  bakery:{types:['fast_food'],layout:'coffee',menu:MENU.bakery,shirt:0x26282c,apron:null,straw:0x2f6b4f,match:/panera|baker|bread|pretzel|auntie|\bcosi\b/,
+    boards:[['HOT',m=>m.hot],['COLD',m=>m.hold==='cup'&&!m.hot],['FROM THE OVEN',m=>m.hold==='bag']]}};
+const FAST=(id,match,main,hot,o)=>{ PROFILES[id]=Object.assign({types:['fast_food'],layout:'fast',menu:MENU[id],shirt:null,apron:0x26282c,straw:0xd8322a,tray:true,match,hot,
+  boards:[['COMBOS & '+main[0],m=>m.set||main[1].includes(m.id)],[main[2],m=>!m.set&&m.hold!=='cup'&&!main[1].includes(m.id)],['DRINKS',m=>m.hold==='cup']]},o); };
+/* the kinds of ice cream place a map calls fast food */
+PROFILES.ice.match=/baskin|cold stone|ice cream|creamery|custard|frozen yogurt|gelato|oberweis/;
+FAST('pizza',/pizz|caesars|domino|papa john|papa murph|rosati|sbarro/,['SLICES',['cslice','pslice'],'PIZZAS & SIDES'],['prep']);
+FAST('sub',/subway|jimmy john|jersey mike|firehouse|potbelly|quizno|schlotz|\bsubs?\b|hoagie|\bdeli\b|sandwich/,['SUBS',['ital','turkey','ball','veg'],'SIDES'],['prep']);
+FAST('mexican',/taco|burrit|chipotle|qdoba|mexic|taqueria|taquiza|cantina|salsa|^(el|la|los|las) /,['TACOS & BURRITOS',['btaco','ctaco','burr'],'MORE'],['grill']);
+FAST('asian',/panda|china|chinese|\bwok|thai|\bpho\b|sushi|asian|teriyaki|noodle|hibachi|ramen|bento|dragon|hunan|szechuan/,['PLATES',['orange','beef','mein','rice'],'SIDES'],['wok','wok2']);
+FAST('chicken',/\bkfc\b|kentucky|popeyes|chick|wing|canes|churchs|zaxby|bojangles/,['CHICKEN',['fried','tend','wings','chick'],'SIDES'],['fry','grill']);
+FAST('burger',null,['BURGERS',['cheese','double','chick','dog'],'SIDES'],['grill','fry']);
 const HI=['Hi there! What can I get for you?','Hello! What would you like?','Hi! What are you having today?'];
 for(const k in PROFILES){ const p=PROFILES[k]; p.id=k; if(!p.hi) p.hi=HI; }
-const profileOf=type=>{ for(const k in PROFILES) if(PROFILES[k].types.includes(type)) return PROFILES[k]; return null; };
+/* the profile for a business: its type, then its name ("Taco Bell" is Mexican, a name that says nothing sells burgers) */
+const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f\u2019'`.]/g,'').toLowerCase();
+const profileOf=(type,name)=>{ const L=Object.values(PROFILES), n=plain(name); if(type==='fast_food') return n&&L.find(p=>p.match&&p.match.test(n))||PROFILES.burger; return L.find(p=>p.types.includes(type))||null; };
+/* quick places the map calls a restaurant: you order at a counter there */
+const quick=name=>/^(mcdonalds|burger king|wendys|taco bell|kfc|subway|arbys|popeyes|chick-?fil-?a|chipotle|culvers|sonic drive|dairy queen|jimmy johns|jersey mikes|firehouse subs|portillos|panera|five guys|raising canes|wingstop|little caesars|panda express|white castle|hardees|qdoba|dunkin|noodles (and|&) co|potbelly|fast burrito)\b/.test(plain(name));
 const SIZES=['Small','Medium','Large'];
 const find=(shop,id)=>PROFILES[shop]&&PROFILES[shop].menu.find(m=>m.id===id);
 /* a finished order: {shop, id, hold, size 0-2, flav: [index …], left: how much is left, 1 .. 0} */
-function make(shop,id,o){ const m=find(shop,id); if(!m) return null; o=o||{};
+function make(shop,id,o){ const m=find(shop,id); if(!m||m.set) return null; o=o||{};
   const size=m.ask==='size'?Math.max(0,Math.min(2,o.size==null?1:o.size|0)):1, n=m.scoops||0, F=(o.flav||[]).slice(0,n).map(f=>((f|0)%FLAVORS.length+FLAVORS.length)%FLAVORS.length);
   while(F.length<n) F.push(F.length?F[0]:0);
   return {shop,id,m,hold:m.hold,size,flav:F,left:1}; }
 /* to keep in the browser, and back; pal = the shop's colors on the cup or bag, [main, second] */
 const freeze=it=>({s:it.shop,i:it.id,z:it.size,f:it.flav,l:+it.left.toFixed(3),p:it.pal||null});
 const thaw=o=>{ const it=o&&typeof o==='object'?make(o.s,o.i,{size:o.z,flav:Array.isArray(o.f)?o.f:[]}):null; if(!it||!(o.l>0)) return null; it.left=Math.min(1,+o.l); if(Array.isArray(o.p)&&o.p.length===2&&o.p.every(c=>c>=0&&c<=0xffffff)) it.pal=o.p.map(Number); return it; };
+/* everything one line of the menu puts in your order: a combo is several things */
+const order=(shop,id,o)=>{ const m=find(shop,id); return !m?[]:(m.set||[id]).map(i=>make(shop,i,o)); };
 /* what the staff call out: "medium latte", "double cone, vanilla and chocolate" */
 function label(it){ const m=it.m, n=m.n.charAt(0).toLowerCase()+m.n.slice(1);
   if(m.ask==='size') return SIZES[it.size].toLowerCase()+' '+n;
@@ -71,18 +116,20 @@ const say=L=>L.length===1?label(L[0]):L.length===2?(label(L[0])===label(L[1])?'t
 
 /* ---------- carrying ---------- two hands. A drink or a cone is held by itself; two to four drinks stand in a carrier; two or more baked
    things share a bag. things() is what your hands hold, the one you'd eat or drink from first: {k:'one'|'carrier'|'bag', its} */
-const MAX={cup:4,bag:8,cone:1};
-function things(L){ const cone=L.filter(i=>i.hold==='cone'), cups=L.filter(fits), bag=L.filter(i=>i.hold==='bag'), T=cone.map(i=>({k:'one',its:[i]}));
-  if(cups.length) T.push({k:cups.length>1?'carrier':'one',its:cups}); if(bag.length) T.push({k:bag.length>1?'bag':'one',its:bag});
+const MAX={cup:4,bag:8,cone:1,box:3};
+function things(L){ const cone=L.filter(i=>i.hold==='cone'), cups=L.filter(fits), bag=L.filter(i=>i.hold==='bag'), T=cone.map(i=>({k:'one',its:[i]})), box=L.filter(i=>i.hold==='box');
+  if(box.length) T.push({k:'box',its:box}); if(cups.length) T.push({k:cups.length>1?'carrier':'one',its:cups}); if(bag.length) T.push({k:bag.length>1?'bag':'one',its:bag});
   return T.sort((a,b)=>(a.k!=='one')-(b.k!=='one')); }
+/* the same for several at once (a combo) */
+const roomFor=(L,its)=>{ const H=L.slice(); for(const it of its){ const no=room(H,it); if(no) return no; H.push(it); } return ''; };
 /* '' when there is room for one more thing, else what to tell you */
 function room(L,it){ const kind=fits(it)?'cup':it.hold, n=L.filter(i=>(fits(i)?'cup':i.hold)===kind).length;
-  if(n>=MAX[kind]) return kind==='cup'?'A carrier holds four':kind==='cone'?'One cone at a time':'The bag is full';
+  if(n>=MAX[kind]) return kind==='cup'?'A carrier holds four':kind==='cone'?'One cone at a time':kind==='box'?'Three pizzas is all you can carry':'The bag is full';
   return things(L.concat(it)).length>2?'You only have two hands':''; }
 /* where it goes in a car with n cup holders: the drinks in the holders, the rest of them in a carrier and the food in its bag on the seat;
    without a seat for it, or a cone, you keep hold of it */
-function inCar(L,n,seat){ const cups=L.filter(fits), holders=cups.slice(0,n), rest=cups.slice(n), food=L.filter(i=>i.hold==='bag');
-  return {holders,carrier:seat?rest:[],bag:seat?food:[],kept:L.filter(i=>i.hold==='cone').concat(seat?[]:rest.concat(food))}; }
+function inCar(L,n,seat){ const cups=L.filter(fits), holders=cups.slice(0,n), rest=cups.slice(n), food=L.filter(i=>i.hold==='bag'), box=L.filter(i=>i.hold==='box');
+  return {holders,carrier:seat?rest:[],bag:seat?food:[],box:seat?box:[],kept:L.filter(i=>i.hold==='cone').concat(seat?[]:rest.concat(food,box))}; }
 
 /* how it's made: [station, seconds, sound] in order. Stations are places behind the counter (js/enh/shopfit.js) */
 const WAYS={
@@ -90,14 +137,24 @@ const WAYS={
   water:()=>[['cups',.9],['water',2.2,'pour']], ice:()=>[['cups',.9],['ice',1.3,'ice'],['cold',2,'pour']], blend:()=>[['cups',.9],['ice',1.2,'ice'],['blend',2.8,'blend']], case:()=>[['case',2.2,'paper']],
   scoop:it=>[[it.hold==='cone'?'cones':'cups',.9]].concat(it.flav.map(f=>['tub'+f,2.1,'scoop'])),
   sundae:it=>[['cups',.9]].concat(it.flav.map(f=>['tub'+f,2,'scoop']),[['tops',2,'pour']]),
-  swirl:()=>[['cones',.9],['soft',2.8,'soft']], shake:it=>[['tub'+it.flav[0],2,'scoop'],['shake',2.8,'blend'],['cups',.9]], float:()=>[['cups',.9],['tub0',1.8,'scoop'],['cold',1.8,'pour']] };
+  swirl:()=>[['cones',.9],['soft',2.8,'soft']], shake:it=>[['tub'+it.flav[0],2,'scoop'],['shake',2.8,'blend'],['cups',.9]], float:()=>[['cups',.9],['tub0',1.8,'scoop'],['cold',1.8,'pour']],
+  /* fast food: the cook keeps the warmer full, whoever makes your order takes it from there */
+  burger:()=>[['heat',1,'paper'],['make',2.2,'paper']], fried:()=>[['heat',1.6,'paper']], slice:()=>[['case',1.7,'paper']], pie:()=>[['oven',1.7],['make',1.8,'paper']], line:()=>[['make',3,'paper']], toast:()=>[['toast',1.6],['make',2.6,'paper']], quick:()=>[['heat',1.1,'paper']],
+  soda:()=>[['drink',2.1,'ice']], fshake:()=>[['shake',2.7,'soft']] };
 const recipe=it=>WAYS[it.m.way](it).concat([['pick',.8,'cup']]);
-/* what a customer feels like having */
 /* how an order gets made: a drink at a time, everything baked in one go; after the first thing only the main step, so six things take
    well under a minute: [{its, steps}] */
 function jobs(L){ const food=L.filter(i=>i.hold==='bag'), out=L.filter(i=>i.hold!=='bag').map(i=>[i]); if(food.length) out.push(food);
-  return out.map((its,k)=>{ const s=recipe(its[0]); if(!k) return {its,steps:s}; const m=s.slice(0,-1).reduce((a,b)=>b[1]>a[1]?b:a), l=s[s.length-1]; return {its,quick:true,steps:[[m[0],m[1]*.6,m[2]],[l[0],l[1]*.65,l[2]]]}; }); }
-function random(shop,R){ const L=PROFILES[shop].menu, m=L[Math.floor(R()*L.length)%L.length]; return make(shop,m.id,{size:Math.floor(R()*3),flav:[Math.floor(R()*FLAVORS.length),Math.floor(R()*FLAVORS.length)]}); }
+  return out.map((its,k)=>{ let s=recipe(its[0]);
+    if(its.length>1){ const all=its.flatMap(i=>recipe(i).slice(0,-1)), one=all.filter((q,i)=>all.findIndex(r=>r[0]===q[0])===i), l=s[s.length-1]; if(one.length>1) return {its,quick:k>0,steps:one.map(q=>k?[q[0],q[1]*.7,q[2]]:q).concat([l])}; }   /* a bag of several things: once to every place they come from */
+    if(!k) return {its,steps:s}; const m=s.slice(0,-1).reduce((a,b)=>b[1]>a[1]?b:a), l=s[s.length-1]; return {its,quick:true,steps:[[m[0],m[1]*.6,m[2]],[l[0],l[1]*.65,l[2]]]}; }); }
+/* what a customer feels like having */
+function random(shop,R){ const L=PROFILES[shop].menu.filter(m=>!m.set), m=L[Math.floor(R()*L.length)%L.length]; return make(shop,m.id,{size:Math.floor(R()*3),flav:[Math.floor(R()*FLAVORS.length),Math.floor(R()*FLAVORS.length)]}); }
+
+/* what a customer orders: one thing, or where there are trays a meal (stay), else something to take along */
+function meal(shop,R,stay){ const p=PROFILES[shop]; if(!p.tray) return [random(shop,R)]; const pk=a=>a[Math.floor(R()*a.length)%a.length], F=p.menu.filter(m=>m.hold==='bag'&&!m.set), sz=()=>({size:Math.floor(R()*3)}), sets=p.menu.filter(m=>m.set);
+  const box=p.menu.filter(m=>m.hold==='box'); if(!stay) return box.length&&R()<.6?[make(shop,pk(box).id)]:R()<.6?[make(shop,pk(F).id),make(shop,pk(F).id)]:[random(shop,R)]; if(R()<.4) return order(shop,pk(sets).id,sz());
+  return [make(shop,pk(F.filter(m=>!/^(fried|quick)$/.test(m.way)||m.shape==='nuggets')).id),make(shop,pk(p.menu.filter(m=>m.hold==='cup')).id,sz())]; }
 
 /* ---------- the line ---------- first come, first served, you included */
 function newLine(){ const q=[]; return {q,
@@ -130,5 +187,5 @@ function path(g,a,b){ const s=nearest(g,a), e=nearest(g,b); if(s<0||e<0) return 
   if(cellOf(g,b)===e&&out.length>1) out[out.length-1]=b; else out.push(b);
   return out; }
 
-window.SHOPCORE={FLAVORS,MENU,PROFILES,profileOf,SIZES,make,freeze,thaw,label,say,fits,things,room,inCar,recipe,jobs,random,newLine,grid,path};
+window.SHOPCORE={FLAVORS,MENU,PROFILES,profileOf,quick,SIZES,make,order,meal,roomFor,freeze,thaw,label,say,fits,things,room,inCar,recipe,jobs,random,newLine,grid,path};
 })();
