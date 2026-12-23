@@ -273,7 +273,8 @@ function itex(name,a,b){ const k=name+'|'+(a||'')+'|'+(b||''); if(ITX[k]) return
   const D=TXM[name], c=document.createElement('canvas'); c.width=D[0]; c.height=D[1]; D[4](c.getContext('2d'),D[0],D[1],prng(seedOf(k)),a,b);
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; if(D[5]) t.wrapT=THREE.ClampToEdgeWrapping; t.repeat.set(1/D[2],1/D[3]); t.anisotropy=8; return ITX[k]=t; }
 function imat(name,tint,a,b,glow){ const k=name+'|'+tint+'|'+(a||'')+'|'+(b||''); if(IMT[k]) return IMT[k]; const t=itex(name,a,b), col=new THREE.Color(tint);
-  return IMT[k]=new THREE.MeshLambertMaterial({color:col.clone().multiplyScalar(.7),map:t,emissive:col.clone().multiplyScalar(glow||.22),emissiveMap:t,side:THREE.DoubleSide}); }
+  const o={color:col.clone().multiplyScalar(.7),map:t,emissive:col.clone().multiplyScalar(glow||.22),emissiveMap:t,side:THREE.DoubleSide};
+  return IMT[k]=window.FINISH?FINISH.room(o,name):new THREE.MeshLambertMaterial(o); }   /* relief, floor shine and darker corners: js/enh/finish.js */
 function itexTrim(){ if(Object.keys(ITX).length<=14) return; for(const k in IMT) IMT[k].dispose(); for(const k in ITX) ITX[k].dispose(); for(const k in IMT) delete IMT[k]; for(const k in ITX) delete ITX[k]; }
 const WALLS_HOUSE=['#f3eee3','#e9dfcc','#d9e2dc','#dfe6ee','#efe3cf','#e6d6d0','#d8dfc9','#f4f1ea'], FLOORS_HOUSE=[['planks','#d8b27f'],['planks','#8a5a36'],['planks','#b9b3a7'],['carpet','#cdbfa8'],['carpet','#9ba1a9'],['planks','#c99a62']];
 function roomKind(r,SH){ if(SH) return 'store'; if(window.RINK&&RINK.arena(r)) return 'arena'; if(r.house) return 'house'; if(r.zone==='school') return 'school'; if(r.zone==='industrial') return 'industrial'; return (r.h||0)>12?'office':'shop'; }
@@ -513,7 +514,7 @@ function buildRoom(r){
   const SH=window.STORES&&STORES.own?STORES.own(r):null;      // a Meijer (js/enh/stores.js): high dropped ceiling, troffer lights
   itexTrim(); const LK=roomLook(r,SH);                           // floor, wall and ceiling textures for this kind of building, picked from its key
   const g=new THREE.Group(), p=r.p, HC=LK.HC, DH=2.12, TH2=.2;
-  const wallM=LK.wallM, ceilM=LK.ceilM, trimM=rmat('trim',0xfbfaf7,0x3a3a3a), floorM=LK.floorM;
+  const wallM=LK.wallM, ceilM=LK.ceilM, trimM=rmat('trim',0xfbfaf7,0x3a3a3a), floorM=LK.floorM; if(window.FINISH) FINISH.height(wallM,HC);
   // floor and ceiling from the outline
   const sh=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],q[1])));
   const GZ=r.gymZone, csh=sh.clone(); if(GZ&&r.lvl!==1) csh.holes.push(new THREE.Path(GZ.ring.map(q=>new THREE.Vector2(q[0],q[1]))));   /* the gym's part of a school has its own floor and high roof (js/enh/schools.js) */
@@ -584,7 +585,7 @@ function buildRoom(r){
   const SEE=()=>STX.see||(STX.see=new THREE.MeshLambertMaterial({color:0x9db4c6,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));   // clear glass
   const AUTO=!!r.store;                                              // store entrances are automatic: no knobs, they open by themselves
   for(const d of r.doors){ const W0=d.s1-d.s0, two=W0>1.5, lw=two?(W0-.06)/2:W0-.04, glass=two||AUTO;
-    const leafM=glass?rmat('glassdoor',0x2f3e4e,0x0a1420):((LK.biz&&LK.biz.fam==='home315'&&(!r.planDoors||r.planDoors.includes(d)))?rmat('door315',0x16171a,0x08080a):rmat('door',0x7a5236,0x1a120c));
+    const leafM=glass?rmat('glassdoor',0x2f3e4e,0x0a1420):((LK.biz&&LK.biz.fam==='home315'&&(!r.planDoors||r.planDoors.includes(d)))?rmat('door315',0x16171a,0x08080a):(MATS.door||(MATS.door=window.FINISH?FINISH.plain(0x7a5236,0x1a120c,'wood'):rmat('door',0x7a5236,0x1a120c))));
     const L=Math.hypot(d.x1-d.x0,d.y1-d.y0)||1, ux=(d.x1-d.x0)/L, uy=(d.y1-d.y0)/L;
     for(const side of two?[0,1]:[0]){
       const hx=side?d.x1-ux*.02:d.x0+ux*.02, hy=side?d.y1-uy*.02:d.y0+uy*.02;    // hinge point on the jamb
@@ -676,7 +677,7 @@ function storeMat(k){ if(STX[k]) return STX[k]; const c=document.createElement('
       for(let j=0;j<160;j++){ x.fillStyle='rgba(120,112,100,.18)'; x.fillRect(X+Math.random()*128,Y+Math.random()*128,2,1); } }
     x.fillStyle='rgba(0,0,0,.1)'; for(const v of [0,128]){ x.fillRect(v,0,1,256); x.fillRect(0,v,256,1); } }
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1/1.22,1/1.22); t.anisotropy=8;
-  STX[k]=new THREE.MeshLambertMaterial({map:t,emissive:k==='ceil'?0x9a9890:0x55524c,emissiveMap:t,side:THREE.DoubleSide}); return STX[k]; }
+  const o={map:t,emissive:k==='ceil'?0x9a9890:0x55524c,emissiveMap:t,side:THREE.DoubleSide}; STX[k]=window.FINISH?FINISH.room(o,k==='ceil'?'stipple':'vct'):new THREE.MeshLambertMaterial(o); return STX[k]; }
 function trofferTex(){ if(STX.trof) return STX.trof;
   /* drawn after the owner's photo of a Meijer fixture: 3 columns x 10 rows of parabolic cells in a light metal trim, every
      cell the same bright white */
