@@ -12,6 +12,7 @@
 const C=window.SHOPCORE, TAU=Math.PI*2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>{ t=clamp(t,0,1); return t*t*(3-2*t); };
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], hyp=Math.hypot, wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const FLOWS={};                         /* another way of running a place: js/enh/barlife.js (profile.flow) */
 let X=null, seq=0;                     /* X: the shop you are in (or looking into) */
 
 /* ---------- looks ---------- */
@@ -59,8 +60,9 @@ const setHeld=(m,at,al)=>{ if(m.userData.hang){ m.rotation.set(0,Math.PI/2,0); m
 /* one arm on its way to where it should be */
 function armTick(A,dt){ const w0=A.w; A.w+=clamp(A.tw-A.w,-dt*3.4,dt*3.4); if(!A.tat) return A.w!==w0; if(!A.at||w0<.02) { A.at=A.tat.slice(); A.al=(A.tal||[0,1,0]).slice(); return A.w!==w0; } const k=1-Math.exp(-dt*6.5); let d=0; for(let i=0;i<3;i++){ const q=(A.tat[i]-A.at[i])*k; A.at[i]+=q; d+=Math.abs(q); A.al[i]+=(A.tal[i]-A.al[i])*k; } return d>.0006||A.w!==w0; }
 const spec=A=>A.w>.01&&A.at&&A.s?Object.assign({at:A.at,along:A.al,t:ease(A.w)},A.s):null;
-function poseIt(p){ const o=PEOPLE.act(p.rig,{gv:p.spd>.05?p.spd:0,phase:p.ph,sit:ease(p.sit),seat:p.seat?p.seat.h:.46,lean:p.lean+(p.sit>.5?.07:0),look:p.look,L:spec(p.L),R:spec(p.R)});
-  if(p.mesh){ const g=o[p.side]; p.mesh.visible=!!g; const U=p.mesh.userData; if(U.half){ const l=o.L; p.mesh.visible=!!(g&&l); if(g&&l){ p.mesh.rotation.set(0,0,0); p.mesh.position.set((g[0]+l[0])/2,(g[1]+l[1])/2-U.gy,(g[2]+l[2])/2); } } else if(g) setHeld(p.mesh,g,p[p.side].al); } p.stale=0; }
+function poseIt(p){ const o=PEOPLE.act(p.rig,{gv:p.spd>.05?p.spd:0,phase:p.ph,sit:ease(p.sit),seat:p.seat?p.seat.h:.46,foot:p.seat&&p.seat.foot||0,lean:p.lean+(p.sit>.5?.07:0),look:p.look,L:spec(p.L),R:spec(p.R)});
+  if(p.mesh){ const g=o[p.side]; p.mesh.visible=!!g; const U=p.mesh.userData; if(U.half){ const l=o.L; p.mesh.visible=!!(g&&l); if(g&&l){ p.mesh.rotation.set(0,0,0); p.mesh.position.set((g[0]+l[0])/2,(g[1]+l[1])/2-U.gy,(g[2]+l[2])/2); } } else if(g) setHeld(p.mesh,g,p[p.side].al); }
+  if(p.off){ const g=o[p.off.side]; p.off.m.visible=!!g; if(g) setHeld(p.off.m,g,p[p.off.side].al); } p.stale=0; }
 
 /* ---------- getting about ---------- */
 function go(p,to,then){ const path=C.path(X.grid,[p.u,p.v],to); p.path=path||[[p.u,p.v],to]; p.pi=1; p.then=then||null; p.blk=0; }
@@ -89,7 +91,7 @@ function say(p,text,to){ bubble(p,text); p.bubT=clamp(1.2+text.length*.055,1.8,4
 /* ---------- sounds, softer from further off ---------- */
 function snd(k,u,v){ const P=window.PLAY, m=X&&X.me; if(!P||!P.tone||!m) return; const q=clamp(1.6/Math.max(1,hyp(m.u-u,m.v-v)),.1,1), n=P.noise, t=P.tone;
   try{ if(k==='grind'){ n(1.3,.16*q,2300,.7); t(150,135,1.2,.03*q,'sawtooth'); } else if(k==='pour') n(1.9,.07*q,1500,1.1); else if(k==='steam') n(2.1,.13*q,5600,.6); else if(k==='ice') for(let i=0;i<5;i++) setTimeout(()=>n(.05,.16*q,2600+i*300,3),i*130);
-    else if(k==='blend'){ t(170,240,2.4,.035*q,'sawtooth'); n(2.4,.08*q,1200,.6); } else if(k==='scoop') n(.45,.07*q,800,1); else if(k==='soft') t(96,92,2.2,.05*q,'triangle'); else if(k==='paper') n(.35,.1*q,4200,.7); else if(k==='cup'){ t(620,420,.07,.07*q); n(.04,.1*q,1800,1); } else if(k==='beep') t(1320,1310,.08,.03*q); else if(k==='sip') n(.3,.09,2600,2); else if(k==='bite') n(.12,.14,1900,1); }catch(e){} }
+    else if(k==='blend'){ t(170,240,2.4,.035*q,'sawtooth'); n(2.4,.08*q,1200,.6); } else if(k==='scoop') n(.45,.07*q,800,1); else if(k==='soft') t(96,92,2.2,.05*q,'triangle'); else if(k==='paper') n(.35,.1*q,4200,.7); else if(k==='cup'){ t(620,420,.07,.07*q); n(.04,.1*q,1800,1); } else if(k==='clink'){ t(2350,2300,.12,.03*q); t(3900,3850,.08,.016*q); } else if(k==='shake') for(let i=0;i<9;i++) setTimeout(()=>n(.07,.13*q,3000+(i%2)*900,1.6),350+i*170); else if(k==='beep') t(1320,1310,.08,.03*q); else if(k==='sip') n(.3,.09,2600,2); else if(k==='bite') n(.12,.14,1900,1); }catch(e){} }
 
 /* ---------- opening up ---------- */
 const N=()=>[2,4,6][gfx('ppl')];
@@ -97,7 +99,8 @@ function open(P){ const G=P.shop; X={P,G,root:G.root,ppl:[],tk:[],line:C.newLine
   X.grid=C.grid(P.u0,P.v0,P.u1,P.v1,.25,(u,v)=>{ if(v>G.cv-.3&&u>G.a-.2&&u<G.b+.2) return false; const k=P.cell(u,v); if(k<0||(P.st[k]!==1&&P.st[k]!==3)) return false; for(const o of P.obs){ const a=u-o.c[0], b=v-o.c[1], c=Math.cos(o.a), s=Math.sin(o.a); if(Math.abs(a*c+b*s)<o.h[0]+.2&&Math.abs(-a*s+b*c)<o.h[1]+.2) return false; } return true; });
   /* the same two people work here every time */
   let h=7; for(const ch of P.rec.key+'|staff') h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0; const R=()=>{ h=(h+0x6D2B79F5)>>>0; let t=Math.imul(h^h>>>15,1|h); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
-  const shirt=G.prof.shirt==null?G.shirt:G.prof.shirt, S=G.st, mk=(job,s)=>{ const lk=looks(R,shirt), p=person({staff:job,lk,h:lk.h,u:s.at[0],v:s.at[1],th:Math.PI,st:'idle'}); X.ppl.push(p); return p; };
+  const shirt=G.prof.shirt==null?G.shirt:G.prof.shirt; X.flow=FLOWS[G.prof.flow]||null; if(X.flow){ X.flow.open(X,R,shirt); return; }
+  const S=G.st, mk=(job,s)=>{ const lk=looks(R,shirt), p=person({staff:job,lk,h:lk.h,u:s.at[0],v:s.at[1],th:Math.PI,st:'idle'}); X.ppl.push(p); return p; };
   X.cash=mk('cash',S.reg); X.bar=G.solo?X.cash:mk('bar',S.pick);
   if(G.hot&&G.hot.length&&gfx('ppl')>0){ X.cook=mk('cook',S[G.hot[0]]); X.cook.th=0; }                        /* a kitchen you can see has somebody cooking in it */
   /* people who were here already: friends at a table, somebody ordering */
@@ -107,7 +110,7 @@ function open(P){ const G=P.shop; X={P,G,root:G.root,ppl:[],tk:[],line:C.newLine
 }
 /* what a customer would like, in the shop's own cup */
 const wants=stay=>C.meal(X.shop,Math.random,stay).map(own), own=it=>{ if(it&&X.G.pal) it.pal=X.G.pal; return it; };
-function close(){ if(!X) return; for(const p of X.ppl) try{ unbody(p); }catch(e){} for(const s of X.spots) if(s&&s.mesh) s.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); menu(false); X=null; }
+function close(){ if(!X) return; for(const p of X.ppl) try{ unbody(p); }catch(e){} for(const s of X.spots) if(s&&s.mesh) s.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); menu(false); if(X.flow) X.flow.close(); X=null; }
 function arrive(){ const G=X.G, lk=looks(Math.random), s=Math.random()<.5?-1:1, p=person({lk,h:lk.h,u:s*4.5,v:-2.6,st:'enter'}); X.ppl.push(p); X.line.join(p.id);
   straight(p,[[s*.9,-1.7],[0,-.75],[0,.75]],()=>{ p.st='line'; p.t=0; }); p.th=Math.atan2(-s,.2); }
 
@@ -119,7 +122,7 @@ function beside(s){ if(s.out) return s.out; const [a,b]=s.d; for(const [f,r] of 
 const carry=p=>{ const U=p.mesh&&p.mesh.userData; if(U&&U.half) for(const s of ['L','R']) hold(p,s,[(s==='L'?-1:1)*U.half,eyeOf(p)*.62,-.36],[0,0,-1]); else if(U&&U.hang) hold(p,'R',[.25,p.h*.445,-.05],[0,0,-1]); else carry1(p); };
 const carry1=p=>hold(p,p.side,[(p.side==='L'?-1:1)*.17,p.h*.585,-.30]);
 const mouth=(p,m,a)=>{ const d=m.userData.top-m.userData.gy; return [(p.side==='L'?-1:1)*.015,eyeOf(p)-.085-Math.cos(a)*d,-.135-Math.sin(a)*d-(p.sit>.5?.05:0)]; };
-const tilt=it=>it.hold==='cup'?(it.m.hot?.75:.3):it.hold==='bag'?.5:.35;
+const tilt=it=>it.hold==='glass'||it.here&&it.m.glass?.45+.55*(1-it.left):it.hold==='cup'?(it.m.hot?.75:.3):it.hold==='bag'?.5:.35;
 /* what somebody asks for: the same thing more than once is said as a number */
 const NUM=['','','two','three','four'], many=(w,n)=>n<2?w:NUM[n]?(/s$| with |, /.test(w)?NUM[n]+' orders of '+w:NUM[n]+' '+w+(/(ch|sh|x)$/.test(w)?'es':'s')):n+' '+w;
 function asks(l){ return [...new Set(l)].map(w=>many(w[0].toLowerCase()+w.slice(1),l.filter(q=>q===w).length)).join(', ').replace(/, ([^,]*)$/,' and $1'); }
@@ -208,9 +211,10 @@ function cook(p,dt){ p.t+=dt; const G=X.G, H=G.hot; p.k=p.k||0; p.tl=null; if(p.
 /* ---------- each frame ---------- */
 function tick(dt){ if(!X) return false; const G=X.G, now=X.t=(X.t||0)+dt; let mv=false;
   X.born-=dt; if(X.born<=0){ const p=X.ppl.find(q=>!q.rig); if(p){ if(embody(p)) mv=true; X.born=.12; } }
-  X.spawn-=dt; if(X.spawn<0){ X.spawn=rnd(9,20); const cust=X.ppl.filter(p=>!p.staff&&p.st!=='leave').length; if(cust<N()&&X.line.length<(G.lineMax||4)) arrive(); }
+  X.spawn-=dt; if(X.spawn<0){ X.spawn=rnd(9,20); const cust=X.ppl.filter(p=>!p.staff&&p.st!=='leave').length; if(cust<N()&&X.line.length<(G.lineMax||4)) (X.flow?X.flow.arrive:arrive)(); }
+  if(X.flow&&X.flow.tick(dt)) mv=true;
   for(const p of X.ppl){ if(!p.rig){ if(p.path) continue; if(!p.staff) continue; continue; }
-    const was=p.path||p.spd>0; if(p.staff==='cook') cook(p,dt); else if(p.staff==='cash') (busy()&&!(p.with&&p.with!=='me'&&p.with.st==='order')?barista:cashier)(p,dt); else if(p.staff) barista(p,dt); else customer(p,dt);
+    const was=p.path||p.spd>0; if(X.flow) X.flow.who(p,dt); else if(p.staff==='cook') cook(p,dt); else if(p.staff==='cash') (busy()&&!(p.with&&p.with!=='me'&&p.with.st==='order')?barista:cashier)(p,dt); else if(p.staff) barista(p,dt); else customer(p,dt);
     let ch=walk(p,dt)||was||/down|up/.test(p.st);
     if(!p.path&&p.tth!=null){ const d=wrap(p.tth-p.th); if(Math.abs(d)>.01){ p.th=wrap(p.th+clamp(d*Math.min(1,dt*7),-dt*4,dt*4)); ch=true; if(Math.abs(d)>.25&&!p.sit) p.ph+=dt*4; } }
     const L=p.tl||[0,0], k=1-Math.exp(-dt*5.5); for(let i=0;i<2;i++){ const d=(L[i]-p.look[i])*k; p.look[i]+=d; if(Math.abs(d)>.001) ch=true; } p.lean+=(p.tlean-p.lean)*k;
@@ -237,7 +241,7 @@ function show(title,list,back){ box.textContent=''; const hd=document.createElem
   const g=document.createElement('div'); g.className='gr'; MN.cells=list.map((o,i)=>{ const e=document.createElement('button'); if(o.dot!=null){ const d=document.createElement('i'); d.style.background=hexs(o.dot); e.append(d); } else if(o.e){ const s=document.createElement('span'); s.className='e'; s.textContent=o.e; e.append(s); } e.append(document.createTextNode(o.t)); e.onclick=()=>{ MN.i=i; o.f(); }; g.append(e); return e; }); MN.cells.push(x); box.append(hd,g); box.style.display='block'; box.scrollTop=0; MN.on=true; mark(0); }
 function mark(i){ MN.i=clamp(i,0,MN.cells.length-1); MN.cells.forEach((e,k)=>e.classList.toggle('on',k===MN.i)); const e=MN.cells[MN.i]; if(e&&e.scrollIntoView) e.scrollIntoView({block:'nearest'}); }
 /* the menu, with what you have asked for so far; what no longer fits in your hands is left off */
-function menu(on){ if(!on){ box.style.display='none'; MN.on=false; return; } const K=X.my.cart, n=K.length, have=CARRY.list.concat(K), L=X.G.prof.menu.filter(m=>!C.roomFor(have,C.order(X.shop,m.id)));
+function menu(on){ if(!on){ box.style.display='none'; MN.on=false; return; } const K=X.my.cart, n=K.length, have=CARRY.list.concat(K), L=X.G.prof.menu.filter(m=>X.flow?X.flow.fit(K,m):!C.roomFor(have,C.order(X.shop,m.id)));
   const top=n?[{t:"That's all ("+n+')',e:'✅',f:order},{t:'Take off '+K[n-1].m.n.toLowerCase(),e:'↩️',f:()=>{ K.pop(); menu(true); }}]:[];
   show(n?(L.length?'Anything else? ':'That\'s all you can carry. ')+'So far: '+tally(K):'What would you like?',top.concat(L.map(m=>({t:m.n,e:m.i,f:()=>choose(m)})))); }
 const tally=K=>{ const M=new Map(); for(const i of K){ const t=C.label(i); M.set(t,(M.get(t)||0)+1); } return [...M].map(([t,n])=>n>1?n+' × '+t:t).join(', '); };
@@ -247,12 +251,12 @@ function choose(m){ X.my.tap=.9; const again=()=>menu(true);
   else if(m.ask==='size') show(m.n+': what size?',C.SIZES.map((t,i)=>({t,e:m.i,f:()=>add(C.make(X.shop,m.id,{size:i}))})),again);
   else if(m.ask==='flavor') flavor(m,[]); else add(C.make(X.shop,m.id)); }
 function flavor(m,got){ show(m.n+': '+(m.scoops>1?(got.length?'and the second scoop?':'first scoop?'):'which flavor?'),C.FLAVORS.map((f,i)=>({t:f.n,dot:f.c,f:()=>{ X.my.tap=.6; const g=got.concat(i); if(g.length<m.scoops) flavor(m,g); else add(C.make(X.shop,m.id,{flav:g})); }})),()=>got.length?flavor(m,[]):menu(true)); }
-function order(){ menu(false); const my=X.my, its=my.its=my.cart; if(!its.length) return cancel(); X.tk.push(my.tk={who:'me',its,n:0}); my.st='made'; my.tap=1.1; X.line.leave('me'); X.cash.with=null; X.cash.linger=2; snd('beep',X.G.reg[0],X.G.cv); say(X.cash,(its.length===1?'One '+C.label(its[0]):cap(C.say(its)))+', '+pick(['coming right up!','you got it!','no problem!']),'me'); dirty=true; }
-function cancel(){ menu(false); if(!X) return; X.my.st=''; X.my.no=6; X.cash.with=null; X.line.leave('me'); say(X.cash,'No problem, take your time.','me'); }
+function order(){ if(X.flow) return X.flow.order(X.my.cart); menu(false); const my=X.my, its=my.its=my.cart; if(!its.length) return cancel(); X.tk.push(my.tk={who:'me',its,n:0}); my.st='made'; my.tap=1.1; X.line.leave('me'); X.cash.with=null; X.cash.linger=2; snd('beep',X.G.reg[0],X.G.cv); say(X.cash,(its.length===1?'One '+C.label(its[0]):cap(C.say(its)))+', '+pick(['coming right up!','you got it!','no problem!']),'me'); dirty=true; }
+function cancel(){ menu(false); if(!X) return; if(X.flow) return X.flow.cancel(); X.my.st=''; X.my.no=6; X.cash.with=null; X.line.leave('me'); say(X.cash,'No problem, take your time.','me'); }
 /* steering, gas and brake move round the menu while your feet stay put; Enter takes it */
 function keysTick(){ const H=window.CTRL&&CTRL.held; if(!H) return; const cols=(()=>{ const y=MN.cells[0]&&MN.cells[0].offsetTop; let n=0; for(const e of MN.cells.slice(0,-1)) if(e.offsetTop===y) n++; return Math.max(1,n); })();
   for(const [k,d] of [['steerL',-1],['steerR',1],['gas',-cols],['brake',cols]]){ const h=H(k); if(h&&!MN.keys[k]) mark(MN.i+d); MN.keys[k]=h; } }
-function mine(dt,me,rec){ const G=X.G, my=X.my, q=X.P.uv(me.x,me.y), u=q[0], v=q[1]; X.me={u,v,eye:me.eye,hdg:me.hdg}; if(my.no>0) my.no-=dt;
+function mine(dt,me,rec){ const G=X.G, my=X.my, q=X.P.uv(me.x,me.y), u=q[0], v=q[1]; X.me={u,v,eye:me.eye,hdg:me.hdg}; if(my.no>0) my.no-=dt; if(X.flow) return X.flow.mine(dt,me,rec);
   const lane=Math.abs(u-G.reg[0])<.95&&v>G.cv-(X.line.length>1?4.4:2.3)&&v<G.cv+.1, near=lane&&v>G.cv-1.75; let hud='', btn=null;
   if(my.st==='menu'){ keysTick(); X.cash.with='me'; return {hud:'',buttons:[]}; }
   if(my.st==='made') return {hud:(my.its.length>1?'Your order is being made ('+my.tk.n+' of '+my.its.length+' ready).':'Your '+C.label(my.its[0])+' is being made.')+' Wait at the pick-up end.'};
@@ -273,11 +277,13 @@ function take(){ if(!X||X.my.st!=='ready') return false; const s=X.my.spot; if(X
 PLAY.register({
   step(dt,rec,me){ const c=window.INTERIOR&&INTERIOR.cur(), P=c&&c.P; if(X&&(!P||X.P!==P)) close(); if(!X&&P&&P.shop&&P.shop.root&&window.PEOPLE&&PEOPLE.act) open(P);
     if(!X) return null; if(!me||!rec||rec.key!==X.P.rec.key){ X.me=null; if(X.my.st==='menu') cancel(); return null; } return mine(dt,me,rec); },
-  act(){ if(!X) return false; if(MN.on){ const e=MN.cells[MN.i]; if(e) e.click(); return true; } if(X.my.st==='ready'&&X.me&&hyp(X.G.pick[X.my.spot][0]-X.me.u,X.G.pick[X.my.spot][1]-X.me.v)<1.6) return take(); if(X.cash&&X.cash.with==='me'&&!X.my.st) return startOrder(); return false; },
-  locked:()=>!!X&&X.my.st==='menu',
+  act(){ if(!X) return false; if(MN.on){ const e=MN.cells[MN.i]; if(e) e.click(); return true; } if(X.flow) return X.flow.act(); if(X.my.st==='ready'&&X.me&&hyp(X.G.pick[X.my.spot][0]-X.me.u,X.G.pick[X.my.spot][1]-X.me.v)<1.6) return take(); if(X.cash&&X.cash.with==='me'&&!X.my.st) return startOrder(); return false; },
+  locked:()=>!!X&&(X.my.st==='menu'||!!X.flow&&X.flow.locked()),
   drop:close, leave:close,
   blocks(rec,a,b){ if(!X||rec.key!==X.P.rec.key) return false; const r=rec, uv=q=>X.P.uv((q[1]-r.cx)*r.kx,(q[0]-r.cy)*r.ky), p=uv(a), q=uv(b); for(const o of X.ppl){ if(!o.rig||o.staff||o.v<1.4||o.ghost) continue; const d1=hyp(o.u-q[0],o.v-q[1]); if(d1<.42&&d1<hyp(o.u-p[0],o.v-p[1])) return 'Excuse me: walk round them'; } return false; }});
 FRAME_HOOKS.push(function shopFrame(dt){ let mv=false; dt=Math.min(dt||.016,.05); if(X&&mode==='walk') try{ mv=tick(dt); }catch(e){ console.warn('shop',e); } return mv; });
 window.SHOPS={at:(x,y,d)=>{ if(!X) return false; const q=X.P.uv(x,y); return X.ppl.some(p=>p.rig&&!p.staff&&hyp(p.u-q[0],p.v-q[1])<d); },
-  state:()=>X};
+  state:()=>X,
+  /* lent to js/enh/barlife.js */
+  kit:{flows:FLOWS,person,embody,go,straight,hold,reach,rest,setMesh,load,say,snd,looks,lookAt,faceTo,local,eyeOf,mouth,tilt,behind,carry,phone,customer,beside,asks,cap,pick,rnd,clamp,ease,mix,hyp,wrap,show,menu,keysTick,startMenu:startOrder,closeMenu:()=>menu(false)}};
 })();

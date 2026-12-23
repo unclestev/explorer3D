@@ -62,6 +62,20 @@ Object.assign(MENU,{
 { const c=id=>MENU.coffee.find(m=>m.id===id), dn=(id,n,col)=>({id,n,i:'🍩',hold:'bag',shape:'donut',food:col,way:'case'}), bagel=food('bagel','Bagel','🥯','donut','case',0xd9a860);
   MENU.donut=['drip','latte','capp','cocoa','tea','iced','cold','blend'].map(c).concat([dn('glaze','Glazed donut',0xe8c08a),dn('choc','Chocolate donut',0x5a3220),dn('pink','Sprinkle donut',0xf2a0b8),bagel,food('egg','Egg and cheese sandwich','🥪','burger','case',0xf2c040),c('muffin')]);
   MENU.bakery=['drip','latte','cocoa','tea','iced','cold'].map(c).concat([food('tsand','Turkey sandwich','🥪','sub','case',0xe8c8a4),food('csand','Grilled cheese','🥪','sub','case',0xf0b84a),bagel,c('crois'),c('muffin'),c('cookie')]); }
+/* bars and pubs (owner 2026-12-23, plan phase 3). hold glass = it stays in the bar (js/enh/carry.js never gets one: nobody drives off with a
+   beer); glass = which glass (js/enh/shopbar.js); a cup or bag with here set is served in a glass or on a plate, else it is to go.
+   soft = no alcohol. plate = how the food looks when you eat it there */
+const drink=(id,n,i,glass,col,way,o)=>Object.assign({id,n,i,hold:'glass',glass,col,way},o), soft=(id,n,i,col,o)=>Object.assign({id,n,i,hold:'cup',glass:'high',col,way:'gun',soft:1},o), grub=(id,n,i,shape,plate,food)=>({id,n,i,hold:'bag',shape,plate,food,way:'pass'});
+const BARS={
+  lager:drink('lager','Lager','🍺','pint',0xe9b233,'tap',{foam:1}), ale:drink('ale','Amber ale','🍺','pint',0xb3591c,'tap',{foam:1}), ipa:drink('ipa','IPA','🍺','pint',0xd98a24,'tap',{foam:1}), stout:drink('stout','Stout','🍺','pint',0x1c100b,'tap',{foam:2}),
+  wheat:drink('wheat','Wheat beer','🍺','weizen',0xecc25a,'tap',{foam:2}), cider:drink('cider','Hard cider','🍏','pint',0xe6bd58,'tap'), flight:drink('flight','Beer flight','🍻','flight',0xd98a24,'tap'),
+  red:drink('red','Red wine','🍷','wine',0x5a1022,'wine'), white:drink('white','White wine','🥂','wine',0xeadf9a,'wine'), rose:drink('rose','Rosé','🍷','wine',0xeea191,'wine'), bubbly:drink('bubbly','Sparkling wine','🥂','flute',0xf0dc94,'wine'),
+  marg:drink('marg','Margarita','🍸','coupe',0xd6df8c,'shake',{fruit:0x7fb23a}), oldf:drink('oldf','Old fashioned','🥃','rocks',0xb8601c,'stir',{ice:1,fruit:0xe8842a}), mart:drink('mart','Martini','🍸','martini',0xe9efe4,'shake',{fruit:0x7a8f3a}),
+  mojito:drink('mojito','Mojito','🍹','high',0xdcebc4,'shake',{ice:1,mint:1}), gt:drink('gt','Gin and tonic','🍸','high',0xeaf4f4,'stir',{ice:1,fruit:0x7fb23a}), whisk:drink('whisk','Whiskey','🥃','rocks',0xb8691f,'neat'),
+  cola:soft('cola','Cola','🥤',0x2a120a,{ice:1}), rootb:soft('rootb','Root beer','🥤',0x3a1a0c,{ice:1}), lemon:soft('lemon','Lemonade','🍋',0xf3e08a,{ice:1}), ging:soft('ging','Ginger beer','🫚',0xe8d49a,{ice:1}), virgin:soft('virgin','Mojito, no alcohol','🍹',0xdcebc4,{ice:1,mint:1}), water:soft('water','Ice water','💧',0xe4f0f4,{ice:1}),
+  burger:grub('burger','Bar burger','🍔','burger','burger',0xf0b030), wings:grub('wings','Hot wings','🍗','nuggets','wings',0xb8431f), bbq:grub('bbq','Barbecue wings','🍗','nuggets','wings',0x6e2c14), fries:grub('fries','Basket of fries','🍟','fries','fries',0xf0c45a), nachos:grub('nachos','Nachos','🧀','fries','nachos',0xe8c25a),
+  pretz:grub('pretz','Soft pretzel','🥨','roll','pretzel',0xa9602a), mozz:grub('mozz','Mozzarella sticks','🧀','fries','sticks',0xd99a48), fish:grub('fish','Fish and chips','🐟','nuggets','fish',0xd9a040), slid:grub('slid','Three sliders','🍔','burger','sliders',0xf0b030), cheese:grub('cheese','Cheese board','🧀','ricebox','board',0xf0cf70), olives:grub('olives','Olives and nuts','🫒','ricebox','bowl',0x7a8f3a)};
+const barMenu=s=>s.split(' ').map(k=>BARS[k]);
 /* A profile: types = the business types (js/enh/interiors.js) it runs; layout = which room js/enh/shopfit.js builds; boards = the three menu
    boards, each a heading and either the things on it or 'flavors'; colors: apron and hat (null = the shop's own accent), shirt; straw.
    match = names that make it this kind (the first that fits; none = the usual one of its type), tray = people who stay get a tray, hot = where the cook works.
@@ -85,11 +99,22 @@ FAST('mexican',/taco|burrit|chipotle|qdoba|mexic|taqueria|taquiza|cantina|salsa|
 FAST('asian',/panda|china|chinese|\bwok|thai|\bpho\b|sushi|asian|teriyaki|noodle|hibachi|ramen|bento|dragon|hunan|szechuan/,['PLATES',['orange','beef','mein','rice'],'SIDES'],['wok','wok2']);
 FAST('chicken',/\bkfc\b|kentucky|popeyes|chick|wing|canes|churchs|zaxby|bojangles/,['CHICKEN',['fried','tend','wings','chick'],'SIDES'],['fry','grill']);
 FAST('burger',null,['BURGERS',['cheese','double','chick','dog'],'SIDES'],['grill','fry']);
+/* a bar: flow bar = you sit down and the bartender comes to you (js/enh/barlife.js). look: what the room is like (js/enh/shopbar.js) */
+const BAR=(id,match,list,look,o)=>{ const menu=MENU[id]=barMenu(list); PROFILES[id]=Object.assign({types:['bar'],layout:'bar',flow:'bar',menu,match,look,shirt:0x1f2023,apron:0x2b211b,straw:0x1c1c1e,
+  boards:[[look.wine?'WINE':look.taps?'ON TAP':'COCKTAILS',m=>look.wine?m.way==='wine':look.taps?m.way==='tap':/shake|stir|neat/.test(m.way)],['DRINKS',m=>m.hold!=='bag'&&!(look.wine?m.way==='wine':look.taps?m.way==='tap':/shake|stir|neat/.test(m.way))],['FROM THE KITCHEN',m=>m.hold==='bag']],
+  hi:['Hey there! What are you drinking?','Hi! What can I get you?','Welcome in! What will it be?']},o); };
+BAR('wine',/\bwine|\bvine|vino|winery|vineyard|\bcork|cellar|tasting/,'red white rose bubbly cola lemon water cheese olives pretz',{wine:1,woods:[0x7a5236,0xa57a50],uph:[0x5a1f2a,0x3a3f34]});
+BAR('taproom',/brew|tap ?(house|room)|\btaps?\b|\bales?\b|\bbeers?\b|\bhops?\b|biergarten/,'lager ale ipa stout wheat cider flight red white rootb lemon water pretz burger wings cheese',{taps:10,wallTaps:1,woods:[0xb07c4a,0x8a5a34],uph:[0x3a3a3c,0x5a3a22],tvs:1});
+BAR('sports',/sport|stadium|champ|wild wings|end ?zone|goal|overtime|bleacher|penalty|dugout|arena|billiard|\bpool\b/,'lager ale ipa wheat red white marg gt cola rootb lemon water wings bbq burger nachos mozz fries slid',{taps:6,tvs:6,woods:[0x5a3a24,0x3a2a20],uph:[0x8a2420,0x1f3f66]});
+BAR('pub',/\bpub\b|irish|celtic|shamrock|public house|\bo[a-z]*(brien|malley|neil|connor|toole|shea|hara)|gastropub|\binn\b|\barms\b/,'lager ale stout cider whisk red white cola ging water fish burger pretz fries mozz',{taps:6,woods:[0x4a2a18,0x5a3018],uph:[0x1f4a34,0x5a1f1c],tvs:1,pub:1});
+BAR('lounge',/lounge|cocktail|martini|speakeasy|night ?club|\bclub\b/,'marg oldf mart mojito gt whisk lager red white bubbly cola virgin water slid fries olives cheese',{taps:0,woods:[0x2e2220,0x3a2c28],uph:[0x3a2f56,0x1f4a4c,0x5a2430],glow:[0x7a5cff,0x2fc4d8,0xff5c8a]});
+BAR('bar',null,'lager ale ipa stout red white marg oldf gt whisk cola lemon water burger wings fries nachos pretz',{taps:6,tvs:3,woods:[0x5a3620,0x6e4426,0x40281a],uph:[0x6a1f1c,0x2a2a2c,0x2f4a3a]});
 const HI=['Hi there! What can I get for you?','Hello! What would you like?','Hi! What are you having today?'];
 for(const k in PROFILES){ const p=PROFILES[k]; p.id=k; if(!p.hi) p.hi=HI; }
 /* the profile for a business: its type, then its name ("Taco Bell" is Mexican, a name that says nothing sells burgers) */
 const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f\u2019'`.]/g,'').toLowerCase();
-const profileOf=(type,name)=>{ const L=Object.values(PROFILES), n=plain(name); if(type==='fast_food') return n&&L.find(p=>p.match&&p.match.test(n))||PROFILES.burger; return L.find(p=>p.types.includes(type))||null; };
+const profileOf=(type,name,sub)=>{ const L=Object.values(PROFILES), n=plain(name); if(type==='fast_food') return n&&L.find(p=>p.match&&p.flow!=='bar'&&p.match.test(n))||PROFILES.burger;
+  if(type==='bar') return n&&L.find(p=>p.match&&p.flow==='bar'&&p.match.test(n))||PROFILES[{pub:'pub',biergarten:'taproom',nightclub:'lounge'}[sub]||'bar']; return L.find(p=>p.types.includes(type))||null; };
 /* quick places the map calls a restaurant: you order at a counter there */
 const quick=name=>/^(mcdonalds|burger king|wendys|taco bell|kfc|subway|arbys|popeyes|chick-?fil-?a|chipotle|culvers|sonic drive|dairy queen|jimmy johns|jersey mikes|firehouse subs|portillos|panera|five guys|raising canes|wingstop|little caesars|panda express|white castle|hardees|qdoba|dunkin|noodles (and|&) co|potbelly|fast burrito)\b/.test(plain(name));
 const SIZES=['Small','Medium','Large'];
@@ -98,10 +123,10 @@ const find=(shop,id)=>PROFILES[shop]&&PROFILES[shop].menu.find(m=>m.id===id);
 function make(shop,id,o){ const m=find(shop,id); if(!m||m.set) return null; o=o||{};
   const size=m.ask==='size'?Math.max(0,Math.min(2,o.size==null?1:o.size|0)):1, n=m.scoops||0, F=(o.flav||[]).slice(0,n).map(f=>((f|0)%FLAVORS.length+FLAVORS.length)%FLAVORS.length);
   while(F.length<n) F.push(F.length?F[0]:0);
-  return {shop,id,m,hold:m.hold,size,flav:F,left:1}; }
+  return {shop,id,m,hold:m.hold,size,flav:F,left:1,here:m.hold==='glass'}; }
 /* to keep in the browser, and back; pal = the shop's colors on the cup or bag, [main, second] */
 const freeze=it=>({s:it.shop,i:it.id,z:it.size,f:it.flav,l:+it.left.toFixed(3),p:it.pal||null});
-const thaw=o=>{ const it=o&&typeof o==='object'?make(o.s,o.i,{size:o.z,flav:Array.isArray(o.f)?o.f:[]}):null; if(!it||!(o.l>0)) return null; it.left=Math.min(1,+o.l); if(Array.isArray(o.p)&&o.p.length===2&&o.p.every(c=>c>=0&&c<=0xffffff)) it.pal=o.p.map(Number); return it; };
+const thaw=o=>{ const it=o&&typeof o==='object'?make(o.s,o.i,{size:o.z,flav:Array.isArray(o.f)?o.f:[]}):null; if(!it||!(o.l>0)||it.hold==='glass') return null; it.left=Math.min(1,+o.l); if(Array.isArray(o.p)&&o.p.length===2&&o.p.every(c=>c>=0&&c<=0xffffff)) it.pal=o.p.map(Number); return it; };
 /* everything one line of the menu puts in your order: a combo is several things */
 const order=(shop,id,o)=>{ const m=find(shop,id); return !m?[]:(m.set||[id]).map(i=>make(shop,i,o)); };
 /* what the staff call out: "medium latte", "double cone, vanilla and chocolate" */
@@ -116,7 +141,7 @@ const say=L=>L.length===1?label(L[0]):L.length===2?(label(L[0])===label(L[1])?'t
 
 /* ---------- carrying ---------- two hands. A drink or a cone is held by itself; two to four drinks stand in a carrier; two or more baked
    things share a bag. things() is what your hands hold, the one you'd eat or drink from first: {k:'one'|'carrier'|'bag', its} */
-const MAX={cup:4,bag:8,cone:1,box:3};
+const MAX={glass:2,cup:4,bag:8,cone:1,box:3};
 function things(L){ const cone=L.filter(i=>i.hold==='cone'), cups=L.filter(fits), bag=L.filter(i=>i.hold==='bag'), T=cone.map(i=>({k:'one',its:[i]})), box=L.filter(i=>i.hold==='box');
   if(box.length) T.push({k:'box',its:box}); if(cups.length) T.push({k:cups.length>1?'carrier':'one',its:cups}); if(bag.length) T.push({k:bag.length>1?'bag':'one',its:bag});
   return T.sort((a,b)=>(a.k!=='one')-(b.k!=='one')); }
@@ -124,7 +149,7 @@ function things(L){ const cone=L.filter(i=>i.hold==='cone'), cups=L.filter(fits)
 const roomFor=(L,its)=>{ const H=L.slice(); for(const it of its){ const no=room(H,it); if(no) return no; H.push(it); } return ''; };
 /* '' when there is room for one more thing, else what to tell you */
 function room(L,it){ const kind=fits(it)?'cup':it.hold, n=L.filter(i=>(fits(i)?'cup':i.hold)===kind).length;
-  if(n>=MAX[kind]) return kind==='cup'?'A carrier holds four':kind==='cone'?'One cone at a time':kind==='box'?'Three pizzas is all you can carry':'The bag is full';
+  if(n>=MAX[kind]) return kind==='glass'?'Two drinks at a time':kind==='cup'?'A carrier holds four':kind==='cone'?'One cone at a time':kind==='box'?'Three pizzas is all you can carry':'The bag is full';
   return things(L.concat(it)).length>2?'You only have two hands':''; }
 /* where it goes in a car with n cup holders: the drinks in the holders, the rest of them in a carrier and the food in its bag on the seat;
    without a seat for it, or a cone, you keep hold of it */
@@ -140,6 +165,9 @@ const WAYS={
   swirl:()=>[['cones',.9],['soft',2.8,'soft']], shake:it=>[['tub'+it.flav[0],2,'scoop'],['shake',2.8,'blend'],['cups',.9]], float:()=>[['cups',.9],['tub0',1.8,'scoop'],['cold',1.8,'pour']],
   /* fast food: the cook keeps the warmer full, whoever makes your order takes it from there */
   burger:()=>[['heat',1,'paper'],['make',2.2,'paper']], fried:()=>[['heat',1.6,'paper']], slice:()=>[['case',1.7,'paper']], pie:()=>[['oven',1.7],['make',1.8,'paper']], line:()=>[['make',3,'paper']], toast:()=>[['toast',1.6],['make',2.6,'paper']], quick:()=>[['heat',1.1,'paper']],
+  /* the bar: a clean glass, then whatever goes in it; food comes from the kitchen through the hatch */
+  tap:()=>[['glass',.8,'clink'],['tap',3.2,'pour']], wine:()=>[['glass',.8,'clink'],['wine',2.2,'pour']], shake:()=>[['glass',.7,'clink'],['spirits',1.3,'pour'],['well',2.4,'shake']], stir:()=>[['glass',.7,'clink'],['spirits',1.4,'pour'],['well',1.5,'ice']], neat:()=>[['glass',.7,'clink'],['spirits',1.7,'pour']],
+  gun:()=>[['glass',.7,'clink'],['well',2,'ice']], pass:()=>[['pass',1.4,'paper']],
   soda:()=>[['drink',2.1,'ice']], fshake:()=>[['shake',2.7,'soft']] };
 const recipe=it=>WAYS[it.m.way](it).concat([['pick',.8,'cup']]);
 /* how an order gets made: a drink at a time, everything baked in one go; after the first thing only the main step, so six things take
@@ -152,7 +180,7 @@ function jobs(L){ const food=L.filter(i=>i.hold==='bag'), out=L.filter(i=>i.hold
 function random(shop,R){ const L=PROFILES[shop].menu.filter(m=>!m.set), m=L[Math.floor(R()*L.length)%L.length]; return make(shop,m.id,{size:Math.floor(R()*3),flav:[Math.floor(R()*FLAVORS.length),Math.floor(R()*FLAVORS.length)]}); }
 
 /* what a customer orders: one thing, or where there are trays a meal (stay), else something to take along */
-function meal(shop,R,stay){ const p=PROFILES[shop]; if(!p.tray) return [random(shop,R)]; const pk=a=>a[Math.floor(R()*a.length)%a.length], F=p.menu.filter(m=>m.hold==='bag'&&!m.set), sz=()=>({size:Math.floor(R()*3)}), sets=p.menu.filter(m=>m.set);
+function meal(shop,R,stay){ const p=PROFILES[shop]; if(p.flow==='bar'){ const pk=f=>{ const a=p.menu.filter(f); return make(shop,a[Math.floor(R()*a.length)%a.length].id); }, L=[pk(R()<.78?m=>m.hold==='glass':m=>m.soft)]; if(R()<.3) L.push(pk(m=>m.hold==='bag')); return L; } if(!p.tray) return [random(shop,R)]; const pk=a=>a[Math.floor(R()*a.length)%a.length], F=p.menu.filter(m=>m.hold==='bag'&&!m.set), sz=()=>({size:Math.floor(R()*3)}), sets=p.menu.filter(m=>m.set);
   const box=p.menu.filter(m=>m.hold==='box'); if(!stay) return box.length&&R()<.6?[make(shop,pk(box).id)]:R()<.6?[make(shop,pk(F).id),make(shop,pk(F).id)]:[random(shop,R)]; if(R()<.4) return order(shop,pk(sets).id,sz());
   return [make(shop,pk(F.filter(m=>!/^(fried|quick)$/.test(m.way)||m.shape==='nuggets')).id),make(shop,pk(p.menu.filter(m=>m.hold==='cup')).id,sz())]; }
 

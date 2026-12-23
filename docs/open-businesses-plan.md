@@ -63,7 +63,7 @@ Counts are the 2026-12-03 map count round Yorkville and Oswego. Each phase is fi
 **Phase 2: fast food (76) and colors (built 2026-12-23).** Counter with registers, kitchen line you can see (grill, fryer, assembly, drink machine), cashier, cook and bagger; pizza, burger, chicken, Mexican, sandwich and Asian menus; combos. Color table and name / cuisine matching.
 *Done when:* six different fast food places at Kendall Marketplace and along Route 34 each look and sell like what they are.
 
-**Phase 3: bars and pubs (12).** Realistic bar: taps, back bar with bottles and mirror, glass racks, stools you can sit on, TVs, bartender and server, regulars. Darts stay.
+**Phase 3: bars and pubs (12) (built 2026-12-23).** Realistic bar: taps, back bar with bottles and mirror, glass racks, stools you can sit on, TVs, bartender and server, regulars. Darts stay.
 *Done when:* you can sit down, order, be served and finish it at the bar, and order food to go.
 
 **Phase 4: restaurants (58).** Host, servers and cooks; be seated, order, eat; or takeout at the host stand. Looks by kind: diner, pizza, Mexican, Asian, steakhouse, family.

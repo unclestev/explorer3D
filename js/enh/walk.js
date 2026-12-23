@@ -45,7 +45,7 @@ function setOrder(n){ if(W.order===n) return; W.order=n; person.traverse(o=>{ if
 setOrder(12);
 
 // walk / run / swim / skate: the shared rig (js/enh/people.js) bends at the hips, knees, ankles, shoulders and elbows
-function pose(){ PEOPLE.pose(person,W); }
+function pose(){ if(W.sit) PEOPLE.act(person,W.sit); else PEOPLE.pose(person,W); }   /* W.sit: on a bar stool (js/enh/barlife.js) */
 pose(); inFront();
 PEOPLE.onChange(()=>{ const n=W.order; W.order=-1; setOrder(n); inFront(); pose(); dirty=true; });
 
@@ -484,7 +484,7 @@ function gymDecor(g,p,HC,r,TH2){
    a stairwell in the same place on both floors; stepping on it fades to the other floor */
 const FH=4;
 let LVL=0, LVLCD=false, LVLBUSY=false;
-const eyeH=()=>(window.PEOPLE?PEOPLE.eye():1.62)+(LVL&&IN.rec?FH:0)+(W.jumpY||0);
+const eyeH=()=>(window.PEOPLE?PEOPLE.eye():1.62)+(LVL&&IN.rec?FH:0)+(W.jumpY||0)+(W.sitY||0);
 const is315=r=>{ if(!(r&&r.house&&r.kx&&window.HOMES&&window.INTERIOR&&INTERIOR.homeLook)) return false; if(r._is315==null) r._is315=!!safe('home',()=>{ const h=HOMES.spec(r.cx,r.cy,r.area||0,r.kx,r.ky); return h&&h.n==='315'; }); return r._is315; };
 const upOf=r=>{ if(!(r&&((r.furnish==='schoolrooms'&&(r.area||0)>1500)||is315(r)))) return null; return r.up||(r.up=Object.assign({},r,{key:r.key+'|2',base:r.key,src:r,lvl:1,planDoors:r.planDoors||r.doors,doors:[],garages:[],up:null})); };
 /* a school's gym inside its own outline (js/enh/schools.js): block walls to the high roof, open double doors to the halls, a maple
@@ -1333,7 +1333,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(!fin) return;
   dt=tot;
   /* one more pose after the last moving one, so he always ends up standing properly however slow the frames are */
-  const anim=!!(W.gv||W.step||W.bank)||!!W.medium||W.jumpY>0; if(anim||W.posed) pose(); W.posed=anim;
+  const anim=!!(W.gv||W.step||W.bank)||!!W.medium||W.jumpY>0; if(anim||W.posed||W.sit) pose(); W.posed=anim;
 
   // HUD + background jobs (same as driving)
   if(every('place',1)) updatePlace(); if(every('house',.25)) updateHouseFilter(false);
