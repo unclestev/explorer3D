@@ -4,7 +4,7 @@
    profile whose layout is 'fast' (SHOPCORE.PROFILES: burger, chicken, pizza, mexican, sub, asian) and lends its tools (SHOPFIT.kit).
    The cook works at G.hot; whoever makes your order takes it from the warmer. A known chain brings its colors, never its logo, lettering or
    the look of its real rooms or packaging.
-   window.SHOPFAST = {plan, shape, boxes, tray, PIECE} */
+   window.SHOPFAST = {plan, shape, pizza, slice, boxes, tray, PIECE} */
 (()=>{
 'use strict';
 const TAU=Math.PI*2, C=window.SHOPCORE, K=SHOPFIT.kit, {hash,tex,ST,DK,BLK,WH,CHR,KRAFT}=K, A=SHOPFIT.PIECE, F_at=K.F_at;
@@ -91,10 +91,13 @@ const tilted=(p,y,z)=>{ const q=F_at(p,0,y,z); q.B.multiply(new THREE.Matrix4().
 function boxes(its){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0), U=g.userData, pal=(its.find(i=>i.pal)||{}).pal, col=pal?pal[0]:0xb8321f, w=.36, h=.045; U.flat=true; U.r=.014; U.gy=.022; U.top=h*its.length; U.half=w/2; U.its=its;
   its.forEach((it,i)=>{ const y=h*i; p.box('paint',0xe9dcc3,0,y+h/2,0,w,h-.002,w,.002).box('paint',col,0,y+h*.5,w/2+.0004,w*.7,h*.45,.001).box('paint',col,0,y+h*.5,-w/2-.0004,w*.7,h*.45,.001).box('paint',0xb7a27e,0,y+h-.001,0,w-.004,.0012,w-.004); }); const y=h*its.length; p.tor('paint',col,0,y+.0004,0,.11,.004,Math.PI/2).tor('paint',col,0,y+.0004,0,.085,.002,Math.PI/2);
   return K.done(F,g); }
-/* a tray with a meal on it. its = what is on it; the empty ones stay as they are */
-function tray(its){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0), pal=(its.find(i=>i.pal)||{}).pal, U=g.userData, w=.42, d=.31; U.tray=true; U.half=w/2; U.r=.012; U.gy=.012; U.top=.02;
-  p.box('gloss',pal?dim(pal[0],.55):0x4a3a34,0,.006,0,w,.01,d,.004); for(const s of [-1,1]) p.box('gloss',pal?dim(pal[0],.6):0x54433c,s*(w/2-.006),.012,0,.012,.018,d,.005).box('gloss',pal?dim(pal[0],.6):0x54433c,0,.012,s*(d/2-.006),w,.018,.012,.005); p.box('paint',0xfaf6ec,0,.0116,0,w-.06,.001,d-.06);
-  K.done(F,g); const cups=its.filter(C.fits), eat=its.filter(i=>!C.fits(i)); eat.forEach((it,i)=>{ const m=SHOPFIT.item(it); m.position.set(-.1+i*.11,.0125,i%2?-.055:.045); m.rotation.y=.4-i*.7; g.add(m); }); cups.forEach((it,i)=>{ const m=SHOPFIT.item(it); m.position.set(.14,.0125,-.075+i*.09); g.add(m); }); return g; }
+/* a tray with a meal on it. its = what is on it; the empty ones stay as they are. pal: its colors when nothing is on it; bare: the meal without a tray;
+   on: only these are still there, the others leave their place empty */
+function tray(its,pal0,bare,on){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0), pal=(its.find(i=>i.pal)||{}).pal||pal0, U=g.userData, w=.42, d=.31; U.tray=true; U.half=w/2; U.r=.012; U.gy=.012; U.top=.02;
+  if(!bare){ p.box('gloss',pal?dim(pal[0],.55):0x4a3a34,0,.006,0,w,.01,d,.004); for(const s of [-1,1]) p.box('gloss',pal?dim(pal[0],.6):0x54433c,s*(w/2-.006),.012,0,.012,.018,d,.005).box('gloss',pal?dim(pal[0],.6):0x54433c,0,.012,s*(d/2-.006),w,.018,.012,.005); p.box('paint',0xfaf6ec,0,.0116,0,w-.06,.001,d-.06); K.done(F,g); }
+  const bx=its.filter(i=>i.hold==='box'), cups=its.filter(C.fits), eat=its.filter(i=>!C.fits(i)&&i.hold!=='box'), put=(m,x,z,r)=>{ m.position.set(x,y,z); m.rotation.y=r||0; g.add(m); }; let y=bare?0:.0125;
+  const there=it=>!on||on.includes(it), bl=bx.filter(there); if(bl.length){ const b=boxes(bl); put(b,0,0); y+=b.userData.top; }                          /* pizzas flat, the rest stands on them */
+  eat.forEach((it,i)=>{ if(!there(it)) return; const few=eat.length<3; put(SHOPFIT.item(it),few?-.1+i*.11:-.15+.09*(i>>1),few?(i%2?-.055:.045):i%2?-.065:.055,.4-i*.7); }); cups.forEach((it,i)=>there(it)&&put(SHOPFIT.item(it),i<3?.145:.05,i<3?-.085+i*.088:-.1)); return g; }
 
 /* ====================================================================================================================
    the plan: see SHOPFIT.plan. Stations (G.st): reg, pick, then what SHOPCORE's fast food recipes name */
@@ -168,5 +171,5 @@ function plan(P,R,L,HC,H,prof){
   return P.shop=G; }
 /* the fourth board: the food in a row */
 const posterWide=(prof,col)=>tex('fwide|'+prof.id+'|'+col,768,440,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,css(col)); g.addColorStop(1,css(dim(col,.6))); x.fillStyle=g; x.fillRect(0,0,w,h); x.fillStyle='rgba(255,246,224,.92)'; x.beginPath(); x.ellipse(w/2,h*.55,w*.42,h*.34,0,0,TAU); x.fill(); x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#2a2422'; const L=[...new Set(prof.menu.filter(m=>!m.set).map(m=>m.i))].slice(0,3); x.font='150px system-ui, sans-serif'; L.forEach((e,i)=>x.fillText(e,w/2+(i-(L.length-1)/2)*185,h*.55)); });
-window.SHOPFAST={plan,shape,boxes,tray,PIECE};
+window.SHOPFAST={plan,shape,pizza,slice,boxes,tray,PIECE};
 })();

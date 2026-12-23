@@ -59,6 +59,8 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `bizcolors.js` — colors of well-known chains, by name: their wall signs, counters, aprons, cups and bags (colors only, no logos)
   - `shopcore.js`, `shopfit.js`, `shopfast.js`, `shops.js` — shops you can buy from (coffee, ice cream, and fast food with its own room in `shopfast.js`): a profile per kind of business with its menu, the room and its equipment, and the staff and customers; order several things at the till and pick them up. Small rooms get a short counter with one employee
   - `shopbar.js`, `barlife.js` — bars and pubs: the bar with its taps, bottles, screens, stools and glasses (`shopbar.js`); the bartender, server and regulars, and you on a stool (`barlife.js`)
+  - `shopdine.js`, `dinelife.js` — sit-down restaurants: the dining room with its host stand, booths, tables, kitchen window and every dish (`shopdine.js`); host, servers, cook and guests, and you at a table or picking up an order to go (`dinelife.js`)
+  - `shopseat.js` — you at a table where you order at the counter: the tray, sitting down, eating, the trash bin
   - `carry.js` — what you bought: in your hands (cup, cone, bag, drink carrier), in the car's cup holders and on the passenger seat; sip, eat or throw away; kept over a reload
   - `walk.js` — 🚶 get out of the car and walk/run as a person; the car stays parked, 🚗 gets back in. Walk into buildings (first-person rooms, light switches, school gym), swim in water, skate on ice. Space, controller A or wheel ✕ hops on land. C switches chase and first person, outdoors and indoors
 - `js/enh/gymspk.js` — the gym's hung speaker cabinets and floor subs (original models, no lettering).
@@ -110,7 +112,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `voice.js` — voice commands: press ≡ (Options) on the G29 or V, say a command (start the car, hazards on, open the sunroof, play a song, navigate to …, what's my speed…), and the car does it and answers out loud (browser speech recognition and synthesis; Chrome / Edge)
   - `wheel.js` — the G29 / steering wheel: pedals learned in ⚙️, shifter, paddles, start button; the D-pad turns the camera (up / down look higher / lower, left / right look round); R2 switches the wipers on / off
   - `ignition.js` — engine start / stop: the G29's red-dial Enter button (or one set in ⚙️), the I key or ⏻; starter crank, catch and idle in the engine sound, gas off while stopped
-  - `savepos.js` — remembers where you are (`ydPos`) so the game reopens there
+  - `savepos.js` — remembers where you are (`ydPos`), in the car or on foot, indoors too, so the game reopens there
   - `quality.js` — ⚙️ Graphics (Auto / Battery / Balanced / Quality = levels Low / Medium / High in the code), Auto's speed test, Realistic driving switch, `?fps=1` frame meter
   - `gfx.js` — ⚙️ Graphics → Custom: overall detail, frame limit, sharpness, building distance, trees, people, mirrors and cockpit shadows, each on its own (`ydGfx`)
   - `bench.js` — ⚙️ A/V → Benchmark: a fixed test drive that measures smoothness and names the slowest pieces (`?bench=std`)

@@ -987,6 +987,7 @@ function switchNear(){ const r=ROOM.r; let near=false;
   { let cn=false; if(r&&ROOM.cs&&ROOM.curt&&mode==='walk'){ const q=loc(r,S.lat,S.lng); cn=ROOM.cs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(cn!==(curtBtn.style.display==='block')){ curtBtn.style.display=cn?'block':'none'; if(cn) curtLabel(); } }
   { let hn=false; if(r&&ROOM.hs&&ROOM.hoops&&mode==='walk'){ const q=loc(r,S.lat,S.lng); hn=ROOM.hs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(hn!==(hoopBtn.style.display==='grid')){ hoopBtn.style.display=hn?'grid':'none'; if(hn) hoopLabel(); } }
   { let bn=false; if(r&&ROOM.bs&&ROOM.ble&&mode==='walk'){ const q=loc(r,S.lat,S.lng); bn=ROOM.bs.some(w=>Math.hypot(q[0]-w[0],q[1]-w[1])<2.4); } if(bn!==(bleBtn.style.display==='block')){ bleBtn.style.display=bn?'block':'none'; if(bn) bleLabel(); } }
+  if(near&&window.PLAY&&PLAY.locked()) near=false;               /* sitting at a table: not over its buttons */
   if(near!==(swBtn.style.display==='flex')){ swBtn.style.display=near?'flex':'none'; if(near) swLabel(); } }
 function dropRoom(){ if(window.PLAY) PLAY.drop(); if(window.RINK) RINK.drop(); if(window.INTERIOR&&INTERIOR.drop) safe('furn drop',()=>INTERIOR.drop()); if(ROOM.gr&&ROOM.gr.own) safe('greeter drop',()=>CROWD.free(ROOM.gr.who)); ROOM.gr=null; ROOM.tro=null; ROOM.glow=null; ROOM.gm=null; ROOM.hoops=null; ROOM.curt=null; ROOM.cs=null; ROOM.ble=null; ROOM.bs=null; bleBtn.style.display='none'; ROOM.spk=null; ROOM.hall=null; ROOM.trp=null; ROOM.strp=null; if(ROOM.stu&&window.CROWD) safe('crowd drop',()=>CROWD.drop(ROOM.stu.grp)); ROOM.stu=null; stuForce=false; ROOM.court=null; ROOM.board=null; ROOM.hs=null; ROOM.sw=null; ROOM.dimM=null; LKEY=null; swBtn.style.display='none'; hoopBtn.style.display='none'; if(!ROOM.g) return; scene.remove(ROOM.g); ROOM.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); ROOM.g=null; ROOM.key=null; ROOM.r=null; ROOM.leaves=[]; ROOM.gar=[]; }
 function garUpdate(){ for(const G2 of ROOM.gar){ const o=window.GARAGE?GARAGE.openness(G2.q.gk):0; if(G2.pose){ G2.light(G2.q.nx,G2.q.ny); if(G2.o!==o){ G2.o=o; G2.pose(o); } continue; } const b0=o*1.95, top=2.2, h=Math.max(.15,top-b0);
@@ -1102,7 +1103,7 @@ function hideSync(){
   const key=want?want.key:null; if(key===HID.key) return;
   HID.key=key; HID.rec=want; safe('inside hide',()=>tm('hide',()=>hideBuilding(want))); dirty=true; }
 function fpCam(dt){
-  if(!FPV.on){ FPV.on=true; if(!CAMX.blended) step.W=0; LOOK.pitch=0; }
+  if(!FPV.on){ FPV.on=true; if(!CAMX.blended) step.W=0; LOOK.pitch=PIT; PIT=0; }
   CAMX.d=0;
   const W2=innerWidth, H=innerHeight, fov=FPV.fov, DEGR=Math.PI/180;
   S.camB=((S.hdg+LOOK.yaw)%360+360)%360;
@@ -1123,8 +1124,8 @@ function fpOff(keep){ FPV.on=false; FPV.drop=0; map.getCanvas().style.transform=
   camera.fov=36.87; camera.near=10; camera.far=50000; camera.updateProjectionMatrix(); LOOK.pitch=Math.min(LOOK.pitch,12); if(!keep) step.W=0; step.cam=null; dirty=true; }
 const PERF={log:[]};                                               /* how long each part of going in or out took (ms), newest last: WALK.perf */
 const tm=(name,f)=>{ const t=performance.now(); try{ return f(); } finally{ PERF.log.push([name,+(performance.now()-t).toFixed(1),Math.round(performance.now())]); if(PERF.log.length>60) PERF.log.shift(); } };
-function setInside(r){
-  LVL=0; LVLCD=false; IN.rec=r; IN.key=r?r.key:null; if(r) PEEK.r=null;
+function setInside(r,lvl){
+  LVL=lvl||0; LVLCD=!!lvl; IN.biz=!!(r&&safe('biz',()=>bizLook(r))); IN.rec=r; IN.key=r?r.key:null; if(r) PEEK.r=null;
   hideSync();                                                                                  // the map's own shape: now in a car, when the camera reaches the door on foot
   safe('inside draw',()=>tm('draw',()=>drawInterior(r)));
   if(window.TRAFFIC&&TRAFFIC.occRebuild) tm('occ',()=>TRAFFIC.occRebuild());                                    // and drop it from the car layer's building blockers
@@ -1140,7 +1141,7 @@ function setInside(r){
    depth-only shell (buildRoom) shows the room only through the doorway. One building at a time; inside always wins. */
 const PEEK={r:null,t:0};
 function peekPick(recs){
-  if(IN.rec||mode==='glider') return null;
+  if(RES||IN.rec||mode==='glider') return null;
   let best=null, bd=1e9;
   if(mode==='walk'){ const nd=recs.length?nearDoor(recs,S.lat,S.lng):null;
     if(nd&&(nd.dist<(nd.r.store?6:2.6)||(PEEK.r&&nd.r.key===PEEK.r.key&&nd.dist<(nd.r.store?9:4.5)))) return nd.r; }
@@ -1176,9 +1177,29 @@ function stairTick(){ if(!IN.rec||mode!=='walk'||!upOf(IN.rec)||!window.INTERIOR
   if(d<.9&&!LVLCD&&!LVLBUSY){ LVLBUSY=true; FADE.style.opacity=1;
     setTimeout(()=>{ LVL=LVL?0:1; LVLCD=true; safe('level',()=>{ dropRoom(); buildRoom(IN.rec); const c=INTERIOR.cur(), P=c&&c.P, st=P&&P.stair; if(st){ const t=P.xy(st.ar?st.ar[0]:st.u,st.ar?st.ar[1]:st.v-1.4), r=P.rec; S.lng=r.cx+t[0]/r.kx; S.lat=r.cy+t[1]/r.ky; S.hdg=(Math.atan2(P.F[0],P.F[1])*180/Math.PI+(st.ar?0:180)+360)%360; LOOK.yaw=0; } }); step.cam=null; dirty=true; FADE.style.opacity=0; LVLBUSY=false; toast(LVL?'Upstairs':'Downstairs',1200); },240); } }
 function updInside(recs){
+  if(RES&&!resumeIn(recs)) return;
   let r=null; if(IN.rec&&inRec(IN.rec,S.lat,S.lng)) r=IN.rec; else for(const q of recs) if(inRec(q,S.lat,S.lng)&&(mode==='walk'||deepIn(q,S.lat,S.lng,2.4))){ r=q; break; }
   if((r?r.key:null)!==IN.key) setInside(r);
 }
+
+/* ---------- back where you were after a refresh (owner 2026-12-23: "return you to your last position regardless of in car or in person view") ----------
+   spot() is what js/enh/savepos.js keeps while you're on foot; resume() puts you back. Indoors, the building and its businesses take a few seconds to load:
+   until your own room is there (RES) you stand still in first person, and after 25 s you may walk whatever has loaded. */
+/* BACK: until the map is ready you see yourself from behind (first person looks to the horizon: more map to wait for, and nothing to see yet) */
+let RES=null, BACK=false, PIT=0;                               // PIT: how far up or down you looked, for when first person starts
+function spot(){ if(mode!=='walk'||!PK.mode) return null; const at=window.BARLIFE&&BARLIFE.stand&&safe('stand',()=>BARLIFE.stand())||S, f={lng:at.lng,lat:at.lat,hdg:((S.hdg%360)+360)%360,yaw:Math.round(LOOK.yaw),pit:Math.round(LOOK.pitch)};
+  if(RES) return Object.assign(f,RES.f,{hdg:f.hdg,yaw:f.yaw,pit:f.pit});
+  if(W.view) f.view=W.view; if(IN.key){ f.in=IN.key; if(LVL) f.lvl=1; if(IN.biz) f.biz=1; } return f; }
+function resumeIn(recs){ const f=RES.f, r=recs.find(q=>q.key===f.in&&inRec(q,S.lat,S.lng)), late=RES.t>25;
+  if(!r||f.biz&&!late&&!safe('biz',()=>bizLook(r))){ if(late) RES=null; return late; }
+  RES=null; IN.told=true; toast('Back inside',900); setInside(r,f.lvl); W.view=f.view||null; return true; }
+function resume(f,park){ if(mode==='walk'||!f||!park) return false;
+  Object.assign(PK,{mode:CARSPEC&&CARSPEC.tractor?'tractor':'car',lat:park.lat,lng:park.lng,hdg:park.hdg});
+  S.lat=f.lat; S.lng=f.lng; S.hdg=S.camB=f.hdg; S.v=0; S.steer=0; S.roll=S.pitch=0;
+  const view=f.view==='fp'||f.view==='chase'?f.view:null; Object.assign(W,{v:0,phase:0,amp:0,run:0,near:false,jumpY:0,jumpV:0,view});
+  if(typeof f.in==='string') RES={f:{in:f.in,lvl:f.lvl?1:0,biz:f.biz?1:0,view},t:0};
+  setMode('walk'); LOOK.yaw=Math.max(-140,Math.min(140,+f.yaw||0)); LOOK.pitch=Math.max(-80,Math.min(80,+f.pit||0)); S.camB=S.hdg+LOOK.yaw;
+  BACK=true; PIT=LOOK.pitch; step.cam=null; step.mph=-1; dirty=true; return true; }
 
 /* ---------- getting out and back in ---------- */
 function getOut(){
@@ -1253,7 +1274,9 @@ function setMedium(m){
   pose(); }
 function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in slices of a slow frame (game.js step): only the last one draws
   if(window.PLAY&&PLAY.locked()){ st=0; gas=0; W.v=0; }             /* at the dart line: your feet stay put and the keys aim */
-  if(every('wmed',.1)) setMedium(mediumNow());
+  if(BACK&&styleReady){ BACK=false; if(wantFirst()) CAMX.u=1; else PIT=0; if(RES) toast('Taking you back inside…',9000); }
+  if(RES){ gas=0; W.v=0; if(styleReady) RES.t+=dt; }                /* back after a refresh: your room is still loading */
+  if(every('wmed',.1)) setMedium(RES?null:mediumNow());
   const swim=W.medium==='swim', skate=W.medium==='ice';
   if(skate){ if(IN.rec&&window.RINK&&RINK.steer){ const q=safe('aim',()=>RINK.steer(st,gas,dt)); if(q){ st=q[0]; gas=q[1]; } } W.edge+=(st-W.edge)*(1-Math.exp(-dt*9)); }      /* on a rink, SHOOT borrows the steering to aim */
   // speed: any press walks, the upper part of the pedal jogs and runs; brake steps backwards
@@ -1404,6 +1427,8 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   const mph=Math.round(Math.abs(W.v)*2.237); if(mph!==step.mph){ step.mph=mph; mphEl.textContent=mph; }
 }
 function wantFirst(){
+  if(!styleReady) return false;
+  if(RES) return RES.f.view!=='chase';
   const chaseIn=!!(IN.rec&&W.medium==='ice'&&window.RINK&&RINK.chase&&RINK.chase(IN.rec));
   if(chaseIn&&W.view!=='fp') return false;
   if(W.view==='fp') return true;
@@ -1430,7 +1455,7 @@ function jump(){
   if(window.PLAY&&PLAY.busy&&PLAY.busy()) return false;      /* a ball in your hands: Space / A only shoots */
   W.jumpV=4.3; W.jumpY=.001; return true;
 }
-window.WALK={stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (portals.js: back from another game) */
+window.WALK={spot:()=>safe('spot',spot), resume:(f,p)=>safe('resume',()=>resume(f,p)), waiting:()=>!!RES, stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (portals.js: back from another game) */
   inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now,fin,tot)=>{ try{ walkStep(dt,st,gas,now,fin,tot); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
   parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), jump:()=>safe('jump',jump), pace:v=>{ if(v){ PACE=v==='real'?'real':'quick'; try{ localStorage.setItem('ydPace',PACE); }catch(e){} } return PACE; }, view:()=>safe('view',view), setView:v=>safe('view',()=>setView(v)), firstPerson:()=>wantFirst(), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
   insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),

@@ -1,13 +1,14 @@
 /* Remembers where you are, so reopening (or updating) the app starts you there instead of back at Raging Waves.
    Saved to localStorage 'ydPos' {lng, lat, hdg, t}: every 3 s when you've moved (>2 m) or turned (>5°), and right away
-   when the app is hidden or closed. On foot the parked car's spot is saved (you restart in the car, where you left it);
-   gliding saves the spot under you (you restart on the ground there — the game picks car/tractor/boat for that spot).
+   when the app is hidden or closed. {lng, lat, hdg} is always the vehicle's. On foot `foot` is added: where you stand and look, first person or
+   chase, and the building and floor you are in (walk.js `spot` / `resume`), so a refresh puts you back there with the car where you parked it.
+   `boat`: 1 when you were in the boat. Gliding (and the jet) saves the spot under you: you restart on the ground there.
    game.js reads it at start (START). ⚙️ "Start at" picks Last spot (default) or Random place (game.js START_PLACES,
    snapped onto a nearby road here); ⚙️ "Go to" jumps now: a random place, or back to the Raging Waves start. */
 (()=>{
 'use strict';
 const KEY='ydPos';
-let last=null, off=false;
+let last=null, off=false, back=false;                             // back: you are where you were (nothing is saved before that)
 /* true if it was saved (js/store.js makes room first when the browser's storage is full) */
 function put(k,v){
   try{ localStorage.setItem(k,v); return true; }catch(e){ return false; }
@@ -15,15 +16,22 @@ function put(k,v){
 function where(){
   if(typeof S==='undefined') return null;
   const P=window.WALK&&WALK.parkedAt;
-  if(mode==='walk'&&P&&isFinite(P.lat)&&isFinite(P.lng)) return {lng:P.lng,lat:P.lat,hdg:((P.hdg%360)+360)%360};
-  return {lng:S.lng,lat:S.lat,hdg:((S.hdg%360)+360)%360};
+  if(mode==='walk'&&P&&isFinite(P.lat)&&isFinite(P.lng)){ const p={lng:P.lng,lat:P.lat,hdg:((P.hdg%360)+360)%360}, f=WALK.spot&&WALK.spot(); if(f&&[f.lng,f.lat,f.hdg].every(Number.isFinite)) p.foot=f; return p; }
+  const p={lng:S.lng,lat:S.lat,hdg:((S.hdg%360)+360)%360}; if(mode==='boat') p.boat=1; return p;
 }
+const same=(a,b,d,t)=>Math.abs(a.lat-b.lat)<d&&Math.abs(a.lng-b.lng)<d&&Math.abs(a.hdg-b.hdg)<t;
+const still=(a,b)=>same(a,b,2e-5,5)&&a.boat===b.boat&&!a.foot===!b.foot&&(!a.foot||same(a.foot,b.foot,3e-6,5)&&['in','lvl','view'].every(k=>a.foot[k]===b.foot[k]));
 function save(force){
-  if(off) return;
+  if(off||!back) return;
   const p=where(); if(!p||!isFinite(p.lat)||!isFinite(p.lng)||!isFinite(p.hdg)) return;
-  if(!force&&last&&Math.abs(p.lat-last.lat)<2e-5&&Math.abs(p.lng-last.lng)<2e-5&&Math.abs(p.hdg-last.hdg)<5) return;
+  if(!force&&last&&still(p,last)) return;
   p.t=Date.now(); if(put(KEY,JSON.stringify(p))) last=p;
 }
+/* back on foot (or in the boat) as soon as every module is there. Should walking not have loaded, you start in the car where it was parked */
+function comeBack(){ if(back) return; back=true; if(typeof START==='undefined') return;
+  if(START.foot&&!(window.WALK&&WALK.resume&&WALK.resume(START.foot,START.park))){ Object.assign(S,START.park,{camB:START.park.hdg}); dirty=true; }
+  else if(START.boat&&mode==='car'){ BOATPICK=true; setMode('boat'); dirty=true; } }
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',comeBack); else comeBack();
 setInterval(()=>save(false),3000);
 addEventListener('pagehide',()=>save(true));
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) save(true); });

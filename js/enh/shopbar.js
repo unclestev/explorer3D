@@ -3,7 +3,7 @@
    kitchen), glasses hanging over it, screens, high-tops, booths and tables, the glasses and the plates. js/enh/shopfit.js calls plan() for a
    profile whose layout is 'bar' (SHOPCORE.PROFILES: bar, pub, sports, taproom, wine, lounge) and lends its tools (SHOPFIT.kit).
    js/enh/barlife.js brings the people. Labels, tap handles and screens are made up: no brands, no lettering, no team colors.
-   window.SHOPBAR = {plan, glass, plate, bite, tool, served, tv, PIECE} */
+   window.SHOPBAR = {plan, glass, plate, bite, tool, served, tv, PIECE, juke, boardT} */
 (()=>{
 'use strict';
 const TAU=Math.PI*2, C=window.SHOPCORE, K=SHOPFIT.kit, {hash,tex,ST,DK,BLK,WH,CHR,KRAFT}=K, A=SHOPFIT.PIECE, F_at=K.F_at;
@@ -60,7 +60,7 @@ const basket=(p,c)=>{ p.lathe('gloss',c,0,0,0,[[0,.002],[.095,.002],[.125,.04],[
 const pot=(p,x,z,c)=>p.cyl('steel',CHR,x,.028,z,.02,.03,{r2:.025,s:16}).cyl('gloss',c,x,.04,z,.0225,.004,{s:16});
 const bun=(p,x,y,z,r,meat)=>{ p.cyl('gloss',0xd39a50,x,y+r*.2,z,r*.94,r*.4,{r2:r,s:20}).cyl('gloss',0x6fa844,x,y+r*.44,z,r*1.08,r*.07,{s:9}).cyl('gloss',meat||0x5a2f1c,x,y+r*.6,z,r*1.02,r*.28,{s:18}).box('gloss',0xf2b632,x,y+r*.77,z,r*1.72,r*.06,r*1.72,0,0,.5).cyl('gloss',0xd2402e,x,y+r*.84,z,r*.8,r*.08,{s:16}).geo('gloss',0xc98a40,K.sphG(r*1.03,16),x,y+r*.86,z,0,0,0,[1,.74,1]); for(let i=0;i<9;i++){ const a=i*2.4, q=r*.7*Math.sqrt(hash(i,2)); p.sph('gloss',0xf6e6c0,x+Math.cos(a)*q,y+r*(.86+.74*Math.sqrt(1-(q/r)**2)),z+Math.sin(a)*q,.0026,[1.4,.6,1],a); } };
 const stick=(p,i,c,w,L,R)=>{ const a=hash(i,1)*TAU, q=R*Math.sqrt(hash(i,2)); p.box('gloss',i%3?c:dim(c,.86),Math.cos(a)*q,.022+hash(i,3)*.03+(1-q/R)*.018,Math.sin(a)*q,w,w,L,w*.2,(hash(i,4)-.5)*.5,hash(i,5)*TAU); };
-function plate(it,U){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0), m=it.m, c=m.food, L=Math.max(0,it.left), pal=it.pal, bc=pal?dim(pal[0],.75):0x7a1f1a, k=m.plate, cnt=n=>Math.ceil(n*L); U=g.userData; U.half=.125; U.r=.012; U.gy=.02; U.top=.05; U.plate=true; U.item=it;
+function plate(it,U){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0), m=it.m, c=m.food, L=Math.max(0,it.left), pal=it.pal, bc=pal?dim(pal[0],.75):0x7a1f1a, k=m.plate, cnt=n=>Math.ceil(n*L); U=g.userData; U.half=.125; U.r=.012; U.gy=.02; U.top=.05; U.plate=true; U.item=it; if(window.SHOPDINE&&SHOPDINE.dish(p,it,U)) return K.done(F,g);
   if(k==='board'){ p.box('wood',0x9a6a3e,0,.009,0,.32,.018,.2,.008); for(let i=0;i<cnt(7);i++) p.box('gloss',[0xf0cf70,0xf4ead0,0xe0913a][i%3],-.11+(i%4)*.045,.032,-.055+(i>>2)*.055,.034,.026,.034,.003,0,i*.4); for(let i=0;i<cnt(10);i++) p.sph('gloss',i%2?0x5a2a4a:0x6f3558,.09+(hash(i,1)-.5)*.05,.028+hash(i,2)*.02,-.045+(hash(i,3)-.5)*.05,.0105); for(let i=0;i<cnt(8);i++) p.cyl('gloss',0xd9b070,.03+i*.014,.034,.06,.021,.004,{rx:Math.PI/2-.5,ry:1.57,s:14}); for(let i=0;i<cnt(5);i++) p.cyl('gloss',0xa83a34,-.09+i*.022,.024+i*.001,.062,.02,.003,{s:14}); }
   else if(k==='bowl'){ p.lathe('gloss',0x3a3f42,0,0,0,[[0,.002],[.035,.002],[.062,.035],[.058,.036],[.032,.007],[0,.007]],24); for(let i=0;i<cnt(26);i++){ const a=i*2.4, q=.042*Math.sqrt(hash(i,1)); p.sph('gloss',[c,0x3a2a3a,0xc8955a,0xb07a44][i%4],Math.cos(a)*q,.026+hash(i,2)*.012,Math.sin(a)*q,.0095,[1.25,.9,.9],a); } }
   else { basket(p,bc); const fr=n=>{ for(let i=0;i<cnt(n);i++) stick(p,i,0xf0c45a,.0085,.075,.075); };
@@ -73,7 +73,7 @@ function plate(it,U){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0
     if(k==='pretzel'&&L>.04){ const y=.03, n=Math.ceil(26*L), at=t=>{ const a=t*TAU; return [.062*Math.sin(a)+.026*Math.sin(2*a+.0)*(t>.0?1:1),.05*-Math.cos(a)+.022*Math.cos(2*a)]; }; for(let i=0;i<n;i++){ const q=at(i/26); p.sph('gloss',i%5?c:dim(c,1.12),q[0],y+(i%9===0?.006:0),q[1],.0155,[1.15,.9,1.15]); } for(let i=0;i<Math.ceil(6*L);i++) p.sph('gloss',c,-.022+i*.009,y+.006,-.012+i*.009,.012); for(let i=0;i<Math.ceil(34*L);i++){ const q=at(i/34*L); p.box('gloss',0xffffff,q[0]+(hash(i,1)-.5)*.014,y+.0135,q[1]+(hash(i,2)-.5)*.014,.003,.003,.003,0,i); } pot(p,.082,.055,0xe9b82f); } }
   return K.done(F,g); }
 /* what is between your fingers on its way to your mouth */
-function bite(it){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0), m=it.m, k=m.plate, c=m.food, U=g.userData; U.r=.012; U.gy=.02; U.top=.045; if(k==='burger'||k==='sliders'){ const r=k==='burger'?.045*(.6+.4*it.left):.03; bun(p,0,0,0,r); U.r=r*.95; U.gy=r*.7; U.top=r*1.3; }
+function bite(it){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0), m=it.m, k=m.plate, c=m.food, U=g.userData; U.r=.012; U.gy=.02; U.top=.045; if(window.SHOPDINE&&SHOPDINE.bite(p,it,U)) return K.done(F,g); if(k==='burger'||k==='sliders'){ const r=k==='burger'?.045*(.6+.4*it.left):.03; bun(p,0,0,0,r); U.r=r*.95; U.gy=r*.7; U.top=r*1.3; }
   else if(k==='wings') p.sph('gloss',c,0,.03,0,.022,[.8,1.4,.8]).cyl('gloss',0xeedcc0,0,.0,0,.0045,.03,{s:8}); else if(k==='nachos') p.cyl('gloss',c,0,.025,0,.028,.003,{s:3,rx:Math.PI/2}).sph('gloss',0xf2a93a,0,.028,.004,.012,[1,1,.35]); else if(k==='board'||k==='bowl') p.sph('gloss',c,0,.03,0,.013); else if(k==='fish') p.sph('gloss',c,0,.028,0,.024,[.8,1.3,.6]); else if(k==='sticks') p.cyl('gloss',c,0,.03,0,.0125,.07,{s:12}); else if(k==='pretzel') p.cyl('gloss',c,0,.028,0,.014,.05,{s:12}); else p.box('gloss',c,0,.035,0,.0085,.075,.0085,.002);
   return K.done(F,g); }
 
@@ -183,5 +183,5 @@ function plan(P,R,L,HC,H,prof){
   return P.shop=G; }
 /* a jukebox: arched, lit, its little cards plain */
 function juke(p,c,glow){ p.box('wood',0x4a2a18,0,.62,0,.86,1.24,.5,.02).cyl('wood',0x4a2a18,0,1.2,0,.43,.5,{rx:Math.PI/2,s:32}).cyl('glow',glow===0xffdca0?0xffa53a:glow,0,1.2,.03,.38,.45,{rx:Math.PI/2,s:32}).cyl('gloss',c,0,1.2,.04,.335,.45,{rx:Math.PI/2,s:32}).cyl('gloss',0xf4ead0,0,1.2,.05,.29,.45,{rx:Math.PI/2,s:32}).box('gloss',BLK,0,.84,.255,.7,.22,.02,.006); for(let i=0;i<14;i++) p.box('paint',i%3?0xfdf6e2:0xf2d28a,-.28+(i%7)*.093,.875-(i>6?.085:0),.268,.08,.06,.003); for(const s of [-1,1]) p.box('glow',s>0?0xff6a4a:0x4ac8e0,s*.37,.62,.256,.045,1.1,.012); for(let i=0;i<8;i++) p.box('steel',CHR,0,.16+i*.062,.256,.62,.022,.014,.004); p.cyl('gloss',BLK,0,1.2,.278,.15,.006,{rx:Math.PI/2,s:30}).cyl('gloss',c,0,1.2,.282,.05,.006,{rx:Math.PI/2,s:20}); }
-window.SHOPBAR={plan,glass,plate,bite,tool,served,tv,PIECE};
+window.SHOPBAR={plan,glass,plate,bite,tool,served,tv,PIECE,juke,boardT};
 })();

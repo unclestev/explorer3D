@@ -25,7 +25,7 @@ function update(key){
   const n=+(ss.get('ydUpdN:'+key)||0);
   if(n>=2) return false;
   ss.set('ydUpdN:'+key,String(n+1)); ss.set('ydUpd',String(Date.now()));
-  try{ if(window.SAVEPOS) SAVEPOS.save(true); }catch(e){}
+  try{ if(window.SAVEPOS){ SAVEPOS.save(true); localStorage.setItem('ydStartOnce','last'); } }catch(e){}   /* back to this spot, also with Start at = Random place */
   freshLoad(); return true;
 }
 let busy=false, shown=false, away=0;
