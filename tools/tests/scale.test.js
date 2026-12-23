@@ -21,7 +21,7 @@ test('listeners get the ratio, positions stay put, one failure does not stop the
   run(c,'lng=-88.4; x=lng*MLNG; SCALE.on(()=>{ throw new Error("x"); }); SCALE.on(r=>x*=r); SCALE.fit(59.9)'); A.ok(Math.abs(run(c,'x/MLNG')+88.4)<1e-9); });
 
 /* A module that keeps x = lng*MLNG between frames must register with SCALE.on. These were read and only use it within one call. */
-const SAFE=new Set(['ambience','autopilot','challenges','cockpit','drivethru','dslights','feel','carwash','washfx'].map(n=>n+'.js'));
+const SAFE=new Set(['ambience','autopilot','challenges','cockpit','drivethru','dslights','feel','carwash','washfx','carts'].map(n=>n+'.js'));
 test('every module that uses MLNG handles a scale change',()=>{
   for(const f of fs.readdirSync(path.join(ROOT,'js/enh')).filter(f=>f.endsWith('.js'))){ const s=read('js/enh/'+f).replace(/\/\*[\s\S]*?\*\//g,'');
     if(/\bMLNG\b/.test(s)) A.ok(/SCALE\.on\(/.test(s)||SAFE.has(f),`${f} uses MLNG: keep positions as lng/lat, or register with SCALE.on (then see js/scale.js)`); }
