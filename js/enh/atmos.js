@@ -162,7 +162,7 @@ function cutCkBeams(b){ if(!b||!b.userData.ck||!window.COCKPIT||!COCKPIT.blocksA
       if(COCKPIT.blocksAt(lng,lat).some(g=>contains(g.geometry,lng,lat))){ f=Math.max(.06,(dz-2)/u.L); break; } } }catch(e){}
   if(Math.abs(f-u.len)<.01) return; u.len=f; b.scale.y=f; b.position.z=-(u.front+u.L*f/2); b.material.map.repeat.y=f; b.material.map.offset.y=0; dirty=true; }
 AT.apply=()=>applyAtmos();
-window.ATMOS={again:()=>{ AT.lastKey=''; safe('light again',applyAtmos); }};
+window.ATMOS={get k(){ return AT.k||0; },   /* how dark it is: 0 by day, 1 at night */ again:()=>{ AT.lastKey=''; safe('light again',applyAtmos); }};
 function applyAtmos(){
   const W=AT.wx, sp=sunPos(nowDate(),S.lat,S.lng), alt=sp.alt;
   const k=clamp01((6-alt)/14);                                    // 0 in daylight (sun >6 deg), 1 by nautical dusk (-8 deg)

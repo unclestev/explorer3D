@@ -221,7 +221,7 @@ function light(ph){ const t=(Date.now()/1000)%30, a=t<12?'g':t<15?'y':'r', b=t<1
 function makeParts(){ return YD.VEH.mats(); }
 function carMesh(){ const g=YD.VEH.build(shadow.material); g.visible=false; T.group.add(g); return g; }
 let ids=0;
-function place(a,seg,s){ a.hold=0; a.path=[seg]; a.prev=null; a.s=s; a.v=seg.v; a.stopDone=null; a.waitT=0; a.yN=null; a.yT=0; a.lat=0; a.pass=null; a.stuck=0; a.arr=0; a.jT=0; a.jHeld=null; a.inN=null; a.jn=null; if(!a.id) a.id=++ids;
+function place(a,seg,s){ a.hold=0; a.path=[seg]; a.prev=null; a.s=s; a.v=seg.v; a.stopDone=null; a.waitT=0; a.yN=null; a.yT=0; a.lat=0; a.q=0; a.k=EASY; a.pass=null; a.stuck=0; a.arr=0; a.jT=0; a.jHeld=null; a.inN=null; a.jn=null; if(!a.id) a.id=++ids;
   const p=pos(a); a.px=p[0]; a.py=p[1]; a.hd=Math.atan2(p[2],p[3]); a.fade=0; }
 /* bends (owner 2026-11-23: "make the computer controlled vehicles adhere to the new curved roads so they turn smoothly
    around curves"): the road is drawn with every corner rounded (js/enh/smooth.js: a quadratic bend from d before the
@@ -365,9 +365,22 @@ function heldUp(a,j){                                                           
   return false; }
 
 /* Things standing in the lane (owner 2026-12-21): your vehicle, parked while you walk or just stopped, at whatever angle, and a car that has
-   pulled out round it. A car stops short of it; when it's your vehicle it waits a moment, looks for oncoming traffic and goes round it
-   (a.lat: metres off its lane line toward the middle of the road; a.pass: what it is going round). */
-let still=[];
+   pulled out round it (a.lat: metres off its lane line toward the middle of the road; a.pass: what it is going round).
+   A driver who can see your vehicle is parked (you got out, the engine is off, or it has stood there a while and not for a light or a stop
+   sign) and that nobody is coming moves over early, without stopping; otherwise the car stops short of it, waits its turn, then goes round.
+   Moving over is a gentle S (owner 2026-12-22: "more gradually/naturally so it isn't such a sudden turn"): a.q is how much the car points out
+   of its lane (sideways metres per metre driven) and only changes by a.k per metre, as a steered car's does. EASY is that bend with room to
+   spare (a 45 m radius); a car that starts close to the thing takes as tight a one as it needs, down to TIGHT, and slower. */
+const EASY=.022, TIGHT=.2, SLOPE=.6;
+/* one step of `ds` metres toward `want` metres off the lane line */
+function shift(a,want,ds){ const e=want-a.lat, k=a.k||EASY; if(Math.abs(e)<.03&&Math.abs(a.q)<.03){ a.lat=want; a.q=0; return; }
+  const t=Math.sign(e)*Math.min(SLOPE,Math.sqrt(1.8*k*Math.abs(e))), d=k*ds; a.q+=Math.max(-d,Math.min(d,t-a.q)); a.lat+=a.q*ds; }
+/* the bend that gets a car `off` metres over within `L` metres of road */
+const bendFor=(off,L)=>Math.max(EASY,Math.min(TIGHT,4.4*Math.abs(off)/Math.pow(Math.max(3,L),2)));
+let still=[], stoodT=0;
+/* is your standing vehicle parked there, as far as another driver can tell? b is met `d` metres on along a's way */
+function parked(a,d){ if(mode==='walk'||window.IGN&&IGN.state==='off') return true; if(stoodT<6) return false;
+  let r=-a.s; for(const s of a.path){ r+=s.len; if(r>d+45) break; if(r>d-5&&s.b.deg>=3&&(s.stop||s.b.stop||s.sig||s.b.sig)) return false; } return true; }   // waiting at a light or a stop sign: queue behind it
 function standing(px,py,ph,pv){ const out=[], add=(x,y,h,mine)=>out.push({x,y,s:Math.sin(h),c:Math.cos(h),L:mode==='tractor'?2.7:2.5,W:1.05,mine});
   if(mode==='walk'){ const P=window.WALK&&WALK.parkedAt; if(P&&P.mode&&isFinite(P.lat)&&P.lat) add(P.lng*MLNG,P.lat*MLAT,rad(P.hdg),true); }
   else if((mode==='car'||mode==='tractor')&&Math.abs(pv)<.5) add(px,py,ph,true);
@@ -382,18 +395,20 @@ function forThings(a,dt,B,mine){ let best=1e9; const R=Math.min(80,a.v*a.v/(2*B)
   for(const b of still){ if(b.o===a||Math.hypot(b.x-a.px,b.y-a.py)>R+8) continue;
     if(b.o&&(b.s*Math.sin(a.hd)+b.c*Math.cos(a.hd))>.5) continue;                  // going my way: the gap keeping has it
     for(let d=1.5;d<=R;d+=1.5){ const p=laneAt(a,d), q=offLane(p,lat); if(!boxAt(b,q[0],q[1],1.2)) continue;
-      best=Math.min(best,Math.sqrt(2*B*Math.max(0,d-9-mine)));
-      if(b.mine&&d<15+mine&&a.v<1&&!a.pass){ seen=true; a.stuck=(a.stuck||0)+dt; if(a.stuck>(mode==='walk'?2:4)) goRound(a,b,p); }
+      const P=b.mine&&!a.pass&&parked(a,d); if(P&&goRound(a,b,p,d,mine)) break;       // way clear: over it goes, no need to stop
+      best=Math.min(best,Math.sqrt(2*B*Math.max(0,d-(P?14:b.mine?11:9)-mine)));                 // room left to pull out in
+      if(b.mine&&d<17+mine&&a.v<1&&!a.pass){ seen=true; a.stuck=(a.stuck||0)+dt; if(a.stuck>4) goRound(a,b,p,d,mine); }
       break; } }
   if(!seen) a.stuck=0; return best; }
-function goRound(a,b,p){ const nx=-p[3]*SIDE(), ny=p[2]*SIDE(); let lo=1e9, hi=-1e9;       // how much of the lane it takes, measured toward the middle of the road
+function goRound(a,b,p,d,mine){ const go=off=>{ a.pass={b,off}; a.stuck=0; a.k=bendFor(off-a.lat,d-1.4-mine); return true; };
+  const nx=-p[3]*SIDE(), ny=p[2]*SIDE(); let lo=1e9, hi=-1e9;       // how much of the lane it takes, measured toward the middle of the road
   for(const f of [-b.L,b.L]) for(const w of [-b.W,b.W]){ const x=b.x+b.s*f+b.c*w-p[0], y=b.y+b.c*f-b.s*w-p[1], l=x*nx+y*ny; lo=Math.min(lo,l); hi=Math.max(hi,l); }
-  const inner=hi+1.6, outer=lo-1.6; if(outer>-1.3){ a.pass={b,off:outer}; a.stuck=0; return; }   // just a little to the side
-  if(inner>4.6) return;                                                            // right across the road: wait
-  const hx=Math.sin(a.hd), hy=Math.cos(a.hd);
+  const inner=hi+1.6, outer=lo-1.6; if(outer>-1.3) return go(outer);   // just a little to the side
+  if(inner>4.6) return false;                                                            // right across the road: wait
+  const hx=Math.sin(a.hd), hy=Math.cos(a.hd), T1=(d+22)/Math.max(a.v,mph2w(10));     // how long it will be out there
   for(const o of T.agents){ if(o===a||!o.path) continue; const dx=o.px-a.px, dy=o.py-a.py, f=dx*hx+dy*hy, l=dx*nx+dy*ny;
-    if(f>-6&&f<30+o.v*4&&l>inner-3.4&&l<inner+4&&Math.sin(o.hd)*hx+Math.cos(o.hd)*hy<.5) return; }   // someone is coming
-  a.pass={b,off:inner}; a.stuck=0; }
+    if(f>-6&&f<d+22+Math.max(8,o.v*T1)&&l>inner-3.4&&l<inner+4&&Math.sin(o.hd)*hx+Math.cos(o.hd)*hy<.5) return false; }   // someone is coming
+  return go(inner); }
 
 function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   // plan the road ahead far enough to brake for anything on it
@@ -438,7 +453,7 @@ function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   for(const o of T.agents) if(o!==a&&o.path) gap(o.px,o.py,Math.sin(o.hd),Math.cos(o.hd),o.v,long(o));
   let brk=1.6;
   const ob=forThings(a,dt,B,mine); if(ob<allow){ allow=ob; brk=2.2; }
-  if(a.pass||Math.abs(a.lat)>.4) allow=Math.min(allow,mph2w(12));
+  if(a.pass||Math.abs(a.lat)>.4) allow=Math.min(allow,Math.max(a.v-.7*B*dt,Math.min(mph2w(20),SPEEDUP*Math.sqrt(2/(a.k||EASY)))));   // eases off to about 20 mph, slower in a tight squeeze
   if(mode==='walk'){ if(!(window.WALK&&WALK.inside&&WALK.inside.rec)){ const w=forWalker(a,px,py,pv,ph,B,mine); if(w<allow){ allow=w; brk=3; } } }   // brakes hard for a person
   else if(Math.abs(pv)>=.5&&(mode==='car'||mode==='tractor')){ gap(px,py,Math.sin(ph),Math.cos(ph),Math.max(0,pv));
     const par=Math.sin(ph)*hx+Math.cos(ph)*hy; if(par<.6){ const w=forWalker(a,px,py,pv,ph,B,mine,2.5,par<-.6?0:.5); if(w<allow){ allow=w; brk=3; } } }   // you pulling out in front of it, or coming at it in its lane
@@ -449,9 +464,9 @@ function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   while(a.path.length&&a.s>a.path[0].len){ a.s-=a.path[0].len; a.prev=a.path.shift(); if(a.prev.b.deg>=3&&a.path[0]){ a.inN={n:a.prev.b,s:a.prev,nx:a.path[0],d:0}; a.arr=0; a.jT=0; a.jHeld=null; } }
   if(!a.path.length) return false;
   if(a.yN&&a.prev&&a.prev.b===a.yN){ a.yN=null; a.yT=0; }          // through the intersection it gave way at
-  const want=a.pass?a.pass.off:0, dl=Math.max(-.6*a.v*dt,Math.min(.6*a.v*dt,want-a.lat)); a.lat+=dl; if(!a.pass&&Math.abs(a.lat)<.02) a.lat=0;
+  if(!a.pass) a.k=EASY; if(a.pass||a.lat||a.q) shift(a,a.pass?a.pass.off:0,a.v*dt);          // back into its lane as gently as it left
   const p=pos(a), k=Math.min(1,dt*14); if(a.lat){ const q=offLane(p,a.lat); p[0]=q[0]; p[1]=q[1]; } a.px+=(p[0]-a.px)*k; a.py+=(p[1]-a.py)*k;          // the lane is continuous now; this only softens a corner too tight to round
-  const th=Math.atan2(p[2],p[3])-(a.v>.5&&dt>0?Math.atan2(dl/dt,a.v)*SIDE():0); let dh=th-a.hd; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); a.hd+=dh*Math.min(1,dt*12);
+  const th=Math.atan2(p[2],p[3])-Math.atan(a.q||0)*SIDE(); let dh=th-a.hd; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); a.hd+=dh*Math.min(1,dt*12);
   return true;
 }
 
@@ -546,7 +561,7 @@ function frame(dt){
   while(T.agents.length<MAXCARS()){ const a={mesh:carMesh()}; T.agents.push(a); if(spawn(a,60,420)) a.f=a.mesh.userData.slow; else a.path=null; }
   while(T.agents.length>MAXCARS()){ const a=T.agents.pop(); T.group.remove(a.mesh); }
   for(const a of T.agents) if(a.path&&a.path.length) a.jn=nextJn(a);
-  still=standing(px,py,ph,pv);
+  stoodT=mode!=='walk'&&Math.abs(pv)<.5?stoodT+dt:0; still=standing(px,py,ph,pv);
   for(const a of T.agents){
     if(!a.path){ if(!spawn(a,180,420)){ a.mesh.visible=false; continue; }
       T.group.remove(a.mesh); a.mesh=carMesh(); a.fade=0; a.prevHd=null; a.f=a.mesh.userData.slow; }   // a different car each trip

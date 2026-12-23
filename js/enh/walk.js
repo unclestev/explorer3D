@@ -66,6 +66,16 @@ function inWater(lat,lng){
   if(QGEO()) return true;
   const p=map.project([lng,lat]); return !hit(p.x,p.y,5,bridgeIds).length; }
 const vehName=()=>PK.mode==='tractor'?'tractor':PK.mode==='boat'?'boat':(CARSPEC&&CARSPEC.name?CARSPEC.name.replace(/^\S+\s/,''):'car');
+/* Chase view on foot (owner 2026-12-22: "he currently looks too far away ... use standard gaming distance"), as game.js CHASE does for cars: at
+   1.0x you stand WCH.fill of the screen's height tall on any screen, seen from a little above and about 8 m back; Camera zoom (zoomOff) moves in
+   or out from there. A wall behind you nearer than the camera (js/enh/indoorcam.js `room`) brings the camera in front of it. The ice keeps its
+   own view from higher up, to see the puck. */
+const WCH={fill:.32,tall:1.8,pitch:74,max:24};
+const chasePitch=ice=>viewPitch(ice?62:WCH.pitch);
+function chaseZ(ice){ if(ice) return Math.min(22.4,21.95+zoomOff);
+  const p=rad(chasePitch(false)), px=WCH.fill*Math.min(innerHeight,innerWidth*1.6)/(WCH.tall*Math.sin(p)), Z=k=>Math.log2(78271.517*Math.cos(rad(S.lat))/k); let mm=1/px*Math.pow(2,-zoomOff);
+  const back=1.5*innerHeight*Math.sin(p), room=window.INDOORCAM?INDOORCAM.room:1e9; if(mm*back<16&&room-.5<mm*back) mm=Math.max(3.2,room-.5)/back;
+  return Math.min(WCH.max,Z(mm)); }
 const WX=1;                                                        // on foot everything is drawn real size
 const reach=()=>4.2;                                               // close enough to get in (metres)
 function carInfo(){
@@ -1320,9 +1330,9 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(indoorChase) CAMX.fromRoom=true; else if(!IN.rec||CAMX.u>=1) CAMX.fromRoom=false;
   if(ROOM.g&&ROOM.g.userData.ce) ROOM.g.userData.ce.visible=!chaseIn;   /* ice chase looks in from above; indoor chase stays under the ceiling */
   let camMoved=true;
-  const wantFP=wantFirst(), tzc=Math.min(22.4,(chaseIn?21.95:21.2)+zoomOff);
+  const wantFP=wantFirst(), tzc=chaseZ(chaseIn);
   CAMX.inst=chaseIn&&!!IN.rec;
-  if(CAMX.u===0&&wantFP) CAMX.pit0=(IN.rec&&CAMX.fromRoom)?roomEye().pit:viewPitch(chaseIn?62:68);                                  // the chase pitch it glides from
+  if(CAMX.u===0&&wantFP) CAMX.pit0=(IN.rec&&CAMX.fromRoom)?roomEye().pit:chasePitch(chaseIn);                                  // the chase pitch it glides from
   CAMX.u=Math.max(0,Math.min(1,CAMX.hold!=null?CAMX.hold:CAMX.u+(wantFP?dt/.9:-dt/.75)));   /* CAMX.hold: a test can freeze the glide at any point */
   hideSync();
   if(wantFP&&CAMX.u>=1) fpCam(dt);                                  /* inside: through your own eyes (see fpCam); in an ice arena the chase camera stays (the rink) */
@@ -1333,8 +1343,8 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   if(FPV.on) fpOff();
   // camera: closer than driving, follows where you face
   const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*4));
-  const gv=window.GOLF&&GOLF.view, tz=gv?gv.z:Math.min(22.4,(chaseIn?21.95:21.2)+zoomOff);   /* closer than before: the person is real size now; over a golf ball (js/enh/golfplay.js) closer still */ S.zoom+=(tz-S.zoom)*Math.min(1,dt*2.5);
-  const Wd=innerWidth,H=innerHeight,padTop=H*(gv?gv.pad:chaseIn?.22:.34), cm0=step.cam||{}, PIT=viewPitch(chaseIn?62:68);                       /* on a rink you look down more, to see your stick and the puck */
+  const gv=window.GOLF&&GOLF.view, tz=gv?gv.z:tzc;   /* over a golf ball (js/enh/golfplay.js) its own view */ S.zoom+=(tz-S.zoom)*Math.min(1,dt*2.5);
+  const Wd=innerWidth,H=innerHeight,padTop=H*(gv?gv.pad:chaseIn?.22:.34), cm0=step.cam||{}, PIT=gv?viewPitch(68):chasePitch(chaseIn);                       /* on a rink you look down more, to see your stick and the puck */
   camMoved=dirty||Wd!==cm0.W||H!==cm0.H||PIT!==cm0.p||Math.abs(S.lng-cm0.lng)>1e-8||Math.abs(S.lat-cm0.lat)>1e-8||Math.abs(S.camB-cm0.b)>.005||Math.abs(S.zoom-cm0.z)>.0003;
   if(camMoved){ step.cam={lng:S.lng,lat:S.lat,b:S.camB,z:S.zoom,W:Wd,H,p:PIT};
     map.jumpTo({center:[S.lng,S.lat],bearing:S.camB,zoom:S.zoom,pitch:PIT,padding:{top:padTop,bottom:0,left:0,right:0}}); }

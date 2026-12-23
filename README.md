@@ -127,7 +127,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `bowling.js`, `bowlingcore.js` — bowling alleys: lanes in any business mapped as one (real lane count where known), ten-pin scoring for 1-4 players, an animated bowler, a TV over each pair (YouTube on yours), rooftop signs, cosmic bowling, and walled off inside shared buildings; `node tools/test-bowling.js` checks the scoring, pin physics and lane fitting
   - `hockey.js` — hockey as plain numbers: skating (carves, hockey stops), aimed shots, the puck's flight, the goalie and the other skater
   - `rink.js` — ice arenas get a hockey rink inside: goalies, stick handling, aimed shots, and free skate, shootout or 1-on-1
-  - `names.js` — business names (shops, restaurants, fuel…) on signs over nearby buildings' roofs; ⚙️ View → Business names
+  - `names.js` — business names (shops, restaurants, fuel…) as signs on the buildings' walls, lit after dark; ⚙️ View → Business names
   - `boot.js` — starts the modules; must load last
 
 When a JS or CSS file changes, bump the `?v=` number on its tag in `index.html` so phones don't keep an old cached copy.
