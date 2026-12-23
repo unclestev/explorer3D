@@ -85,9 +85,9 @@ function yours(dt,my){ const L=inHand(), m=X.me, door=m.v<1.5&&Math.abs(m.u)<1.8
   if(my.st==='ring') return {hud:'The cashier is ringing up your '+(my.its.length>1?'things ('+X.till.i+' of '+my.its.length+')':low(my.its[0]))+'.',buttons:[]};
   if(my.st==='ready'){ const n=my.its.length>1?'bag':low(my.its[0]); return hyp(m.u-G.reg[0],m.v-G.reg[1])<2.1?{hud:'',buttons:[{t:'Take your '+n,go:true,f:take}]}:{hud:'Your '+n+' is on the counter.'}; }
   if(my.st==='line'){ if(!L.length||(my.t=nearReg()?0:my.t+dt)>1.2){ X.line.leave('me'); my.st=''; } else { const free=!X.till&&X.cash.rig, first=atReg()&&!X.ppl.some(p=>!p.staff&&p.st==='line'&&hyp(p.u-G.queue[0][0],p.v-G.queue[0][1])<.45); if(free&&first){ X.line.front('me'); start(); return {hud:'',buttons:[]}; } const i=X.line.pos('me'); return {hud:i>0?'In line: '+i+(i===1?' person':' people')+' ahead of you.':X.till?'You\'re next.':atReg()?'':'Step up to the register.',buttons:[]}; } }
-  const t=spot(), b=[]; if(L.length&&nearReg()&&(atReg()||!t||t.k==='candy')) b.push({t:'Check out',go:true,f:checkOut}); if(t) b.push({t:KINDS[t.k][0],go:!b.length,f:()=>browse(t)});
+  const t=spot(), b=[]; if(L.length&&nearReg()&&(atReg()||!t||t.k==='candy')) b.push({t:'Check out',go:true,f:checkOut}); if(t) b.push({t:KINDS[t.k][0],go:!b.length,f:()=>browse(t)}); const z=window.SHOPSEAT&&SHOPSEAT.bin(X); if(z) b.unshift(Object.assign(z,{go:!L.length||!nearReg()}));
   if(door&&L.length){ if(!my.told){ my.told=true; say(X.cash,'Don\'t forget to pay for '+(L.length>1?'those':'that')+'!','me'); } return {hud:'You haven\'t paid yet. Pay at the register, or it goes back on the shelf.',buttons:b}; } if(m.v>3) my.told=false;
-  return b.length?{hud:L.length&&!nearReg()?'Pay at the register when you have everything.':'',buttons:b}:null; }
+  return b.length?{hud:L.length&&!nearReg()?'Pay at the register when you have everything.':'',buttons:b}:window.SHOPSEAT&&SHOPSEAT.where(X)?{hud:SHOPSEAT.where(X)}:null; }
 function act(){ const g=X.my.go; if(!g||!X.me) return false; g.f(); return true; }
 function cancel(){ closeM(); }
 function tick(){ last=X; return false; }

@@ -20,6 +20,9 @@ test('cups fit a cup holder; cones and bags do not',()=>{
 test('an unknown thing is not an order, and odd answers are tidied',()=>{
   assert.equal(C.make('coffee','soup'),null); assert.equal(C.make('coffee','latte',{size:9}).size,2); assert.deepEqual([...C.make('ice','cone2',{flav:[99]}).flav],[99%16,99%16]);
 });
+test('what you finish leaves its cup or wrapper, a cone nothing; it never keeps you from buying',()=>{ const cup=C.make('coffee','latte'), mu=C.make('coffee','muffin'), cone=C.make('ice','cone1'); assert.ok(C.spend(cup)&&C.spend(mu)&&!C.spend(cone)); assert.equal(C.label(cup),'empty cup'); assert.equal(C.label(mu),'wrapper');
+  const z=C.thaw(JSON.parse(JSON.stringify(C.freeze(cup)))); assert.ok(z.trash&&z.left===0); assert.equal(C.thaw(Object.assign(C.freeze(C.make('coffee','latte')),{l:0})),null);
+  assert.equal(C.room([cup,cup,cup,cup],C.make('coffee','latte')),''); assert.equal(C.room([cup,mu],C.make('ice','cone1')),''); const a=C.make('coffee','latte'), c2=C.make('ice','cone1'); assert.equal(C.tidy([cup,cup,cup,cup,a]).length,4); const t=C.tidy([cup,mu,c2]); assert.equal(t.length,2); assert.ok(t.includes(c2)); assert.equal(C.inCar([cup,a],1,true).holders[0],a); });
 test('first come, first served',()=>{ const L=C.newLine(); L.join('a'); L.join('you'); L.join('b'); L.join('you');
   assert.equal(L.length,3); assert.equal(L.pos('you'),1); L.leave('a'); assert.equal(L.first(),'you'); assert.equal(L.leave('zz'),false); });
 /* a 6 x 6 m room, a wall across the middle with a gap at the right */

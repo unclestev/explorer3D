@@ -354,7 +354,10 @@ function carrier(its){ const g=new THREE.Group(), F=Fit(), p=F.at(0,0,0,0), U=g.
   p.box('paint',KRAFT,0,.004,0,D,.008,L).box('paint',KRAFT,0,.11,0,.008,.21,L*.62); for(const s of [-1,1]) p.box('paint',c,s*D/2,.036,0,.004,.07,L).box('paint',c,0,.036,s*L/2,D,.07,.004).box('paint',KRAFT,s*D/4,.036,0,D/2,.066,.004); p.box('paint',c,0,.225,0,.02,.024,L*.62,.008);
   done(F,g); its.forEach((it,i)=>{ const m=item(it); m.position.set(i%2?.054:-.054,.0085,i<2?-.052:.052); m.userData.it=it; g.add(m); }); return g; }
 /* what a hand holds: one thing, a carrier or a bag (SHOPCORE.things) */
-const thing=t=>{ if(t.k==='bag') return bag(t.its); if(t.k==='carrier') return carrier(t.its); if(t.k==='basket') return SHOPSHELF.basket(t.its); if(t.k==='box') return SHOPFAST.boxes(t.its); const m=item(t.its[0]); m.userData.it=t.its[0]; return m; };
+const thing=t=>{ if(t.k==='bag') return bag(t.its); if(t.k==='carrier') return carrier(t.its); if(t.k==='basket') return SHOPSHELF.basket(t.its); if(t.k==='box') return SHOPFAST.boxes(t.its); const m=t.its[0].trash&&litter(t.its[0])||item(t.its[0]); m.userData.it=t.its[0]; return m; };
+/* an empty wrapper, crumpled; a cup, bottle or box looks as it did (null) */
+function litter(it){ const m=it.m; if(it.hold!=='bag'||m.seal) return null; const g=new THREE.Group(), F=Fit(), p=F.at(0,0,0,0), U=g.userData, c=m.wrap?m.food:m.g?0xb9bec4:it.pal?it.pal[0]:0xf1ece0; U.item=it; U.r=.03; U.gy=.032; U.top=.066;
+  for(let i=0;i<16;i++){ const a=i*2.4, y=1-2*(i+.5)/16, r=Math.sqrt(1-y*y)*.017; p.box('paint',i%4===1?0xf4efe4:new THREE.Color(c).multiplyScalar(.8+.3*hash(i,5)).getHex(),Math.cos(a)*r,.032+y*.017,Math.sin(a)*r,.026+.014*hash(i,1),.018+.012*hash(i,2),.024,.003,hash(i,3)*3,a,hash(i,4)*3); } return done(F,g); }
 /* an order on the counter, side by side; its lot stands on its base. tray = to eat here */
 function pack(its,tray){ if(tray) return SHOPFAST.tray(its); const T=C.things(its), g=new THREE.Group(), w=T.map(t=>t.k==='box'?.4:.25), all=w.reduce((x,y)=>x+y,0); let x=-all/2; T.forEach((t,i)=>{ const m=thing(t); m.position.x=x+w[i]/2; x+=w[i]; g.add(m); }); return g; }
 /* the tools a layout in a file of its own needs (js/enh/shopfast.js) */

@@ -10,14 +10,14 @@
 'use strict';
 const C=window.SHOPCORE, KEY='ydCarry', clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>{ t=clamp(t,0,1); return t*t*(3-2*t); };
 const UP=new THREE.Vector3(0,1,0), V1=new THREE.Vector3();
-const H={list:[],sel:null,sip:0,took:false,fp:null,cab:null,car:null,re:true,told:'',mn:0,tk:0}, low=it=>it.m.n.toLowerCase(), ready=it=>!it.un&&!it.till&&!it.m.dry, eats=it=>it.hold!=='cup'&&it.hold!=='glass';
+const H={list:[],sel:null,sip:0,took:false,fp:null,cab:null,car:null,re:true,told:'',mn:0,tk:0}, low=it=>it.trash?C.empty(it):it.m.n.toLowerCase(), ready=it=>!it.trash&&!it.un&&!it.till&&!it.m.dry, eats=it=>it.hold!=='cup'&&it.hold!=='glass';
 try{ const a=JSON.parse(localStorage.getItem(KEY)||'[]'); if(Array.isArray(a)) for(const o of a.slice(0,12)){ const it=C.thaw(o); if(it&&!C.room(H.list,it)) H.list.push(it); } }catch(e){}
 const save=()=>{ try{ if(H.list.length) localStorage.setItem(KEY,JSON.stringify(H.list.map(C.freeze))); else localStorage.removeItem(KEY); }catch(e){} };
 const say=(t,ms)=>{ if(typeof toast==='function') toast(t,ms||2200); };
 function changed(){ save(); H.re=true; draw(); dirty=true; }
 /* the one you'd sip or eat next: what you picked, else the first thing in your hands */
 const cur=()=>{ if(H.sel&&H.list.includes(H.sel)&&!H.sel.till) return H.sel; const T=C.things(H.list).flatMap(t=>t.its); return T.find(ready)||T[0]||null; };
-function add(its){ let n=0; for(const it of its) if(!C.room(H.list,it)){ H.list.push(it); n++; } H.sip=0; changed(); return n; }
+function add(its){ let n=0; for(const it of its) if(!C.room(H.list,it)){ H.list.push(it); n++; } H.list=C.tidy(H.list); H.sip=0; changed(); return n; }
 /* eating at a table where you order at the counter (js/enh/shopseat.js): tray() = you carry one, tray(on,pal); at(f) = in your seat, f takes the bite */
 function tray(on,pal){ if(on===undefined) return !!H.tray; if(!!on===!!H.tray) return !!on; H.tray=on?{pal}:null; H.slots=H.list.slice(); H.sip=0; H.re=true; draw(); dirty=true; return !!on; }
 /* everything that has a place on the tray or table, also what is eaten: the rest doesn't move over */
@@ -25,7 +25,13 @@ const slots=fresh=>{ if(fresh||!H.slots) H.slots=[]; for(const i of H.list) if(!
 /* things from a shop's shelves (js/enh/storelife.js): not paid for yet (un), on the counter (till); back(L) = they go back on the shelf */
 const back=L=>{ H.list=H.list.filter(i=>!L.includes(i)); if(L.includes(H.sel)) H.sel=null; H.sip=0; changed(); };
 function drop(it){ const i=H.list.indexOf(it); if(i>=0) H.list.splice(i,1); if(H.sel===it) H.sel=null; H.sip=0; changed(); }
-function sip(it){ if(H.at) return H.at(it); it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; if(it.un){ say('You haven\'t paid for your '+low(it)+' yet.'); return false; } if(it.m.dry){ say('Your '+low(it)+' is for at home.'); return false; } H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; draw(); dirty=true; return true; }
+/* the last bite or sip: what it came in is trash now, and stays in your hand (or on your tray) until you throw it out */
+function spent(it){ if(!H.list.includes(it)||!C.spend(it)) return drop(it); if(H.sel===it) H.sel=null; H.sip=0; H.list=C.tidy(H.list); changed(); }
+/* into a trash can (js/enh/shopseat.js): your hand goes down to it, then the empties are gone, the tray too. now = without the gesture */
+const trash=()=>H.list.filter(i=>i.trash), litter=now=>{ if(now){ H.put=0; if(trash().length) back(trash()); return true; } if(H.put>0||!H.tray&&!trash().length) return false; H.put=.75; dirty=true; return true; };
+function putTick(dt){ if(!(H.put>0)) return false; H.put-=dt; if(H.put<=0){ H.put=0; tray(false); back(trash()); const P=window.PLAY; if(P&&P.noise) try{ P.noise(.16,.12,1500,1); }catch(e){} } return true; }
+const putK=(all)=>H.put>0&&all?ease((.75-H.put)/.6):0;
+function sip(it){ if(H.at) return H.at(it); it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; if(it.un){ say('You haven\'t paid for your '+low(it)+' yet.'); return false; } if(it.trash){ say('That is empty.'); return false; } if(it.m.dry){ say('Your '+low(it)+' is for at home.'); return false; } H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; draw(); dirty=true; return true; }
 function toss(it){ it=it&&it.hold?it:cur(); if(!it||it.till) return false; const n=low(it); if(it.un){ back([it]); say('You put the '+n+' back.',1800); return true; } drop(it); say('Threw away your '+n+'.',1800); return true; }
 /* at a bar (js/enh/barlife.js): a sip or bite of what stands in front of you, in your hand only for that; table(on): your own things are put
    down while you sit */
@@ -34,7 +40,7 @@ function table(on){ if(!on&&H.g){ const f=H.g.then; H.g=null; H.sip=0; f(); } if
 function sipTick(dt){ if(!(H.sip>0)) return false; const it=H.sel; if(!it||!H.list.includes(it)&&!(H.g&&H.g.it===it)){ H.sip=0; return true; } H.sip-=dt;
   if(!H.took&&H.sip<.75){ H.took=true; it.left=Math.max(0,it.left-1/(it.hold==='glass'?8:it.hold==='cup'?6+it.size*2:it.hold==='box'?8:5)); const P=window.PLAY; if(P&&P.noise) try{ eats(it)?P.noise(.12,.1,1900,1):P.noise(.32,.07,2600,2); }catch(e){} changed(); }
   if(H.sip<=0&&H.g){ const f=H.g.then; H.g=null; H.sip=0; H.sel=null; f(); return true; }
-  if(H.sip<=0){ H.sip=0; if(it.left<.02){ const n=low(it); drop(it); say('That was the last of your '+n+'.'); } } return true; }
+  if(H.sip<=0){ H.sip=0; if(it.left<.02){ const n=low(it); spent(it); say('That was the last of your '+n+'.'); } } return true; }
 /* 0 at rest, 1 at your mouth */
 const sipK=()=>H.sip>0?ease(Math.min((1.7-H.sip)/.5,H.sip/.45)):0, tilt=it=>it.hold==='glass'||it.here&&it.m.glass?.45+.55*(1-it.left):it.hold==='cup'?(it.m.hot?.75:.3):it.hold==='bag'?.5:.35;
 
@@ -48,13 +54,13 @@ const css=document.createElement('style'); css.textContent=`#shopChip{position:f
 const mkEl=(t,id)=>{ const e=document.createElement(t); if(id) e.id=id; return e; }, chip=mkEl('div','shopChip'), box=mkEl('div','carryList'); document.body.append(chip,box);
 for(const e of [chip,box]) for(const n of ['pointerdown','touchstart','wheel']) e.addEventListener(n,ev=>ev.stopPropagation(),{passive:true});
 const btn=(t,f,l)=>{ const e=mkEl('button'); e.textContent=t; e.setAttribute('aria-label',l||t); e.onclick=()=>{ e.blur(); f(); }; return e; };
-let open=false;
+let open=false; const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 /* a wide button in the middle (js/enh/playkit.js) would lie over it: then it sits above that */
-let upT=0, up=0; function clear(dt){ if((upT-=dt)>0||chip.style.display==='none') return; upT=.2; const bar=document.getElementById('playBar'), a=chip.getBoundingClientRect(); let u=0; if(bar) for(const b of bar.querySelectorAll('button,#playHud')){ const r=b.getBoundingClientRect(); if(r.width&&r.left<a.right+6&&r.right>a.left&&r.top<innerHeight-10) u=Math.max(u,(parseFloat(getComputedStyle(chip).bottom)-up)*-1+innerHeight-r.top+8); } u=Math.round(Math.max(0,u)); if(u!==up){ up=u; chip.style.setProperty('--up',u+'px'); } }
+let upT=0, up=0; function clear(dt){ if((upT-=dt)>0||chip.style.display==='none') return; upT=.2; const bar=document.getElementById('playBar'), a=chip.getBoundingClientRect(); let u=0; if(bar) for(const b of document.querySelectorAll('#playBar button,#playBar #playHud,#lightSw button')){ const r=b.getBoundingClientRect(); if(r.width&&r.left<a.right+6&&r.right>a.left&&r.top<innerHeight-10) u=Math.max(u,(parseFloat(getComputedStyle(chip).bottom)-up)*-1+innerHeight-r.top+8); } u=Math.round(Math.max(0,u)); if(u!==up){ up=u; chip.style.setProperty('--up',u+'px'); } }
 function draw(){ const it=cur(), n=H.list.length; chip.style.display=it&&mode==='walk'&&!H.table?'flex':'none'; if(!n) open=false; box.style.display=open?'block':'none'; if(!it) return;
-  const k=it.m.i+it.m.n+n+(it.un?'u':''); if(chip.dataset.k!==k){ chip.dataset.k=k; chip.textContent=''; const w=btn('',()=>show(true),'What you carry: '+n+(n===1?' thing':' things')), s=mkEl('span'); w.className='w'; w.append(it.m.i); s.textContent=' '+it.m.n; w.append(s,n>1?' +'+(n-1):''); chip.append(w); if(ready(it)) chip.append(btn(eats(it)?'Eat':'Sip',()=>sip())); if(n===1) chip.append(it.un?btn('Put back',()=>toss()):btn('🗑',()=>toss(),'Throw away')); }
+  const nm=it.trash?cap(C.empty(it)):it.m.n, k=it.m.i+nm+n+(it.un?'u':''); if(chip.dataset.k!==k){ chip.dataset.k=k; chip.textContent=''; const w=btn('',()=>show(true),'What you carry: '+n+(n===1?' thing':' things')), s=mkEl('span'); w.className='w'; w.append(it.m.i); s.textContent=' '+nm; w.append(s,n>1?' +'+(n-1):''); chip.append(w); if(ready(it)) chip.append(btn(eats(it)?'Eat':'Sip',()=>sip())); if(n===1) chip.append(it.un?btn('Put back',()=>toss()):btn('🗑',()=>toss(),'Throw away')); }
   if(open){ box.textContent=''; const hd=mkEl('div'), b=mkEl('b'); hd.className='hd'; b.textContent=H.list.some(i=>i.un)?'What you have':'What you bought'; hd.append(b,btn('Close',()=>show(false))); box.append(hd);
-    for(const q of H.list.filter(i=>!i.till)){ const r=mkEl('div'), s=mkEl('span'), l=mkEl('i'), t=C.label(q); r.className='it'; s.textContent=q.m.i+' '+t.charAt(0).toUpperCase()+t.slice(1); l.style.setProperty('--l',Math.round(q.left*100)+'%'); if(!q.un) s.append(l); r.append(s); if(ready(q)) r.append(btn(eats(q)?'Eat':'Sip',()=>sip(q),(eats(q)?'Eat ':'Sip ')+t)); r.append(q.un?btn('Put back',()=>toss(q),'Put back '+t):btn('🗑',()=>toss(q),'Throw away '+t)); box.append(r); } } }
+    for(const q of H.list.filter(i=>!i.till)){ const r=mkEl('div'), s=mkEl('span'), l=mkEl('i'), t=C.label(q); r.className='it'; s.textContent=q.m.i+' '+t.charAt(0).toUpperCase()+t.slice(1); l.style.setProperty('--l',Math.round(q.left*100)+'%'); if(!q.un&&!q.trash) s.append(l); r.append(s); if(ready(q)) r.append(btn(eats(q)?'Eat':'Sip',()=>sip(q),(eats(q)?'Eat ':'Sip ')+t)); r.append(q.un?btn('Put back',()=>toss(q),'Put back '+t):btn('🗑',()=>toss(q),'Throw away '+t)); box.append(r); } } }
 function show(on){ open=!!on&&H.list.length>0; draw(); return open; }
 
 /* ---------- in your hands ---------- */
@@ -84,14 +90,14 @@ function onFoot(dt,mv){ const W=WALK.state, who=WALK.person, wet=W.medium==='swi
   else hideFp();
   for(const [th,side] of [[R,'R'],[L,'L']]){ const sx=side==='L'?-1:1; if(!th){ if(!body&&H.fp&&!TR) H.fp[side].show(false); continue; }
     const m=meshOf(th,use), U=m.userData, hang=!!U.hang, flat=!!U.flat, q=side===up?k:0, lo=side===up&&sling?.8:0, food=eats(th.its[0]),   /* food stops a little further out, or you'd never see it */ a=q*tilt(th.its[0]), d=U.top-U.gy; let at, al, g;
-    if(body){ at=hang?[sx*.25,h*.445+.01*bob*Math.sin(ph*2),-.05-sx*.05*bob*Math.sin(ph)]:[mix(sx*.25,.02,q),mix(h*(.585-.1*lo)+.012*bob*Math.sin(ph*2),h*.925-.085-Math.cos(a)*d,q),mix(-.31,-.15-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[0,Math.cos(a),Math.sin(a)]; if(flat){ at=[sx*.17,h*.58+.01*bob*Math.sin(ph*2),-.33]; al=[sx,0,0]; } at[1]+=W.sitY||0;   /* sitting: your mouth is lower */
+    if(body){ at=hang?[sx*.25,h*.445+.01*bob*Math.sin(ph*2),-.05-sx*.05*bob*Math.sin(ph)]:[mix(sx*.25,.02,q),mix(h*(.585-.1*lo)+.012*bob*Math.sin(ph*2),h*.925-.085-Math.cos(a)*d,q),mix(-.31,-.15-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[0,Math.cos(a),Math.sin(a)]; if(flat){ at=[sx*.17,h*.58+.01*bob*Math.sin(ph*2),-.33]; al=[sx,0,0]; } at[1]+=W.sitY||0; { const z=putK(th.its.every(i=>i.trash)); if(z) at=[at[0]*(1-.4*z),at[1]+(h*.5-at[1])*z,at[2]-.2*z]; }   /* sitting: your mouth is lower */
       g=PEOPLE.arm(who,side,Object.assign({at,along:al,r:flat?FLAT:U.r},hang?{palm:[-sx,0,0]}:flat?{palm:[0,1,0]}:{})); if(m.parent!==who) who.add(m); }
-    else { at=hang?[sx*.24+.006*bob*Math.sin(ph),-.155+.008*bob*Math.cos(ph*2),-.47]:[mix(sx*.115+.006*bob*Math.sin(ph),food?sx*.03:.01,q),mix(-.155-.12*lo+.008*bob*Math.cos(ph*2)+.0015*Math.sin(t*1.6),(food?-.075:-.115)-Math.cos(a)*d,q),mix(-.43,(food?-.27:-.17)-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[mix(-sx*.05,0,q),Math.cos(a),Math.sin(a)]; if(flat){ at=[sx*.15,-.2+.006*bob*Math.cos(ph*2),-.5]; al=[sx,0,0]; } const r=flat?FLAT:U.r;
+    else { at=hang?[sx*.24+.006*bob*Math.sin(ph),-.155+.008*bob*Math.cos(ph*2),-.47]:[mix(sx*.115+.006*bob*Math.sin(ph),food?sx*.03:.01,q),mix(-.155-.12*lo+.008*bob*Math.cos(ph*2)+.0015*Math.sin(t*1.6),(food?-.075:-.115)-Math.cos(a)*d,q),mix(-.43,(food?-.27:-.17)-Math.sin(a)*d,q)]; al=hang?[0,0,-1]:[mix(-sx*.05,0,q),Math.cos(a),Math.sin(a)]; if(flat){ at=[sx*.15,-.2+.006*bob*Math.cos(ph*2),-.5]; al=[sx,0,0]; } const r=flat?FLAT:U.r, z=putK(th.its.every(i=>i.trash)); if(z) at=[at[0]*(1-.4*z),at[1]-.42*z,at[2]-.22*z];
       H.fp[side].show(true); g=H.fp[side].grip(at,al,flat?[0,1,0]:hang?[-sx,0,0]:[-sx,0,-.35],[sx*.42,-.62,-.05],r,PEOPLE.cupFold(r)); if(m.parent!==H.fp.group) H.fp.group.add(m); }
     m.visible=!!g; if(g) upright(m,g,al);
     if(side===up&&sling){ const c=meshOf(sling,use), par=body?who:H.fp.group; if(c.parent!==par) par.add(c); c.visible=true; if(sling.k==='box'){ c.rotation.set(0,0,0); c.position.set(...(body?[sx*-.1,h*.52,-.36]:[sx*-.12,-.4,-.55])); } else upright(c,body?[sx*.27,h*.6,-.07]:[sx*.34,-.4,-.2],[0,1,0]); } }
-  if(TR){ /* in both hands; while you take a bite the left one has it */ const m=meshOf(TR,use), U=m.userData, x0=body?0:R?-.1:0; let g=null;
-    for(const s of R?['L']:['L','R']){ const sx=s==='L'?-1:1, by=.006*bob*Math.cos(ph*2), q=body?PEOPLE.arm(who,s,{at:[sx*U.half,h*.6+by*2,-.36],along:[0,0,-1],r:U.r,palm:[-sx,0,0]}):(H.fp[s].show(true),H.fp[s].grip([x0+sx*U.half,-.25+by,-.5],[0,0,-1],[-sx,0,0],[sx*.42,-.62,-.05],U.r,PEOPLE.cupFold(U.r))); if(s==='L') g=q; }
+  if(TR){ /* in both hands; while you take a bite the left one has it */ const m=meshOf(TR,use), U=m.userData, x0=body?0:R?-.1:0, z=putK(true); let g=null;
+    for(const s of R?['L']:['L','R']){ const sx=s==='L'?-1:1, by=.006*bob*Math.cos(ph*2), q=body?PEOPLE.arm(who,s,{at:[sx*U.half,h*.6+by*2+.06*z,-.36-.16*z],along:[0,0,-1],r:U.r,palm:[-sx,0,0]}):(H.fp[s].show(true),H.fp[s].grip([x0+sx*U.half,-.25+by-.4*z,-.5-.2*z],[0,0,-1],[-sx,0,0],[sx*.42,-.62,-.05],U.r,PEOPLE.cupFold(U.r))); if(s==='L') g=q; }
     const par=body?who:H.fp.group; if(m.parent!==par) par.add(m); m.visible=!!g; if(g){ m.rotation.set(body?0:.12,0,0); m.position.set(g[0]+U.half,g[1]-U.gy,g[2]); } }
   if(!body) H.fp.rig.traverse(o=>{ if(!o.isMesh) return; if(o.onBeforeRender!==WALK.nearOn){ o.onBeforeRender=WALK.nearOn; o.onAfterRender=WALK.nearOff; } o.renderOrder=12; });
   if(!body) for(const s of ['R','L']) if(!(s==='R'?R:L||TR)&&!(TR&&!R)) H.fp[s].set([(s==='L'?-1:1)*.3,-.95,.15]);
@@ -129,10 +135,10 @@ function hookTap(){ const K=window.COCKPIT; if(!K||!K.tapKey||K.tapKey.shop) ret
 
 FRAME_HOOKS.push(function carryFrame(dt){ dt=Math.min(dt||.016,.05); try{ clear(dt);
     if(!H.list.length&&!H.g&&!H.tray){ if(MESH.size||H.car||H.fp&&H.fp.group.visible){ sweep(new Set()); clearCar(); hideFp(); H.told=''; return true; } return false; }
-    if(!window.SHOPFIT||!window.WALK||!window.PEOPLE) return false; const mv=sipTick(dt); if(!H.list.length&&!H.g&&!H.tray) return true;
+    if(!window.SHOPFIT||!window.WALK||!window.PEOPLE) return false; const mv=[sipTick(dt),putTick(dt)].some(Boolean); if(!H.list.length&&!H.g&&!H.tray) return true;
     if(mode==='car') return inCar()||mv; if(H.car) clearCar(); if(mode!=='walk'){ hideFp(); for(const m of MESH.values()) m.visible=false; return mv; }
     return onFoot(dt,mv); }catch(e){ if(!H.warned){ H.warned=true; console.warn('carry',e); } return false; } });
-const pm=window.onModeChange; window.onModeChange=(m,was)=>{ if(pm) pm(m,was); H.sip=0; if(m!=='walk') tray(false); if(m!=='car') H.told=''; show(false); };
+const pm=window.onModeChange; window.onModeChange=(m,was)=>{ if(pm) pm(m,was); H.sip=0; H.put=0; if(m!=='walk') tray(false); if(m!=='car') H.told=''; show(false); };
 draw();
-window.CARRY={get list(){ return H.list; },add,taste,table,tray,slots,at:f=>{ H.at=f; },finish:drop,holding:cur,sip,toss,open:()=>show(!open),back,refresh:changed,HOLDERS,SEAT,well,state:H};
+window.CARRY={get list(){ return H.list; },add,taste,table,tray,slots,at:f=>{ H.at=f; },finish:spent,litter,trash,holding:cur,sip,toss,open:()=>show(!open),back,refresh:changed,HOLDERS,SEAT,well,state:H};
 })();

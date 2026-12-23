@@ -39,8 +39,11 @@ function buttons(list){ list=list||[]; const sig=list.map(b=>b.t+(b.hold?'~':'')
     el.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(b.hold){ touchHeld=true; try{ el.setPointerCapture(e.pointerId); }catch(err){} } });   // no focus: Space must not "click" it again
     if(b.hold){ const up=()=>{ touchHeld=false; }; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up); el.addEventListener('lostpointercapture',up); }
     el.addEventListener('click',e=>{ e.stopPropagation(); el.blur(); if(!b.hold&&b.f) b.f(); });
-    row.appendChild(el); } }
-function say(t){ t=t||''; if(t===hudText) return; hudText=t; hud.textContent=t; hud.style.display=t?'block':'none'; }
+    row.appendChild(el); } lift(); }
+/* on a narrow screen the light switches (js/enh/walk.js) stand in the same place: they go above */
+const lift=()=>document.body.style.setProperty('--play-h',narrow.matches&&(barSig||hudText)?bar.offsetHeight+8+'px':'0px');
+narrow.addEventListener('change',lift);
+function say(t){ t=t||''; if(t===hudText) return; hudText=t; hud.textContent=t; hud.style.display=t?'block':'none'; lift(); }
 /* the power meter: it swings up and down while held; let go in the green for a clean release */
 function meter(p,sweet){ if(p==null){ meterEl.style.display='none'; return; } meterEl.style.display='block'; fill.style.width=(p*100).toFixed(1)+'%';
   spot.style.left=((sweet-.045)*100)+'%'; spot.style.width='9%'; }

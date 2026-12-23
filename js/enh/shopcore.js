@@ -179,12 +179,15 @@ function make(shop,id,o){ const m=find(shop,id); if(!m||m.set) return null; o=o|
   while(F.length<n) F.push(F.length?F[0]:0);
   return {shop,id,m,hold:m.hold,size,flav:F,left:1,here:m.hold==='glass'}; }
 /* to keep in the browser, and back; pal = the shop's colors on the cup or bag, [main, second] */
-const freeze=it=>({s:it.shop,i:it.id,z:it.size,f:it.flav,l:+it.left.toFixed(3),p:it.pal||null,u:it.un?1:0});
-const thaw=o=>{ const it=o&&typeof o==='object'?make(o.s,o.i,{size:o.z,flav:Array.isArray(o.f)?o.f:[]}):null; if(!it||!(o.l>0)||it.hold==='glass') return null; it.left=Math.min(1,+o.l); if(o.u===1) it.un=true; if(Array.isArray(o.p)&&o.p.length===2&&o.p.every(c=>c>=0&&c<=0xffffff)) it.pal=o.p.map(Number); return it; };
+const freeze=it=>({s:it.shop,i:it.id,z:it.size,f:it.flav,l:+it.left.toFixed(3),p:it.pal||null,u:it.un?1:0,x:it.trash?1:0});
+const thaw=o=>{ const it=o&&typeof o==='object'?make(o.s,o.i,{size:o.z,flav:Array.isArray(o.f)?o.f:[]}):null; if(!it||!(o.l>0||o.x===1)||it.hold==='glass') return null; if(o.x===1) it.trash=true; it.left=it.trash?0:Math.min(1,+o.l); if(o.u===1) it.un=true; if(Array.isArray(o.p)&&o.p.length===2&&o.p.every(c=>c>=0&&c<=0xffffff)) it.pal=o.p.map(Number); return it; };
 /* everything one line of the menu puts in your order: a combo is several things */
 const order=(shop,id,o)=>{ const m=find(shop,id); return !m?[]:(m.set||[id]).map(i=>make(shop,i,o)); };
 /* what the staff call out: "medium latte", "double cone, vanilla and chocolate" */
-function label(it){ const m=it.m, n=m.n.charAt(0).toLowerCase()+m.n.slice(1);
+/* eaten or drunk up: the cup or wrapper stays in your hand until you throw it out (owner 2026-12-23). A cone is eaten with everything */
+function spend(it){ it.left=0; if(it.hold==='cone'||it.hold==='glass') return false; it.trash=true; return true; }
+const empty=it=>{ const m=it.m; return m.wrap==='can'?'empty can':m.seal?'empty bottle':it.hold==='cup'||it.hold==='bowl'?'empty cup':it.hold==='box'?'empty box':m.g?'empty package':'wrapper'; };
+function label(it){ if(it.trash) return empty(it); const m=it.m, n=m.n.charAt(0).toLowerCase()+m.n.slice(1);
   if(m.ask==='size') return SIZES[it.size].toLowerCase()+' '+n;
   if(it.flav.length){ const f=it.flav.map(i=>FLAVORS[i].n.toLowerCase()), two=f.length>1&&f[1]!==f[0]; if(m.id==='shake') return f[0]+' '+n; return n+', '+f[0]+(two?' and '+f[1]:''); }
   return n; }
@@ -204,12 +207,15 @@ function things(L){ L=L.filter(i=>!i.till); const cone=L.filter(i=>i.hold==='con
 /* the same for several at once (a combo) */
 const roomFor=(L,its)=>{ const H=L.slice(); for(const it of its){ const no=room(H,it); if(no) return no; H.push(it); } return ''; };
 /* '' when there is room for one more thing, else what to tell you */
-function room(L,it){ const kind=group(it), n=L.filter(i=>group(i)===kind).length;
+function room(L,it){ L=L.filter(i=>!i.trash);   /* what is empty never keeps you from buying: tidy() */
+  const kind=group(it), n=L.filter(i=>group(i)===kind).length;
   if(n>=MAX[kind]) return kind==='glass'?'Two drinks at a time':kind==='cup'?'A carrier holds four':kind==='cone'?'One cone at a time':kind==='box'?'Three pizzas is all you can carry':'The bag is full';
   return things(L.concat(it)).length>2?'You only have two hands':''; }
+/* more than two hands hold: the empties go, the oldest first */
+function tidy(L){ L=L.slice(); const over=()=>things(L).length>2||things(L).some(t=>t.its.length>MAX[group(t.its[0])]); while(over()){ const i=L.findIndex(q=>q.trash); if(i<0) break; L.splice(i,1); } return L; }
 /* where it goes in a car with n cup holders: the drinks in the holders, the rest of them in a carrier and the food in its bag on the seat;
    without a seat for it, or a cone, you keep hold of it */
-function inCar(L,n,seat){ const cups=L.filter(fits), holders=cups.slice(0,n), over=cups.slice(n), rest=over.filter(i=>!sealed(i)), food=L.filter(i=>i.hold==='bag').concat(over.filter(sealed)), box=L.filter(i=>i.hold==='box');
+function inCar(L,n,seat){ const cups=L.filter(fits).sort((a,b)=>!!a.trash-!!b.trash), holders=cups.slice(0,n), over=cups.slice(n), rest=over.filter(i=>!sealed(i)), food=L.filter(i=>i.hold==='bag').concat(over.filter(sealed)), box=L.filter(i=>i.hold==='box');
   return {holders,carrier:seat?rest:[],bag:seat?food:[],box:seat?box:[],kept:L.filter(i=>i.hold==='cone').concat(seat?[]:rest.concat(food,box))}; }
 
 /* how it's made: [station, seconds, sound] in order. Stations are places behind the counter (js/enh/shopfit.js) */
@@ -275,5 +281,5 @@ function path(g,a,b){ const s=nearest(g,a), e=nearest(g,b); if(s<0||e<0) return 
   if(cellOf(g,b)===e&&out.length>1) out[out.length-1]=b; else out.push(b);
   return out; }
 
-window.SHOPCORE={FLAVORS,MENU,PROFILES,profileOf,quick,SIZES,make,order,meal,roomFor,freeze,thaw,label,say,fits,things,room,inCar,recipe,jobs,random,newLine,grid,path};
+window.SHOPCORE={FLAVORS,MENU,PROFILES,profileOf,quick,SIZES,make,order,meal,roomFor,freeze,thaw,label,say,fits,things,room,tidy,spend,empty,inCar,recipe,jobs,random,newLine,grid,path};
 })();

@@ -961,7 +961,7 @@ function lightsApply(){ if(ROOM.sw&&ROOM.sw.length===1) LSW[1]=LSW[0]; if(LKEY) 
 function flipLights(k,on){ if(k==null){ LSW[0]=LSW[1]=on; } else LSW[k]=on==null?!LSW[k]:on; lightsApply(); return LSW.slice(); }
 // the button by the switches
 const swBtn=document.createElement('div'); swBtn.id='lightSw';
-swBtn.style.cssText='position:absolute;left:50%;bottom:calc(var(--gap,10px) + 120px);transform:translateX(-50%);z-index:32;display:none;gap:10px';
+swBtn.style.cssText='position:absolute;left:50%;bottom:calc(var(--gap,10px) + 120px + var(--play-h,0px));transform:translateX(-50%);z-index:32;display:none;gap:10px';
 for(const k of [0,1]){ const b=document.createElement('button'); b.style.cssText='font:600 15px system-ui;padding:10px 14px;border-radius:12px;border:0;background:rgba(20,24,32,.85);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.4)';
   b.onclick=e=>{ e.stopPropagation(); flipLights(k); swLabel(); }; swBtn.appendChild(b); }
 document.body.appendChild(swBtn);

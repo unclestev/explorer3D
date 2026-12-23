@@ -51,7 +51,7 @@ function plan(P,R,L,HC,prof){ if(P.u1-P.u0<4.4||P.D<5.5) return null; const F=KT
   const stand=(k,len,dep,pv,f)=>{ const s=wallStand(P,F,P.D+.15,mk,len,dep,pv,f); if(!s) return null; const z=dep/2, a=loc(s,-len/2+.1,z), b=loc(s,len/2-.1,z), at=loc(s,0,z+.5), e=loc(s,-len/2,z), g=loc(s,len/2,z+.8); mk(Math.min(e[0],g[0]),Math.min(e[1],g[1]),Math.max(e[0],g[0]),Math.max(e[1],g[1]),3); G.put(k,a,b,at); return s; };
   const FP=window.SHOPFAST&&SHOPFAST.PIECE, m=P.D*.5; stand('coffee',2.6,.66,m,p=>PIECE.coffee(p,2.56,col,top,acc))||stand('coffee',1.9,.66,m,p=>PIECE.coffee(p,1.86,col,top,acc));
   if(FP) stand('fountain',1.36,.66,m+1,p=>FP.fountain(p,acc,top)); stand('grill',1.2,.66,m-1,p=>PIECE.grill(p,1.16,col,top)); stand('slush',1.1,.64,m+2,p=>PIECE.slush(p,1.06,col,top)); stand('bakery',1.0,.76,m,p=>A.pastry(p,.96,0xa57a50));
-  { const s=wallStand(P,F,P.D+.6,mk,.5,.5,1.2,p=>A.bin(p,0x6a6e74)); if(s) G.bin=[s.u,s.v]; }
+  { const s=wallStand(P,F,P.D+.6,mk,.5,.5,1.2,p=>A.bin(p,0x6a6e74)); if(s) G.bin=[s.u+(s.s==='l'?.62:-.62),s.v,s.u,s.v]; }
   P.snug=.27;   /* the coolers and shelves that follow may stand against a wall that runs a little askew */
   P.shop=G; return G; }
 
