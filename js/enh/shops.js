@@ -287,5 +287,5 @@ FRAME_HOOKS.push(function shopFrame(dt){ let mv=false; dt=Math.min(dt||.016,.05)
 window.SHOPS={at:(x,y,d)=>{ if(!X) return false; const q=X.P.uv(x,y); return X.ppl.some(p=>p.rig&&!p.staff&&hyp(p.u-q[0],p.v-q[1])<d); },
   state:()=>X,
   /* lent to js/enh/barlife.js and js/enh/dinelife.js */
-  kit:{flows:FLOWS,person,embody,go,straight,hold,reach,rest,setMesh,load,say,snd,looks,lookAt,faceTo,local,eyeOf,mouth,tilt,behind,carry,phone,customer,beside,asks,cap,pick,rnd,clamp,ease,mix,hyp,wrap,show,menu,keysTick,startMenu:startOrder,closeMenu:()=>menu(false)}};
+  kit:{flows:FLOWS,person,embody,go,straight,hold,reach,rest,setMesh,load,say,snd,looks,lookAt,faceTo,local,eyeOf,mouth,tilt,behind,carry,phone,customer,beside,asks,cap,pick,rnd,clamp,ease,mix,hyp,wrap,show,choose:(t,L,back)=>{ MN.keys={steerL:true,steerR:true,gas:true,brake:true}; show(t,L,back); },menu,keysTick,startMenu:startOrder,closeMenu:()=>menu(false)}};
 })();

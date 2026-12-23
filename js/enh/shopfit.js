@@ -323,6 +323,7 @@ const IM={}; const im=k=>IM[k]||(IM[k]=finish(k));
 function item(it){ if(it.here&&it.m.plate&&window.SHOPBAR) return SHOPBAR.plate(it); const g=new THREE.Group(), F=Fit(), p=F.at(0,0,0,0), m=it.m, pal=it.pal, prof=C.PROFILES[it.shop], left=Math.max(0,it.left), U=g.userData; U.item=it;
   const ball=(f,y,r,k)=>{ const q=FL[f]; p.geo('gloss',q.c,scoopG(r,k),0,y,0); if(q.b!=null) for(let j=0;j<16;j++){ const a=j*2.4+k, e=-.25+1.15*hash(j,k), c=Math.sqrt(Math.max(0,1-e*e)); p.box('gloss',q.b,Math.cos(a)*c*r,y+e*r,Math.sin(a)*c*r,.0075,.005,.0065,0,a,a,j); } };
   const swirl=(y,r,col,n)=>{ for(let i=0;i<n;i++){ const q=r*(1-i/n*.8); p.tor('gloss',col,0,y+i*r*.42,0,q*.55,q*.5,Math.PI/2+.09,i*1.3); } p.cyl('gloss',col,0,y+n*r*.42+r*.1,0,r*.2,r*.55,{r2:.0008,s:10,rz:.25}); };
+  if((m.g||m.wrap)&&window.SHOPSHELF) return SHOPSHELF.good(it);
   if(it.here&&m.glass&&window.SHOPBAR){ SHOPBAR.glass(p,it,U); return done(F,g); }
   if(m.shape==='clam'&&window.SHOPDINE){ SHOPDINE.clam(p,it,U); return done(F,g); }
   if(m.shape&&window.SHOPFAST&&SHOPFAST.shape(p,it,U)) return done(F,g);
@@ -353,7 +354,7 @@ function carrier(its){ const g=new THREE.Group(), F=Fit(), p=F.at(0,0,0,0), U=g.
   p.box('paint',KRAFT,0,.004,0,D,.008,L).box('paint',KRAFT,0,.11,0,.008,.21,L*.62); for(const s of [-1,1]) p.box('paint',c,s*D/2,.036,0,.004,.07,L).box('paint',c,0,.036,s*L/2,D,.07,.004).box('paint',KRAFT,s*D/4,.036,0,D/2,.066,.004); p.box('paint',c,0,.225,0,.02,.024,L*.62,.008);
   done(F,g); its.forEach((it,i)=>{ const m=item(it); m.position.set(i%2?.054:-.054,.0085,i<2?-.052:.052); m.userData.it=it; g.add(m); }); return g; }
 /* what a hand holds: one thing, a carrier or a bag (SHOPCORE.things) */
-const thing=t=>{ if(t.k==='bag') return bag(t.its); if(t.k==='carrier') return carrier(t.its); if(t.k==='box') return SHOPFAST.boxes(t.its); const m=item(t.its[0]); m.userData.it=t.its[0]; return m; };
+const thing=t=>{ if(t.k==='bag') return bag(t.its); if(t.k==='carrier') return carrier(t.its); if(t.k==='basket') return SHOPSHELF.basket(t.its); if(t.k==='box') return SHOPFAST.boxes(t.its); const m=item(t.its[0]); m.userData.it=t.its[0]; return m; };
 /* an order on the counter, side by side; its lot stands on its base. tray = to eat here */
 function pack(its,tray){ if(tray) return SHOPFAST.tray(its); const T=C.things(its), g=new THREE.Group(), w=T.map(t=>t.k==='box'?.4:.25), all=w.reduce((x,y)=>x+y,0); let x=-all/2; T.forEach((t,i)=>{ const m=thing(t); m.position.x=x+w[i]/2; x+=w[i]; g.add(m); }); return g; }
 /* the tools a layout in a file of its own needs (js/enh/shopfast.js) */

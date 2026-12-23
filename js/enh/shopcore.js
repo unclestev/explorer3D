@@ -140,12 +140,34 @@ TABLE('smoke',/\bbbq|barb[eq]|smoke|\bribs?\b|brisket|\bpit\b|dickey/,'cola itea
 TABLE('diner',/diner|pancake|waffle|breakfast|brunch|\begg|omelet|\bihop\b|dennys|bob evans|cracker barrel|cafe|coffee|sunrise|skillet|griddle|family rest|steak n shake|southern belle/,'coffee tea oj cola water pcake waffle eggs omel ftoast cburger club melt soup fries apple',{style:'diner',woods:[0xb0b4b8,0xc9b08a],uph:[0xb5281f,0x2a8a8a],line:[['grill','grill',1.1],['prep','make',.95],['fry','fryer',.5],['range','range',.7]],pans:'burger'},{apron:0xf2f0ea});
 TABLE('steakh',/steak|chop ?house|\bprime\b|outback|longhorn|roadhouse|seafood|lobster|oyster|\bfish|supper club/,'itea cola water red white lager oldf sirl ribeye ribs salmon shrimp roast caes soup cheesec',{style:'steak',woods:[0x3a2418,0x4a2e1c],uph:[0x5a1f1c,0x3a2a22],line:[['grill','grill',1.2],['oven','oven',1],['prep','make',.9],['range','range',.8],['fry','fryer',.5]],pans:'burger'});
 TABLE('family',null,'cola itea lemon water coffee lager red cburger club roast sirl salmon spag caes wings mozz soup fries choc',{style:'family',woods:[0x8a5a34,0x6e4426,0xa57a50],uph:[0x6a1f1c,0x2f4a3a,0x3a4a66],line:[['grill','grill',1.1],['fry','fryer',.55],['prep','make',.95],['oven','oven',1],['range','range',.8]],pans:'burger'});
+/* shops where you take things off the shelves yourself and pay at the register (owner 2026-12-23, plan phase 5): flow shelf = js/enh/storelife.js,
+   layout shelf = js/enh/shopshelf.js. at = where it is kept (a machine there, or an aisle of js/enh/goods.js); g = the package on the shelf
+   (goods.js), k = its size next to that one; wrap = a package drawn in shopshelf.js; seal = a closed drink: it can go in a bag; dry = nothing you'd eat
+   on the spot */
+const shelf=(at,g,n,i,o)=>Object.assign({id:g,n,i,hold:'bag',at,g,way:'shelf'},o), D1={hold:'cup',seal:1}, X1={dry:1}, self=(at,id,n,i,col,o)=>Object.assign({id,n,i,hold:'cup',ask:'size',at,col,way:'shelf'},o), fresh=(at,id,n,i,shape,food)=>({id,n,i,hold:'bag',at,shape,food,way:'shelf'});
+MENU.gas=[self('coffee','gcof','Coffee','☕',0x3a2114,{hot:1}),self('coffee','gdark','Dark roast coffee','☕',0x24130a,{hot:1}),self('coffee','gdecaf','Decaf coffee','☕',0x4a2c1a,{hot:1}),self('coffee','gcapp','Cappuccino','☕',0xd0a87c,{hot:1}),self('coffee','gcocoa','Hot chocolate','🍫',0x6a3f28,{hot:1}),
+  self('fountain','fcola','Fountain cola','🥤',0x2a120a),self('fountain','flime','Fountain lemon-lime','🥤',0xdfe9c8),self('fountain','flemon','Fountain lemonade','🍋',0xf3e08a),self('fountain','ftea','Fountain iced tea','🧋',0x9a5424),
+  self('slush','sred','Cherry slush','🍒',0xd8283a),self('slush','sblue','Blue raspberry slush','🧊',0x2a7ad8),self('slush','sgreen','Green apple slush','🍏',0x4ab04a),
+  fresh('grill','hdog','Hot dog','🌭','dog',0xb5522e),fresh('grill','taqui','Taquito','🌯','roll',0xc98a3c),fresh('grill','bburr','Breakfast burrito','🌯','burrito',0xe6cfa2),
+  fresh('bakery','glaze','Glazed donut','🍩','donut',0xe8c08a),fresh('bakery','choc','Chocolate donut','🍩','donut',0x5a3220),fresh('bakery','pink','Sprinkle donut','🍩','donut',0xf2a0b8),fresh('bakery','roll','Cinnamon roll','🥐','roll',0xb5722e),
+  {id:'cbar',n:'Chocolate bar',i:'🍫',hold:'bag',at:'candy',wrap:'bar',food:0x7a3a24,way:'shelf'},{id:'nbar',n:'Peanut bar',i:'🥜',hold:'bag',at:'candy',wrap:'bar',food:0xe0902a,way:'shelf'},{id:'gum',n:'Pack of gum',i:'🍬',hold:'bag',at:'candy',wrap:'gum',food:0x3a9a6a,way:'shelf'},{id:'mints',n:'Tin of mints',i:'🍬',hold:'bag',at:'candy',wrap:'tin',food:0x4a8ac0,way:'shelf'},
+  shelf('snacks','chips','Potato chips','🥔'),shelf('snacks','ripple','Ridged chips','🥔'),shelf('snacks','nacho','Nacho chips','🌮'),shelf('snacks','pretzel','Pretzels','🥨'),shelf('snacks','popcorn','Popcorn','🍿'),shelf('snacks','cookies','Cookies','🍪'),shelf('snacks','crackers','Crackers','🍘'),shelf('snacks','granola','Granola bars','🌾'),
+  shelf('drinks','water','Bottled water','💧',Object.assign({col:0xc4e2f0},D1)),shelf('drinks','cola','Bottled cola','🥤',Object.assign({col:0x3a1c16,k:.68},D1)),shelf('drinks','lime','Bottled lemon-lime','🥤',Object.assign({col:0x5aa04a,k:.68},D1)),shelf('drinks','orange','Orange soda','🍊',Object.assign({col:0xe88a30,k:.68},D1)),shelf('drinks','juice','Bottled juice','🧃',Object.assign({col:0xe8a040,k:.72},D1)),
+  {id:'energy',n:'Energy drink',i:'⚡',hold:'cup',seal:1,at:'drinks',wrap:'can',col:0x8ac040,food:0x23262c,way:'shelf'},{id:'canc',n:'Canned coffee',i:'☕',hold:'cup',seal:1,at:'drinks',wrap:'can',col:0xc29468,food:0x7a4c30,way:'shelf'},
+  shelf('cooler','choco','Chocolate milk','🥛',Object.assign({col:0x6a4430,k:.72},D1)),shelf('cooler','milk','Jug of milk','🥛',X1),shelf('cooler','yogurt','Yogurt','🍓'),shelf('cooler','cheese','Cheese','🧀'),shelf('cooler','butter','Butter','🧈',X1),shelf('cooler','eggs','Eggs','🥚',X1),
+  shelf('freezer','icecream','Tub of ice cream','🍨'),shelf('freezer','pizza','Frozen pizza','🍕',X1),shelf('freezer','peasF','Frozen peas','🫛',X1),
+  shelf('canned','soup','Can of soup','🥫',X1),shelf('canned','beans','Can of beans','🥫',X1),shelf('canned','corn','Can of corn','🌽',X1),shelf('canned','sauce','Pasta sauce','🍅',X1),shelf('canned','pasta','Pasta','🍝',X1),shelf('canned','mac','Macaroni','🧀',X1),
+  shelf('breakfast','hoops','Cereal hoops','🥣'),shelf('breakfast','flakes','Cereal flakes','🥣'),shelf('breakfast','oats','Oats','🌾',X1),shelf('breakfast','bread','Loaf of bread','🍞'),shelf('breakfast','peanut','Peanut butter','🥜',X1),shelf('breakfast','jam','Jam','🍓',X1),
+  shelf('household','towels','Paper towels','🧻',X1),shelf('household','tissue','Tissues','🧻',X1),shelf('household','dish','Dish soap','🧴',X1),shelf('household','suds','Laundry soap','🧺',X1),shelf('household','bleach','Cleaner','🧽',X1)];
+PROFILES.gas={types:['gas'],layout:'shelf',flow:'shelf',menu:MENU.gas,shirt:0x2c3038,apron:null,straw:0xd8322a,hi:['Hi there!','Hello! Let me know if you need anything.','Hi, welcome in!'],
+  boards:[['DRINKS',m=>m.hold==='cup'],['HOT & FRESH',m=>/grill|bakery/.test(m.at)],['ON THE SHELVES',m=>m.hold!=='cup'&&!/grill|bakery/.test(m.at)]]};
 const HI=['Hi there! What can I get for you?','Hello! What would you like?','Hi! What are you having today?'];
 for(const k in PROFILES){ const p=PROFILES[k]; p.id=k; if(!p.hi) p.hi=HI; }
 /* the profile for a business: its type, then its name ("Taco Bell" is Mexican, a name that says nothing sells burgers) */
 const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f\u2019'`.]/g,'').toLowerCase();
 const profileOf=(type,name,sub)=>{ const L=Object.values(PROFILES), n=plain(name); if(type==='fast_food') return n&&L.find(p=>p.match&&!p.flow&&p.match.test(n))||PROFILES.burger;
   if(type==='restaurant') return sub==='food_court'?null:n&&L.find(p=>p.match&&p.flow==='table'&&p.match.test(n))||PROFILES.family;
+  if(type==='grocery') return sub==='convenience'?PROFILES.gas:null;
   if(type==='bar') return n&&L.find(p=>p.match&&p.flow==='bar'&&p.match.test(n))||PROFILES[{pub:'pub',biergarten:'taproom',nightclub:'lounge'}[sub]||'bar']; return L.find(p=>p.types.includes(type))||null; };
 /* quick places the map calls a restaurant: you order at a counter there */
 const quick=name=>/^(mcdonalds|burger king|wendys|taco bell|kfc|subway|arbys|popeyes|chick-?fil-?a|chipotle|culvers|sonic drive|dairy queen|jimmy johns|jersey mikes|firehouse subs|portillos|panera|five guys|raising canes|wingstop|little caesars|panda express|white castle|hardees|qdoba|dunkin|noodles (and|&) co|potbelly|fast burrito|dominos|papa johns|papa murphys|taco johns|del taco)\b/.test(plain(name));
@@ -157,8 +179,8 @@ function make(shop,id,o){ const m=find(shop,id); if(!m||m.set) return null; o=o|
   while(F.length<n) F.push(F.length?F[0]:0);
   return {shop,id,m,hold:m.hold,size,flav:F,left:1,here:m.hold==='glass'}; }
 /* to keep in the browser, and back; pal = the shop's colors on the cup or bag, [main, second] */
-const freeze=it=>({s:it.shop,i:it.id,z:it.size,f:it.flav,l:+it.left.toFixed(3),p:it.pal||null});
-const thaw=o=>{ const it=o&&typeof o==='object'?make(o.s,o.i,{size:o.z,flav:Array.isArray(o.f)?o.f:[]}):null; if(!it||!(o.l>0)||it.hold==='glass') return null; it.left=Math.min(1,+o.l); if(Array.isArray(o.p)&&o.p.length===2&&o.p.every(c=>c>=0&&c<=0xffffff)) it.pal=o.p.map(Number); return it; };
+const freeze=it=>({s:it.shop,i:it.id,z:it.size,f:it.flav,l:+it.left.toFixed(3),p:it.pal||null,u:it.un?1:0});
+const thaw=o=>{ const it=o&&typeof o==='object'?make(o.s,o.i,{size:o.z,flav:Array.isArray(o.f)?o.f:[]}):null; if(!it||!(o.l>0)||it.hold==='glass') return null; it.left=Math.min(1,+o.l); if(o.u===1) it.un=true; if(Array.isArray(o.p)&&o.p.length===2&&o.p.every(c=>c>=0&&c<=0xffffff)) it.pal=o.p.map(Number); return it; };
 /* everything one line of the menu puts in your order: a combo is several things */
 const order=(shop,id,o)=>{ const m=find(shop,id); return !m?[]:(m.set||[id]).map(i=>make(shop,i,o)); };
 /* what the staff call out: "medium latte", "double cone, vanilla and chocolate" */
@@ -173,19 +195,21 @@ const say=L=>L.length===1?label(L[0]):L.length===2?(label(L[0])===label(L[1])?'t
 
 /* ---------- carrying ---------- two hands. A drink or a cone is held by itself; two to four drinks stand in a carrier; two or more baked
    things share a bag. things() is what your hands hold, the one you'd eat or drink from first: {k:'one'|'carrier'|'bag', its} */
+/* un = taken off the shelf, not paid for yet: in a shopping basket when there are several; till = it lies on the counter, not in your hands */
+const sealed=i=>!!(i.m&&i.m.seal), group=i=>sealed(i)?'bag':fits(i)?'cup':i.hold;
 const MAX={glass:2,cup:4,bag:8,cone:1,box:3};
-function things(L){ const cone=L.filter(i=>i.hold==='cone'), cups=L.filter(fits), bag=L.filter(i=>i.hold==='bag'), T=cone.map(i=>({k:'one',its:[i]})), box=L.filter(i=>i.hold==='box');
-  if(box.length) T.push({k:'box',its:box}); if(cups.length) T.push({k:cups.length>1?'carrier':'one',its:cups}); if(bag.length) T.push({k:bag.length>1?'bag':'one',its:bag});
+function things(L){ L=L.filter(i=>!i.till); const cone=L.filter(i=>i.hold==='cone'), cups=L.filter(i=>group(i)==='cup'), all=L.filter(i=>group(i)==='bag'), bag=all.filter(i=>!i.un), un=all.filter(i=>i.un), T=cone.map(i=>({k:'one',its:[i]})), box=L.filter(i=>i.hold==='box');
+  if(box.length) T.push({k:'box',its:box}); if(cups.length) T.push({k:cups.length>1?'carrier':'one',its:cups}); if(bag.length) T.push({k:bag.length>1?'bag':'one',its:bag}); if(un.length) T.push({k:un.length>1?'basket':'one',its:un});
   return T.sort((a,b)=>(a.k!=='one')-(b.k!=='one')); }
 /* the same for several at once (a combo) */
 const roomFor=(L,its)=>{ const H=L.slice(); for(const it of its){ const no=room(H,it); if(no) return no; H.push(it); } return ''; };
 /* '' when there is room for one more thing, else what to tell you */
-function room(L,it){ const kind=fits(it)?'cup':it.hold, n=L.filter(i=>(fits(i)?'cup':i.hold)===kind).length;
+function room(L,it){ const kind=group(it), n=L.filter(i=>group(i)===kind).length;
   if(n>=MAX[kind]) return kind==='glass'?'Two drinks at a time':kind==='cup'?'A carrier holds four':kind==='cone'?'One cone at a time':kind==='box'?'Three pizzas is all you can carry':'The bag is full';
   return things(L.concat(it)).length>2?'You only have two hands':''; }
 /* where it goes in a car with n cup holders: the drinks in the holders, the rest of them in a carrier and the food in its bag on the seat;
    without a seat for it, or a cone, you keep hold of it */
-function inCar(L,n,seat){ const cups=L.filter(fits), holders=cups.slice(0,n), rest=cups.slice(n), food=L.filter(i=>i.hold==='bag'), box=L.filter(i=>i.hold==='box');
+function inCar(L,n,seat){ const cups=L.filter(fits), holders=cups.slice(0,n), over=cups.slice(n), rest=over.filter(i=>!sealed(i)), food=L.filter(i=>i.hold==='bag').concat(over.filter(sealed)), box=L.filter(i=>i.hold==='box');
   return {holders,carrier:seat?rest:[],bag:seat?food:[],box:seat?box:[],kept:L.filter(i=>i.hold==='cone').concat(seat?[]:rest.concat(food,box))}; }
 
 /* how it's made: [station, seconds, sound] in order. Stations are places behind the counter (js/enh/shopfit.js) */
@@ -200,6 +224,7 @@ const WAYS={
   /* the bar: a clean glass, then whatever goes in it; food comes from the kitchen through the hatch */
   tap:()=>[['glass',.8,'clink'],['tap',3.2,'pour']], wine:()=>[['glass',.8,'clink'],['wine',2.2,'pour']], shake:()=>[['glass',.7,'clink'],['spirits',1.3,'pour'],['well',2.4,'shake']], stir:()=>[['glass',.7,'clink'],['spirits',1.4,'pour'],['well',1.5,'ice']], neat:()=>[['glass',.7,'clink'],['spirits',1.7,'pour']],
   cook:it=>[[it.m.fire||'prep',3.4,/grill|fry|wok|range/.test(it.m.fire)?'sizzle':'paper']],
+  shelf:()=>[['reg',.8,'beep']],
   gun:()=>[['glass',.7,'clink'],['well',2,'ice']], pass:()=>[['pass',1.4,'paper']],
   soda:()=>[['drink',2.1,'ice']], fshake:()=>[['shake',2.7,'soft']] };
 const recipe=it=>WAYS[it.m.way](it).concat([['pick',.8,'cup']]);
@@ -220,6 +245,7 @@ function meal(shop,R,stay){ const p=PROFILES[shop]; if(p.flow==='table'){ const 
 
 /* ---------- the line ---------- first come, first served, you included */
 function newLine(){ const q=[]; return {q,
+  front(id){ this.leave(id); q.unshift(id); },   /* served before the others: he stands at the register, they don't */
   join(id){ if(!q.includes(id)) q.push(id); return q.indexOf(id); }, leave(id){ const i=q.indexOf(id); if(i>=0) q.splice(i,1); return i>=0; }, pos:id=>q.indexOf(id), get length(){ return q.length; }, first:()=>q[0]}; }
 
 /* ---------- finding the way ---------- a grid of c-metre squares; ok[k] 1 = you can stand there */

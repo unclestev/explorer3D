@@ -10,21 +10,23 @@
 'use strict';
 const C=window.SHOPCORE, KEY='ydCarry', clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>{ t=clamp(t,0,1); return t*t*(3-2*t); };
 const UP=new THREE.Vector3(0,1,0), V1=new THREE.Vector3();
-const H={list:[],sel:null,sip:0,took:false,fp:null,cab:null,car:null,re:true,told:'',mn:0,tk:0}, low=it=>it.m.n.toLowerCase(), eats=it=>it.hold!=='cup'&&it.hold!=='glass';
+const H={list:[],sel:null,sip:0,took:false,fp:null,cab:null,car:null,re:true,told:'',mn:0,tk:0}, low=it=>it.m.n.toLowerCase(), ready=it=>!it.un&&!it.till&&!it.m.dry, eats=it=>it.hold!=='cup'&&it.hold!=='glass';
 try{ const a=JSON.parse(localStorage.getItem(KEY)||'[]'); if(Array.isArray(a)) for(const o of a.slice(0,12)){ const it=C.thaw(o); if(it&&!C.room(H.list,it)) H.list.push(it); } }catch(e){}
 const save=()=>{ try{ if(H.list.length) localStorage.setItem(KEY,JSON.stringify(H.list.map(C.freeze))); else localStorage.removeItem(KEY); }catch(e){} };
 const say=(t,ms)=>{ if(typeof toast==='function') toast(t,ms||2200); };
 function changed(){ save(); H.re=true; draw(); dirty=true; }
 /* the one you'd sip or eat next: what you picked, else the first thing in your hands */
-const cur=()=>{ if(H.sel&&H.list.includes(H.sel)) return H.sel; const T=C.things(H.list); return T.length?T[0].its[0]:null; };
+const cur=()=>{ if(H.sel&&H.list.includes(H.sel)&&!H.sel.till) return H.sel; const T=C.things(H.list).flatMap(t=>t.its); return T.find(ready)||T[0]||null; };
 function add(its){ let n=0; for(const it of its) if(!C.room(H.list,it)){ H.list.push(it); n++; } H.sip=0; changed(); return n; }
 /* eating at a table where you order at the counter (js/enh/shopseat.js): tray() = you carry one, tray(on,pal); at(f) = in your seat, f takes the bite */
 function tray(on,pal){ if(on===undefined) return !!H.tray; if(!!on===!!H.tray) return !!on; H.tray=on?{pal}:null; H.slots=H.list.slice(); H.sip=0; H.re=true; draw(); dirty=true; return !!on; }
 /* everything that has a place on the tray or table, also what is eaten: the rest doesn't move over */
 const slots=fresh=>{ if(fresh||!H.slots) H.slots=[]; for(const i of H.list) if(!H.slots.includes(i)) H.slots.push(i); return H.slots; };
+/* things from a shop's shelves (js/enh/storelife.js): not paid for yet (un), on the counter (till); back(L) = they go back on the shelf */
+const back=L=>{ H.list=H.list.filter(i=>!L.includes(i)); if(L.includes(H.sel)) H.sel=null; H.sip=0; changed(); };
 function drop(it){ const i=H.list.indexOf(it); if(i>=0) H.list.splice(i,1); if(H.sel===it) H.sel=null; H.sip=0; changed(); }
-function sip(it){ if(H.at) return H.at(it); it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; draw(); dirty=true; return true; }
-function toss(it){ it=it&&it.hold?it:cur(); if(!it) return false; const n=low(it); drop(it); say('Threw away your '+n+'.',1800); return true; }
+function sip(it){ if(H.at) return H.at(it); it=it&&it.hold?it:cur(); if(!it||H.sip>0||mode!=='walk'&&mode!=='car') return false; if(it.un){ say('You haven\'t paid for your '+low(it)+' yet.'); return false; } if(it.m.dry){ say('Your '+low(it)+' is for at home.'); return false; } H.sel=it; H.sip=mode==='car'?.7:1.7; H.took=false; draw(); dirty=true; return true; }
+function toss(it){ it=it&&it.hold?it:cur(); if(!it||it.till) return false; const n=low(it); if(it.un){ back([it]); say('You put the '+n+' back.',1800); return true; } drop(it); say('Threw away your '+n+'.',1800); return true; }
 /* at a bar (js/enh/barlife.js): a sip or bite of what stands in front of you, in your hand only for that; table(on): your own things are put
    down while you sit */
 function taste(it,bite,then){ if(H.sip>0||mode!=='walk') return false; H.g={it,bite,then}; H.sel=it; H.sip=1.7; H.took=false; dirty=true; return true; }
@@ -37,7 +39,7 @@ function sipTick(dt){ if(!(H.sip>0)) return false; const it=H.sel; if(!it||!H.li
 const sipK=()=>H.sip>0?ease(Math.min((1.7-H.sip)/.5,H.sip/.45)):0, tilt=it=>it.hold==='glass'||it.here&&it.m.glass?.45+.55*(1-it.left):it.hold==='cup'?(it.m.hot?.75:.3):it.hold==='bag'?.5:.35;
 
 /* ---------- the chip (on foot) and the list ---------- */
-const css=document.createElement('style'); css.textContent=`#shopChip{position:fixed;left:12px;bottom:calc(var(--sb,10px) + var(--ctl-h,120px) + var(--gap,10px));z-index:32;display:none;align-items:center;gap:7px;padding:6px 7px;border-radius:14px;background:rgba(20,24,32,.88);color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+const css=document.createElement('style'); css.textContent=`#shopChip{position:fixed;left:12px;bottom:calc(var(--sb,10px) + var(--ctl-h,120px) + var(--gap,10px) + var(--up,0px));z-index:32;display:none;align-items:center;gap:7px;padding:6px 7px;border-radius:14px;background:rgba(20,24,32,.88);color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 #shopChip button,#carryList button{font:600 14px system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:10px;background:#3b4453;color:#fff;touch-action:manipulation;cursor:pointer}
 #shopChip .w{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #carryList{position:fixed;left:50%;bottom:calc(var(--sb,10px) + 4px);transform:translateX(-50%);z-index:60;width:min(460px,94vw);max-height:min(62vh,560px);overflow:auto;display:none;box-sizing:border-box;padding:14px;border-radius:18px;background:rgba(24,22,24,.94);color:#fbf6ee;font:500 15px/1.3 system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.5);touch-action:pan-y}
@@ -47,10 +49,12 @@ const mkEl=(t,id)=>{ const e=document.createElement(t); if(id) e.id=id; return e
 for(const e of [chip,box]) for(const n of ['pointerdown','touchstart','wheel']) e.addEventListener(n,ev=>ev.stopPropagation(),{passive:true});
 const btn=(t,f,l)=>{ const e=mkEl('button'); e.textContent=t; e.setAttribute('aria-label',l||t); e.onclick=()=>{ e.blur(); f(); }; return e; };
 let open=false;
+/* a wide button in the middle (js/enh/playkit.js) would lie over it: then it sits above that */
+let upT=0, up=0; function clear(dt){ if((upT-=dt)>0||chip.style.display==='none') return; upT=.2; const bar=document.getElementById('playBar'), a=chip.getBoundingClientRect(); let u=0; if(bar) for(const b of bar.querySelectorAll('button,#playHud')){ const r=b.getBoundingClientRect(); if(r.width&&r.left<a.right+6&&r.right>a.left&&r.top<innerHeight-10) u=Math.max(u,(parseFloat(getComputedStyle(chip).bottom)-up)*-1+innerHeight-r.top+8); } u=Math.round(Math.max(0,u)); if(u!==up){ up=u; chip.style.setProperty('--up',u+'px'); } }
 function draw(){ const it=cur(), n=H.list.length; chip.style.display=it&&mode==='walk'&&!H.table?'flex':'none'; if(!n) open=false; box.style.display=open?'block':'none'; if(!it) return;
-  const k=it.m.i+it.m.n+n; if(chip.dataset.k!==k){ chip.dataset.k=k; chip.textContent=''; const w=btn('',()=>show(true),'What you carry: '+n+(n===1?' thing':' things')), s=mkEl('span'); w.className='w'; w.append(it.m.i); s.textContent=' '+it.m.n; w.append(s,n>1?' +'+(n-1):''); chip.append(w,btn(eats(it)?'Eat':'Sip',()=>sip())); if(n===1) chip.append(btn('🗑',()=>toss(),'Throw away')); }
-  if(open){ box.textContent=''; const hd=mkEl('div'), b=mkEl('b'); hd.className='hd'; b.textContent='What you bought'; hd.append(b,btn('Close',()=>show(false))); box.append(hd);
-    for(const q of H.list){ const r=mkEl('div'), s=mkEl('span'), l=mkEl('i'), t=C.label(q); r.className='it'; s.textContent=q.m.i+' '+t.charAt(0).toUpperCase()+t.slice(1); l.style.setProperty('--l',Math.round(q.left*100)+'%'); s.append(l); r.append(s,btn(eats(q)?'Eat':'Sip',()=>sip(q),(eats(q)?'Eat ':'Sip ')+t),btn('🗑',()=>toss(q),'Throw away '+t)); box.append(r); } } }
+  const k=it.m.i+it.m.n+n+(it.un?'u':''); if(chip.dataset.k!==k){ chip.dataset.k=k; chip.textContent=''; const w=btn('',()=>show(true),'What you carry: '+n+(n===1?' thing':' things')), s=mkEl('span'); w.className='w'; w.append(it.m.i); s.textContent=' '+it.m.n; w.append(s,n>1?' +'+(n-1):''); chip.append(w); if(ready(it)) chip.append(btn(eats(it)?'Eat':'Sip',()=>sip())); if(n===1) chip.append(it.un?btn('Put back',()=>toss()):btn('🗑',()=>toss(),'Throw away')); }
+  if(open){ box.textContent=''; const hd=mkEl('div'), b=mkEl('b'); hd.className='hd'; b.textContent=H.list.some(i=>i.un)?'What you have':'What you bought'; hd.append(b,btn('Close',()=>show(false))); box.append(hd);
+    for(const q of H.list.filter(i=>!i.till)){ const r=mkEl('div'), s=mkEl('span'), l=mkEl('i'), t=C.label(q); r.className='it'; s.textContent=q.m.i+' '+t.charAt(0).toUpperCase()+t.slice(1); l.style.setProperty('--l',Math.round(q.left*100)+'%'); if(!q.un) s.append(l); r.append(s); if(ready(q)) r.append(btn(eats(q)?'Eat':'Sip',()=>sip(q),(eats(q)?'Eat ':'Sip ')+t)); r.append(q.un?btn('Put back',()=>toss(q),'Put back '+t):btn('🗑',()=>toss(q),'Throw away '+t)); box.append(r); } } }
 function show(on){ open=!!on&&H.list.length>0; draw(); return open; }
 
 /* ---------- in your hands ---------- */
@@ -61,7 +65,7 @@ const sweep=use=>{ for(const [k,m] of MESH) if(!use.has(k)){ free(m); MESH.delet
 /* which thing is in which hand: {R,L,up,sling}. A kind of thing stays in the hand that took it, also when the bag gets down to its last cookie.
    What you sip or eat goes up in the hand that holds it (up); out of a bag or carrier, that hand takes it and the rest slides to the crook
    of its arm (sling) */
-const kind=t=>C.fits(t.its[0])?'cup':t.its[0].hold, SIDE={};
+const kind=t=>t.its[0].un&&(t.k==='basket'||!C.fits(t.its[0])||t.its[0].m.seal)?'basket':t.its[0].m.seal?'bag':C.fits(t.its[0])?'cup':t.its[0].hold, SIDE={};
 function hands(){ const T=C.things(H.list), it=H.sip>0?H.sel:null, o={R:null,L:null,up:null,sling:null}; if(H.table){ if(H.g&&H.sip>0){ o.R={k:H.g.bite?'bite':'one',its:[H.g.it]}; o.up='R'; } for(const i of H.list) if(i.hold==='cone'&&!(H.g&&H.g.it===i)) o[o.R?'L':'R']={k:'one',its:[i]}; return o; }
   if(H.tray){ if(it){ o.R={k:'one',its:[it]}; o.up='R'; } o.tray={k:'tray',its:H.list.filter(i=>i!==it)}; return o; } for(const k in SIDE) if(!T.some(t=>kind(t)===k)) delete SIDE[k];
   for(const t of T){ const k=kind(t); if(!SIDE[k]) SIDE[k]=Object.values(SIDE).includes('R')?'L':'R'; o[SIDE[k]]=t; }
@@ -123,12 +127,12 @@ function well(cab,x,z,miss,from){ cab.G.updateWorldMatrix(true,true); const o=ca
 function hookTap(){ const K=window.COCKPIT; if(!K||!K.tapKey||K.tapKey.shop) return; const f=K.tapKey, g=function(e){ try{ if(H.car&&K.cab&&mode==='car'&&e&&e.clientX!=null){ const r=new THREE.Raycaster(), cam=K.cab.cam; cam.updateMatrixWorld(); r.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam); const h=r.intersectObject(H.car,true)[0];
       if(h){ let o=h.object; while(o&&!o.userData.tap&&!o.userData.it) o=o.parent; const it=o&&(o.userData.it||o.userData.tap); if(it){ it==='list'?show(true):o.parent!==H.car?show(true):sip(it); return true; } } } }catch(err){} return f.apply(this,arguments); }; g.shop=true; K.tapKey=g; }
 
-FRAME_HOOKS.push(function carryFrame(dt){ dt=Math.min(dt||.016,.05); try{
+FRAME_HOOKS.push(function carryFrame(dt){ dt=Math.min(dt||.016,.05); try{ clear(dt);
     if(!H.list.length&&!H.g&&!H.tray){ if(MESH.size||H.car||H.fp&&H.fp.group.visible){ sweep(new Set()); clearCar(); hideFp(); H.told=''; return true; } return false; }
     if(!window.SHOPFIT||!window.WALK||!window.PEOPLE) return false; const mv=sipTick(dt); if(!H.list.length&&!H.g&&!H.tray) return true;
     if(mode==='car') return inCar()||mv; if(H.car) clearCar(); if(mode!=='walk'){ hideFp(); for(const m of MESH.values()) m.visible=false; return mv; }
     return onFoot(dt,mv); }catch(e){ if(!H.warned){ H.warned=true; console.warn('carry',e); } return false; } });
 const pm=window.onModeChange; window.onModeChange=(m,was)=>{ if(pm) pm(m,was); H.sip=0; if(m!=='walk') tray(false); if(m!=='car') H.told=''; show(false); };
 draw();
-window.CARRY={get list(){ return H.list; },add,taste,table,tray,slots,at:f=>{ H.at=f; },finish:drop,holding:cur,sip,toss,open:()=>show(!open),HOLDERS,SEAT,well,state:H};
+window.CARRY={get list(){ return H.list; },add,taste,table,tray,slots,at:f=>{ H.at=f; },finish:drop,holding:cur,sip,toss,open:()=>show(!open),back,refresh:changed,HOLDERS,SEAT,well,state:H};
 })();

@@ -84,7 +84,7 @@ function box(Z,x,y,z,w,h,d,art,side,tw){ const c=CELL[art], S=side||avg(ART[art]
   Z.quad(T(-w2,0,0),T(w2,0,0),T(w2,h,0),T(-w2,h,0),[sa,0,ca],c,WHITE,.84,1); Z.quad(T(w2,0,0),T(w2,0,-d),T(w2,h,-d),T(w2,h,0),[ca,0,-sa],BLANK,S,.5,.72); Z.quad(T(-w2,0,-d),T(-w2,0,0),T(-w2,h,0),T(-w2,h,-d),[-ca,0,sa],BLANK,S,.5,.72);
   Z.quad(T(-w2,h,0),T(w2,h,0),T(w2,h,-d),T(-w2,h,-d),[0,1,0],BLANK,S,1.05,.8); }
 /* something round: rings [radius, height, colour or null for the label] from the foot up; only the half you can see */
-function turned(Z,x,y,z,rings,art,sx,seg){ const c=art?CELL[art]:BLANK, M=seg||6; sx=sx||1; const lab=rings.filter(r=>!r[2]).map(r=>r[1]), l0=Math.min(...lab), l1=Math.max(...lab)||1;
+function turned(Z,x,y,z,rings,art,sx,seg){ if(Z.mid==null) Z.mid=z-rings.R; const c=art?CELL[art]:BLANK, M=seg||6; sx=sx||1; const lab=rings.filter(r=>!r[2]).map(r=>r[1]), l0=Math.min(...lab), l1=Math.max(...lab)||1;
   for(let i=0;i+1<rings.length;i++){ const A=rings[i], B=rings[i+1], isL=!A[2]&&!B[2], col=isL?WHITE:rgb(A[2]||B[2]); const sl=(A[0]-B[0])/(Math.hypot(A[0]-B[0],B[1]-A[1])||1);
     for(let k=0;k<M;k++){ const t0=(k/M-.5)*Math.PI, t1=((k+1)/M-.5)*Math.PI, P=(r,t)=>[x+Math.sin(t)*r[0]*sx,y+r[1],z-rings.R+Math.cos(t)*r[0]], Nn=t=>[Math.sin(t)*.95,sl,Math.cos(t)*.95], K=t=>.5+.52*Math.cos(t-.25);
       const V=(r,t,u)=>{ Z.v(P(r,t),Nn(t),isL?c:BLANK,u,isL?(r[1]-l0)/(l1-l0||1):.5,col,K(t)); }; const u0=k/M, u1=(k+1)/M; V(A,t0,u0); V(A,t1,u1); V(B,t1,u1); V(A,t0,u0); V(B,t1,u1); V(B,t0,u0); } }
@@ -115,7 +115,7 @@ const bx=(k,w,h,d,st)=>pr(k,w,h,st||1,(Z,x,y,z,R)=>box(Z,x,y,z,w,h,d,k,null,(R()
 const tn=(k,r,h,mk,st,sx)=>{ ROUND[k]=.52; pr(k,2*r*(sx||1),h,st||1,(Z,x,y,z)=>turned(Z,x,y,z,mk,k,sx),Math.PI*r*(sx||1)/h/labH(mk,h)); };
 /* the part of its height the label covers */
 const labH=(mk,h)=>{ const y=mk.filter(q=>!q[2]).map(q=>q[1]); return (Math.max(...y)-Math.min(...y))/h; };
-const bg=(k,w,h,d,lean)=>{ ROUND[k]=.7; pr(k,w,h,1,(Z,x,y,z,R)=>bag(Z,x+(R()-.5)*.01,y,z,w,h*(.97+R()*.05),d,k,lean==null?.05:lean)); };
+const BAGS={}, bg=(k,w,h,d,lean)=>{ BAGS[k]=[w,h,d]; ROUND[k]=.7; pr(k,w,h,1,(Z,x,y,z,R)=>bag(Z,x+(R()-.5)*.01,y,z,w,h*(.97+R()*.05),d,k,lean==null?.05:lean)); };
 for(const k of ['hoops','flakes','oats','bran','berry']) bx(k,.195,.29,.075);
 for(const k of ['soup','beans','corn','peas','tomato']) tn(k,.038,.112,can(.038,.112),3); tn('peaches',.05,.118,can(.05,.118),2);
 tn('sauce',.042,.17,jar(.042,.17,0xc8a040)); tn('salsa',.045,.135,jar(.045,.135,0x2a2a2a),2); tn('jam',.036,.115,jar(.036,.115,0xe8e4da),2); tn('peanut',.044,.145,jar(.044,.145,0xb0402a),2);
@@ -240,5 +240,10 @@ function signs(g,list,hex){ if(!list.length) return null; const n=Math.min(64,li
 
 /* made ready before the first shop, in small steps (finish.js runs them one at a time): the labels, the shapes a few at a time, then the pictures */
 const prep=[sheet]; for(let i=0;i<BAYS.length;i+=8) prep.push(()=>{ for(let j=i;j<Math.min(i+8,BAYS.length);j++) geo(j); }); prep.push(mats);
-window.GOODS={prep,CAT,SIGN,pick,crate,mesh,signs,tick,drop,BAYS,ID,D0,W0,CL,CD,geo,cur:()=>CUR,stats:()=>CUR&&{bays:CUR.list.length,far:CUR.far.count,near:[...CUR.near.values()].reduce((a,m)=>a+m.count,0),kinds:[...CUR.near.values()].filter(m=>m.count).length,tris:[...CUR.near].reduce((a,[b,m])=>a+m.count*geo(b).attributes.position.count/3,0)|0}};
+/* one package by itself, to hold (js/enh/shopshelf.js): what stands on the shelf is only its front half, so here it gets its back too. The middle of its foot is at 0 */
+const ONE={}; function one(k){ if(ONE[k]) return ONE[k]; const Z=Pen(), B=BAGS[k]; if(B){ /* a pillow, upright, without the sides that hide the gap behind it on the shelf */ bag(Z,0,0,0,B[0],B[1],B[2],k,0); Z.p.length-=36; Z.n.length-=36; Z.c.length-=36; Z.t.length-=24; } else PR[k].f(Z,0,0,0,()=>.5); const n=Z.p.length; let x0=9,x1=-9,y1=0,z0=9; for(let i=0;i<n;i+=3){ x0=Math.min(x0,Z.p[i]); x1=Math.max(x1,Z.p[i]); y1=Math.max(y1,Z.p[i+1]); z0=Math.min(z0,Z.p[i+2]); }
+  const cx=(x0+x1)/2, half=!B&&(ROUND[k]===.52||ROUND[k]===.56), cz=B?-B[2]/2:half?Z.mid:z0/2; for(let i=0;i<n;i+=3){ Z.p[i]-=cx; Z.p[i+2]-=cz; } for(let i=0;i<n;i+=3){ Z.p.push(-Z.p[i],Z.p[i+1],-Z.p[i+2]); Z.n.push(-Z.n[i],Z.n[i+1],-Z.n[i+2]); Z.c.push(Z.c[i],Z.c[i+1],Z.c[i+2]); } Z.t.push(...Z.t.slice(0));
+  return ONE[k]={g:Z.geo(),w:x1-x0,h:y1,d:B?B[2]:half?-2*Z.mid:-z0}; }
+let HELD=null; const heldMat=()=>{ if(!HELD){ HELD=new THREE.MeshLambertMaterial({map:sheet(),vertexColors:true,color:0xb6b6b6,emissive:0x545454,side:THREE.DoubleSide}); HELD.onBeforeCompile=s=>{ s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;'); }; HELD.customProgramCacheKey=()=>'ydGoodsH'; } return HELD; };
+window.GOODS={one,heldMat,has:k=>!!PR[k],prep,CAT,SIGN,pick,crate,mesh,signs,tick,drop,BAYS,ID,D0,W0,CL,CD,geo,cur:()=>CUR,stats:()=>CUR&&{bays:CUR.list.length,far:CUR.far.count,near:[...CUR.near.values()].reduce((a,m)=>a+m.count,0),kinds:[...CUR.near.values()].filter(m=>m.count).length,tris:[...CUR.near].reduce((a,[b,m])=>a+m.count*geo(b).attributes.position.count/3,0)|0}};
 })();

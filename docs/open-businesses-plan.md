@@ -71,6 +71,7 @@ Counts are the 2026-12-03 map count round Yorkville and Oswego. Each phase is fi
 
 **Phase 5: buying off the shelves (about 100).** Gas station shops and convenience stores first (coffee, fountain drinks, snacks), then grocery, liquor, pharmacy, hardware, clothing, books, florist and the rest; last the Meijer and Walmart stores, which have their own room code (`stores.js`).
 *Done when:* pick up goods, a cashier rings them up and bags them.
+*In three parts:* 1. gas stations and convenience stores (built 2026-12-23); 2. the other stores; 3. Meijer and Walmart.
 
 **Phase 6: service businesses (about 150, offices included).** Salon and barber (a haircut that changes your player's hair), bank, clinic, post office, laundry, repair shop, offices: staff at work and somebody who helps you.
 
