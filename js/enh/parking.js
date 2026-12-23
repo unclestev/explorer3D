@@ -97,6 +97,9 @@ function draw(){ sortGreen(); safe('parking draw',()=>{ const s=map.getSource('p
 
 /* ---------- stall lines ---------- */
 const SW=2.75, SD=5.4, AH=3.2, AISLE=6.6;                         // stall width / depth, half an aisle, a full aisle (m)
+/* half a lane's width to the middle of its curb (roads.js: a 4.5 m lane, a .15 m curb outside it). The lot's curb along a lane runs exactly there, so
+   where the lot's curb ends and the lane's own goes on, nobody can tell (owner 2026-12-23: a curb that stopped and went on beside itself) */
+const LANE=2.325;
 function* stallJob(){                                            // spread over frames by the tick below (a few ms at a time)
   const t0=performance.now(), R=650, org=P.org&&meters(P.org[1],P.org[0],S.lat,S.lng)<60?P.org:(P.org=[S.lng,S.lat]), lat0=org[1], lng0=org[0], kx=111320*Math.cos(lat0*Math.PI/180), ky=111320;
   const L=(lng,lat)=>[(lng-lng0)*kx,(lat-lat0)*ky], G=(x,y)=>[+(lng0+x/kx).toFixed(7),+(lat0+y/ky).toFixed(7)];
@@ -199,7 +202,7 @@ function* stallJob(){                                            // spread over 
     const rs=map.getSource('roads-smooth'), fs=rs&&rs._data&&rs._data.features||[]; let nf2=0;
     for(const f of fs){ if(++nf2%300===0) yield; const c=(f.properties||{}).class||'', h=/link/.test(c)?HW.minor:HW[c]; if(!h) continue; const l=f.geometry&&f.geometry.coordinates; if(!l) continue;
       for(let i=1;i<l.length;i++){ const a=L(l[i-1][0],l[i-1][1]), b=L(l[i][0],l[i][1]); if(Math.min(Math.abs(a[0]),Math.abs(b[0]))>R+30||Math.min(Math.abs(a[1]),Math.abs(b[1]))>R+30) continue;
-        const len=Math.hypot(b[0]-a[0],b[1]-a[1]); if(len>.2) DS.push({a,b,len,half:h}); } } }
+        const len=Math.hypot(b[0]-a[0],b[1]-a[1]); if(len>.02) DS.push({a,b,len,half:h,lane:/service|track/.test(c)}); } } }
   yield; const DG=seg(DS), onRoad=(x,y)=>near(DG,x,y,0);
   for(const lot of lots){ yield; const r=lot.r; let A=0; for(let i=1;i<r.length;i++) A+=r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1]; const sg=A>0?1:-1;
     const gap=(x,y,nx,ny)=>{ if(onRoad(x,y)) return null; for(let t=.3;t<=4.5;t+=.3){ const X=x+nx*t, Y=y+ny*t;
@@ -229,7 +232,9 @@ function* stallJob(){                                            // spread over 
   // 1. along the aisles
   if(window.LOTSHAPE) LOTSHAPE.align(runsA,SW,2*AH+7,2*(AH+SD)+7); yield;   // back-to-back rows share one set of stall lines
   let nA=0;
-  for(const s of runsA){ if(s.len<SW*2+1||Math.hypot((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)>R) continue; if(++nA%3===0) yield;
+  const bare=s=>{ if(lotAt((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)) return; const w=LANE-.1, ux=(s.b[0]-s.a[0])/s.len*w, uy=(s.b[1]-s.a[1])/s.len*w, c=[[s.a[0]-uy,s.a[1]+ux],[s.a[0]+uy,s.a[1]-ux],[s.b[0]+uy,s.b[1]-ux],[s.b[0]-uy,s.b[1]+ux]]; c.push(c[0]); pads.push(c); };   /* an aisle with no lot in the map and no room for stalls: just the lane, so that it gets a curb like any other */
+  for(const s of runsA){ if(Math.hypot((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)<=R&&s.len<SW*2+1) bare(s);
+    if(s.len<SW*2+1||Math.hypot((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)>R) continue; if(++nA%3===0) yield;
     const ux=(s.b[0]-s.a[0])/s.len, uy=(s.b[1]-s.a[1])/s.len, mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2];
     const lot=lotAt(mid[0],mid[1]); if(lot) lot.aisle=true;
     /* the lines cross the aisle at t metres along it: every SW metres of the group's direction G0, square to G0 */
@@ -257,7 +262,7 @@ function* stallJob(){                                            // spread over 
             quads.push([prevP,prevQ,q,p,prevP]); }
           prevOk=true; prevQ=q; prevP=p; prevB=e.b; prevX=e.st==='x'; last={p,q}; if(!run) run=last; } else { prevOk=false; endRun(); } }
       endRun(); }
-    if(any&&!lot){ const w=AH+SD+.3, c=[[-w,-.4],[w,-.4],[w,s.len+.4],[-w,s.len+.4]].map(([o,t])=>[s.a[0]+ux*t+nx*o,s.a[1]+uy*t+ny*o]); c.push(c[0]); pads.push(c); } }
+    if(any&&!lot){ const w=AH+SD+.3, c=[[-w,-.4],[w,-.4],[w,s.len+.4],[-w,s.len+.4]].map(([o,t])=>[s.a[0]+ux*t+nx*o,s.a[1]+uy*t+ny*o]); c.push(c[0]); pads.push(c); } else if(!any) bare(s); }
   // 2. lots with no aisle in the map: rows along the long side
   for(const lot of lots){ if(lot.aisle) continue; const r=lot.r.slice(0,-1); if(r.length<3) continue; yield;
     let best=null;
@@ -277,27 +282,34 @@ function* stallJob(){                                            // spread over 
   headEnd(); yield;
   /* pavement, grass and curbs from one line (js/enh/lotshape.js), a 64 m tile at a time: the lots and the asphalt added above, off
      which the islands (mapped ones, holes in the outline, and row ends) are cut. The whole answer is swapped in at once. */
-  const SH=window.LOTSHAPE, pave=[], grass=[], curbs=[], done=[], tiles=P.tiles, keep=new Map(), cset=new Set(), CK=(x,y)=>(Math.floor(x/.5)+20000)*40000+Math.floor(y/.5)+20000;   /* tiles whose surroundings didn't change since the last run are taken as they were */
-  if(SH){ const cells=new Map(), put=(k,r,rs)=>{ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of r){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } const m=SH.PAD, make=k==='paved';
+  const SH=window.LOTSHAPE, pave=[], grass=[], curbs=[], done=[], tiles=P.tiles, keep=new Map();   /* tiles whose surroundings didn't change since the last run are taken as they were */
+  let np=0; if(SH){ const cells=new Map(), put=(k,r,rs)=>{ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of r){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } const m=SH.PAD, make=k==='paved';
       for(let i=Math.floor((x0-m)/SH.T);i<=Math.floor((x1+m)/SH.T);i++) for(let j=Math.floor((y0-m)/SH.T);j<=Math.floor((y1+m)/SH.T);j++){ const c=i+','+j; let o=cells.get(c); if(!o){ if(!make) continue; cells.set(c,o={i,j,paved:[],stalls:[],green:[],roads:[]}); } o[k].push(rs?Object.assign(r.slice(),{rings:rs}):r); } };
-    let np=0; for(const l of lots){ put('paved',l.r); done.push(l.pl); } for(const r of pads) put('paved',r); yield; for(const r of quads){ put('paved',r); if(++np%200===0) yield; }
+    for(const l of lots){ put('paved',l.r); done.push(l.pl); } for(const r of pads) put('paved',r); yield; for(const r of quads){ put('paved',r); if(++np%200===0) yield; }
     for(const r of quads){ put('stalls',r); if(++np%200===0) yield; }
     for(const l of lots) for(const h of l.holes) put('green',h); for(const o of greens) put('green',o.r,o.rings); for(const r of isl) put('green',r); yield;
     const road=(s,half)=>{ const m=half+SH.PAD; for(let i=Math.floor((Math.min(s.a[0],s.b[0])-m)/SH.T);i<=Math.floor((Math.max(s.a[0],s.b[0])+m)/SH.T);i++) for(let j=Math.floor((Math.min(s.a[1],s.b[1])-m)/SH.T);j<=Math.floor((Math.max(s.a[1],s.b[1])+m)/SH.T);j++){ const o=cells.get(i+','+j); if(o) o.roads.push({a:s.a,b:s.b,half}); } };
-    for(const s of DS){ road(s,s.half+.2);        /* the curb stands at the outer edge of the lane's own, which roadwear.js covers where the lot is paved up to it (rw-skin) */
- if(++np%300===0) yield; } for(const s of aisles) road(s,2.35);   /* not wider than a lane, or its round end shows past the far side of the lane it joins */
+    for(const s of DS){ road(s,s.lane?LANE:s.half+.2); if(++np%300===0) yield; }   /* lanes: right on the lane's own curb. Streets: under the street's gutter */
+    for(const s of aisles) road(s,LANE);   /* not wider than a lane, or its round end shows past the far side of the lane it joins */
     const ll=r=>r.map(v=>G(v[0],v[1])), F=(type,coordinates)=>({type:'Feature',properties:{},geometry:{type,coordinates}});
     for(const o of [...cells.values()].sort((a,b)=>Math.hypot(a.i+.5,a.j+.5)-Math.hypot(b.i+.5,b.j+.5))){ yield;
       let h=7; const mix=v=>{ h=Math.imul(h^Math.round(v*100),16777619)+(h>>>13)|0; }; for(const k of ['paved','stalls','green']) for(const r of o[k]){ mix(r.length); for(const p of r){ mix(p[0]); mix(p[1]); } if(r.rings) mix(r.rings.length); } for(const s of o.roads){ mix(s.a[0]); mix(s.a[1]); mix(s.b[0]); mix(s.b[1]); mix(s.half); }
       const key=org.join()+':'+o.i+','+o.j+':'+h, r=tiles&&tiles.has(key)?tiles.get(key):yield* SH.tile(o.i*SH.T,o.j*SH.T,o); keep.set(key,r); if(!r) continue;
       for(const p of r.pave) pave.push(F('Polygon',p.map(ll))); for(const p of r.grass) grass.push(F('Polygon',p.map(ll))); for(const l of r.curbs) curbs.push(F('LineString',ll(l))); }
-    yield;
-    let nk=0; for(const f of curbs){ const l=f.geometry.coordinates; for(let i=1;i<l.length;i++){ const dx=(l[i][0]-l[i-1][0])*kx, dy=(l[i][1]-l[i-1][1])*ky, m=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.5)), x=(l[i-1][0]-lng0)*kx, y=(l[i-1][1]-lat0)*ky; for(let q=0;q<=m;q++) cset.add(CK(x+dx*q/m,y+dy*q/m)); if((nk+=m)>1500){ nk=0; yield; } } }
     yield; }
+  /* paint only on the pavement: islands are joined and rounded, and edges trimmed, after the stalls are laid out, so some lines ran on over the grass */
+  const paint=SH?[]:out; if(SH){ const GG=new Map(), gc=(x,y)=>Math.floor(x/30)+','+Math.floor(y/30); for(const f of pave){ if(++np%20===0) yield; const r=f.geometry.coordinates.map(q=>q.map(p=>L(p[0],p[1]))); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of r[0]){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+      for(let i=Math.floor(x0/30);i<=Math.floor(x1/30);i++) for(let j=Math.floor(y0/30);j<=Math.floor(y1/30);j++){ const k=i+','+j; let l=GG.get(k); if(!l) GG.set(k,l=[]); l.push({r,b:[x0,y0,x1,y1]}); } }
+    const on=(x,y)=>(GG.get(gc(x,y))||[]).some(o=>x>=o.b[0]&&x<=o.b[2]&&y>=o.b[1]&&y<=o.b[3]&&inRing(o.r[0],x,y)&&!o.r.slice(1).some(h=>inRing(h,x,y)));
+    let nk=0; for(const f of out){ const l=f.geometry.coordinates.map(p=>L(p[0],p[1])), runs=[]; let run=null, cut=false;
+      for(let i=1;i<l.length;i++){ const a=l[i-1], b=l[i], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.4)); if((nk+=n)>400){ nk=0; yield; }
+        for(let q=0;q<n;q++){ const P0=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t], m=P0((q+.5)/n); if(!on(m[0],m[1])){ cut=true; run=null; continue; } if(!run) runs.push(run=[P0(q/n)]); else if(q) run.pop(); run.push(P0((q+1)/n)); } }
+      if(!cut) paint.push(f); else for(const r of runs) if(Math.hypot(r[0][0]-r[r.length-1][0],r[0][1]-r[r.length-1][1])>1) paint.push({type:'Feature',properties:f.properties,geometry:{type:'LineString',coordinates:r.map(p=>G(p[0],p[1]))}}); } }
+  yield;
   safe('pk lines',()=>{ const set=(id,f)=>{ const s=map.getSource(id); if(s) s.setData({type:'FeatureCollection',features:f}); };
-    if(SH){ P.tiles=keep; P.pave=pave.map(f=>{ const r=f.geometry.coordinates; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of r[0]){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } return {r,b:[x0,y0,x1,y1]}; }); P.shapeN++; P.curbAt=(lng,lat)=>{ const x=(lng-lng0)*kx, y=(lat-lat0)*ky; for(let i=-1;i<2;i++) for(let j=-1;j<2;j++) if(cset.has(CK(x+i*.5,y+j*.5))) return true; return false; };
+    if(SH){ P.tiles=keep; P.pave=pave.map(f=>{ const r=f.geometry.coordinates; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of r[0]){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } return {r,b:[x0,y0,x1,y1]}; }); P.shapeN++;
       P.shaped=new WeakSet(done); for(const o of greens) if(o.src&&lots.some(l=>o.b[0]<=l.b[2]&&o.b[2]>=l.b[0]&&o.b[1]<=l.b[3]&&o.b[3]>=l.b[1])) P.shaped.add(o.src); P.curbs=curbs; set('parking',rawLots()); set('pk-green',rawGreen()); }
-    set('pk-lines',out); set('pk-pads',pave); set('pk-isl',grass); });
+    set('pk-lines',paint); set('pk-pads',pave); set('pk-isl',grass); });
   yield; yield* curbJob();
   P.stalls=stalls; P.nLines=out.length; P.nPads=pave.length; P.ms=performance.now()-t0;
 }
@@ -314,13 +326,13 @@ function layers(){ safe('parking layers',()=>{
   if(!map.getSource('pk-green')) map.addSource('pk-green',{type:'geojson',data:{type:'FeatureCollection',features:rawGreen()}});
   if(!map.getLayer('pk-grass')&&map.hasImage('tx-lawn')) map.addLayer({id:'pk-grass',type:'fill',source:'pk-green',minzoom:14,paint:{'fill-pattern':'tx-lawn','fill-opacity':1}},before);
   if(!map.getLayer('pk-gcurb')) map.addLayer({id:'pk-gcurb',type:'line',source:'pk-green',minzoom:15,layout:{'line-join':'round'},
-    paint:{'line-color':'#c9c7c0','line-width':['interpolate',['exponential',2],['zoom'],15,.17,22,11],'line-opacity':.95}},before);
+    paint:{'line-color':'#a8a79f','line-width':YD.mz(.15),'line-opacity':1}},before);
   if(!map.getSource('pk-isl')) map.addSource('pk-isl',{type:'geojson',data:EMPTY,tolerance:0});
   if(!map.getLayer('pk-igrass')&&map.hasImage('tx-lawn')) map.addLayer({id:'pk-igrass',type:'fill',source:'pk-isl',minzoom:14,paint:{'fill-pattern':'tx-lawn','fill-opacity':1}},before);
   if(!map.getSource('pk-edge')) map.addSource('pk-edge',{type:'geojson',data:EMPTY,tolerance:0});
   if(map.getLayer('pk-curb')&&map.getLayer('pk-curb').source!=='pk-edge') map.removeLayer('pk-curb');
   if(!map.getLayer('pk-curb')) map.addLayer({id:'pk-curb',type:'line',source:'pk-edge',minzoom:14,layout:{'line-join':'round','line-cap':'round'},
-    paint:{'line-color':'#b9bcc0','line-width':['interpolate',['exponential',2],['zoom'],15,.17,22,11],'line-opacity':1}},before);   /* ~15 cm, a real curb's top */
+    paint:{'line-color':'#a8a79f','line-width':YD.mz(.15),'line-opacity':1}},before);   /* a real curb's top: as wide as a lane's own (roads.js EDGE_W), colour and grain with it (textures.js TXLOT, roadwear.js) */
   // painted lines ~12 cm wide at any zoom (world-scaled width)
   if(!map.getLayer('pk-lines')) map.addLayer({id:'pk-lines',type:'line',source:'pk-lines',minzoom:15,layout:{'line-cap':'butt'},
     paint:{'line-color':['match',['get','k'],'y','#f2c418','#ffffff'],'line-width':['interpolate',['exponential',2],['zoom'],15,.07,22,8.6],'line-opacity':.95}},before);   /* ~13 cm white stall lines, yellow end islands */
@@ -358,7 +370,7 @@ onTick(2000,function parkingTick(){ if(!P.ready||P.busy||Date.now()<P.retry) ret
   if(!P.at||meters(P.at[1],P.at[0],S.lat,S.lng)>1500) load(); });
 /* is the ground here paved as part of a lot, as drawn (off the islands, with the strips paved up to a road)? */
 const paved=(lng,lat)=>P.pave.some(o=>{ const b=o.b; return lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]&&inRing(o.r[0],lng,lat)&&!o.r.slice(1).some(h=>inRing(h,lng,lat)); });
-/* does the lot's own curb run within about half a metre of here? */
-const curbAt=(lng,lat)=>!!P.curbAt&&P.curbAt(lng,lat);
-window.PARKING={at,paved,curbAt,state:P,get stalls(){ return P.stalls||[]; }};   // stalls: {lng,lat,into: compass heading from the aisle into the space}
+/* the same, and lots not shaped yet count as mapped: where a lane has no curb because the lot goes on beside it (js/enh/roadwear.js) */
+const open=(lng,lat)=>paved(lng,lat)||P.polys.some(p=>{ const b=p.b; return lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]&&!P.shaped.has(p)&&inRing(p.rings[0],lng,lat)&&!p.rings.slice(1).some(r=>inRing(r,lng,lat)); });
+window.PARKING={at,paved,open,state:P,get stalls(){ return P.stalls||[]; }};   // stalls: {lng,lat,into: compass heading from the aisle into the space}
 })();
