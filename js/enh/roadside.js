@@ -241,6 +241,13 @@ function* build(){
         const sd=Math.sign(dn), x=x1+ux*t+nx*sd*(half+.7), y=y1+uy*t+ny*sd*(half+.7); if(!ok(x,y,s,.6)) continue; mailFor.add(b);
         out.push(F(rect(L,x,y,ux,uy,.1,.1),{k:'mail',b:0,h:1.02,c:'#3a2f26'})); obs.push([x,y,.25]);
         out.push(F(rect(L,x,y,nx,ny,.48,.2),{k:'mail',b:1.0,h:1.22,c:['#202326','#2b3a55','#5a5d61','#7a2321'][Math.floor(hash(b.cx|0,b.cy|0)*4)]})); }
+        /* wheeled garbage carts at the curb (owner 2026-12-21, screenshot of green carts with yellow and black lids): about 55%
+           of houses have one, and about 40% of those both (a black lid for the trash, a yellow one for recycling), side by
+           side a little along the street from the mailbox. Real 3D carts from carts.js (his own model), wheels toward the house. Seeded per house. */
+        { const hs=hash((b.cx*7|0)+3,(b.cy*7|0)-5); if(hs<.55){ const two=hs<.22, step=1.15, sg=hash(b.cx|0,b.cy|0)<.5?1:-1, lids=two?['#1b1c1e','#e6d594']:[hash(b.cy|0,b.cx|0)<.25?'#e6d594':'#1b1c1e'];
+          lids.forEach((lc,i)=>{ const along=2.4*sg+i*step*sg, cx2=x+ux*along, cy2=y+uy*along; if(!ok(cx2,cy2,s,.7,0)) return;
+            if(window.CARTS){ const p=L(cx2,cy2); CARTS.add({lng:p[0],lat:p[1],hd:Math.atan2(nx*sd,ny*sd),lid:lc==='#e6d594'?'y':'b'}); }
+            obs.push([cx2,cy2,.38]); }); } }
     } }
   try{ const mw=yield* mappedWalks(G0,ox,oy,R,kx,C); yield* sidewalks(WK,L,ox,oy,out,mw); yield;
     /* the mapped footways that are sidewalks along a street (owner 2026-11-30: the sidewalk along the street runs through a

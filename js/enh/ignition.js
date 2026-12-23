@@ -17,7 +17,7 @@ const IGN={state:'on',t:0};
 function HOLD(u){ return Math.min(1,u*5)*(u<1?1:Math.exp(-(u-1)*3.2)); }
 window.IGN=IGN;
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1600); };
-const kind=()=>mode==='tractor'||/^garbage2?$/.test(typeof CARKEY==='string'?CARKEY:'')?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&(isTesla(CARKEY)||CARKEY==='golfcart'))?'ev':/^javelin|^muscle70$|^raptor$/.test(CARKEY||'')?'v8':/^(navi(gator|19|23)|aviator)$/.test(CARKEY||'')?'lux':CARKEY==='timemachine'?'dmc':CARKEY==='escalade'?'l87':'gas';
+const kind=()=>mode==='tractor'||/^garbage(2|truck)?$/.test(typeof CARKEY==='string'?CARKEY:'')?'diesel':(typeof CARKEY==='string'&&CARKEY==='snowmobile')?'sled':(typeof CARKEY==='string'&&(isTesla(CARKEY)||CARKEY==='golfcart'))?'ev':/^javelin|^muscle70$|^raptor$/.test(CARKEY||'')?'v8':/^(navi(gator|19|23)|aviator)$/.test(CARKEY||'')?'lux':CARKEY==='timemachine'?'dmc':CARKEY==='escalade'?'l87':'gas';
 const CRANK={l87:.75,dmc:1.7,gas:.35,v8:1.3,diesel:1.6,ev:0,lux:0,sled:.95};                // the Navigator: no starter sound, just the chime
                                                                   // as the engine comes quietly to life (owner 2026-11-21)                       // seconds of cranking before it catches
 IGN.drive=()=>IGN.state==='on';
