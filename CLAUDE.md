@@ -224,5 +224,6 @@ Load order (index.html): errors.js → update.js → store.js → scale.js → h
 - Keep the README module list updated when adding modules.
 
 ## 8. Change log
+- 2026-12-23 — Graphics blocked by the browser (owner's photo: red wall of errors, "Failed to initialize WebGL / Web page caused context loss and was blocked", "Loading map..." forever): that is the browser or driver refusing WebGL, not a game bug; the rest of the errors follow from the map never starting. errors.js v6 now shows one plain message with a Try again button instead of the red errors. It cannot unblock WebGL: closing every window / restarting the PC does. Checked in a headless page with a faked error; not in the real blocked case. Branch webgl-blocked-message.
 
 **It lives in `docs/changelog.md`** (about 200 KB, so it no longer loads every session). For every change add a dated line there, newest first, right under its `---`; end it with 'Local only until "push".' until it is pushed. Before working on a feature, search it for the module's name (`grep -n "hoops.js" docs/changelog.md | cut -c1-300`): the reasons and the owner's exact wishes are there. A new **rule** goes in the right section of this file, not only in the log.
