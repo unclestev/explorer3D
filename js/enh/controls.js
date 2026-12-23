@@ -62,7 +62,7 @@ const A=[
   {id:'jump',    g:'Getting around', label:'Jump', t:'press', run:()=>window.WALK&&WALK.jump&&WALK.jump(), note:'On foot, on land. Space, or the controller A / wheel ✕. Space still swings or shoots in golf, bowling, hockey and the gym'},
   {id:'shoot',   g:'Getting around', label:'Shoot: puck, basketball, dart or golf swing (hold)', t:'hold', note:'Hockey rinks, school gyms, bar dart boards; shares its button with the handbrake'},
   {id:'grab',    g:'Getting around', label:'Pick up / put down ball, order in a shop, play darts, golf: check in / address the ball', t:'press', run:()=>(window.GOLF&&GOLF.act())||(window.RINK&&RINK.act())||(window.PLAY&&PLAY.act()), note:'Indoors on foot, or on a golf course. On a hockey rink: the next game (free skate, shootout, 1-on-1)'},
-  {id:'sip',     g:'Getting around', label:'Sip your drink, eat your ice cream', t:'press', run:()=>window.SHOPS&&SHOPS.sip(), note:'After you buy something in a coffee shop or an ice cream shop: on foot, or in the car (tap the cup works too)'},
+  {id:'sip',     g:'Getting around', label:'Sip or eat what you bought', t:'press', run:()=>window.CARRY&&CARRY.sip(), note:'After you buy something in a shop: on foot, or in the car (tap the cup works too; tap the bag for everything you have)'},
   {id:'deke',    g:'Getting around', label:'Hockey: deke (pull the puck across)', t:'press', run:()=>window.RINK&&RINK.deke(), note:'On a hockey rink'},
   {id:'glider',  g:'Getting around', label:'Hang glider',   t:'press', run:()=>typeof toggleGlider==='function'&&toggleGlider()},
   {id:'park',    g:'Car', label:'Park Assist (Explorer / Expedition): tap to scan, hold to park', t:'hold'},

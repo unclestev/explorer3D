@@ -1,8 +1,10 @@
-/* Coffee shops and ice cream shops, the part without any 3D (owner 2026-12-21: "enhance the coffee shops and ice cream shops …
+/* Businesses you can buy from, the part without any 3D. Each kind is a profile (PROFILES): how it is laid out, its menu and boards, what
+   its staff wear and say. js/enh/shopfit.js builds the room, js/enh/shops.js brings the people, js/enh/carry.js is what you carry.
+   Coffee shops and ice cream shops were first (owner 2026-12-21: "enhance the coffee shops and ice cream shops …
    employees and customers … order a coffee or ice cream"): what is on the menu, how each thing is made, who is next in line, and
    how people find their way between the tables. tools/tests/shop.test.js checks it.
-   No prices: the owner wants money left out for now, and one thing at a time.
-   window.SHOPCORE = {FLAVORS, MENU, make, label, fits, recipe, random, newLine, grid, path} */
+   No prices: the owner wants money left out for now. Several things per order, in bags and drink carriers (owner 2026-12-23).
+   window.SHOPCORE = {FLAVORS, MENU, PROFILES, profileOf, make, thaw, freeze, label, say, fits, recipe, random, things, room, inCar, newLine, grid, path} */
 (()=>{
 'use strict';
 /* the tubs in the dipping cabinet, in this order; c = the ice cream, b = what is mixed in */
@@ -36,13 +38,27 @@ const MENU={
     {id:'swirl',n:'Soft serve cone',i:'🍦',hold:'cone',swirl:1,way:'swirl'},
     {id:'shake',n:'Milkshake',i:'🥤',hold:'cup',scoops:1,ask:'flavor',top:'cream',way:'shake'},
     {id:'float',n:'Root beer float',i:'🥤',hold:'cup',col:0x5a2c16,top:'foam',way:'float'}]};
+/* A profile: types = the business types (js/enh/interiors.js) it runs; layout = which room js/enh/shopfit.js builds; boards = the three menu
+   boards, each a heading and either the things on it or 'flavors'; colors: apron and hat (null = the shop's own accent), shirt; straw.
+   A new kind of business is a menu, a profile here and, if it looks different, a layout there. */
+const PROFILES={
+  coffee:{types:['cafe'],layout:'coffee',menu:MENU.coffee,shirt:0x26282c,apron:null,straw:0x2f6b4f,
+    boards:[['HOT',m=>m.hot],['COLD',m=>m.hold==='cup'&&!m.hot],['FROM THE OVEN',m=>m.hold==='bag']]},
+  ice:{types:['icecream'],layout:'ice',menu:MENU.ice,shirt:0xf2f0ec,apron:0xd9587c,straw:0xe05a7a,
+    boards:[['CONES & CUPS',(m,i)=>i<5],['FLAVORS','flavors'],['TREATS',(m,i)=>i>=5]]}};
+const HI=['Hi there! What can I get for you?','Hello! What would you like?','Hi! What are you having today?'];
+for(const k in PROFILES){ const p=PROFILES[k]; p.id=k; if(!p.hi) p.hi=HI; }
+const profileOf=type=>{ for(const k in PROFILES) if(PROFILES[k].types.includes(type)) return PROFILES[k]; return null; };
 const SIZES=['Small','Medium','Large'];
-const find=(shop,id)=>MENU[shop].find(m=>m.id===id);
+const find=(shop,id)=>PROFILES[shop]&&PROFILES[shop].menu.find(m=>m.id===id);
 /* a finished order: {shop, id, hold, size 0-2, flav: [index …], left: how much is left, 1 .. 0} */
 function make(shop,id,o){ const m=find(shop,id); if(!m) return null; o=o||{};
   const size=m.ask==='size'?Math.max(0,Math.min(2,o.size==null?1:o.size|0)):1, n=m.scoops||0, F=(o.flav||[]).slice(0,n).map(f=>((f|0)%FLAVORS.length+FLAVORS.length)%FLAVORS.length);
   while(F.length<n) F.push(F.length?F[0]:0);
   return {shop,id,m,hold:m.hold,size,flav:F,left:1}; }
+/* to keep in the browser, and back; pal = the shop's colors on the cup or bag, [main, second] */
+const freeze=it=>({s:it.shop,i:it.id,z:it.size,f:it.flav,l:+it.left.toFixed(3),p:it.pal||null});
+const thaw=o=>{ const it=o&&typeof o==='object'?make(o.s,o.i,{size:o.z,flav:Array.isArray(o.f)?o.f:[]}):null; if(!it||!(o.l>0)) return null; it.left=Math.min(1,+o.l); if(Array.isArray(o.p)&&o.p.length===2&&o.p.every(c=>c>=0&&c<=0xffffff)) it.pal=o.p.map(Number); return it; };
 /* what the staff call out: "medium latte", "double cone, vanilla and chocolate" */
 function label(it){ const m=it.m, n=m.n.charAt(0).toLowerCase()+m.n.slice(1);
   if(m.ask==='size') return SIZES[it.size].toLowerCase()+' '+n;
@@ -50,6 +66,23 @@ function label(it){ const m=it.m, n=m.n.charAt(0).toLowerCase()+m.n.slice(1);
   return n; }
 /* cups, and ice cream served in a cup, stand in a cup holder; a cone or a bag doesn't */
 const fits=it=>!!it&&(it.hold==='cup'||it.hold==='bowl');
+/* an order in a few words: "medium latte", "latte and cookie", "4 things" */
+const say=L=>L.length===1?label(L[0]):L.length===2?(label(L[0])===label(L[1])?'two orders of '+label(L[0]):label(L[0])+' and '+label(L[1])):L.length+' things';
+
+/* ---------- carrying ---------- two hands. A drink or a cone is held by itself; two to four drinks stand in a carrier; two or more baked
+   things share a bag. things() is what your hands hold, the one you'd eat or drink from first: {k:'one'|'carrier'|'bag', its} */
+const MAX={cup:4,bag:8,cone:1};
+function things(L){ const cone=L.filter(i=>i.hold==='cone'), cups=L.filter(fits), bag=L.filter(i=>i.hold==='bag'), T=cone.map(i=>({k:'one',its:[i]}));
+  if(cups.length) T.push({k:cups.length>1?'carrier':'one',its:cups}); if(bag.length) T.push({k:bag.length>1?'bag':'one',its:bag});
+  return T.sort((a,b)=>(a.k!=='one')-(b.k!=='one')); }
+/* '' when there is room for one more thing, else what to tell you */
+function room(L,it){ const kind=fits(it)?'cup':it.hold, n=L.filter(i=>(fits(i)?'cup':i.hold)===kind).length;
+  if(n>=MAX[kind]) return kind==='cup'?'A carrier holds four':kind==='cone'?'One cone at a time':'The bag is full';
+  return things(L.concat(it)).length>2?'You only have two hands':''; }
+/* where it goes in a car with n cup holders: the drinks in the holders, the rest of them in a carrier and the food in its bag on the seat;
+   without a seat for it, or a cone, you keep hold of it */
+function inCar(L,n,seat){ const cups=L.filter(fits), holders=cups.slice(0,n), rest=cups.slice(n), food=L.filter(i=>i.hold==='bag');
+  return {holders,carrier:seat?rest:[],bag:seat?food:[],kept:L.filter(i=>i.hold==='cone').concat(seat?[]:rest.concat(food))}; }
 
 /* how it's made: [station, seconds, sound] in order. Stations are places behind the counter (js/enh/shopfit.js) */
 const WAYS={
@@ -60,7 +93,11 @@ const WAYS={
   swirl:()=>[['cones',.9],['soft',2.8,'soft']], shake:it=>[['tub'+it.flav[0],2,'scoop'],['shake',2.8,'blend'],['cups',.9]], float:()=>[['cups',.9],['tub0',1.8,'scoop'],['cold',1.8,'pour']] };
 const recipe=it=>WAYS[it.m.way](it).concat([['pick',.8,'cup']]);
 /* what a customer feels like having */
-function random(shop,R){ const L=MENU[shop], m=L[Math.floor(R()*L.length)%L.length]; return make(shop,m.id,{size:Math.floor(R()*3),flav:[Math.floor(R()*FLAVORS.length),Math.floor(R()*FLAVORS.length)]}); }
+/* how an order gets made: a drink at a time, everything baked in one go; after the first thing only the main step, so six things take
+   well under a minute: [{its, steps}] */
+function jobs(L){ const food=L.filter(i=>i.hold==='bag'), out=L.filter(i=>i.hold!=='bag').map(i=>[i]); if(food.length) out.push(food);
+  return out.map((its,k)=>{ const s=recipe(its[0]); if(!k) return {its,steps:s}; const m=s.slice(0,-1).reduce((a,b)=>b[1]>a[1]?b:a), l=s[s.length-1]; return {its,quick:true,steps:[[m[0],m[1]*.6,m[2]],[l[0],l[1]*.65,l[2]]]}; }); }
+function random(shop,R){ const L=PROFILES[shop].menu, m=L[Math.floor(R()*L.length)%L.length]; return make(shop,m.id,{size:Math.floor(R()*3),flav:[Math.floor(R()*FLAVORS.length),Math.floor(R()*FLAVORS.length)]}); }
 
 /* ---------- the line ---------- first come, first served, you included */
 function newLine(){ const q=[]; return {q,
@@ -93,5 +130,5 @@ function path(g,a,b){ const s=nearest(g,a), e=nearest(g,b); if(s<0||e<0) return 
   if(cellOf(g,b)===e&&out.length>1) out[out.length-1]=b; else out.push(b);
   return out; }
 
-window.SHOPCORE={FLAVORS,MENU,SIZES,make,label,fits,recipe,random,newLine,grid,path};
+window.SHOPCORE={FLAVORS,MENU,PROFILES,profileOf,SIZES,make,freeze,thaw,label,say,fits,things,room,inCar,recipe,jobs,random,newLine,grid,path};
 })();

@@ -2,8 +2,8 @@
 
 Goal: when you walk into a building, the room fits what the business is — a restaurant has tables, chairs and a kitchen, a
 grocery has aisles and coolers, a church has pews — instead of today's empty "shop" box. Built from the map's own business
-points, so it works anywhere OpenFreeMap covers. **No real brand colours, logos or lettering** (brand accent colours are
-deferred — see "Later" at the bottom).
+points, so it works anywhere OpenFreeMap covers. **No real brand logos or lettering** (known chains bring their colors since 2026-12-23, js/enh/bizcolors.js; at first
+deferred).
 
 ## 1. Where the business type comes from
 
@@ -168,7 +168,6 @@ So: **Dining first** (134 + cafés/bars), then **Service counter** (hair/beauty 
 
 ## Later (deferred 2026-12-03)
 
-- **Brand accent colours** for chains (a small name → colour table, paint only — never logos, lettering or layouts copied
-  from a chain). Deferred by the owner; decide against the "no look-alikes" rule in CLAUDE.md §2 before building.
+- ~~Brand accent colours for chains~~: done 2026-12-23 (js/enh/bizcolors.js; colors only, never logos or lettering).
 - Overpass `cuisine` for kitchen flavour (pizza oven, wok station, grill).
 - Upper floors.

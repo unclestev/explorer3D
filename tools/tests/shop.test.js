@@ -30,3 +30,17 @@ test('people walk round things, never through them',()=>{ const g=C.grid(0,0,6,6
 test('no way there is no path; a chair is reached from the free spot beside it',()=>{
   assert.equal(C.path(C.grid(0,0,6,6,.25,(u,v)=>v<2.8||v>3.2),[1,1],[1,5]),null);
   const p=C.path(C.grid(0,0,6,6,.25,(u,v)=>Math.hypot(u-3,v-3)>.6),[1,1],[3,3]); assert.deepEqual([...p[p.length-1]],[3,3]); });
+/* several things at once (owner 2026-12-23) */
+const M=(s,i,o)=>C.make(s,i,o), kinds=L=>Array.from(C.things(L),t=>t.k+t.its.length).join();
+test('two hands: a cup, a carrier, a bag, a cone',()=>{ const cup=M('coffee','latte'), bun=M('coffee','muffin'), cone=M('ice','cone1');
+  assert.equal(kinds([cup]),'one1'); assert.equal(kinds([cup,cup]),'carrier2'); assert.equal(kinds([cup,bun]),'one1,one1'); assert.equal(kinds([bun,bun,cup]),'one1,bag2'); assert.equal(kinds([cup,cup,cup,bun,bun]),'carrier3,bag2');
+  assert.equal(C.room([],cup),''); assert.equal(C.room([cup,cup,cup],cup),''); assert.ok(C.room([cup,cup,cup,cup],cup)); assert.ok(C.room([cone],cone)); assert.ok(C.room([cup,bun],cone)); assert.equal(C.room([cup],cone),''); assert.ok(C.room(Array(8).fill(bun),bun)); });
+test('in the car: holders first, then the seat, and nothing is lost',()=>{ const cup=()=>M('coffee','latte'), L=[cup(),cup(),cup(),M('coffee','cookie')];
+  for(const [n,seat,h,c,b,k] of [[2,true,2,1,1,0],[0,true,0,3,1,0],[2,false,2,0,0,2],[0,false,0,0,0,4],[4,true,3,0,1,0]]){ const q=C.inCar(L,n,seat); assert.deepEqual([q.holders.length,q.carrier.length,q.bag.length,q.kept.length],[h,c,b,k]); }
+  assert.equal(C.inCar([M('ice','cone1')],2,true).kept.length,1); });
+test('what you carry comes back after a reload, and nonsense does not',()=>{ const it=M('ice','cone2',{flav:[3,1]}); it.left=.4; it.pal=[0x123456,0xffffff]; const b=C.thaw(JSON.parse(JSON.stringify(C.freeze(it))));
+  assert.equal(C.label(b),C.label(it)); assert.equal(b.left,.4); assert.deepEqual([...b.pal],it.pal); for(const x of [null,3,{},{s:'coffee',i:'soup',l:1},{s:'zoo',i:'latte',l:1},{s:'coffee',i:'latte',l:0}]) assert.equal(C.thaw(x),null); });
+test('every profile is whole: a type, a menu, three boards that show the whole menu, something to say',()=>{ for(const k in C.PROFILES){ const p=C.PROFILES[k]; assert.ok(p.types.length&&p.layout&&p.hi.length); assert.equal(C.profileOf(p.types[0]),p); assert.equal(p.boards.length,3);
+    for(const m of p.menu){ assert.ok(p.boards.some(b=>typeof b[1]==='function'&&b[1](m,p.menu.indexOf(m))),k+' '+m.id); assert.ok(['cup','bowl','cone','bag'].includes(m.hold)); } } assert.equal(C.profileOf('bank'),null); });
+test('an order in a few words',()=>{ const a=M('coffee','latte',{size:0}), b=M('coffee','cookie'); assert.equal(C.say([a]),'small latte'); assert.equal(C.say([a,b]),'small latte and cookie'); assert.equal(C.say([a,a]),'two orders of small latte'); assert.equal(C.say([a,a,b]),'3 things'); });
+test('making a big order: every thing once, the baked ones together, each job ending at the pick-up',()=>{ const L=[M('coffee','latte'),M('coffee','cookie'),M('coffee','iced'),M('coffee','muffin')], J=C.jobs(L); assert.equal(J.length,3); assert.equal(Array.from(J).flatMap(j=>[...j.its]).length,4); for(const j of J) assert.equal(j.steps[j.steps.length-1][0],'pick'); assert.equal(J[0].steps.length,C.recipe(L[0]).length); assert.equal(J[1].steps.length,2); });
