@@ -38,6 +38,7 @@ function otherLook(seed,h,zone){
   if(h>30) return 'cw-gl'+Math.floor(hash(seed,62)*CURTAIN.length);
   if(h>12) return hash(seed,63)<.5?'hw-br'+i(61):'cw-pc'+Math.floor(hash(seed,64)*PANEL.length);
   const r=hash(seed,65);
+  if(zone==='hangar') return 'cw-mt'+Math.floor(hash(seed,66)*METAL.length);
   if(zone==='industrial') return r<.6?'cw-mt'+Math.floor(hash(seed,66)*METAL.length):'cw-bk'+Math.floor(hash(seed,67)*BLOCK.length);
   return r<.35?'hw-br'+i(61):r<.7?'cw-bk'+Math.floor(hash(seed,67)*BLOCK.length):'cw-st'+Math.floor(hash(seed,68)*STUCCO.length);
 }
@@ -315,7 +316,7 @@ const SCHCOL=[{re:/oswego (east |community )?high/i,up:['#ff8a1a','#ff7a00','#f0
 function schoolCols(x,y,kx,ky){ for(const q of SCHOOLS){ if(!q[2]||Math.hypot((q[0]-x)*kx,(q[1]-y)*ky)>300) continue; for(const c of SCHCOL) if(c.re.test(q[2])) return c; } return null; }
 const TRJS=r=>{ const T=window.TRJ; return !!(T&&T.skip&&T.skip(r)); }, TRJV=()=>{ const T=window.TRJ; return (HIDE.pin||[]).length+'|'+(T&&T.ver?T.ver():0); };   // (window.TRJ: this file's own TRJ is the colours)   // Traughber's own pieces (js/enh/traughber.js)
 function isTrj(x,y,kx,ky){ for(const q of SCHOOLS) if(q[2]&&/traughber/i.test(q[2])&&Math.hypot((q[0]-x)*kx,(q[1]-y)*ky)<240) return true; return false; }
-function zoneAt(x,y,A,kx,ky){ let z=null, sch=false;
+function zoneAt(x,y,A,kx,ky){ let z=null, sch=false; const af=window.AIRFIELD&&AIRFIELD.kind(x,y,A); if(af) return af==='hangar'?'industrial':'commercial';   /* on an airport (js/enh/airfield.js) */
   if(A>500){ const reach=Math.max(40,Math.sqrt(A)*.8); for(const q of SCHOOLS) if(Math.hypot((q[0]-x)*kx,(q[1]-y)*ky)<reach) return 'school'; } for(const o of ZONES){ if(x<o.bb[0]||x>o.bb[2]||y<o.bb[1]||y>o.bb[3]) continue; let c=false, r=o.r;
     for(let i=0,j=r.length-1;i<r.length;j=i++){ const xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; }
     if(c){ if(o.z==='school') sch=true; else if(z==null||ZR[o.z]>ZR[z]) z=o.z; } }
@@ -369,7 +370,7 @@ function* buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: 
       const c=house?L.wall:h<=12?LOWC[Math.floor(hash(seed,59)*LOWC.length)]:h<=30?['#c8c4bc','#b3b8be','#d2c8b5','#bdb7ad','#a89f93'][seed%5]:['#9fb3c6','#8b9fb2','#a7b4bf'][seed%3];
       const rings=[outer]; for(const hr of pl.slice(1)){ const c2=clipRing(hr,box); if(c2) rings.push(c2); }
       const trj=!house&&A>=60&&isTrj(cx,cy,kx,ky);
-      const pr2={c:HM?HM.wall:trj?TRJ.wall:c,cc:HM?HM.roof:house?L.roof:trj?TRJ.roof:FLAT[seed%2],b:b0,h:hS}; if(!POWER) pr2.pat=HM?'hw-hm'+HM.n:house?L.pat:trj?'hw-trj':otherLook(seed,h,zoneAt(cx,cy,A,kx,ky));
+      const pr2={c:HM?HM.wall:trj?TRJ.wall:c,cc:HM?HM.roof:house?L.roof:trj?TRJ.roof:FLAT[seed%2],b:b0,h:hS}; if(!POWER) pr2.pat=HM?'hw-hm'+HM.n:house?L.pat:trj?'hw-trj':otherLook(seed,h,window.AIRFIELD&&AIRFIELD.kind(cx,cy,A)==='hangar'?'hangar':zoneAt(cx,cy,A,kx,ky));
       const ft={type:'Feature',id:f.id,properties:pr2,geometry:{type:'Polygon',coordinates:rings}};
       if(HM&&HM.upper&&hS>5){ pr2.h=b0+3.2; const p3={c:HM.upper,cc:HM.roof,b:b0+3.2,h:hS}; if(!POWER) p3.pat='hw-hm'+HM.n+'u'; ft.up={type:'Feature',id:f.id,properties:p3,geometry:{type:'Polygon',coordinates:rings}}; }   /* brick below, siding above (js/enh/homes.js) */
       let cut=null; if(!ft.up&&b0===0&&hS>4){ const lanes=window.WASH&&WASH.cut?WASH.cut(outer):null;      /* a car wash lane cut clean through (js/enh/carwash.js) */
@@ -1085,6 +1086,7 @@ function facades(P,kx,ky,res,rich){
         for(let i=0;i<n;i++){ const s=(i+.5)*step; if(f===0&&!gym&&nearDoor(E,s,w/2+1.5)) continue; swin(E,s,w,b,h,k++); }
         if(f===0) for(let i=1;i<n;i++){ const s=i*step; if(nearDoor(E,s,2.6)) continue; if(gym&&i%2) continue; sfix(E,s,gym?P.h*.5:floors>1?fh:P.h*.55,P.h); } } }
     for(const [E,list] of dpos) for(const s0 of list){ entrance(E,s0); if(res.bld&&E===front&&s0===mid&&!gym) res.bld.main=res.bld.doors[res.bld.doors.length-1]; for(const z of [-1,1]) accent(E,s0+z*1.7,2.7,{dn:3,pool:3.5,po:1.6}); }
+  } else if(window.AIRFIELD&&AIRFIELD.kind(P.cx,P.cy,A)&&AIRFIELD.dress(AIRFIELD.kind(P.cx,P.cy,A),{P,edges,front,put,pane,entrance,accent,hash,seed,kx,ky,area:A,wins,shade,glass:GLASS})){ /* a hangar or a terminal: drawn there */
   } else if(P.h<=12){
     // storefront: glass band on the street side (the middle 60% of very long walls), mullions every ~1.6 m
     /* and on every other long wall facing the same way with parking in front (owner 2026-11-30: a strip of shops showed one
