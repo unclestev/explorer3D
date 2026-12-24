@@ -183,7 +183,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
   const mk=(s0,s1,k)=>({ei:E.ei,s0,s1,x0:E.a[0]+E.ux*s0,y0:E.a[1]+E.uy*s0,x1:E.a[0]+E.ux*s1,y1:E.a[1]+E.uy*s1,nx:E.nx,ny:E.ny,dk:9e8+ST.list.indexOf(s)*2+k});
   /* A Meijer has an entrance on each side of its front (owner 2026-12-24: "both sides of the store", "all the Meijers"), each with four doors:
      the pair you go in by and the pair you come out by. Walmart and a short front keep the one in the middle. */
-  const cs=s.brand==='Meijer'&&E.L>=34?[Math.max(8,E.L*.22),Math.min(E.L-8,E.L*.78)]:[sm], entDoors=[];
+  const cs=s.brand==='Meijer'&&E.L>=22?[Math.max(5.3,E.L*.22),Math.min(E.L-5.3,E.L*.78)]:[sm], entDoors=[];   /* two towers need about 22 m of front; a Meijer's front wall is often shorter than 34 m */
   cs.forEach((c,i)=>{ entDoors.push(mk(c-2.6,c-.5,i*2),mk(c+.5,c+2.3,i*2+1)); });
   const d=entDoors[0], d2=entDoors[1];       // the left pair a little wider, as in the photo
   // the doors js/enh/buildings.js drew on the store's pieces work too, where they lie on the outline
