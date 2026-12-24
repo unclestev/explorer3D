@@ -69,7 +69,7 @@ const START=(()=>{
   try{ if(how==='random'&&!ONCE&&performance.getEntriesByType('navigation')[0].type==='reload') how='last'; }catch(e){}
   if(how==='home') return HOME;
   if(how==='tp'){ try{ const t=JSON.parse(localStorage.getItem('ydTp')||'null'); localStorage.removeItem('ydTp');   // ⚡ teleport (js/enh/teleport.js)
-    if(t&&isFinite(t.lat)&&isFinite(t.lng)) return {lng:t.lng,lat:t.lat,hdg:0,tp:true,place:{name:String(t.name||'Teleported').slice(0,140),lng:t.lng,lat:t.lat,back:+t.back||0}}; }catch(e){} }
+    if(t&&isFinite(t.lat)&&isFinite(t.lng)){ const h=typeof t.hdg==='number'&&isFinite(t.hdg)?t.hdg:null; return {lng:t.lng,lat:t.lat,hdg:h||0,tp:true,place:{name:String(t.name||'Teleported').slice(0,140),lng:t.lng,lat:t.lat,back:+t.back||0,hdg:h}}; } }catch(e){} }
   if(how==='random'){
     let lastI=-1; try{ lastI=+localStorage.getItem('ydStartLast'); }catch(e){}
     let i=Math.floor(Math.random()*START_PLACES.length); if(i===lastI) i=(i+1+Math.floor(Math.random()*(START_PLACES.length-1)))%START_PLACES.length;
@@ -979,7 +979,7 @@ const BOATMAX=48, WB=3.05, MAXV=60, REVMAX=28; let SPEEDUP=3, EXAG=1;   // real 
 let last=0,frame=0,onRoad=true,roadName='';
 // world speed per speedometer metre: 3 everywhere, except the cockpit with ⚙️ Real speed (1 — the world goes past at what the
 // speedometer says; owner 2026-11-20). Everything that moves scales with it; traffic's planned road speeds are rescaled.
-function setSpeedScale(k){ if(!(k>0)||k===SPEEDUP) return; const r=k/SPEEDUP; SPEEDUP=k; S.yr=(S.yr||0)*r;
+function setSpeedScale(k){ if(window.MULTI&&MULTI.on) k=1; /* friends in one room all move at real speed (js/enh/friends.js) */ if(!(k>0)||k===SPEEDUP) return; const r=k/SPEEDUP; SPEEDUP=k; S.yr=(S.yr||0)*r;
   try{ if(window.TRAFFIC&&TRAFFIC.rescale) TRAFFIC.rescale(r); }catch(e){} try{ const c=YD.POLICE&&YD.POLICE.state&&YD.POLICE.state.chase; if(c) c.v*=r; }catch(e){} dirty=true; }
 // steering lock: 40 degrees when crawling (about a 6 m turning circle), easing off with speed so the highway stays calm.
 // 25 mph turns on roughly an 18 m radius, 15 mph about 12 m. Autopilot uses the same curve.

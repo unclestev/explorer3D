@@ -74,7 +74,8 @@ let busy=false;
 async function teleport(p){
   if(busy) return; if(flying()){ toast(mode==='jet'?'Get out of the jet first (✈️), then teleport':'Land first (tap 🪂), then teleport',2600); return; }
   busy=true; fx.classList.add('on','dim'); msg.textContent=''; fx.classList.remove('msg');
-  let to={lat:p.lat,lng:p.lng,name:p.name,back:6};                   // an address: right in front of it
+  let to={lat:p.lat,lng:p.lng,name:p.name,back:p.back!=null?p.back:6}; if(p.hdg!=null) to.hdg=p.hdg;      /* a heading: exactly there, no looking for a street */
+                    // an address: right in front of it
   if(p.area&&p.bbox) to=await spotIn(p);
   fx.classList.remove('msg'); whoosh(true);
   let ok=false;

@@ -294,5 +294,5 @@ function show(key,col,fix){ const g=buildReal(key,col,null);
   const put=()=>{ detail(g,true); if(fix) g.traverse(fix); };
   loadReal(key+'-far',put); loadReal(key,put); return g; }
 const SHOW=Object.keys(REAL).filter(k=>!REAL[k].snow);
-YD.VEH={build,buildKind,buildPolice,mats,KINDS,detail,REAL,show,SHOW};   /* show: js/enh/interiors.js puts seeded cars on a dealer's showroom floor */
+YD.VEH={build,buildReal,buildKind,buildPolice,mats,KINDS,detail,REAL,show,SHOW};   /* show: js/enh/interiors.js puts seeded cars on a dealer's showroom floor */
 })();

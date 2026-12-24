@@ -1,0 +1,14 @@
+/* Multiplayer in the game (js/enh/rooms.js): where a friend is shown between the messages, and what counts as a room code */
+const test=require('node:test'), assert=require('node:assert/strict'), {page,load}=require('./load.js');
+const c=page({location:{hostname:'example.org',search:'',hash:''},document:{querySelector:()=>null,getElementById:()=>null}}); load(c,'js/enh/rooms.js'); const M=c.MULTI;
+const K=111320*Math.cos(41*Math.PI/180);
+/* driving east at 20 m/s, a message every 100 ms that takes 40-120 ms to arrive; the friend's clock is far from ours */
+function drive(o){ o=o||{}; const t=M.track(), out=[], msgs=[]; for(let i=0;i<=60;i++){ if(o.lost&&o.lost(i)) continue; const at=i*100; msgs.push({due:at+40+(i*37%80),p:[5e6+at,41,-88+20*at/1000/K,90,20,0,0,0]}); }
+  msgs.sort((a,b)=>a.due-b.due); for(let now=0;now<(o.end||6000);now+=16){ while(msgs.length&&msgs[0].due<=now) t.add(msgs.shift().p,now); const q=t.at(now); if(q) out.push([now,(q.lng+88)*K,q]); } return out; }
+test('a friend glides evenly although the messages come unevenly',()=>{ const L=drive().filter(q=>q[0]>1500); for(let i=1;i<L.length;i++){ const v=(L[i][1]-L[i-1][1])/.016; assert.ok(v>13&&v<27,'speed '+v+' at '+L[i][0]); } const e=L[L.length-1]; assert.ok(e[0]/1000*20-e[1]<20*.45,'less than half a second behind'); });
+test('two lost messages do not stop them; a dead line stops them soon',()=>{ const L=drive({lost:i=>i===30||i===31}).filter(q=>q[0]>1500); for(let i=1;i<L.length;i++) assert.ok(L[i][1]>=L[i-1][1]-.01&&L[i][1]-L[i-1][1]<1.6); const D=drive({end:9000}), a=D[D.length-1], b=D[D.length-60]; assert.ok(a[1]<120+10.5&&Math.abs(a[1]-b[1])<.01); assert.equal(a[2].v,0); });
+test('turning through north takes the short way; a teleport does not slide',()=>{ const t=M.track(); for(let i=0;i<10;i++) t.add([i*100,41,-88,350+i*2>=360?350+i*2-360:350+i*2,0,0,0,0],i*100+50); for(let n=500;n<950;n+=10){ const h=((t.at(n).hdg%360)+360)%360; assert.ok(h>=350||h<=10,h+''); }
+  const u=M.track(); u.add([0,41,-88,0,0,0,0,0],0); u.add([100,42,-88,0,0,0,0,0],100); for(let n=0;n<600;n+=20){ const la=u.at(n).lat; assert.ok(la===41||la===42); } });
+test('old and repeated messages are ignored, a restarted friend is not',()=>{ const t=M.track(); t.add([9e5,41,-88,0,0,0,0,0],10); t.add([9e5-100,10,10,0,0,0,0,0],20); assert.equal(t.last()[1],41); t.add([50,40,-88,0,0,0,0,0],30); assert.equal(t.last()[1],40); });
+test('codes: typed with dash, small letters, or as a link; anything else is no code',()=>{ assert.equal(M.clean('abcd-2345'),'ABCD2345'); assert.equal(M.clean('https://unclestev.github.io/explorer3D/#room=ABCD2345'),'ABCD2345'); for(const s of ['','ABCD234','ABCD23456','ABCDO234',null,'#room=']) assert.equal(M.clean(s),null); });
+test('without a server address multiplayer stays out of the way',()=>{ assert.equal(M.on,false); assert.equal(M.SERVER,''); });

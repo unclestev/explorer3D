@@ -18,7 +18,7 @@
 <link rel="stylesheet" crossorigin="anonymous" integrity="sha384-p5cy4wHtKSqjnLUNjQ+8ffCwUp0vlLS+6lg1lc3qqXax2E1EmVCMCAimU+R0MOZH" href="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css'">
 <script crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>window.THREE||document.write('<script crossorigin="anonymous" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
-<link href="css/style.css?v=47" rel="stylesheet">
+<link href="css/style.css?v=48" rel="stylesheet">
 </head>
 <body>
 <div id="load">Loading map…</div>
@@ -114,6 +114,17 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow"><span>School bell<small>Rings on the game's clock at the times you add · heard from the ceiling speakers in a school and through the gym speakers</small></span><div class="seg" id="bellPick"><button data-bell="on">On</button><button data-bell="off">Off</button></div></div>
     <div class="setRow"><span>Bell times<small>Add as many as you like</small></span><div id="bellList"></div></div>
   </div>
+  <div class="setGrp" data-tab="Friends">
+    <div class="setRow"><span>Multiplayer<small id="mpStat">Off · drive with up to 4 friends in a private room</small></span><button id="mpOn" class="switch" aria-label="Multiplayer"></button></div>
+    <div class="setRow mpOut"><span>Room<small id="mpLast"></small></span></div>
+    <div class="setRow mpIn" style="display:none"><span>Room code<b id="mpCode"></b></span><div class="stepper"><button id="mpLink" class="txt">Share link</button><button id="mpNew" class="txt">New room</button></div></div>
+    <div class="mpIn" id="mpList" style="display:none"></div>
+    <div class="setRow"><span>Your nickname<small>Friends see it over your car · better not your full name</small></span><input id="mpName" class="mpT" type="text" maxlength="16" autocomplete="off" aria-label="Your nickname"></div>
+    <div class="setRow"><span>Join a friend's room<small>With the code they gave you</small></span><div class="stepper"><input id="mpJoinQ" class="mpT" type="text" maxlength="80" placeholder="ABCD-2345" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button id="mpJoin" class="txt">Join</button></div></div>
+    <div class="setRow"><span>Tell me when friends are online<small>A pop-up when somebody opens a room you have been in, also with multiplayer off</small></span><button id="mpTell" class="switch" aria-label="Tell me when friends are online"></button></div>
+    <div class="setRow"><span>Rooms you have been in<small>The last 3 are remembered on this device</small></span><div class="stepper"><button id="mpForget" class="txt">Forget</button></div></div>
+    <div class="pgNote">Friends in your room see your nickname, your look, your vehicle and where you drive. Anyone with the code can come in, so share it only with people you know. Nothing is stored. Everybody moves at real speed, and each of you has your own traffic.</div>
+  </div>
 </div>
 <div id="ctl">
   <div class="track" id="st"><div class="knob" id="stk"></div></div>
@@ -128,7 +139,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/scale.js?v=1"></script>
 <script src="js/handling.js?v=1"></script>
 <script src="js/tires.js?v=2"></script>
-<script src="js/game.js?v=189"></script>
+<script src="js/game.js?v=190"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -159,9 +170,9 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/stores.js?v=21"></script>
 <script src="js/enh/snowcover.js?v=10"></script>
 <script src="js/enh/search.js?v=20"></script>
-<script src="js/enh/teleport.js?v=5"></script>
+<script src="js/enh/teleport.js?v=6"></script>
 <script src="js/enh/autopilot.js?v=19"></script>
-<script src="js/enh/vehicles.js?v=27"></script>
+<script src="js/enh/vehicles.js?v=28"></script>
 <script src="js/enh/traffic.js?v=52"></script>
 <script src="js/enh/settings.js?v=31"></script>
 <script src="js/enh/progress.js?v=22"></script>
@@ -195,7 +206,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/goods.js?v=4"></script>
 <script src="js/enh/interiors.js?v=45"></script>
 <script src="js/enh/gymspk.js?v=4"></script>
-<script src="js/enh/walk.js?v=129"></script>
+<script src="js/enh/walk.js?v=130"></script>
 <script src="js/enh/faces.js?v=1"></script>
 <script src="js/enh/crowd.js?v=5"></script>
 <script src="js/enh/carry.js?v=9"></script>
@@ -219,7 +230,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/garage.js?v=5"></script>
 <script src="js/enh/carwash.js?v=9"></script>
 <script src="js/enh/washfx.js?v=4"></script>
-<script src="js/enh/savepos.js?v=7"></script>
+<script src="js/enh/savepos.js?v=8"></script>
 <script src="js/enh/quality.js?v=5"></script>
 <script src="js/enh/gfx.js?v=2"></script>
 <script src="js/enh/bench.js?v=4"></script>
@@ -279,6 +290,8 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/drivethru.js?v=2"></script>
 <script src="js/enh/carts.js?v=2"></script>
 <script src="js/enh/garbage.js?v=9"></script>
+<script src="js/enh/rooms.js?v=1"></script>
+<script src="js/enh/friends.js?v=1"></script>
 <script src="js/enh/boot.js?v=9"></script>
 </body>
 </html>

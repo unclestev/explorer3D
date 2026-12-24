@@ -24,7 +24,7 @@ const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medi
 const WALKV=1.4, RUNV=5.4, BACKV=.9;                              // m/s on the speedometer (3.1 / 12 / 2 mph)
 /* ⚙️ Player → Walking pace: 'quick' (the usual: outdoors the ground goes by 3x, like driving) or 'real' (outdoors like indoors: the feet match the ground exactly) */
 let PACE='quick'; try{ if(localStorage.getItem('ydPace')==='real') PACE='real'; }catch(e){}
-const worldK=()=>IN.rec||PACE==='real'?1:SPEEDUP;
+const worldK=()=>IN.rec||PACE==='real'||window.MULTI&&MULTI.on?1:SPEEDUP;
 
 /* ---------- the person (js/enh/people.js: rigged body, front = -z, feet on y = 0) ---------- */
 const person=new THREE.Group(); person.visible=false;

@@ -47,6 +47,8 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `progress.js` — play time, miles, safe-driver score, streets and landmarks, the 🏆 panel
   - `challenges.js` — time trials and glider challenges (only when started from 🏆)
   - `police.js` — police chases (only when Police patrols is switched on in 🏆)
+  - `rooms.js` — multiplayer: private rooms, ⚙️ Friends, invite links, the "is online" pop-up (server: `rooms/`)
+  - `friends.js` — draws the friends in your room: vehicles, people, names
   - `airfield.js` — what stands on an airport: hangars with sliding doors and terminals (on the real buildings), hold lines, taxiway signs, approach lights
   - `airports.js` — airports drawn from the map's own aeroway data at any airport: each runway at its real length (tile pieces put back together, longest extent remembered) and a width by length class, FAA-style markings (numbers with L / R / C, dashed centreline, edge lines, threshold bars and aiming-point bars on runways of 1,500 m and up), taxiways with a yellow centreline, concrete aprons, a mowed strip for grass runways; widths, surfaces and lit flags and grass strips the tiles lack come from OpenStreetMap (Overpass, best effort, cached); at night edge, threshold, taxiway lights and a rotating beacon
   - `finish.js` — what furniture and rooms are made of: wood, stone, metal, leather, cloth… with grain, relief and soft edges, and contact shadows

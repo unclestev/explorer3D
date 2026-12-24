@@ -82,7 +82,7 @@ function snapToRoad(P){
   S.lng=P.lng+px/kx; S.lat=P.lat+py/111320; S.hdg=S.camB=(Math.atan2(ux,uy)*180/Math.PI+360)%360; S.v=0;
   dirty=true; return true;
 }
-if(typeof START!=='undefined'&&START.place){
+if(typeof START!=='undefined'&&START.place&&START.place.hdg==null){
   const P=START.place, t0=Date.now();
   const tryIt=()=>{
     if(typeof S==='undefined'||S.dist>5) return;                        // already driving: leave it
