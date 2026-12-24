@@ -4,6 +4,9 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-24 — Meijer fronts from 15 m now get two entrances and two towers too (narrower towers on a short front); the owner still saw no change after the 22 m fix, so the front wall the game picks is probably a short piece (js/enh/stores.js v35). Not seen in the game. Branch meijer-narrow-front. Local only until "push".
+
+
 - 2026-12-24 — Meijer fronts 22 m or longer now get both towers and both entrances (was 34 m; the owner saw one tower with no sign at a Meijer with a shorter front) (js/enh/stores.js v34). Not seen in the game. Branch meijer-two-towers. Local only until "push".
 
 
