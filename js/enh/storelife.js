@@ -1,4 +1,4 @@
-/* Buying off the shelves (owner 2026-12-23, docs/open-businesses-plan.md phase 5): gas stations and convenience stores first. You take what you
+/* Buying off the shelves (owner 2026-12-23, docs/open-businesses-plan.md phase 5): gas stations and convenience stores first, then the other stores. You take what you
    want from the shelf, the cooler or a machine; it is in your hands, in a basket when there are several things. At the register the cashier
    rings up each thing and bags them, and you take the bag (js/enh/carry.js takes it to the car). Other customers do the same.
    What isn't paid for (it.un) stays in the shop: walk out with it and it is back on the shelf. No money and no penalties.
@@ -13,7 +13,10 @@ let X=null, G=null, last=null;
 const N=()=>[2,4,6][gfx('ppl')], low=it=>it.m.n.toLowerCase(), unpaid=()=>CARRY.list.filter(i=>i.un), inHand=()=>unpaid().filter(i=>!i.till);
 /* each place: what its button says, its title, and what it has (at in the menu) */
 const KINDS={coffee:['Pour a coffee','Coffee bar'],fountain:['Fill a drink','Soda fountain'],slush:['Get a slush','Slush machine'],grill:['Get something hot','Roller grill'],bakery:['Open the case','Donuts'],candy:['Look at the candy','Candy'],
-  cold:['Open the cooler','Cold drinks','drinks'],cooler:['Open the cooler','Milk and more'],freezer:['Open the freezer','Freezer'],snacks:['Take a snack','Snacks'],drinks:['Take a drink','Drinks'],canned:['Take something','Cans and pasta'],household:['Take something','For the house'],breakfast:['Take something','Breakfast']};
+  cold:['Open the cooler','Cold drinks','drinks'],cooler:['Open the cooler','Milk and more'],freezer:['Open the freezer','Freezer'],snacks:['Take a snack','Snacks'],drinks:['Take a drink','Drinks'],canned:['Take something','Cans and pasta'],household:['Take something','For the house'],breakfast:['Take something','Breakfast'],
+  produce:['Take some produce','Fruit and vegetables'],baking:['Take something','Baking'],pets:['Take something','For your pet'],health:['Take something','Health and beauty'],wine:['Take a bottle','Wine'],spirits:['Take a bottle','Spirits'],beer:['Open the cooler','Beer'],
+  hardware:['Take something','Paint and tools'],auto:['Take something','For the car'],books:['Take a book','Books'],tech:['Take something','Electronics'],toys:['Take something','Toys and games'],gifts:['Take something','Gifts'],
+  folded:['Pick something out','Clothes'],racks:['Look through the rack','Clothes','folded'],flowers:['Pick some flowers','Flowers'],case:['Look at these','On display']};
 const goods=k=>G.prof.menu.filter(m=>m.at===(KINDS[k]&&KINDS[k][2]||k)), POUR=/coffee|fountain|slush/;
 const kill=m=>{ if(!m) return; if(m.parent) m.parent.remove(m); m.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); };
 const show=(m,q,turn)=>{ m.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; }); m.position.set(q[0],q[2],-q[1]); m.rotation.y=turn||0; X.root.add(m); X.dirty=true; return m; };
@@ -22,13 +25,15 @@ const own=it=>{ if(it&&G.pal) it.pal=G.pal; return it; };
 const onto=(t,u,v)=>{ const du=t.b[0]-t.a[0], dv=t.b[1]-t.a[1], k=clamp(((u-t.a[0])*du+(v-t.a[1])*dv)/(du*du+dv*dv||1),0,1); return [t.a[0]+du*k,t.a[1]+dv*k]; };
 
 /* ---------- opening up ---------- */
-function open(x,R,shirt){ X=x; G=X.G; X.till=null; X.fill=null; G.takes=G.takes.filter(t=>KINDS[t.k]);
+function open(x,R,shirt){ X=x; G=X.G; X.till=null; X.fill=null; G.takes=G.takes.filter(t=>KINDS[t.k]&&goods(t.k).length);
   const lk=looks(R,shirt); X.cash=X.bar=person({staff:'cash',lk,h:lk.h,u:G.cashAt[0],v:G.cashAt[1],th:Math.atan2(G.reg[0]-G.cashAt[0],G.reg[1]-G.cashAt[1]),st:'idle'}); X.ppl.push(X.cash);
-  for(const t of G.takes) t.ok=!!C.path(X.grid,[0,.75],t.at);
+  { const r=C.reach(X.grid,[0,.75]); for(const t of G.takes) t.ok=C.reaches(X.grid,r,t.at); }
+  for(const s of G.staff){ const l=looks(R,shirt); X.ppl.push(person({staff:s.job,say:s.say,to:s.to,lk:l,h:l.h,u:s.at[0],v:s.at[1],th:Math.atan2(s.to[0]-s.at[0],s.to[1]-s.at[1]),st:'idle'})); }
+  if(G.prof.staff==='stock'&&N()>3){ const t=pick(G.takes.filter(t=>t.ok&&t.k!=='candy')); if(t){ const l=looks(R,shirt), q=onto(t,t.at[0],t.at[1]); X.ppl.push(person({staff:'stock',lk:l,h:l.h,u:t.at[0],v:t.at[1],th:Math.atan2(q[0]-t.at[0],q[1]-t.at[1]),st:'look',on:t,t:0,T:rnd(6,14)})); } }
   for(let i=0;i<Math.max(1,N()-2);i++){ const p=shopper(); if(!p.stops.length) break; const t=p.stops[0]; p.u=t.at[0]; p.v=t.at[1]; p.th=Math.atan2(onto(t,p.u,p.v)[0]-p.u,onto(t,p.u,p.v)[1]-p.v); p.st='look'; p.t=rnd(0,1.5); X.ppl.push(p); }
   /* back after a refresh: what lay on the counter is in your hands again */ for(const i of unpaid()) i.till=false; CARRY.refresh(); }
 /* somebody who wants one to three things */
-function shopper(){ const lk=looks(Math.random), L=G.takes.filter(t=>t.ok&&t.k!=='candy').sort(()=>Math.random()-.5), n=Math.random()<.45?1:Math.random()<.6?2:3, stops=[], used=new Set(); for(const t of L){ if(stops.length>=n) break; if(used.has(t.k)||[...used].some(k=>POUR.test(k))&&POUR.test(t.k)||X.ppl.some(p=>p.stops&&p.stops[0]===t)) continue; used.add(t.k); stops.push(t); }
+function shopper(){ const lk=looks(Math.random), A=G.takes.filter(t=>t.ok&&t.k!=='candy'), one=A.length?pick(A):null, L=A.filter(t=>hyp(t.at[0]-one.at[0],t.at[1]-one.at[1])<15).sort(()=>Math.random()-.5)   /* in a big store: things near each other */, n=Math.random()<.45?1:Math.random()<.6?2:3, stops=[], used=new Set(); for(const t of L){ if(stops.length>=n) break; if(used.has(t.k)||[...used].some(k=>POUR.test(k))&&POUR.test(t.k)||X.ppl.some(p=>p.stops&&p.stops[0]===t)) continue; used.add(t.k); stops.push(t); }
   return person({lk,h:lk.h,stops,its:[],st:'enter'}); }
 function arrive(){ const p=shopper(), s=Math.random()<.5?-1:1; p.u=s*4.5; p.v=-2.6; X.ppl.push(p); straight(p,[[s*.9,-1.7],[0,-.75],[0,.75]],()=>next(p)); p.th=Math.atan2(-s,.2); }
 
@@ -36,7 +41,7 @@ function arrive(){ const p=shopper(), s=Math.random()<.5?-1:1; p.u=s*4.5; p.v=-2
 function next(p){ if(p.stops.length){ p.st='walk'; go(p,p.stops[0].at,()=>{ p.st='look'; p.t=0; p.got=false; }); } else if(p.its.length){ p.st='line'; X.line.join(p.id); } else leave(p); }
 function leave(p){ p.st='leave'; const s=Math.random()<.5?-1:1; go(p,[0,.7],()=>straight(p,[[0,-.9],[s*1.2,-1.9],[s*6,-2.7]],()=>{ p.gone=true; })); }
 function holdAll(p){ const L=p.its; if(!L.length){ p.kit=null; setMesh(p,null); return; } p.kit=L; p.side='R'; setMesh(p,L.length>1?SHOPSHELF.basket(L):SHOPFIT.item(L[0])); }
-function who(p,dt){ if(p.staff) return cashier(p,dt); if(p.st==='enter'||p.st==='leave') return customer(p,dt); p.t+=dt; p.tl=null; if(p.kit) carry(p);
+function who(p,dt){ if(p.staff) return p.staff==='cash'?cashier(p,dt):p.staff==='stock'?stocker(p,dt):helper(p,dt); if(p.st==='enter'||p.st==='leave') return customer(p,dt); p.t+=dt; p.tl=null; if(p.kit) carry(p);
   if(p.st==='look'){ const t=p.stops[0], q=onto(t,p.u,p.v), a=local(p,q[0],q[1],0), hi=.95+.35*Math.sin(p.idle*3), pour=POUR.test(t.k), T=pour?4.6:3.4; faceTo(p,q[0],q[1]); lookAt(p,q[0],q[1],p.t<1.6?hi+.25*Math.sin(p.t*2):hi); const s=p.kit?'L':'R';
     if(p.t>1.6&&p.t<T) reach(p,s,[a[0]+(s==='L'?-.08:.08),pour?1.08:hi,Math.min(-.2,a[2]-.05)],.45,[0,-.05,-1],[s==='L'?.9:-.9,-.2,0]); else rest(p,s);
     if(pour&&p.t>1.9&&!p.snd){ p.snd=true; snd(t.k==='slush'?'soft':'pour',q[0],q[1]); }
@@ -60,10 +65,19 @@ function cashier(p,dt){ p.t+=dt; p.tl=null; const z=X.till, me=X.me; faceTo(p,G.
     else { rest(p,'L'); rest(p,'R'); p.tlean=0; if(z.who==='me'&&me) lookAt(p,me.u,me.v,me.eye); else if(z.who.rig) lookAt(p,z.who.u,z.who.v,eyeOf(z.who)); } return; }
   p.tlean=0; const near=me&&hyp(me.u-p.u,me.v-p.v)<4.5; if(near){ rest(p,'R'); rest(p,'L'); lookAt(p,me.u,me.v,me.eye); if(!X.my.hey){ X.my.hey=true; say(p,pick(G.prof.hi),'me'); } } else { const c=(p.t+p.idle)%16; if(c<6){ const q=local(p,G.reg[0],G.reg[1],0); reach(p,'R',[q[0]+.05*Math.sin(p.t*3),1.1,Math.max(-.45,q[2])],.4,[0,-.4,-1],[0,-1,0]); p.tl=[.1*Math.sin(p.t),-.42]; } else { rest(p,'R'); p.tl=[.7*Math.sin(p.t*.3),-.05]; } } }
 
+/* somebody of the staff who tidies the shelves, one place after another */
+function stocker(p,dt){ p.t+=dt; p.tl=null; const m=X.me, t=p.on; if(p.path) return; const q=onto(t,p.u,p.v), a=local(p,q[0],q[1],0), y=.75+.5*Math.abs(Math.sin(p.t*.45+p.idle)), near=m&&hyp(m.u-p.u,m.v-p.v)<1.9;
+  if(near){ rest(p,'L'); rest(p,'R'); faceTo(p,m.u,m.v); lookAt(p,m.u,m.v,m.eye); if(!p.hey){ p.hey=true; say(p,pick(['Finding everything okay?','Hi! Let me know if you need a hand.','Hello!']),'me'); } return; }
+  faceTo(p,q[0],q[1]); lookAt(p,q[0],q[1],y); for(const s of ['L','R']) reach(p,s,[a[0]+(s==='L'?-.12:.12)+.04*Math.sin(p.t*1.7+(s==='L'?2:0)),y+.04*Math.sin(p.t*2.3+(s==='L'?1:0)),Math.max(-.5,Math.min(-.25,a[2]-.02))],.45,[0,-.05,-1],[s==='L'?.9:-.9,-.2,0]);
+  if(p.t>p.T){ const L=G.takes.filter(z=>z.ok&&z!==t&&z.k!=='candy'&&hyp(z.at[0]-p.u,z.at[1]-p.v)<14); if(!L.length){ p.t=0; return; } rest(p,'L'); rest(p,'R'); p.on=pick(L); p.hey=false; go(p,p.on.at,()=>{ p.t=0; p.T=rnd(6,14); }); p.t=0; } }
+/* somebody behind a counter of their own: the pharmacist */
+function helper(p,dt){ p.t+=dt; p.tl=null; const m=X.me, near=m&&hyp(m.u-p.u,m.v-p.v)<3.2; faceTo(p,p.to[0],p.to[1]); if(near){ rest(p,'L'); rest(p,'R'); lookAt(p,m.u,m.v,m.eye); if(!p.hey){ p.hey=true; say(p,pick(p.say),'me'); } return; } if(!m||hyp(m.u-p.u,m.v-p.v)>6) p.hey=false;
+  const q=local(p,p.to[0],p.to[1],0); for(const s of ['L','R']) reach(p,s,[(s==='L'?-.11:.11)+.03*Math.sin(p.t*2.1+(s==='L'?2:0)),1.18+.02*Math.sin(p.t*3+(s==='L'?1:0)),Math.max(-.46,q[2])],.4,[0,-.4,-1],[0,-1,0]); p.tl=[.12*Math.sin(p.t*.5),-.42]; }
+
 /* ====================================================================================================================
    you */
 /* the place you are at: the nearest one, what you look at first */
-function spot(){ const m=X.me, P=X.P; if(!m) return null; const h=m.hdg*Math.PI/180, x=Math.sin(h), y=Math.cos(h), fu=x*P.Rt[0]+y*P.Rt[1], fv=x*P.F[0]+y*P.F[1]; let b=null, bd=1.55; for(const t of G.takes){ const q=onto(t,m.u,m.v), a=q[0]-m.u, c=q[1]-m.v, d=hyp(a,c); if(d>1.25) continue; const e=d+(1-(a*fu+c*fv)/(d||1))*.55; if(e<bd){ bd=e; b=t; } } return b; }
+function spot(){ const m=X.me, P=X.P; if(!m) return null; const x=Math.sin(m.hdg), y=Math.cos(m.hdg), fu=x*P.Rt[0]+y*P.Rt[1], fv=x*P.F[0]+y*P.F[1]; let b=null, bd=1.55; for(const t of G.takes){ const q=onto(t,m.u,m.v), a=q[0]-m.u, c=q[1]-m.v, d=hyp(a,c); if(d>1.25) continue; const e=d+(1-(a*fu+c*fv)/(d||1))*.55; if(e<bd){ bd=e; b=t; } } return b; }
 const atReg=()=>X.me&&hyp(X.me.u-G.queue[0][0],X.me.v-G.queue[0][1])<1.05, nearReg=()=>X.me&&Math.min(...G.queue.map(q=>hyp(X.me.u-q[0],X.me.v-q[1])))<1.6;
 const closeM=()=>{ K.closeMenu(); X.my.st=''; };
 const fitsIn=m=>!C.room(CARRY.list,C.make(X.shop,m.id));

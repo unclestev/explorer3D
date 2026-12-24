@@ -5,7 +5,7 @@
    ?u= &v= where you stand (across, in from the door), ?a= which way you look (degrees, 0 = away from the door), ?p= up / down, ?y= eye height, ?near=0 shelves as pictures only */
 const Q=new URLSearchParams(location.search), num=(k,d)=>Q.has(k)?+Q.get(k):d; let QL=num('q',2); window.FRAME_HOOKS=[]; window.S={lat:0,lng:0}; const T0=Date.now();
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); renderer.setSize(innerWidth,innerHeight); document.body.appendChild(renderer.domElement);
-(async()=>{ for(const f of ['bizcolors','shopcore','shopfit','shopfast','shopbar','shopdine','shopshelf','finish','goods','interiors']) await new Promise(r=>{ const s=document.createElement('script'); s.src='../js/enh/'+f+'.js?t='+T0; s.onload=s.onerror=r; document.body.appendChild(s); });
+(async()=>{ for(const f of ['bizcolors','shopcore','shopfit','shopfast','shopbar','shopdine','shopwares','shopshelf','finish','goods','interiors']) await new Promise(r=>{ const s=document.createElement('script'); s.src='../js/enh/'+f+'.js?t='+T0; s.onload=s.onerror=r; document.body.appendChild(s); });
   const sc=new THREE.Scene(); sc.background=new THREE.Color(0x9ab); sc.add(new THREE.HemisphereLight(0xdfeeff,0x556070,.85)); const sun=new THREE.DirectionalLight(0xfff2dd,.9); sun.position.set(-4,8,3); sc.add(sun);
   const w=num('w',24), d=num('d',30), t=Q.get('t')||'grocery', L=INTERIOR.TYPES[t], p=[[-w/2,0],[w/2,0],[w/2,d],[-w/2,d]], door={ei:0,s0:w/2-1,s1:w/2+1,x0:-1,y0:0,x1:1,y1:0,nx:0,ny:-1};
   const rec={key:Q.get('k')||'demo',p,doors:[door],area:w*d,cx:0,cy:0,kx:1,ky:1,h:8,win:[],garages:[]}, HC=(L.HC[0]+L.HC[1])/2, g=new THREE.Group(), col=c=>new THREE.Color(c);

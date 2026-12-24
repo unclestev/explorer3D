@@ -34,7 +34,7 @@ const newArm=()=>({w:0,tw:0,at:null,al:[0,1,0],s:null});
 function person(o){ return Object.assign({id:++seq,u:0,v:0,th:0,tth:null,path:null,pi:0,spd:0,pace:rnd(1.0,1.22),ph:rnd(0,6),sit:0,look:[0,0],tl:null,lean:0,tlean:0,L:newArm(),R:newArm(),item:null,mesh:null,side:'R',st:'',t:0,stale:9,idle:rnd(0,9),blk:0},o); }
 /* the model itself (about 20 ms): one at a time, so nothing stutters */
 function embody(p){ if(!window.CROWD||!CROWD.ready(p.lk)) return false; const rig=CROWD.make(p.lk); if(!rig) return false; p.rig=rig; p.g=new THREE.Group(); p.g.add(rig); X.root.add(p.g); rig.userData.root=rig;
-  if(p.staff) try{ PEOPLE.apron(rig,apronMat(X.G.apron)); PEOPLE.act(rig,{}); }catch(e){ console.warn('apron',e); }
+  if(p.staff) try{ if(X.G.apron!=null) PEOPLE.apron(rig,apronMat(X.G.apron)); PEOPLE.act(rig,{}); }catch(e){ console.warn('apron',e); }
   const D=WALK.dims&&WALK.dims(), M=rig.userData.crowd.mats; if(D){ for(const m of M){ m.emissiveIntensity=D.length?D[0].emissiveIntensity:1; D.push(m); } }
   p.stale=9; put(p); if(p.item) give(p,p.item,p.side); return true; }
 function unbody(p){ if(!p.g) return; const D=WALK.dims&&WALK.dims(); if(D) for(const m of p.rig.userData.crowd.mats){ const i=D.indexOf(m); if(i>=0) D.splice(i,1); }

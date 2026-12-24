@@ -1,0 +1,23 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Wares</title><style>html,body{margin:0;background:#9aa4ac;overflow:hidden}canvas{display:block}#lab{position:fixed;inset:0;pointer-events:none;font:11px sans-serif;color:#111}#lab div{position:absolute;text-align:center;white-space:nowrap}</style><body><div id="lab"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* Every package and every product off the shelves, in a grid, without the game. ?a= turn them (degrees), ?tilt= look down (degrees, 90 = from above),
+   ?only=kind (a SHOPWARES kind or a package's key, several with commas) = close up, ?set=goods / wares */
+const Q=new URLSearchParams(location.search), num=(k,d)=>Q.has(k)?+Q.get(k):d; let QL=num('q',2); window.FRAME_HOOKS=[]; const T0=Date.now();
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); renderer.setSize(innerWidth,innerHeight); document.body.insertBefore(renderer.domElement,document.body.firstChild);
+(async()=>{ for(const f of ['shopcore','shopfit','shopwares','goods']) await new Promise(r=>{ const s=document.createElement('script'); s.src='../js/enh/'+f+'.js?t='+T0; s.onload=s.onerror=r; document.body.appendChild(s); });
+  const sc=new THREE.Scene(); sc.background=new THREE.Color(0x9aa4ac); sc.add(new THREE.HemisphereLight(0xdfeeff,0x556070,.85)); const sun=new THREE.DirectionalLight(0xfff2dd,.9); sun.position.set(-4,8,6); sc.add(sun);
+  const NEW=['wineR','wineW','whisky','vodka','beer','motor','washer','wiper','robot','puzzle','cable','headph'], only=Q.has('only')?Q.get('only').split(','):null, set=Q.get('set'), L=[];
+  if(set!=='wares') for(const k of NEW) if(!only||only.includes(k)) L.push({name:k,make(){ const o=GOODS.one(k), g=new THREE.Group(); g.add(new THREE.Mesh(o.g,GOODS.heldMat())); return {g,h:o.h,w:o.w,d:o.d,tris:o.g.attributes.position.count/3}; }});
+  if(set!=='goods') for(const [kind,K] of Object.entries(SHOPWARES.KINDS)) for(const f of K.f||[null]) if(!only||only.includes(kind)||only.includes(f)) L.push({name:f?kind+' '+f:kind,make(){ const F=SHOPFIT.Fit(), p=F.at(0,0,0,0), U={}, g=new THREE.Group(), c=f?K.by[f]:[K.food,K.col];
+      if(!SHOPWARES.draw(p,{m:{wrap:kind,f,food:c[0],col:c[1]}},U)) throw new Error('unknown '+kind); F.build(g); g.traverse(o=>{ if(o.isMesh&&/clear|glass/.test(o.name)) o.renderOrder=8; }); return {g,h:U.h,w:U.w,d:U.d,tris:F.tris,U}; }});
+  const n=L.length, cols=num('cols',n<2?1:Math.ceil(Math.sqrt(n*innerWidth/innerHeight*.85))), rows=Math.ceil(n/cols), cw=innerWidth/cols, ch=innerHeight/rows, tilt=num('tilt',16)*Math.PI/180, turn=num('a',0)*Math.PI/180;
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,10); renderer.setClearColor(0x9aa4ac); renderer.clear(); renderer.setScissorTest(true); const lab=document.getElementById('lab'); window.WARES=[];
+  L.forEach((e,i)=>{ const o=e.make(), x=i%cols, y=i/cols|0; o.g.rotation.y=turn; sc.add(o.g); o.g.updateMatrixWorld(true);
+    const b=new THREE.Box3().setFromObject(o.g), c=b.getCenter(new THREE.Vector3()), S=b.getSize(new THREE.Vector3()), r=Math.max(S.x*.55*ch/cw,(S.y*Math.cos(tilt)+Math.hypot(S.x,S.z)*Math.sin(tilt))*.57,Math.hypot(S.x,S.z)*.55*ch/cw,.02), vh=only?r:Math.max(r,.075);
+    cam.left=-vh*cw/ch; cam.right=vh*cw/ch; cam.top=vh; cam.bottom=-vh; cam.position.set(c.x,c.y+Math.sin(tilt)*3,c.z+Math.cos(tilt)*3); cam.lookAt(c); cam.updateProjectionMatrix();
+    renderer.setViewport(x*cw,innerHeight-(y+1)*ch,cw,ch); renderer.setScissor(x*cw,innerHeight-(y+1)*ch,cw,ch); renderer.render(sc,cam); sc.remove(o.g);
+    const d=document.createElement('div'); d.style.cssText='left:'+x*cw+'px;width:'+cw+'px;top:'+((y+1)*ch-14)+'px'; d.textContent=e.name+(only?' · '+o.tris+' tris · '+S.x.toFixed(3)+' × '+S.y.toFixed(3)+' × '+S.z.toFixed(3)+' m':''); lab.appendChild(d);
+    window.WARES.push({name:e.name,tris:o.tris,min:b.min.toArray().map(v=>+v.toFixed(4)),max:b.max.toArray().map(v=>+v.toFixed(4)),U:o.U&&[o.U.w,o.U.h,o.U.d]}); });
+  window.DONE=true; })();
+</script>

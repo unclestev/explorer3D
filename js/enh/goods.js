@@ -11,7 +11,7 @@ const TAU=Math.PI*2, D0=.42, YB=-.045, YT=.355, W0=1.2;
 const rng=s=>()=>{ s=(s+0x6D2B79F5)|0; let t=Math.imul(s^(s>>>15),1|s); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
 const hash=(a,b,c)=>{ let h=(a*374761393+b*668265263+c*2147483647)|0; h=Math.imul(h^(h>>>13),1274126177); return (h^(h>>>16))>>>0; };
 
-/* ---------- the labels: 8 x 8 on one sheet ---------- */
+/* ---------- the labels: 9 x 9 on one sheet ---------- */
 /* little pictures, drawn round (0, 0) about 1 across */
 const dot=(x,X,Y,r,c)=>{ x.fillStyle=c; x.beginPath(); x.arc(X,Y,r,0,TAU); x.fill(); }, ell=(x,X,Y,a,b,t,c)=>{ x.fillStyle=c; x.beginPath(); x.ellipse(X,Y,a,b,t,0,TAU); x.fill(); };
 const PIC={
@@ -29,6 +29,12 @@ const PIC={
   cow(x,c){ ell(x,-.2,-.1,.2,.14,.3,c); ell(x,.2,.12,.17,.13,-.4,c); ell(x,.16,-.24,.1,.08,0,c); ell(x,-.14,.26,.13,.08,.2,c); },
   pizza(x,c){ dot(x,0,0,.46,'#d8a050'); dot(x,0,0,.39,'#c0402a'); dot(x,0,0,.36,'#f0d080'); for(let i=0;i<7;i++) dot(x,Math.cos(i*2.4)*.24,Math.sin(i*2.4)*.24,.07,c); },
   tool(x,c){ x.save(); x.rotate(.7); x.fillStyle=c; x.fillRect(-.05,-.2,.1,.62); x.fillRect(-.2,-.4,.4,.2); x.restore(); },
+  grape(x,c){ x.strokeStyle='#5a4a20'; x.lineWidth=.045; x.beginPath(); x.moveTo(0,-.2); x.quadraticCurveTo(0,-.38,.12,-.44); x.stroke(); ell(x,-.14,-.33,.14,.08,.4,'#5a8a3a'); [[-.2,-.12],[0,-.14],[.2,-.12],[-.1,.06],[.1,.06],[-.2,.02],[.2,.02],[0,.22],[0,.38]].forEach(q=>{ dot(x,q[0],q[1],.115,c); dot(x,q[0]-.035,q[1]-.035,.028,'rgba(255,255,255,.55)'); }); },
+  robot(x,c){ x.fillStyle=c; x.fillRect(-.22,-.36,.44,.3); x.fillRect(-.27,-.02,.54,.32); x.fillRect(-.42,.0,.11,.26); x.fillRect(.31,.0,.11,.26); x.fillRect(-.2,.32,.14,.15); x.fillRect(.06,.32,.14,.15); x.fillRect(-.02,-.46,.04,.1); dot(x,0,-.47,.045,'#e8482a'); for(const a of [-.1,.1]){ dot(x,a,-.23,.065,'#fff'); dot(x,a,-.23,.03,'#20303a'); } x.fillStyle='#20303a'; x.fillRect(-.11,-.13,.22,.03); x.fillRect(-.14,.06,.28,.14); for(let i=0;i<3;i++) dot(x,-.08+i*.08,.13,.028,['#e8482a','#f0c030','#4ab06a'][i]); },
+  jigsaw(x,c){ const C=[c,'#e8b23a','#4a9a5a','#3f7ab8']; for(let i=0;i<4;i++){ const X=(i%2)*.4-.4, Y=(i>>1)*.4-.4; x.fillStyle=C[i]; x.fillRect(X+.008,Y+.008,.384,.384); } dot(x,0,-.2,.085,C[0]); dot(x,.2,0,.085,C[1]); dot(x,-.2,0,.085,C[2]); dot(x,0,.2,.085,C[3]); },
+  plug(x,c){ x.strokeStyle=c; x.lineWidth=.055; x.lineCap='round'; x.beginPath(); x.moveTo(0,-.06); x.bezierCurveTo(-.55,.1,-.3,.5,.02,.3); x.bezierCurveTo(.3,.12,.42,.26,.3,.44); x.stroke(); x.fillStyle=c; x.fillRect(-.12,-.3,.24,.24); x.fillRect(-.07,-.45,.035,.15); x.fillRect(.035,-.45,.035,.15); },
+  phones(x,c){ x.strokeStyle=c; x.lineWidth=.08; x.beginPath(); x.arc(0,.04,.34,Math.PI,TAU); x.stroke(); for(const e of [-1,1]){ ell(x,e*.33,.16,.11,.2,0,c); ell(x,e*.3,.16,.045,.13,0,'rgba(255,255,255,.35)'); } },
+  blade(x,c){ x.strokeStyle='rgba(255,255,255,.35)'; x.lineWidth=.03; for(const r of [.42,.3]){ x.beginPath(); x.arc(0,.4,r,Math.PI*1.2,Math.PI*1.8); x.stroke(); } x.save(); x.translate(0,.4); x.rotate(-.55); x.fillStyle=c; x.fillRect(-.03,-.86,.06,.8); x.fillRect(-.075,-.6,.15,.12); x.restore(); },
   wave(x,c){ x.fillStyle=c; for(let k=0;k<3;k++){ x.beginPath(); x.moveTo(-.5,-.2+k*.24); x.bezierCurveTo(-.2,-.45+k*.24,.2,.05+k*.24,.5,-.2+k*.24); x.lineTo(.5,-.1+k*.24); x.bezierCurveTo(.2,.15+k*.24,-.2,-.35+k*.24,-.5,-.1+k*.24); x.fill(); } }
 };
 /* a label: [word, ground, band, ink, picture, its colour, layout] (layout 0 band over the picture, 1 band in the middle, 2 picture on top, slanted band) */
@@ -46,7 +52,10 @@ const ART={
   milk:['MILK','#f6f8fa','#3a6ab0','#fff','cow','#3a4450',2],choco:['CHOCOLATE','#6a4430','#f0dcc0','#4a2a1a','cow','#f0dcc0',2],yogurt:['YOGURT','#f8f0f2','#b85a88','#fff','fruit','#c04a6a',1],butter:['BUTTER','#f6e08a','#3a6a9a','#fff','star','#fbf2c0',1],cheese:['CHEESE','#f0b040','#8a3a20','#fff','round','#f8d870',1],eggs:['EGGS','#c8b8a0','#5a7a4a','#fff','round','#f0e2cc',1],
   pizza:['PIZZA','#2a3a4a','#d8a030','#2a1a10','pizza','#a8302a',0],peasF:['FROZEN PEAS','#2a7a6a','#e8f4e8','#1a5a4a','leaf','#8ac860',2],icecream:['ICE CREAM','#f4dce4','#8a4a5a','#fff','round','#b07a5a',2],bread:['BREAD','#e8c890','#7a4a24','#fff','grain','#b0783a',1],
   paint:['PAINT','#f0f0ec','#3a6a8a','#fff','drop','#d8602a',1],screws:['SCREWS','#d8a030','#2a2a2c','#fff','tool','#4a4a4c',0],drill:['POWER TOOL','#2a4a5a','#e07a2a','#fff','tool','#f0c040',0],bulbs:['BULBS','#f4f0d8','#c8962a','#fff','star','#f8e070',2],glue:['GLUE','#c84a2a','#f8f0dc','#7a2414','drop','#f8e0a0',1],
-  book1:['','#2f4a6a','#d8b060','#f4ead0','star','#d8b060',3],book2:['','#8a2f2a','#f0e0c0','#f0e0c0','leaf','#e8c890',3],book3:['','#e8dcc0','#3f5f4a','#3f5f4a','wave','#5a8a9a',3],game:['GAME','#1f2a3a','#5ab0a0','#fff','star','#e07a4a',2],gift:['','#b85a6a','#f4e0c0','#fff','star','#f4e0c0',3]
+  book1:['','#2f4a6a','#d8b060','#f4ead0','star','#d8b060',3],book2:['','#8a2f2a','#f0e0c0','#f0e0c0','leaf','#e8c890',3],book3:['','#e8dcc0','#3f5f4a','#3f5f4a','wave','#5a8a9a',3],game:['GAME','#1f2a3a','#5ab0a0','#fff','star','#e07a4a',2],gift:['','#b85a6a','#f4e0c0','#fff','star','#f4e0c0',3],
+  wineR:['RED WINE','#efe6d2','#7a1f2c','#fff','grape','#7a1f3a',0],wineW:['WHITE WINE','#f4f0dc','#6a7a30','#fff','grape','#b8bc48',0],whisky:['WHISKEY','#e8d8b4','#2f241c','#f0d8a0','grain','#a86a22',1],vodka:['VODKA','#e8eef2','#2a4a7a','#fff','star','#8ab0d8',0],beer:['LAGER','#2f5a3a','#e8c050','#2a3a20','grain','#f0d878',0],
+  motor:['MOTOR OIL','#2a2c30','#e8a020','#20180a','drop','#f0b830',0],washer:['WASHER FLUID','#e8f4fc','#1a5aa0','#fff','wave','#3a90d0',0],wiper:['WIPER BLADE','#1f2a36','#d8dce0','#b02a20','blade','#e8e8e8',4],
+  robot:['ROBOT','#2a6ab0','#f0c030','#2a2a40','robot','#d8dee4',0],puzzle:['PUZZLE','#f2ece0','#6a3a8a','#fff','jigsaw','#d8502a',2],cable:['CHARGER','#f4f6f8','#2a8a9a','#fff','plug','#34383e',0],headph:['HEADPHONES','#30343c','#e8e8ea','#20242a','phones','#60c0d0',0]
 };
 const NAMES=Object.keys(ART), GRID=9, CELL={}; NAMES.forEach((n,i)=>CELL[n]=i);
 const BLANK=GRID*GRID-1, TAGS=GRID*GRID-2;                  /* a white square (plain colours), and the strip of price tags */
@@ -57,6 +66,7 @@ function drawArt(x,a,w,h,wrap){ const [word,bg,band,ink,pic,pc,ly]=a; x.fillStyl
   const bandAt=(y,bh,tilt)=>{ x.save(); x.translate(w/2,y); x.rotate(tilt||0); x.fillStyle='rgba(0,0,0,.18)'; x.fillRect(-w,-bh/2+h*.012,2*w,bh); x.fillStyle=band; x.fillRect(-w,-bh/2,2*w,bh);
     if(word){ x.fillStyle=ink; x.textAlign='center'; x.textBaseline='middle'; const L=word.split(' '), n=L.length; let fs=bh*(n>1?.46:.72); x.font='900 '+fs+'px Arial, sans-serif'; const mw=Math.max(...L.map(s=>x.measureText(s).width)); if(mw>w*wrap) fs*=w*wrap/mw; x.font='900 '+fs+'px Arial, sans-serif'; L.forEach((s,i)=>x.fillText(s,0,(i-(n-1)/2)*fs*1.02)); } x.restore(); };
   const m=Math.min(w,h);
+  if(ly===4){ at(w/2,h*.17,m*.86); x.fillStyle=band; x.fillRect(w*.12,h*.33,w*.76,h*.6); x.save(); x.translate(w/2,h*.63); x.rotate(-Math.PI/2); x.fillStyle=ink; x.textAlign='center'; x.textBaseline='middle'; let fs=w*.52; x.font='900 '+fs+'px Arial, sans-serif'; const mw=x.measureText(word).width; if(mw>h*.55){ fs*=h*.55/mw; x.font='900 '+fs+'px Arial, sans-serif'; } x.fillText(word,0,0); x.restore(); return; }
   if(ly===0){ at(w/2,h*.64,m*.62); bandAt(h*.2,h*.23); } else if(ly===1){ at(w/2,h*.24,Math.min(w*.62,h*.38)); bandAt(h*.56,h*.26); x.fillStyle=pc; x.globalAlpha=.5; x.fillRect(0,h*.86,w,h*.05); x.globalAlpha=1; }
   else if(ly===2){ at(w/2,h*.36,Math.min(w*.8,h*.54)); bandAt(h*.77,h*.23,-.1); } else { at(w/2,h*.4,m*.56); x.fillStyle=band; x.fillRect(w*.14,h*.74,w*.72,h*.035); x.fillRect(w*.26,h*.82,w*.48,h*.025); x.strokeStyle=band; x.lineWidth=m*.02; x.strokeRect(w*.06,h*.05,w*.88,h*.9); }
   x.fillStyle=ink; x.globalAlpha=.4; for(let i=0;i<3;i++) x.fillRect(w*.08,h*(.93+i*.02),w*(.3-i*.06),h*.008); x.globalAlpha=1; }
@@ -131,6 +141,34 @@ pr('milk',.16,.27,1,(Z,x,y,z)=>jug(Z,x,y,z,.15,.265,.15,'milk',0x3a6ab0,0xf4f6f8
 tn('yogurt',.04,.085,tub(.04,.085,0xf4f4f0),3); bx('butter',.12,.065,.07,4); bx('cheese',.15,.1,.05,3); bx('eggs',.29,.07,.1,4); bx('pizza',.27,.27,.045); bg('peasF',.18,.22,.06,.03); tn('icecream',.06,.12,tub(.06,.12,0x8a4a5a),2); bg('bread',.13,.16,.24,0);
 tn('paint',.085,.19,can(.085,.19)); bx('screws',.12,.08,.09,3); bx('drill',.33,.26,.14); bx('bulbs',.12,.11,.07,3); tn('glue',.03,.2,bottle(.03,.2,0x2a2a2c,0xd8d0c0));
 for(const k of ['book1','book2','book3']) pr(k,.165,.235,1,(Z,x,y,z,R)=>box(Z,x,y,z,.155,.235,.03,k,[.94,.91,.84],(R()-.5)*.12)); bx('game',.135,.19,.02); bx('gift',.17,.14,.14,2);
+/* oil and washer jugs: a rounded-square body (front half, as turned() makes); the neck, cap and handle are whole and are added once (PR[k].add), so a held jug has one of each */
+function slab(Z,x,y,z,w,d,rings,art,body){ const M=8, c=CELL[art], zc=z-d/2, sq=v=>Math.sign(v)*Math.pow(Math.abs(v),.55); if(Z.mid==null) Z.mid=zc; const lab=rings.filter(r=>r[2]).map(r=>r[1]), l0=Math.min(...lab), l1=Math.max(...lab), col=rgb(body);
+  const P=(r,t)=>[x+sq(Math.sin(t))*r[0]*w/2,y+r[1],zc+sq(Math.cos(t))*r[0]*d/2];
+  for(let i=0;i+1<rings.length;i++){ const A=rings[i], B=rings[i+1], isL=A[2]&&B[2], sl=(A[0]-B[0])*w/2/(Math.hypot((A[0]-B[0])*w/2,B[1]-A[1])||1), up=Math.sqrt(1-sl*sl);
+    for(let k=0;k<M;k++){ const t0=(k/M-.5)*Math.PI, t1=((k+1)/M-.5)*Math.PI, V=(r,t,u)=>Z.v(P(r,t),[Math.sin(t)*up,sl,Math.cos(t)*up],isL?c:BLANK,u,isL?(r[1]-l0)/(l1-l0):.5,isL?WHITE:col,.56+.46*Math.cos(t-.25)); const u0=(sq(Math.sin(t0))+1)/2, u1=(sq(Math.sin(t1))+1)/2; V(A,t0,u0); V(A,t1,u1); V(B,t1,u1); V(A,t0,u0); V(B,t1,u1); V(B,t0,u0); } }
+  const T=rings[rings.length-1]; for(let k=0;k<M;k++){ const a=P(T,(k/M-.5)*Math.PI), b=P(T,((k+1)/M-.5)*Math.PI); for(const q of [[x,y+T[1],zc],a,b]) Z.v(q,[0,1,0],BLANK,.5,.5,col,.95); } }
+/* a round bar through points (all the way round), with closed ends */
+function rod(Z,pts,r,hex){ const col=rgb(hex), N=7, V=(a,b)=>new THREE.Vector3(a,b,0), ring=pts.map((p,i)=>{ const q=pts[Math.min(i+1,pts.length-1)], o=pts[Math.max(i-1,0)], T=new THREE.Vector3(q[0]-o[0],q[1]-o[1],q[2]-o[2]).normalize(), S=new THREE.Vector3(0,0,1).cross(T); if(S.lengthSq()<1e-6) S.set(1,0,0); S.normalize(); const U=T.clone().cross(S); return [...Array(N).keys()].map(k=>{ const a=k/N*TAU, n=S.clone().multiplyScalar(Math.cos(a)).addScaledVector(U,Math.sin(a)); return {p:[p[0]+n.x*r,p[1]+n.y*r,p[2]+n.z*r],n:[n.x,n.y,n.z]}; }); });
+  const put=q=>Z.v(q.p,q.n,BLANK,.5,.5,col,.66+.34*Math.max(0,q.n[1]*.6+q.n[2]*.7+.3));
+  for(let i=0;i+1<pts.length;i++) for(let k=0;k<N;k++){ const A=ring[i][k], B=ring[i][(k+1)%N], C=ring[i+1][(k+1)%N], D=ring[i+1][k]; for(const q of [A,B,C,A,C,D]) put(q); }
+  for(const i of [0,pts.length-1]) for(let k=0;k<N;k++){ const up=[0,i?1:-1,0]; for(const q of i?[ring[i][k],ring[i][(k+1)%N]]:[ring[i][(k+1)%N],ring[i][k]]) Z.v(q.p,up,BLANK,.5,.5,col,.9); Z.v(pts[i],up,BLANK,.5,.5,col,.9); } }
+/* one with parts that are added whole: add(pen, x, y, z of its middle) */
+const whole=(k,w,h,asp,half,add)=>{ pr(k,w,h,1,(Z,x,y,z,R)=>{ const d=half(Z,x,y,z,R); add(Z,x,y,z-d/2); },asp); PR[k].half=half; PR[k].add=add; };
+/* bottles: a finer half than tn()'s, the label between the two label rings */
+const bt=(k,r,h,rings)=>{ ROUND[k]=.52; pr(k,2*r,h,1,(Z,x,y,z)=>turned(Z,x,y,z,R_(r,rings),k,1,8),Math.PI*r/h/labH(rings,h)); };
+const wine=(r,h,glass,cap,liq)=>[[r*.9,0,glass],[r,.008,glass],[r,.052,glass],[r,.053,null],[r,.15,null],[r,.151,glass],[r,h*.6,glass],[r*.82,h*.68,glass],[r*.45,h*.745,liq],[r*.37,h*.8,liq],[r*.37,h*.85,liq],[r*.4,h*.851,cap],[r*.4,h*.985,cap],[r*.36,h,cap]];
+bt('wineR',.037,.30,wine(.037,.30,0x24331f,0x7a1f2c,0x2a2a1c)); bt('wineW',.037,.30,wine(.037,.30,0x93a044,0xc8a83a,0xaab256));
+bt('whisky',.042,.26,[[.037,0,0x8a4a12],[.042,.012,0xa8621c],[.042,.045,0xa8621c],[.042,.046,null],[.042,.14,null],[.042,.141,0xa8621c],[.042,.175,0xb87028],[.033,.195,0xc07a30],[.016,.208,0xb87028],[.015,.232,0xa86820],[.019,.233,0x2f241c],[.019,.26,0x2f241c]]);
+bt('vodka',.04,.28,[[.036,0,0xa8c4d0],[.04,.008,0xd0e2ea],[.04,.05,0xd0e2ea],[.04,.051,null],[.04,.165,null],[.04,.166,0xd0e2ea],[.04,.2,0xd8e8f0],[.034,.218,0xd8e8f0],[.017,.232,0xd0e2ea],[.0145,.25,0xc4dae4],[.017,.251,0xc8ccd0],[.017,.28,0xc8ccd0]]);
+/* a six-pack: a card carrier, the bottles' necks and caps above it, a handle up the middle */
+whole('beer',.2,.19,.2/.125,(Z,x,y,z)=>{ box(Z,x,y,z,.2,.125,.14,'beer'); return .14; },(Z,x,y,z)=>{ for(const i of [-1,0,1]) for(const j of [-1,1]){ const X=x+i*.063, Z0=z+j*.038; rod(Z,[[X,y+.11,Z0],[X,y+.135,Z0],[X,y+.15,Z0]],.02,0x5a3210); rod(Z,[[X,y+.148,Z0],[X,y+.168,Z0]],.0125,0x6a3c14); rod(Z,[[X,y+.166,Z0],[X,y+.176,Z0]],.0145,0xd8b048); }
+  const g=0x2f5a3a; for(const e of [-1,1]) rod(Z,[[x+e*.094,y+.12,z],[x+e*.094,y+.165,z],[x+e*.07,y+.187,z]],.0045,g); rod(Z,[[x-.074,y+.186,z],[x+.074,y+.186,z]],.0055,g); });
+ROUND.motor=ROUND.washer=.56;
+whole('motor',.13,.24,.62,(Z,x,y,z)=>{ slab(Z,x,y,z,.13,.08,[[.9,0],[1,.012],[1,.035],[1,.036,1],[1,.15,1],[1,.151],[1,.172],[.9,.19],[.72,.198]],'motor',0x33353a); return .08; },(Z,x,y,z)=>{ rod(Z,[[x+.032,y+.19,z],[x+.035,y+.218,z]],.0155,0x33353a); rod(Z,[[x+.035,y+.216,z],[x+.035,y+.24,z]],.0195,0xe8a020);
+  rod(Z,[[x+.006,y+.194,z],[x-.002,y+.222,z],[x-.014,y+.229,z],[x-.038,y+.224,z],[x-.048,y+.21,z],[x-.048,y+.188,z]],.009,0x33353a); });
+whole('washer',.16,.29,.72,(Z,x,y,z)=>{ slab(Z,x,y,z,.16,.12,[[.9,0],[1,.016],[1,.045],[1,.046,1],[1,.18,1],[1,.181],[1,.2],[.86,.23],[.56,.246]],'washer',0x2a78c8); return .12; },(Z,x,y,z)=>{ rod(Z,[[x+.022,y+.238,z],[x+.024,y+.268,z]],.022,0x2a78c8); rod(Z,[[x+.024,y+.266,z],[x+.024,y+.29,z]],.027,0xf0f4f4);
+  rod(Z,[[x-.012,y+.24,z],[x-.02,y+.268,z],[x-.034,y+.276,z],[x-.056,y+.268,z],[x-.064,y+.248,z],[x-.062,y+.214,z]],.011,0x2a78c8); });
+bx('wiper',.06,.32,.03); bx('robot',.2,.26,.11); bx('puzzle',.26,.18,.05); bx('cable',.09,.15,.03,2); bx('headph',.17,.21,.08);
 /* a row of book backs, a pile of folded clothes, a mug: not one label each, so made whole */
 const SP=[0x7a2a2a,0x2f4a6a,0xd8ccb0,0x3f5f4a,0x6a5a3a,0x2b2b2e,0xb88a3a,0x5a3a5a,0xa85a3a,0x4a7a8a];
 const spines=(Z,R,x0,x1)=>{ let x=x0; while(x<x1-.02){ const w=.016+R()*.03, h=.2+R()*.095, c=rgb(SP[R()*SP.length|0]), g=rgb(R()<.6?0xd8b468:0xf0ead8), z=-.02-R()*.025, t=R()<.05?.012:0;
@@ -141,7 +179,7 @@ const folded=(Z,R,pal)=>{ for(let s=0;s<4;s++){ const cx=-.45+s*.3, n=3+(R()*4|0
       const st=5; for(let k=0;k<st;k++){ const a0=k/st*Math.PI, a1=(k+1)/st*Math.PI, P=(sx,a)=>[cx+sx*w,y+h/2-Math.cos(a)*h/2,zf-.02+Math.sin(a)*.02]; Z.quad(P(-1,a0),P(1,a0),P(1,a1),P(-1,a1),[0,-Math.cos(a0+.3),Math.sin(a0+.3)],BLANK,c,.35+.62*Math.sin(a0*.5+.25),.35+.62*Math.sin(a1*.5+.25)); }
       if(i===n-1){ Z.quad([cx-w,y+h,zf-.02],[cx+w,y+h,zf-.02],[cx+w,y+h,zf-.34],[cx-w,y+h,zf-.34],[0,1,0],BLANK,c,1,.8); Z.quad([cx-.045,y+h+.002,zf-.03],[cx+.045,y+h+.002,zf-.03],[cx+.03,y+h+.002,zf-.1],[cx-.03,y+h+.002,zf-.1],[0,1,0],BLANK,c,.55,.7); }
       for(const e of [-1,1]) Z.quad([cx+e*w,y,e>0?zf-.02:zf-.34],[cx+e*w,y,e>0?zf-.34:zf-.02],[cx+e*w,y+h,e>0?zf-.34:zf-.02],[cx+e*w,y+h,e>0?zf-.02:zf-.34],[e,0,0],BLANK,c,.45,.6); } } };
-const wares=(Z,R)=>{ const C=[0xd8d0c0,0x4a7a8a,0xb85a3a,0xe8e4da,0x5a7a4a,0x2f3a4a]; for(let s=0;s<3;s++){ const x0=-.6+s*.4, c=C[R()*C.length|0], kind=s%3; for(let i=0;i<4;i++) for(let q=0;q<2;q++){ const x=x0+.05+i*.1, z=-.03-q*.13;
+const wares=(Z,R)=>{ for(let s=0;s<3;s++){ const x0=-.6+s*.4, kind=s%3, c=(R(),[0x4a7a8a,0xb85a3a,0xe8e0cc][kind]);   /* what you take is what stood there (shopcore.js) */ for(let i=0;i<4;i++) for(let q=0;q<2;q++){ const x=x0+.05+i*.1, z=-.03-q*.13;
       if(kind===0){ turned(Z,x,0,z,R_(.04,[[.034,0,c],[.04,.01,c],[.04,.1,c]]),null,1,6); Z.quad([x+.036,.03,z-.04],[x+.056,.03,z-.04],[x+.056,.08,z-.04],[x+.036,.08,z-.04],[0,0,1],BLANK,rgb(c),.6,.8); }
       else if(kind===1){ if(i%2||q) continue; turned(Z,x+.05,0,z,R_(.075,[[.03,0,c],[.075,.08,c],[.05,.19,c],[.028,.24,c],[.036,.27,c]]),null,1,8); }
       else turned(Z,x,0,z,R_(.036,[[.036,0,0xf0e6d4],[.036,.12,c],[.036,.125,0xd8d0c0],[.034,.13,0xd8d0c0]]),null,1,6); } } };
@@ -176,13 +214,16 @@ const crateBay=(name,cols,r,o)=>bay(name,(Z,R)=>{ o=o||{}; const W=rgb(0xb08850)
       for(let j=0;j<=nz;j++) for(let i=0;i<=nx;i++){ const u=(i/nx*2-1)*mx+(R()-.5)*r*.4, w=(j/nz*2-1)*mz+(R()-.5)*r*.4, hu=1-Math.pow(Math.abs(u)/(CL/2),2)*.5-Math.pow(Math.abs(w)/(CD/2),2)*.35; ball(Z,u,h*.86+L*r*sy*1.25+hu*r*sy*.55,-CD/2+w,r*(.92+R()*.14),cols[R()*cols.length|0],sx,sy,sz,R()*6); } } },{L:CL,D:CD,top:o&&o.top||.2,crate:true});
 crateBay('apples',[0xb02a26,0xc23a2c,0xa82430],.04); crateBay('greens',[0x8ab83a,0x9ac048,0x7aa838],.04); crateBay('oranges',[0xf0902a,0xe88420],.041); crateBay('lemons',[0xf2d23a,0xf0c830],.034,{sx:1.25}); crateBay('tomatoes',[0xd0382a,0xc83024],.036,{sy:.82});
 crateBay('lettuce',[0x6a9a3a,0x7aae48,0x5a8a34],.078,{sy:.72,top:.22}); crateBay('potatoes',[0xb48a58,0xa87e4e,0xc09868],.04,{sx:1.35,sy:.8}); crateBay('peppers',[0xd8402a,0xf0b828,0x4a8a3a],.043,{sy:1.1});
+/* drink, car, toy and phone shops (after the rest: a bay's number is its place in the pictures) */
+row('wineA',['wineR','wineW','wineR']); row('wineB',['wineW','wineR']); row('spirits',['whisky','vodka','whisky','vodka']); row('beer',['beer','beer']); row('auto1',['motor','washer']); row('auto2',['wiper','motor','bulbs']); row('toys1',['robot','puzzle']); row('toys2',['puzzle','game','robot']); row('tech',['cable','headph','cable']);
 const CRATES=['apples','greens','oranges','lemons','tomatoes','lettuce','potatoes','peppers'].map(k=>ID[k]);
 
 /* which bays an aisle holds: lo = the bottom shelf (big things), hi = the others; and the words on the sign over it */
 const CAT={ breakfast:{lo:['cerealA','cerealB'],hi:['cerealB','cerealA','breakfast','spreads']}, canned:{lo:['soupB','pasta'],hi:['soupA','soupB','sauce','pasta']}, snacks:{lo:['chipsA','chipsB'],hi:['chipsB','cookies','chipsA','cookies']}, drinks:{lo:['soda','water'],hi:['soda','juice','water']},
   baking:{lo:['baking','paper'],hi:['spices','oils','baking','spreads']}, household:{lo:['paper','laundry'],hi:['laundry','clean','paper']}, pets:{lo:['petA'],hi:['petB','petA']}, health:{lo:['beauty','paper'],hi:['health','care','beauty']},
   cooler:{lo:['milk'],hi:['cartons','dairy','eggs','milk']}, freezer:{lo:['frozen'],hi:['frozen','ice']}, hardware:{lo:['paints','tools'],hi:['boxesH','tools','paints','boxesH']}, books:{lo:['booksA'],hi:['booksA','booksC','booksB']}, media:{lo:['games','booksA'],hi:['games','booksB','booksA']},
-  folded:{lo:['foldA'],hi:['foldB','foldA']}, gifts:{lo:['gifts','wares'],hi:['wares','gifts','booksB','wares']} };
+  folded:{lo:['foldA'],hi:['foldB','foldA']}, gifts:{lo:['gifts','wares'],hi:['wares','gifts','booksB','wares']},
+  wine:{lo:['wineA'],hi:['wineA','wineB']}, spirits:{lo:['beer'],hi:['spirits','wineB','spirits']}, beer:{lo:['beer'],hi:['beer']}, auto:{lo:['auto1'],hi:['auto2','auto1','auto2']}, toys:{lo:['toys1'],hi:['toys2','toys1']}, tech:{lo:['toys2','tech'],hi:['tech','games']} };
 const SIGN={breakfast:['CEREAL','SPREADS'],canned:['SOUP','PASTA'],snacks:['CHIPS','COOKIES'],drinks:['SODA','WATER'],baking:['BAKING','SPICES'],household:['PAPER','LAUNDRY'],pets:['PET','FOOD'],health:['HEALTH','BEAUTY'],hardware:['PAINT','TOOLS']};
 /* the bay for shelf `lev` (0 = lowest) at bay `n` of a run: neighbours in pairs hold the same, as stores do */
 function pick(cat,lev,n,seed){ const C=CAT[cat]||CAT.gifts, a=lev?C.hi:C.lo; return ID[a[(hash(n>>1,lev,seed|0)%997+lev)%a.length]]; }
@@ -241,8 +282,9 @@ function signs(g,list,hex){ if(!list.length) return null; const n=Math.min(64,li
 /* made ready before the first shop, in small steps (finish.js runs them one at a time): the labels, the shapes a few at a time, then the pictures */
 const prep=[sheet]; for(let i=0;i<BAYS.length;i+=8) prep.push(()=>{ for(let j=i;j<Math.min(i+8,BAYS.length);j++) geo(j); }); prep.push(mats);
 /* one package by itself, to hold (js/enh/shopshelf.js): what stands on the shelf is only its front half, so here it gets its back too. The middle of its foot is at 0 */
-const ONE={}; function one(k){ if(ONE[k]) return ONE[k]; const Z=Pen(), B=BAGS[k]; if(B){ /* a pillow, upright, without the sides that hide the gap behind it on the shelf */ bag(Z,0,0,0,B[0],B[1],B[2],k,0); Z.p.length-=36; Z.n.length-=36; Z.c.length-=36; Z.t.length-=24; } else PR[k].f(Z,0,0,0,()=>.5); const n=Z.p.length; let x0=9,x1=-9,y1=0,z0=9; for(let i=0;i<n;i+=3){ x0=Math.min(x0,Z.p[i]); x1=Math.max(x1,Z.p[i]); y1=Math.max(y1,Z.p[i+1]); z0=Math.min(z0,Z.p[i+2]); }
+const ONE={}; function one(k){ if(ONE[k]) return ONE[k]; const Z=Pen(), B=BAGS[k]; if(B){ /* a pillow, upright, without the sides that hide the gap behind it on the shelf */ bag(Z,0,0,0,B[0],B[1],B[2],k,0); Z.p.length-=36; Z.n.length-=36; Z.c.length-=36; Z.t.length-=24; } else (PR[k].half||PR[k].f)(Z,0,0,0,()=>.5); const n=Z.p.length; let x0=9,x1=-9,y1=0,z0=9; for(let i=0;i<n;i+=3){ x0=Math.min(x0,Z.p[i]); x1=Math.max(x1,Z.p[i]); y1=Math.max(y1,Z.p[i+1]); z0=Math.min(z0,Z.p[i+2]); }
   const cx=(x0+x1)/2, half=!B&&(ROUND[k]===.52||ROUND[k]===.56), cz=B?-B[2]/2:half?Z.mid:z0/2; for(let i=0;i<n;i+=3){ Z.p[i]-=cx; Z.p[i+2]-=cz; } for(let i=0;i<n;i+=3){ Z.p.push(-Z.p[i],Z.p[i+1],-Z.p[i+2]); Z.n.push(-Z.n[i],Z.n[i+1],-Z.n[i+2]); Z.c.push(Z.c[i],Z.c[i+1],Z.c[i+2]); } Z.t.push(...Z.t.slice(0));
+  if(PR[k].add){ const m=Z.p.length; PR[k].add(Z,-cx,0,0); for(let i=m;i<Z.p.length;i+=3){ x0=Math.min(x0,Z.p[i]+cx); x1=Math.max(x1,Z.p[i]+cx); y1=Math.max(y1,Z.p[i+1]); } }
   return ONE[k]={g:Z.geo(),w:x1-x0,h:y1,d:B?B[2]:half?-2*Z.mid:-z0}; }
 let HELD=null; const heldMat=()=>{ if(!HELD){ HELD=new THREE.MeshLambertMaterial({map:sheet(),vertexColors:true,color:0xb6b6b6,emissive:0x545454,side:THREE.DoubleSide}); HELD.onBeforeCompile=s=>{ s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;'); }; HELD.customProgramCacheKey=()=>'ydGoodsH'; } return HELD; };
 window.GOODS={one,heldMat,has:k=>!!PR[k],prep,CAT,SIGN,pick,crate,mesh,signs,tick,drop,BAYS,ID,D0,W0,CL,CD,geo,cur:()=>CUR,stats:()=>CUR&&{bays:CUR.list.length,far:CUR.far.count,near:[...CUR.near.values()].reduce((a,m)=>a+m.count,0),kinds:[...CUR.near.values()].filter(m=>m.count).length,tris:[...CUR.near].reduce((a,[b,m])=>a+m.count*geo(b).attributes.position.count/3,0)|0}};
