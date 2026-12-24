@@ -188,7 +188,7 @@ const all=()=>{ let L=D.list; for(const k in D.extra) L=L.concat(D.extra[k]); re
 /* the ground under a door: given (e), or asked for here, as the map does for its own blocks */
 function ground(q){ if(q.e!=null) return q.e; if(!map.terrain) return 0; if(q._e==null){ const e=map.queryTerrainElevation(q.at); if(e==null){ D.late=performance.now()+2000; return 0; } q._e=e+(map.transform.elevation||0); } return q._e; }
 /* a door that moves, o open: a sliding leaf goes aside, garage sections go up and stop at the top of the opening */
-function posed(p,f,F,o){ if(F.k==='slide'&&F.sw){ const xh=f.i*F.W/2, d=p[0]-xh, a=o*(F.sw>0?1.5:.95), ca=Math.cos(a), sa=Math.sin(a); return [xh+d*ca,p[1],p[2]+Math.abs(d)*sa*F.sw]; }   /* a swinging leaf turns about its jamb, out (+1) or in (-1) */
+function posed(p,f,F,o){ if(F.k==='slide'&&F.sw){ const xh=f.i*F.W/2, d=p[0]-xh, a=o*(F.sw>0?1.5:1.25), ca=Math.cos(a), sa=Math.sin(a); return [xh+d*ca,p[1],p[2]+Math.abs(d)*sa*F.sw]; }   /* a swinging leaf turns about its jamb, out (+1) or in (-1) */
   if(F.k==='slide') return f.i?[p[0]+f.i*o*(F.W/2-.06),p[1],p[2]]:p; return [p[0],Math.min(F.H,p[1]+o*(F.H-.12)),p[2]]; }
 const GREEN=[.1,.95,.3];
 function buffer(nq){ return {v:new Float32Array(nq*4*N),ix:new Uint32Array(nq*6),k:0,i:0}; }
