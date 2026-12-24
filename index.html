@@ -112,6 +112,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow"><span>Start at<small>When you open the game</small></span><div class="seg" id="startPick"><button data-start="last">Last spot</button><button data-start="random">Random place</button></div></div>
     <div class="setRow"><span>Go to now<small>Leaves where you are</small></span><div class="stepper"><button id="randomBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Random</button><button id="homeBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Raging Waves</button></div></div>
     <div class="setRow"><span>Other experiences<small>Walk in through a water park's entrance gate to play Splash Bay</small></span><div class="seg" id="xpPick"><button data-xp="on">On</button><button data-xp="off">Off</button></div></div>
+    <div class="setRow"><span>Meijer crowd<small>Shoppers' cars drive into the Meijer lot, park and leave · Quiet = none</small></span><div class="seg" id="busyPick"><button data-busy="quiet">Quiet</button><button data-busy="normal">Normal</button><button data-busy="busy">Busy</button></div></div>
     <div class="setRow"><span>School bell<small>Rings on the game's clock at the times you add · heard from the ceiling speakers in a school and through the gym speakers</small></span><div class="seg" id="bellPick"><button data-bell="on">On</button><button data-bell="off">Off</button></div></div>
     <div class="setRow"><span>Bell times<small>Add as many as you like</small></span><div id="bellList"></div></div>
   </div>
@@ -295,6 +296,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/friends.js?v=2"></script>
 <script src="js/enh/ride.js?v=1"></script>
 <script src="js/enh/stick.js?v=1"></script>
+<script src="js/enh/shoppers.js?v=1"></script>
 <script src="js/enh/boot.js?v=9"></script>
 </body>
 </html>
