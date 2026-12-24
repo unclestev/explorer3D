@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Meijer doors (doorfit.js): the back of each door leaf has the other sticker: red behind the green door, green with the black arrow behind the red door. Syntax and tests only; which face is "back" follows doorfit's inside flag and was not seen in the game. Local only until "push".
+
 - 2026-12-24 — Meijer doors (doorfit.js): the red / green sticker now sits in the middle of the leaf. Syntax and tests only. Local only until "push".
 
 - 2026-12-24 — Meijer doors (doorfit.js): the green sticker has a black arrow (up) instead of a white plus; the two black bars across the door are back (upper at the push-bar height, lower above a shorter silver kick plate). Syntax and tests only. Local only until "push".
