@@ -556,8 +556,8 @@ function buildRoom(r){
     let sk=0; for(const q of gaps.concat([{s0:L,s1:L}])){ const a0=sk, a1=q.s0-(q.s0<L?.1:0); if(a1-a0>.02){ quad(trim,at(a0,TH2+.014),at(a1,TH2+.014),0,.085);
         slope(trim,at(a0,TH2+.014),at(a1,TH2+.014),.085,at(a0,TH2+.007),at(a1,TH2+.007),.1); slope(trim,at(a0,TH2+.007),at(a1,TH2+.007),.1,at(a0,TH2),at(a1,TH2),.104); } sk=Math.max(sk,q.s1+.1); }
   }
-  if(r.vparts&&r.E){ const E=r.E, at2=(t,o)=>[E.a[0]+E.ux*t+E.nx*o,E.a[1]+E.uy*t+E.ny*o];   /* the partition between a Meijer's tower and the store, with a doorway for each pair of sliding doors (js/enh/stores.js) */
-    for(const v of r.vparts){ let t=v.c-v.TW; for(const [g0,g1] of v.gaps.concat([[v.c+v.TW,v.c+v.TW]])){ if(g0>t+.01){ for(const [o,rev] of [[.02,0],[-.02,1]]){ const A=at2(t,o), B=at2(g0,o); if(rev) wq(B,A,0,HC,t,g0); else wq(A,B,0,HC,t,g0); } }
+  if(r.vparts){ const at2=(t,o)=>[E.a[0]+E.ux*t+E.nx*o,E.a[1]+E.uy*t+E.ny*o]; let E=null;   /* the partition between a Meijer's tower and the store, with a doorway for each pair of sliding doors (js/enh/stores.js) */
+    for(const v of r.vparts){ E=v.E; let t=v.c-v.TW; for(const [g0,g1] of v.gaps.concat([[v.c+v.TW,v.c+v.TW]])){ if(g0>t+.01){ for(const [o,rev] of [[.02,0],[-.02,1]]){ const A=at2(t,o), B=at2(g0,o); if(rev) wq(B,A,0,HC,t,g0); else wq(A,B,0,HC,t,g0); } }
         if(g1>g0) for(const [o,rev] of [[.02,0],[-.02,1]]){ const A=at2(g0,o), B=at2(g1,o); if(rev) wq(B,A,DH,HC,g0,g1); else wq(A,B,DH,HC,g0,g1); }
         t=g1; } } }
   g.add(meshOf(wall,wallM,wuv)); g.add(meshOf(trim,trimM)); for(const c in jambs) g.add(meshOf(jambs[c],rmat('jamb'+c,parseInt(c.slice(1),16),0x0c0c0c)));
@@ -1021,9 +1021,9 @@ function curtPose(){ const c=ROOM.curt; if(!c) return; const e=c.o*c.o*(3-2*c.o)
   c.sheet.scale.y=h; c.sheet.position.y=c.top-h/2; c.sheet.visible=e>.01; c.bar.position.y=c.top-h; c.bar.visible=e>.01; c.tube.scale.set(1,1-.5*e,1-.5*e); c.tube.position.y=c.top-.24*.5*e; }
 function curtTick(dt){ const c=ROOM.curt; if(!c||c.o===c.t) return; const st=dt/12; c.o=c.t>c.o?Math.min(c.t,c.o+st):Math.max(c.t,c.o-st); CURTO[ROOM.r&&ROOM.r.key]=c.o; curtPose(); dirty=true; if(curtBtn.style.display==='block') curtLabel(); }
 /* a lowered curtain (hem under 2 m) is a wall: stepping across the line it hangs on is blocked */
-function vestBlocks(rec,a,b){ const r=ROOM.r; if(!r||!rec||rec.key!==r.key||!r.vparts||!r.E) return false; const E=r.E, q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]),
-    d0=(q0[0]-E.a[0])*E.nx+(q0[1]-E.a[1])*E.ny, d1=(q1[0]-E.a[0])*E.nx+(q1[1]-E.a[1])*E.ny; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) return false;
-  const t=(q1[0]-E.a[0])*E.ux+(q1[1]-E.a[1])*E.uy; for(const v of r.vparts){ if(t<v.c-v.TW||t>v.c+v.TW) continue; for(const [g0,g1] of v.gaps) if(t>g0&&t<g1) return false; return true; } return false; }   /* the partition between tower and store: walk through its doorways */
+function vestBlocks(rec,a,b){ const r=ROOM.r; if(!r||!rec||rec.key!==r.key||!r.vparts) return false; const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]);
+  for(const v of r.vparts){ const E=v.E, d0=(q0[0]-E.a[0])*E.nx+(q0[1]-E.a[1])*E.ny, d1=(q1[0]-E.a[0])*E.nx+(q1[1]-E.a[1])*E.ny; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) continue;
+    const t=(q1[0]-E.a[0])*E.ux+(q1[1]-E.a[1])*E.uy; if(t<v.c-v.TW||t>v.c+v.TW) continue; for(const [g0,g1] of v.gaps) if(t>g0&&t<g1) return false; return true; } return false; }   /* the partition between tower and store: walk through its doorways */
 function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const e=c.o*c.o*(3-2*c.o); if(c.top-e*(c.hD-.04)>2) return false;
   const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) return false; const uu=q1[0]*Math.cos(c.ang)+q1[1]*Math.sin(c.ang); return uu>=c.s0-.3&&uu<=c.s1+.3; }
 function hoopPose(){ const h=ROOM.hoops; if(!h) return;
