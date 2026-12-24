@@ -4,6 +4,9 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-24 — Meijer: the HOME tower goes to the other side of the front (HOME on the right, FRESH on the left), a little further out than the FRESH one (12% in from its end, at least 8 m; FRESH 20%, at least 10 m), with the food following FRESH and the home departments HOME (stores.js, interiors.js). Owner: "move the tower", "make the home on the other side, a little further than the other one, almost at the end but not close to the edge". Not seen in the game. Branch meijer-home-all-the-way (PR #179). Local only until "push".
+
+
 - 2026-12-24 — Meijer: the baking aisle (flour, sugar, spices; sign BAKING / SPICES) gets two bays in the department row instead of one, so it shows as a proper aisle (shopcore.js; owner asked for a baking aisle). Not seen in the game. Branch meijer-home-all-the-way (PR #179). Local only until "push".
 
 
