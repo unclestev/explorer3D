@@ -1043,7 +1043,7 @@ function hoopTick(dt){ const h=ROOM.hoops; if(!h) return; if(h.t!==h.lt){ for(co
 function doorSwing(dt){ const r=ROOM.r; if(!r) return; const q=loc(r,S.lat,S.lng);
   greeterTick(dt,q);
   for(const L of ROOM.leaves){ const mx=(L.d.x0+L.d.x1)/2, my=(L.d.y0+L.d.y1)/2;
-    if(L.sl){ if(window.SHOPS&&SHOPS.at(mx,my,1.5)) STORES.sense(L.d.dk); L.o=STORES.slideOf(L.d.dk); if(L.dA!=null) L.pv.rotation.y=L.angC+L.dA*(L.d.slide.sw>0?.95:.6)*L.o;   /* the way-out door opens straight, the way-in door only part of the way */ else L.pv.position.set(L.sl[0]+L.sl[2]*L.o,0,L.sl[1]+L.sl[3]*L.o); if(L.led) L.led.material.color.setHex(L.o>.001?0x1af24d:0xf21f1a); continue; }
+    if(L.sl){ if(window.SHOPS&&SHOPS.at(mx,my,1.5)) STORES.sense(L.d.dk); L.o=STORES.slideOf(L.d.dk); if(L.dA!=null) L.pv.rotation.y=L.angC+L.dA*(L.d.slide.sw>0?.95:.8)*L.o;   /* the way-out door opens straight, the way-in door only part of the way */ else L.pv.position.set(L.sl[0]+L.sl[2]*L.o,0,L.sl[1]+L.sl[3]*L.o); if(L.led) L.led.material.color.setHex(L.o>.001?0x1af24d:0xf21f1a); continue; }
     const near=Math.hypot(q[0]-mx,q[1]-my)<(L.auto?3.8:1.8)||!!(window.SHOPS&&SHOPS.at(mx,my,1.5));   // automatic doors sense you from further off, and open quicker
     L.o=Math.max(0,Math.min(1,L.o+(near?1:-1)*dt/(L.auto?.45:.7))); L.pv.rotation.y=L.angC+L.dA*.95*(L.o*L.o*(3-2*L.o)); } }
 /* The camera between the chase view and your own eyes (owner 2026-12-04: "transitions when moving into buildings can sometimes be clunky ...
