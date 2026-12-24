@@ -17,7 +17,7 @@ function field(v){ return new Float32Array(N*N).fill(v); }
 function seg(F,ox,oy,ax,ay,bx,by,half,far){ const m=half+far, dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy||1e-9;
   const i0=Math.max(0,Math.ceil((Math.min(ax,bx)-m-ox)/H)), i1=Math.min(N-1,Math.floor((Math.max(ax,bx)+m-ox)/H)), j0=Math.max(0,Math.ceil((Math.min(ay,by)-m-oy)/H)), j1=Math.min(N-1,Math.floor((Math.max(ay,by)+m-oy)/H));
   for(let j=j0;j<=j1;j++){ const y=oy+j*H-ay; for(let i=i0;i<=i1;i++){ const x=ox+i*H-ax; let t=(x*dx+y*dy)/L2; t=t<0?0:t>1?1:t;
-      const ex=x-dx*t, ey=y-dy*t, d=Math.sqrt(ex*ex+ey*ey)-half, k=j*N+i; if(d<F[k]) F[k]=d; } } }
+      const ex=x-dx*t, ey=y-dy*t, e=ex*ex+ey*ey, k=j*N+i, q=F[k]+half; if(q<=0||e>q*q*1.00001) continue; const d=Math.sqrt(e)-half; if(d<F[k]) F[k]=d; } } }   /* most cells already have something nearer: no root for those */
 /* lowers F to the signed distance to a ring (negative inside); r.rings: that ring with its holes */
 const D=field(FAR);
 function ring(F,ox,oy,r){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of r){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
@@ -31,13 +31,14 @@ function ring(F,ox,oy,r){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of 
     for(let q=0;q+1<xs.length;q+=2) for(let i=Math.max(0,Math.ceil((xs[q]-ox)/H));i<=Math.min(N-1,Math.floor((xs[q+1]-ox)/H));i++) D[j*N+i]*=-1; }
   for(let j=j0;j<=j1;j++) for(let k=j*N+i0;k<=j*N+i1;k++) if(D[k]<F[k]) F[k]=D[k]; }
 /* the line F=0 as short pieces [x0,y0,x1,y1] in cells, the inside (negative) on the left */
-function pieces(F,i0,j0,i1,j1,out){ const c=(a,b)=>a/(a-b);
-  for(let j=j0;j<j1;j++) for(let i=i0;i<i1;i++){ const k=j*N+i, a=F[k], b=F[k+1], d=F[k+N], e=F[k+N+1], m=(a<0?1:0)|(b<0?2:0)|(e<0?4:0)|(d<0?8:0); if(m===0||m===15) continue;
-    const S=()=>[i+c(a,b),j], E=()=>[i+1,j+c(b,e)], U=()=>[i+c(d,e),j+1], W=()=>[i,j+c(a,d)], p=(q,w)=>out.push(q[0],q[1],w[0],w[1]);
-    switch(m){ case 1:p(S(),W());break; case 2:p(E(),S());break; case 3:p(E(),W());break; case 4:p(U(),E());break; case 6:p(U(),S());break; case 7:p(U(),W());break;
-      case 8:p(W(),U());break; case 9:p(S(),U());break; case 11:p(E(),U());break; case 12:p(W(),E());break; case 13:p(S(),E());break; case 14:p(W(),S());break;
-      case 5: if(a+b+d+e<0){ p(S(),E()); p(U(),W()); } else { p(S(),W()); p(U(),E()); } break;
-      case 10: if(a+b+d+e<0){ p(W(),S()); p(E(),U()); } else { p(E(),S()); p(W(),U()); } break; } }
+function pieces(F,i0,j0,i1,j1,out){
+  for(let j=j0;j<j1;j++){ let k=j*N+i0, a=0, d=0, b=F[k], e=F[k+N];
+    for(let i=i0;i<i1;i++){ k++; a=b; d=e; b=F[k]; e=F[k+N]; const m=(a<0?1:0)|(b<0?2:0)|(e<0?4:0)|(d<0?8:0); if(m===0||m===15) continue;
+      const sx=i+a/(a-b), ey=j+b/(b-e), ux=i+d/(d-e), wy=j+a/(a-d), i2=i+1, j2=j+1;          // where the line crosses the cell's four sides: below (sx,j), right (i2,ey), above (ux,j2), left (i,wy)
+      switch(m){ case 1:out.push(sx,j,i,wy);break; case 2:out.push(i2,ey,sx,j);break; case 3:out.push(i2,ey,i,wy);break; case 4:out.push(ux,j2,i2,ey);break; case 6:out.push(ux,j2,sx,j);break; case 7:out.push(ux,j2,i,wy);break;
+        case 8:out.push(i,wy,ux,j2);break; case 9:out.push(sx,j,ux,j2);break; case 11:out.push(i2,ey,ux,j2);break; case 12:out.push(i,wy,i2,ey);break; case 13:out.push(sx,j,i2,ey);break; case 14:out.push(i,wy,sx,j);break;
+        case 5: if(a+b+d+e<0) out.push(sx,j,i2,ey,ux,j2,i,wy); else out.push(sx,j,i,wy,ux,j2,i2,ey); break;
+        case 10: if(a+b+d+e<0) out.push(i,wy,sx,j,i2,ey,ux,j2); else out.push(i2,ey,sx,j,i,wy,ux,j2); break; } } }
   return out; }
 /* F again as true distances to its own zero line (up to `far`), sign kept */
 function redist(F,far){ const q=pieces(F,0,0,N-1,N-1,[]), D=field(far); for(let i=0;i<q.length;i+=4) seg(D,0,0,q[i]*H,q[i+1]*H,q[i+2]*H,q[i+3]*H,0,far);
