@@ -242,7 +242,7 @@ function Plan(rec,at){
     for(let s=0;s<2.2;s+=.2){ const cu=du[0]+n2[0]*s, cv=du[1]+n2[1]*s, a=Math.abs(n2[0])>.7; P.mark(cu-(a?.2:w),cv-(a?w:.2),cu+(a?.2:w),cv+(a?w:.2),3); } }
   for(const g of rec.garages||[]){ const mx=(g.x0+g.x1)/2, my=(g.y0+g.y1)/2, du=P.uv(mx,my); P.mark(du[0]-2,du[1]-2,du[0]+2,du[1]+2,3); }
   /* the food and home sides follow the towers' signs (owner 2026-12-24: FRESH on one side, HOME on the other, "switch the home stuff with the home section"): FRESH is the first tower across the front, HOME the last */
-  if(rec.ents&&rec.ents.length>1&&rec.vparts){ const sp=e=>P.uv(e.E.a[0]+e.E.ux*e.sm,e.E.a[1]+e.E.uy*e.sm)[0], en=rec.ents; P.freshLeft=sp(en[0])<sp(en[en.length-1])?1:0; }
+  if(rec.ents&&rec.ents.length>1&&rec.vparts){ const sp=e=>P.uv(e.E.a[0]+e.E.ux*e.sm,e.E.a[1]+e.E.uy*e.sm)[0], en=rec.ents; P.freshLeft=sp(en[en.length-1])<sp(en[0])?1:0; }
   /* a Meijer's towers (js/enh/stores.js; owner 2026-12-24: "don't have the shelves go through the doors and make their space"): the tower room and a lobby 5 m deep behind its inner doors stay clear */
   for(const v of rec.vparts||[]){ const E=v.E, pt=(t,o)=>P.uv(E.a[0]+E.ux*t+E.nx*o,E.a[1]+E.uy*t+E.ny*o), cs=[pt(v.c-v.TW,v.TD),pt(v.c+v.TW,v.TD),pt(v.c-v.TW,-5),pt(v.c+v.TW,-5)];
     P.mark(Math.min(...cs.map(q=>q[0])),Math.min(...cs.map(q=>q[1])),Math.max(...cs.map(q=>q[0])),Math.max(...cs.map(q=>q[1])),3); }
