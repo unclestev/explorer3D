@@ -42,17 +42,17 @@ function show(s){ const o=C.st.get(s); if(!o) return;
 C.seen=new Map();
 const BB=new WeakMap();                                             // data object -> [box per feature]
 function boxes(d){ let b=BB.get(d); if(b) return b; b=[]; const fs=d.features||(d.type==='Feature'?[d]:[]);
-  const walk=(c,o)=>{ if(typeof c[0]==='number'){ if(c[0]<o[0])o[0]=c[0]; if(c[0]>o[2])o[2]=c[0]; if(c[1]<o[1])o[1]=c[1]; if(c[1]>o[3])o[3]=c[1]; } else for(const x of c) walk(x,o); };
-  for(const f of fs){ const g=f.geometry; if(!g||!g.coordinates) continue; const o=[1e9,1e9,-1e9,-1e9]; walk(g.coordinates,o); b.push(o); }
+  const walk=(c,o)=>{ if(!c||c[0]==null) return; if(typeof c[0]==='number'){ if(c[0]<o[0])o[0]=c[0]; if(c[0]>o[2])o[2]=c[0]; if(c[1]<o[1])o[1]=c[1]; if(c[1]>o[3])o[3]=c[1]; } else for(const x of c) walk(x,o); };
+  for(const f of fs){ const g=f.geometry; if(!g||!g.coordinates) continue; const o=[1e9,1e9,-1e9,-1e9]; walk(g.coordinates,o); if(o[0]<=o[2]) b.push(o); }
   BB.set(d,b); return b; }
 function inView(d,margin){ let v; try{ v=map.getBounds(); }catch(e){ return true; }
   const m=margin/111320, ml=m/Math.max(.2,Math.cos(S.lat*Math.PI/180)), w=v.getWest()-ml, e=v.getEast()+ml, so=v.getSouth()-m, no=v.getNorth()+m;
   for(const o of boxes(d)) if(o[2]>=w&&o[0]<=e&&o[3]>=so&&o[1]<=no) return true; return false; }
 function tick(){ if(!C.on||typeof styleReady==='undefined'||!styleReady||!map.style) return; install(); index(); if(!C.by) return;
-  for(const s of C.list){ const src=map.getSource(s); if(!src) continue; const d=src._data, n=cnt(d), o=C.st.get(s);
+  for(const s of C.list) try{ const src=map.getSource(s); if(!src) continue; const d=src._data, n=cnt(d), o=C.st.get(s);
     if(n<0) continue;                                              // data by URL: unknown
     let why=null; if(n===0) why='data'; else if(n<=6000&&!inView(d,o?250:400)) why='view';
-    if(o){ if(!why) show(s); else o.why=why; } else if(why) hide(s,why); } }
+    if(o){ if(!why) show(s); else o.why=why; } else if(why) hide(s,why); }catch(e){ if(!C.big.has(s)){ C.big.add(s); console.warn('[cull] '+s,e); } } }   /* one bad source is left alone and told once; the others still count (one point without a place in the driven trail had stopped them all) */
 const FAR=()=>Q3(1500,3000,0);                                       // metres at zoom 20; 0 = no cap
 function capTiles(){ const t=map.transform; if(!t||t.__capWrapped) return; t.__capWrapped=true; const orig=t.coveringTiles;
   t.coveringTiles=function(o){ const r=orig.call(this,o); const f=FAR();

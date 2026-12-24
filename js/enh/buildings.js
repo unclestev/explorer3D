@@ -387,7 +387,7 @@ function* buildWalls(fs,geo,kx,ky,RW,gone){                          // geo[i]: 
 
 /* ---------- 2 + 3. pitched roofs and rooftop units near the car ---------- */
 /* start (or start again) a run of build(); it works in small steps (js/enh/core.js job) */
-const start=again=>YD.job('roofs',build,again);
+const start=again=>YD.job('roofs',build,again,true);
 function* build(){
   if(!map.getSource('roofs')) return;
   const at0=[S.lng,S.lat], n0=destroyed.length, pin0=TRJV(); R.tiles=false;       /* where and with what this run began */
@@ -429,9 +429,11 @@ function* build(){
   yield; safe('stitch',()=>stitch(parts,kx,ky));
   parts.sort((a,b)=>a.d-b.d); R.parts=parts; R.pAt=at0; yield; }
   if(CACHE.size>4000) CACHE.clear();
-  // new work is limited by time (not count) per tick, so the phone never stalls; results are only sent to the map
-  // when the set of buildings shown actually changed, and at most every 2.5 s while still catching up
-  const out=[], pads=[], sig=[], reg=[], glow=[], wsh=[], glass=[], fits=[], t0=performance.now(), tb=POWER?6:10; let nh=0, nb=0, nf=0, budget=1e9, near=0; R.pending=false;
+  // new work is done a few ms at a time (yield), so the phone never stalls; after CAP ms of it the nearest buildings go to the map
+  // and the next run follows at once (it used to do 10 ms a second: 0.4 s of work took over a minute, owner 2026-12-23: "building
+  // exteriors take a lot longer to load than i would expect"). Results are only sent when the set of buildings shown actually
+  // changed, and at most every 2.5 s while still catching up
+  const out=[], pads=[], sig=[], reg=[], glow=[], wsh=[], glass=[], fits=[], tb=POWER?4:6, CAP=POWER?90:150; let t0=performance.now(), spent=0, nh=0, nb=0, nf=0, budget=1e9, near=0; R.pending=false;
   // roofs are stacked slices (map extrusions can't slope): the nearest houses get thin slices, so up close the slope reads
   // as a smooth roof rather than a staircase (owner 2026-11-23: "sharpen the roofs so that they don't look like jagged shapes")
   const fine=Q3(14,20,26), nFine=Q3(20,35,50), TER=!!map.terrain, LIFT=[], LQ={t:performance.now()+(POWER?3:5),more:false,did:0};
@@ -440,9 +442,10 @@ function* build(){
     const sl=P.h<=12&&near++<nFine&&P.d<130?fine:slices;
     const key=P.cx.toFixed(6)+','+P.cy.toFixed(6)+','+P.h+','+sl;
     let C=CACHE.get(key);
-    if(!C){ if(performance.now()-t0>tb){ R.pending=true; continue; } C=roofFor(P,kx,ky,sl); tagId(C.feats,P); CACHE.set(key,C); }   // spread new work over ticks
+    if(spent<CAP&&performance.now()-t0>tb){ spent+=performance.now()-t0; yield; t0=performance.now(); }
+    if(!C){ if(spent>=CAP){ R.pending=true; continue; } C=roofFor(P,kx,ky,sl); tagId(C.feats,P); CACHE.set(key,C); }   // spread new work over ticks
     if(C.fac&&C.wk!=null&&walksBy(P)>C.wk) C.fac=null;          /* its footpaths came in after its doors were placed: again */
-    if(!C.fac&&nf<maxFac){ if(performance.now()-t0>tb){ R.pending=true; } else { safe('facades',()=>facades(P,kx,ky,C,sl===fine)); if(!C.fac) C.fac=[]; C.wk=walksBy(P); tagId(C.fac,P); R.last=''; } }
+    if(!C.fac&&nf<maxFac){ if(spent>=CAP){ R.pending=true; } else { safe('facades',()=>facades(P,kx,ky,C,sl===fine)); if(!C.fac) C.fac=[]; C.wk=walksBy(P); tagId(C.fac,P); R.last=''; } }
     if(C.house){ if(nh>=maxHouses) continue; nh++; } else if(C.feats.length||C.fac&&C.fac.length){ if(nb>=maxBig) continue; nb++; }
     LIFT.push([C,P]);
     for(const f of C.feats) out.push(f);
@@ -462,6 +465,7 @@ function* build(){
     if(window.DOORFIT) safe('doors',()=>DOORFIT.set(fits));
     safe('lamp glow',()=>lampsSet(glow)); R.last=key; R.setT=now; R.count=out.length; }
   R.at=at0; R.t=now; R.n=n0; R.pin=pin0; R.reg=reg;
+  if(R.pending) setTimeout(()=>{ if(R.pending&&!flying()) start(); },30);
 }
 // roof pieces carry rf:1 (js/enh/snowcover.js whitens only those when snow settles); every roof / facade piece carries its own building's key (prop bk, its middle), so walking inside one can hide just
 // that building's pieces (not by id: OpenFreeMap gives a whole group of neighbouring buildings one id)
@@ -1216,7 +1220,7 @@ onTick(700,function roofTick(){
   if(flying()){ YD.cancel('roofs'); if(R.count){ if(window.WINDOWS) WINDOWS.set([]); if(window.DOORFIT) DOORFIT.set([]); safe('roofs off',()=>{ map.getSource('roofs').setData({type:'FeatureCollection',features:[]}); const dp=map.getSource('drive-pads'); if(dp) dp.setData({type:'FeatureCollection',features:[]}); for(const id of ['porch-glow','accent-wash']){ const g=map.getSource(id); if(g) g.setData({type:'FeatureCollection',features:[]}); } }); R.count=0; R.at=null; R.last=''; } return; }
   entLoad(); if(Math.random()<.2) safe('drive pads',padLayer);
   const moved=R.at?meters(R.at[1],R.at[0],S.lat,S.lng):1e9, age=performance.now()-R.t;
-  if(moved>(POWER?160:120)||destroyed.length!==R.n||TRJV()!==R.pin||(R.tiles&&age>(POWER?8000:5000))||R.pending) start();
+  if(moved>(POWER?160:120)||destroyed.length!==R.n||TRJV()!==R.pin||(R.tiles&&age>(W.n?POWER?8000:5000:900))||R.pending) start();
 });
 const prev=window.onPowerChange;
 window.onPowerChange=(on)=>{ if(prev) prev(on); YD.cancel('roofs'); R.at=null; R.last=''; R.parts=null; CACHE.clear(); W.cache.clear(); W.sig=''; glowVis(); };   // also: wall textures off in battery saver   // slice count / unit count change

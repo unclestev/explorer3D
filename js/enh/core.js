@@ -28,7 +28,8 @@ function onTick(ms,fn){ ticks.push({ms,fn,t:0}); }
    alone (returns false), or begun afresh with again=true. A job must only publish its result at its end, so cancel(name) is always safe.
    drain(gen) runs one to its end at once (start-up). jobStat: the longest single step of each job, for the benchmark. */
 const jobs=new Map(), jobStat={};
-function job(name,make,again){ if(jobs.has(name)&&!again) return false; jobs.set(name,make()); return true; }
+/* first = goes ahead of whatever is waiting or half done (the buildings round you: they waited 25 s behind the parking lines) */
+function job(name,make,again,first){ if(jobs.has(name)&&!again) return false; const rest=first?[...jobs].filter(j=>j[0]!==name):null; if(rest) jobs.clear(); jobs.set(name,make()); if(rest) for(const [n,g] of rest) jobs.set(n,g); return true; }
 function cancel(name){ return jobs.delete(name); }
 function drain(g){ let r; do r=g.next(); while(!r.done); return r.value; }
 function pump(ms){ const t0=performance.now(); let t=t0;

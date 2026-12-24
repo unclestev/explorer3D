@@ -86,11 +86,11 @@ document.getElementById('navX').addEventListener('click',e=>{ e.stopPropagation(
 
 // breadcrumb trail of where you've driven (kept between visits on this device)
 const TRAIL={segs:[[]],n:0,changed:false,saved:0};
-try{ const t=JSON.parse(localStorage.getItem('ydTrail')||'null'); if(Array.isArray(t)){ TRAIL.segs=t.filter(s=>Array.isArray(s)&&s.length>1); TRAIL.segs.push([]); TRAIL.n=TRAIL.segs.reduce((a,s)=>a+s.length,0); } }catch(e){}
+try{ const t=JSON.parse(localStorage.getItem('ydTrail')||'null'); if(Array.isArray(t)){ const ok=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]); TRAIL.segs=t.filter(Array.isArray).map(s=>s.filter(ok)).filter(s=>s.length>1);   /* a point without a place is left out */ TRAIL.segs.push([]); TRAIL.n=TRAIL.segs.reduce((a,s)=>a+s.length,0); } }catch(e){}
 function trailPush(){ const d=trailData(); const s=map.getSource('trail'); if(s) s.setData(d); const m=ENH.miniOk&&mini.getSource('trail'); if(m) m.setData(d); }
 function trailData(){ const lines=TRAIL.segs.filter(s=>s.length>1); return lines.length?{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:lines}}:EMPTY; }
 onTick(500,function trailTick(){
-  const cur=TRAIL.segs[TRAIL.segs.length-1], last=cur[cur.length-1], p=[+S.lng.toFixed(6),+S.lat.toFixed(6)];
+  const cur=TRAIL.segs[TRAIL.segs.length-1], last=cur[cur.length-1], p=[+S.lng.toFixed(6),+S.lat.toFixed(6)]; if(!Number.isFinite(p[0]+p[1])) return;
   const d=last?meters(last[1],last[0],p[1],p[0]):1e9;
   if(last&&d<8) return;
   if(last&&d>400){ TRAIL.segs.push([p]); } else cur.push(p);     // a jump starts a new line instead of drawing across the map
