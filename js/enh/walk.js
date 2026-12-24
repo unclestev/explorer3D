@@ -120,7 +120,7 @@ function doorCross(r,a,b){ const A=loc(r,a[0],a[1]), B=loc(r,b[0],b[1]);
     const cx=d.x0-ux*w, cy=d.y0-uy*w, ex=d.x1+ux*w-cx, ey=d.y1+uy*w-cy, rx=B[0]-A[0], ry=B[1]-A[1], den=rx*ey-ry*ex;
     if(Math.abs(den)<1e-9) continue;
     const t=((cx-A[0])*ey-(cy-A[1])*ex)/den, u=((cx-A[0])*ry-(cy-A[1])*rx)/den;
-    if(t>=0&&t<=1&&u>=0&&u<=1) return d; }
+    if(t>=0&&t<=1&&u>=0&&u<=1){ if(d.dir==='out'&&(A[0]-d.x0)*d.nx+(A[1]-d.y0)*d.ny>0) continue; return d; } }   /* a Meijer's way-out door (red sticker) cannot be walked into from outside */
   return null; }
 // the nearest doorway to where you stand: {r,d,lat (along the wall from its middle), off (out from the wall)}
 function nearDoor(recs,lat,lng){ let best=null;
@@ -1024,7 +1024,7 @@ function curtTick(dt){ const c=ROOM.curt; if(!c||c.o===c.t) return; const st=dt/
 /* a lowered curtain (hem under 2 m) is a wall: stepping across the line it hangs on is blocked */
 function vestBlocks(rec,a,b){ const r=ROOM.r; if(!r||!rec||rec.key!==r.key||!r.vparts) return false; const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]);
   for(const v of r.vparts){ const E=v.E, d0=(q0[0]-E.a[0])*E.nx+(q0[1]-E.a[1])*E.ny, d1=(q1[0]-E.a[0])*E.nx+(q1[1]-E.a[1])*E.ny; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) continue;
-    const t=(q1[0]-E.a[0])*E.ux+(q1[1]-E.a[1])*E.uy; if(t<v.c-v.TW||t>v.c+v.TW) continue; for(const [g0,g1] of v.gaps) if(t>g0&&t<g1) return false; return true; } return false; }   /* the partition between tower and store: walk through its doorways */
+    const t=(q1[0]-E.a[0])*E.ux+(q1[1]-E.a[1])*E.uy; if(t<v.c-v.TW||t>v.c+v.TW) continue; for(let gi=0;gi<v.gaps.length;gi++){ const g0=v.gaps[gi][0], g1=v.gaps[gi][1]; if(t>g0&&t<g1) return v.gd&&v.gd[gi]==='out'&&d0>0; } return true; } return false; }   /* the way-out inner door cannot be walked into from the tower room */   /* the partition between tower and store: walk through its doorways */
 function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const e=c.o*c.o*(3-2*c.o); if(c.top-e*(c.hD-.04)>2) return false;
   const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) return false; const uu=q1[0]*Math.cos(c.ang)+q1[1]*Math.sin(c.ang); return uu>=c.s0-.3&&uu<=c.s1+.3; }
 function hoopPose(){ const h=ROOM.hoops; if(!h) return;

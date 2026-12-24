@@ -233,7 +233,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
     const F=cand[0]; if(F){ const gs0=F.s0, gs1=gs0+gw; let depth=0; const mx=F.a[0]+F.ux*(gs0+gw/2), my=F.a[1]+F.uy*(gs0+gw/2); for(const q of p) depth=Math.max(depth,-((q[0]-mx)*F.nx+(q[1]-my)*F.ny));
       garages.push({ei:F.ei,s0:gs0,s1:gs1,x0:F.a[0]+F.ux*gs0,y0:F.a[1]+F.uy*gs0,x1:F.a[0]+F.ux*gs1,y1:F.a[1]+F.uy*gs1,nx:F.nx,ny:F.ny,gk:8e8+ST.list.indexOf(s),col:'#e7e4dc',D:Math.max(6,Math.min(70,depth-.4))}); } }
   /* the inner doors (owner 2026-12-24): where the tower meets the store, a partition with four sliding doors, two in and two out, like the outer ones */
-  const vest=[], vparts=[]; if(TOW) sites.forEach((t,j)=>{ const F=t.E, c=t.c; vparts.push({E:F,c,TW:t.TW,TD:t.TD,gaps:[[c-2.6,c-.5],[c+.5,c+2.3]]});
+  const vest=[], vparts=[]; if(TOW) sites.forEach((t,j)=>{ const F=t.E, c=t.c; vparts.push({E:F,c,TW:t.TW,TD:t.TD,gaps:[[c-2.6,c-.5],[c+.5,c+2.3]],gd:s.brand==='Meijer'?['out','in']:null});
     for(const [k,[g0,g1]] of [[0,[c-2.6,c-.5]],[1,[c+.5,c+2.3]]]) vest.push({s0:g0,s1:g1,x0:F.a[0]+F.ux*g0,y0:F.a[1]+F.uy*g0,x1:F.a[0]+F.ux*g1,y1:F.a[1]+F.uy*g1,nx:F.nx,ny:F.ny,dir:MEIB?(k?'in':'out'):undefined,dk:9e8+ST.list.indexOf(s)*16+8+j*2+k,
       slide:{k:'slide',st:0,c:MEIB?'#e2dec8':'#dfe2e4',tc:MEIB?'#e2dec8':'#dfe2e4',m:'#c3c8cc',lit:1,W:+(g1-g0).toFixed(2),sl:0,sr:0,sw:MEIB?(k?-1:1):0}}); });
   const doors=entDoors.slice(), base=!TOW&&window.ROOFS&&ROOFS.st0?ROOFS.st0():[];   /* with towers, no other doors: only the tower doors and the loading door */

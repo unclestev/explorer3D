@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Meijer doors: red sticker (white bar) on the way-out door, green sticker (white plus) on the way-in door (doorfit.js); on foot you cannot walk into a store through a red door, from the lot (walk.js doorCross) or from the tower room (vestBlocks, stores.js gaps get gd); you can still walk out through it. Pretend-page and syntax checks only; not tried on foot in the game. Local only until "push".
+
 - 2026-12-24 — Meijer door leaves (doorfit.js): no glass pane at any distance so you see through the door, the round yellow caution sticker moved up onto the glass and two small yellow stickers on the hinge post, as in the owner's video. Syntax and tests only. Local only until "push".
 
 - 2026-12-24 — Meijer doorway like the owner's video (stores.js): ring bands on the black bollards, wide brushed-steel posts beside and between the door pairs, tall glass over the doors in steel bars, and a dark ribbed mat on the floor of each tower room. Syntax, pretend-page run and tests only; not seen in the game. Local only until "push".
