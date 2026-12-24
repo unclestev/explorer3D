@@ -213,11 +213,11 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
       if(here.length) for(let k=nstart(i);k<=nstart(i)+4*here.length;k++) skip.add(k); }
     skip.add(nstart(E.ei)); p=np; }
   let dkn=0;
-  const mk=(t,s0,s1)=>{ const F=t.E, dk=9e8+ST.list.indexOf(s)*16+(dkn++);
-    if(t.flat) return {ei:F.ei,s0,s1,x0:F.a[0]+F.ux*s0,y0:F.a[1]+F.uy*s0,x1:F.a[0]+F.ux*s1,y1:F.a[1]+F.uy*s1,nx:F.nx,ny:F.ny,dk};
+  const mk=(t,s0,s1,dir)=>{ const F=t.E, dk=9e8+ST.list.indexOf(s)*16+(dkn++);
+    if(t.flat) return {ei:F.ei,s0,s1,x0:F.a[0]+F.ux*s0,y0:F.a[1]+F.uy*s0,x1:F.a[0]+F.ux*s1,y1:F.a[1]+F.uy*s1,nx:F.nx,ny:F.ny,dk,dir};
     const f=t.c-t.TW, O=[F.a[0]+F.ux*f+F.nx*t.TD,F.a[1]+F.uy*f+F.ny*t.TD], a0=s0-f, a1=s1-f;   /* along the tower's face, from its left end */
-    return {ei:t.fi,s0:a0,s1:a1,x0:O[0]+F.ux*a0,y0:O[1]+F.uy*a0,x1:O[0]+F.ux*a1,y1:O[1]+F.uy*a1,nx:F.nx,ny:F.ny,dk}; };
-  const entDoors=[]; for(const t of sites) entDoors.push(mk(t,t.c-2.6,t.c-.5),mk(t,t.c+.5,t.c+2.3));
+    return {ei:t.fi,s0:a0,s1:a1,x0:O[0]+F.ux*a0,y0:O[1]+F.uy*a0,x1:O[0]+F.ux*a1,y1:O[1]+F.uy*a1,nx:F.nx,ny:F.ny,dk,dir}; };
+  const entDoors=[]; for(const t of sites) entDoors.push(mk(t,t.c-2.6,t.c-.5,'out'),mk(t,t.c+.5,t.c+2.3,'in'))   /* seen from outside: the left door lets people out, the right one lets them in (owner 2026-12-24) */;
   const d=entDoors[0], d2=entDoors[1];
   // the doors js/enh/buildings.js drew on the store's pieces work too, where they lie on the outline
   // a big overhead garage door (a loading door) on the parking-lot wall, left of the entrance, that opens with the garage opener and lets you drive in
@@ -234,7 +234,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
       garages.push({ei:F.ei,s0:gs0,s1:gs1,x0:F.a[0]+F.ux*gs0,y0:F.a[1]+F.uy*gs0,x1:F.a[0]+F.ux*gs1,y1:F.a[1]+F.uy*gs1,nx:F.nx,ny:F.ny,gk:8e8+ST.list.indexOf(s),col:'#e7e4dc',D:Math.max(6,Math.min(70,depth-.4))}); } }
   /* the inner doors (owner 2026-12-24): where the tower meets the store, a partition with four sliding doors, two in and two out, like the outer ones */
   const vest=[], vparts=[]; if(TOW) sites.forEach((t,j)=>{ const F=t.E, c=t.c; vparts.push({E:F,c,TW:t.TW,TD:t.TD,gaps:[[c-2.6,c-.5],[c+.5,c+2.3]]});
-    for(const [k,[g0,g1]] of [[0,[c-2.6,c-.5]],[1,[c+.5,c+2.3]]]) vest.push({s0:g0,s1:g1,x0:F.a[0]+F.ux*g0,y0:F.a[1]+F.uy*g0,x1:F.a[0]+F.ux*g1,y1:F.a[1]+F.uy*g1,nx:F.nx,ny:F.ny,dk:9e8+ST.list.indexOf(s)*16+8+j*2+k,
+    for(const [k,[g0,g1]] of [[0,[c-2.6,c-.5]],[1,[c+.5,c+2.3]]]) vest.push({s0:g0,s1:g1,x0:F.a[0]+F.ux*g0,y0:F.a[1]+F.uy*g0,x1:F.a[0]+F.ux*g1,y1:F.a[1]+F.uy*g1,nx:F.nx,ny:F.ny,dir:k?'in':'out',dk:9e8+ST.list.indexOf(s)*16+8+j*2+k,
       slide:{k:'slide',st:0,c:'#dfe2e4',tc:'#dfe2e4',m:'#c3c8cc',lit:1,W:+(g1-g0).toFixed(2),sl:0,sr:0}}); });
   const doors=entDoors.slice(), base=!TOW&&window.ROOFS&&ROOFS.st0?ROOFS.st0():[];   /* with towers, no other doors: only the tower doors and the loading door */
   for(const r of base){ if(!covers(r)) continue;
@@ -340,7 +340,8 @@ const slideOf=dk=>{ const d=ST.sd[dk]; return d?d.o*d.o*(3-2*d.o):0; };
 function sense(dk){ const d=ST.sd[dk]||(ST.sd[dk]={o:0,t:0}); d.t=HOLD; }
 function sensors(dt){ const kx0=111320*Math.cos(S.lat*Math.PI/180);
   if(mode!=='glider') for(const r of ST.live){ if(Math.abs(r.cx-S.lng)*kx0>300||Math.abs(r.cy-S.lat)*111320>300) continue; const X=(S.lng-r.cx)*r.kx, Y=(S.lat-r.cy)*r.ky;
-    for(const q of r.doors.concat(r.vest||[])){ const dx=q.x1-q.x0, dy=q.y1-q.y0, t=Math.max(0,Math.min(1,((X-q.x0)*dx+(Y-q.y0)*dy)/(dx*dx+dy*dy||1))); if(Math.hypot(q.x0+dx*t-X,q.y0+dy*t-Y)<SEE_M) sense(q.dk); } }
+    for(const q of r.doors.concat(r.vest||[])){ const dx=q.x1-q.x0, dy=q.y1-q.y0, t=Math.max(0,Math.min(1,((X-q.x0)*dx+(Y-q.y0)*dy)/(dx*dx+dy*dy||1))); if(Math.hypot(q.x0+dx*t-X,q.y0+dy*t-Y)<SEE_M){ if(q.dir){ const side=(X-(q.x0+q.x1)/2)*q.nx+(Y-(q.y0+q.y1)/2)*q.ny; if(q.dir==='in'?side<-.7:side>.7) continue; }   /* an in door opens for somebody coming from outside, an out door for somebody coming from inside */
+        sense(q.dk); } } }
   let ch=false; for(const k in ST.sd){ const d=ST.sd[k], o=Math.max(0,Math.min(1,d.o+(d.t>0?dt/.65:-dt/1.3))); d.t-=dt; if(o!==d.o){ d.o=o; ch=true; } else if(!o&&d.t<0) delete ST.sd[k]; }
   if(ch) map.triggerRepaint(); return ch; }
 FRAME_HOOKS.push(function storeDoors(dt){ if(!ST.cache.length) return false; if(window.DOORFIT&&DOORFIT.state.ok) return sensors(dt); let ch=false;
