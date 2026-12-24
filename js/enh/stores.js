@@ -272,7 +272,7 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
           for(const z of [-W-.12,W]) P0(c+z,c+z+.12,0,D,0,hT,TAN);                                                   /* the two sides */
           P0(c-W-.12,c+W+.12,D,D+.2,hT-1.2,hT-.65,BAND); for(const z of [-W-.2,W]) P0(c+z,c+z+.2,-.1,D+.2,hT-1.2,hT-.65,BAND);   /* the blue band round it */
           for(let k=0;k<14;k++){ const w=W+.9-k*.4; if(w<.9) break; P0(c-w,c+w,D/2-(W+.9-k*.4)+0,D/2+w,hT+k*.2,hT+(k+1)*.2,BLUE); } }   /* the pyramid roof over the box */
-        const ix=r.ents.indexOf(en), word=ix===0?'HOME':ix===r.ents.length-1?'FRESH':'', cell=Math.min(.28,(2*W-1.2)/29), y0=7.2, ww=(word.length*6-1)*cell;   /* HOME on the left tower, FRESH on the right, white letters */
+        const ix=r.ents.indexOf(en), word=ix===0?'HOME':ix===r.ents.length-1?'FRESH':'', cell=Math.min(.28,(2*W-1.2)/29), y0=6.5, ww=(word.length*6-1)*cell;   /* HOME on the left tower, FRESH on the right, white letters */
         if(word){ let u=c-ww/2; for(const ch of word){ FONT[ch].forEach((row,ri)=>{ for(let ci=0;ci<5;ci++) if(row[ci]==='1') P0(u+ci*cell-cell*.2,u+(ci+1)*cell+cell*.2,D+.06,D+.26,y0+(6-ri)*cell-cell*.2,y0+(7-ri)*cell+cell*.2,'#ffffff'); }); u+=6*cell; } } }
       else if(MEI){ const c=sm, hT=H0+2.4, W=r.TW||4.6;   /* the Meijer entrance tower (owner's photo 2026-12-24): a square tan tower over a brick base, a blue band under a blue hipped roof, an arched window, a blue canopy either side */
         put(c-W,c+W,.02,1.1,0,hT,TAN); put(c-W-.4,c-W,.02,1.1,0,3.2,BRICK); put(c+W,c+W+.4,.02,1.1,0,3.2,BRICK); put(c-W,c+W,1.1,1.16,0,1.4,BRICK);
