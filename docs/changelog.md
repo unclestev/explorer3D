@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — New versions load by themselves (js/update.js v6): the car standing still when a newer index.html is found now reloads straight away (position kept) instead of showing the "New version" button; checked again every 2 min and after 5 s away. While driving the button still appears. Local only until "push".
+
 
 - 2026-12-24 — Meijer: the HOME tower goes to the other side of the front (HOME on the right, FRESH on the left), a little further out than the FRESH one (12% in from its end, at least 8 m; FRESH 20%, at least 10 m), with the food following FRESH and the home departments HOME (stores.js, interiors.js). Owner: "move the tower", "make the home on the other side, a little further than the other one, almost at the end but not close to the edge". Not seen in the game. Branch meijer-home-all-the-way (PR #179). Local only until "push".
 

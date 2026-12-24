@@ -59,13 +59,15 @@ function check(){
     if(+(ss.get('ydUpdN:'+key)||0)>=2) return;                    // couldn't get it twice this session: don't nag
     const driven=typeof S!=='undefined'&&S.dist>30;
     const recent=Date.now()-(+ss.get('ydUpd')||0)<60000;
-    if(Date.now()-T0<20000&&!driven&&!recent) update(key);
+    const still=typeof S!=='undefined'&&Math.abs(S.v||0)<.3;   /* parked: nothing to interrupt */
+    if((Date.now()-T0<20000&&!driven&&!recent)||(still&&!recent)) update(key);
     else offer(key);
   }).catch(()=>{}).finally(()=>{ busy=false; });
 }
 setTimeout(check,1500);
+setInterval(()=>{ if(!document.hidden) check(); },120000);   /* also while the app stays open */
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){ away=Date.now(); return; }
-  if(away&&Date.now()-away>30000) check();
+  if(away&&Date.now()-away>5000) check();
 });
 })();
