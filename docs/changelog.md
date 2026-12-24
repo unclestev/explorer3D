@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Meijer tower doors have a direction (stores.js): seen from outside, the right door of each pair opens only for somebody coming in (outer and inner), the left one only for somebody coming out; before, all four opened for anyone near. Checked in the pretend page only. Local only until "push".
+
 - 2026-12-24 — Meijer: one big name sign on the front wall between the two towers (names.js), instead of the small one over a tower door; the game's plain sign letters, no logo. Checked for syntax and the test suite only, not drawn in the game. Local only until "push".
 - 2026-12-24 — Meijer towers spread over the whole front (stores.js, interiors.js): the owner's phone screenshot showed both towers bunched at the right end (the front is several wall pieces and only the longest was used). Now HOME stands about a quarter in from the left end and FRESH about three quarters in, each on whichever wall piece is there; FRESH on the right, HOME on the left; the food side follows FRESH. Checked only in the pretend-page harness on made-up outlines. Local only until "push".
 
