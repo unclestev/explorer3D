@@ -10,7 +10,7 @@ function boot(){
      still due wait for the next cycle, and the cycle starts one job further along each time so none starves */
   let rot=0, due=0;
   const run=()=>{ const awake=!document.hidden&&!(window.PORTAL&&PORTAL.open);
-    if(awake) YD.pump(Q3(5,7,10));                                   // long jobs, a slice at a time (core.js job)
+    if(awake) YD.pump(Q3(5,7,10)*(performance.now()<45000?2:1));     // long jobs, a slice at a time (core.js job); larger slices while the game is still loading
     if(awake&&performance.now()>=due){ const now=performance.now(), f=Q3(2.5,1.5,1), budget=Q3(8,16,1e9), n=ticks.length; rot=(rot+1)%(n||1);
       for(let i=0;i<n;i++){ const t=ticks[(i+rot)%n];
         if(now-t.t>=t.ms*f){ t.t=now; safe(t.fn.name||'tick',t.fn); if(performance.now()-now>budget) break; } }
