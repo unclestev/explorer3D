@@ -190,7 +190,9 @@ SPECS.garbage={style:'sport', glb:'models/garbage-cabin.glb?v=1', own:'gt', lamp
     col:{dash:0x1b1c1e,top:0x161719,trim:0x4a4d52,lower:0x1b1c1e,seat:0x1b1c1e,head:0x55585c,stitch:0,accent:'ash',carpet:0x141415},
     eng:'jd68', vmaxG:90, red:2.3, tachMax:3, wiperK:[1.2,1.2]};
 const ckKey=()=>mode==='boat'?'boat':CARKEY;   /* the boat has its own seat, whatever car you left behind */
-const specKey=k=>/^garbage2?$/.test(k||'')?'garbage':k==='boat'?'boat':k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='navi23'?'navi23':k==='aviator'?'aviator':k==='raptor'?'raptor':k==='explorerxlt'?'explorerxlt':k==='escalade'?'escalade':k==='explorer'?'explorerst':k==='tractor'?'tractor':k==='timemachine'?'timemachine':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'||k==='garbagetruck'?'expedition':'explorer';
+/* where the Scooper's driver really sits, from the cab's own eye: 0.24 m right, 0.05 m down, 4.25 m forward (z runs backwards) */
+const SCOOPER_SEAT=[.241,-.05,-4.25];
+const specKey=k=>/^garbage2?$|^garbagetruck$/.test(k||'')?'garbage':k==='boat'?'boat':k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='navi23'?'navi23':k==='aviator'?'aviator':k==='raptor'?'raptor':k==='explorerxlt'?'explorerxlt':k==='escalade'?'escalade':k==='explorer'?'explorerst':k==='tractor'?'tractor':k==='timemachine'?'timemachine':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'||k==='garbagetruck'?'expedition':'explorer';
 
 /* ---------- procedural textures ---------- */
 function cnv(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
@@ -715,7 +717,7 @@ function hazKey(g,x,y,z,w,h){ const t=mesh(new THREE.BoxGeometry(w+.006,h+.006,.
   const l=mesh(new THREE.PlaneGeometry(w,h),m,g,false,false); l.position.set(x,y,z+.0015); CK.hazLamps.push(m); }
 CK.powerKey=()=>{ const on=CK.screenOn(); CK.scrUser=!on; toast(!on?(powered()?'Screen on':'Screen on — car off'):'Screen off',1300); };
 CK.powerKeys=[]; CK.climKeys=[];
-const bcCar=()=>mode==='car'&&['explorer','navigator','navi19','navi23','aviator','explorerphoto','explorerxlt','escalade','raptor','modely','modelx','expedition','garbage','garbage2'].includes(typeof CARKEY==='string'?CARKEY:'');
+const bcCar=()=>mode==='car'&&['explorer','navigator','navi19','navi23','aviator','explorerphoto','explorerxlt','escalade','raptor','modely','modelx','expedition','garbage','garbage2','garbagetruck'].includes(typeof CARKEY==='string'?CARKEY:'');
 // in reverse: the wheel's selector says R, or (keys / touch) the car is actually rolling backwards. Holding the brake at a stop
 // used to count too, so every stop brought the camera back up (owner 2026-11-21: "the backup camera is not switch to map ever")
 const reversing=()=>(mode==='car'||mode==='tractor')&&(S.sel==='R'||(!S.sel&&S.v<-.2));
@@ -3762,16 +3764,19 @@ CK.view=function(dt){
   const calm=window.CALM?0:1, tx=clamp(-lat/9.8,-1,1)*.045*calm, tz=clamp(-lon/9.8,-1.2,1.2)*.05*calm;
   for(let i=0,n=Math.max(1,Math.ceil(dt/.05-1e-6)),d=dt/n;i<n;i++){ H0.vx+=((tx-H0.x)*60-H0.vx*11)*d; H0.vz+=((tz-H0.z)*60-H0.vz*11)*d; H0.x+=H0.vx*d; H0.z+=H0.vz*d; }   // (a slow frame in slices: the spring would fly apart)
   const ex=P.eye[0]+.1*Math.sin(yr)+H0.x, ez=P.eye[2]+.1*(1-Math.cos(yr))-H0.z, eh=P.eye[1]+(S.by||0)*.5-Math.abs(H0.z)*.15;
-  const Dpx=.5*H/Math.tan(fov*DEG/2), pr=pitch*DEG, m=eh/(Dpx*Math.cos(pr)), z=Math.min(24,Math.log2(78271.517*Math.cos(S.lat*DEG)/m));
+  /* the Scooper (jjcodesnow 2026-12-23: "look like a garbage truck inside, the size of a garbage truck"): it sits in the garbage cab, but its real driver's seat is 4.25 m ahead of the car's centre,
+     so the world is seen from there while the cab is drawn as it always is (the cab's own camera below keeps using ex, eh, ez) */
+  const WO=(typeof CARKEY!=='undefined'&&CARKEY==='garbagetruck')?SCOOPER_SEAT:[0,0,0], exW=ex+WO[0], ezW=ez+WO[2], ehW=eh+WO[1];
+  const Dpx=.5*H/Math.tan(fov*DEG/2), pr=pitch*DEG, m=ehW/(Dpx*Math.cos(pr)), z=Math.min(24,Math.log2(78271.517*Math.cos(S.lat*DEG)/m));
   const mm=78271.517*Math.cos(S.lat*DEG)/Math.pow(2,z);              // the zoom may have been capped: use what the map will draw
   S.zoom=z;
   const h=S.hdg*DEG, b=S.camB*DEG;
-  const eE=ex*Math.cos(h)+(-ez)*Math.sin(h), eN=-ex*Math.sin(h)+(-ez)*Math.cos(h);   // eye over the ground, from the car's centre (m)
+  const eE=exW*Math.cos(h)+(-ezW)*Math.sin(h), eN=-exW*Math.sin(h)+(-ezW)*Math.cos(h);   // eye over the ground, from the car's centre (m)
   const camH=Dpx*mm*Math.cos(pr), F=Dpx*mm*Math.sin(pr);
   const cE=eE+F*Math.sin(b), cN=eN+F*Math.cos(b);
   const pad=Math.round(H*CK.pad), padT=2*lift, offY=(pad-padT)/2;
   map.jumpTo({center:[S.lng+cE/(111320*Math.cos(S.lat*DEG)),S.lat+cN/111320],bearing:S.camB,zoom:z,pitch,padding:{top:padT,bottom:pad,left:0,right:0}});
-  CK.eyeH=eh; CK.eyeWorld={x:S.lng*MLNG+eE,y:S.lat*MLAT+eN,h:camH}; CK.eyeLL=[S.lng+eE/(111320*Math.cos(S.lat*DEG)),S.lat+eN/111320];
+  CK.eyeH=ehW; CK.eyeWorld={x:S.lng*MLNG+eE,y:S.lat*MLAT+eN,h:camH}; CK.eyeLL=[S.lng+eE/(111320*Math.cos(S.lat*DEG)),S.lat+eN/111320];
   CK.eyeLocal={f:eE*Math.sin(b)+eN*Math.cos(b),r:eE*Math.cos(b)-eN*Math.sin(b),h:camH,mm};
   // the car layer's camera: same place and direction, in pixels at this zoom (car centre = origin)
   const f=eE*Math.sin(b)+eN*Math.cos(b), r=eE*Math.cos(b)-eN*Math.sin(b);
