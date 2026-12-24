@@ -206,6 +206,10 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
     others.sort((u,v)=>v.L-u.L); for(const o of others) cand.push(o);
     const F=cand[0]; if(F){ const gs0=F.s0, gs1=gs0+gw; let depth=0; const mx=F.a[0]+F.ux*(gs0+gw/2), my=F.a[1]+F.uy*(gs0+gw/2); for(const q of p) depth=Math.max(depth,-((q[0]-mx)*F.nx+(q[1]-my)*F.ny));
       garages.push({ei:F.ei,s0:gs0,s1:gs1,x0:F.a[0]+F.ux*gs0,y0:F.a[1]+F.uy*gs0,x1:F.a[0]+F.ux*gs1,y1:F.a[1]+F.uy*gs1,nx:F.nx,ny:F.ny,gk:8e8+ST.list.indexOf(s),col:'#e7e4dc',D:Math.max(6,Math.min(70,depth-.4))}); } }
+  /* the inner doors (owner 2026-12-24): where the tower meets the store, a partition with four sliding doors, two in and two out, like the outer ones */
+  const vest=[], vparts=[]; if(TOW) cs.forEach((c,j)=>{ vparts.push({c,TW,gaps:[[c-2.6,c-.5],[c+.5,c+2.3]]});
+    for(const [k,[g0,g1]] of [[0,[c-2.6,c-.5]],[1,[c+.5,c+2.3]]]) vest.push({s0:g0,s1:g1,x0:E.a[0]+E.ux*g0,y0:E.a[1]+E.uy*g0,x1:E.a[0]+E.ux*g1,y1:E.a[1]+E.uy*g1,nx:E.nx,ny:E.ny,dk:9e8+ST.list.indexOf(s)*8+4+j*2+k,
+      slide:{k:'slide',st:0,c:'#dfe2e4',tc:'#dfe2e4',m:'#c3c8cc',lit:1,W:+(g1-g0).toFixed(2),sl:0,sr:0}}); });
   const doors=entDoors.slice(), base=!TOW&&window.ROOFS&&ROOFS.st0?ROOFS.st0():[];   /* with towers, no other doors: only the tower doors and the loading door */
   for(const r of base){ if(!covers(r)) continue;
     for(const q of r.doors||[]){ const mx=(q.x0+q.x1)/2, my=(q.y0+q.y1)/2, lng=r.cx+mx/r.kx, lat=r.cy+my/r.ky, X=(lng-s.cx)*kx, Y=(lat-s.cy)*ky, hw=Math.hypot(q.x1-q.x0,q.y1-q.y0)/2;
@@ -217,7 +221,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
   const ents=cs.map(c=>{ const room=Math.min(c-2.7,E.L-c-2.4), sl=TOW?0:room>1.25?1.06:0; return {sm:c,sl,sr:sl?.92:0}; }), sl=ents[0].sl, sr=ents[0].sr;
   doors.forEach((q,i)=>{ const en=ents[i>>1], main=i<entDoors.length; q.slide={k:'slide',st:0,c:'#dfe2e4',tc:'#dfe2e4',m:'#c3c8cc',lit:1,W:+(q.s1-q.s0).toFixed(2),sl:main&&i%2===0?en.sl:0,sr:main&&i%2===1?en.sr:0}; });
   for(const q of garages) q.fit={k:'gar',st:2,c:q.col,tc:'#dfe2e4',W:4,H:2.4};
-  return {sl,sr,ents,TW,TD,TOW,area:areaM(s.ring,kx),key:s.key,keys:s.keys,id:s.id,cx:s.cx,cy:s.cy,kx,ky,p,h:s.h||hOf(s),house:false,doors,garages,bb:s.bb,store:true,brand:s.brand,E,sm}; }
+  return {sl,sr,ents,TW,TD,TOW,vest,vparts,area:areaM(s.ring,kx),key:s.key,keys:s.keys,id:s.id,cx:s.cx,cy:s.cy,kx,ky,p,h:s.h||hOf(s),house:false,doors,garages,bb:s.bb,store:true,brand:s.brand,E,sm}; }
 // the store's pieces come in as their tiles load: look again (at most every 4 s) and grow the outline to take them in
 function regrow(s){ const now=performance.now(); if(now-(s.gT||0)<4000) return; s.gT=now;
   const r=buildingFor(s.cx,s.cy); if(!r) return; const k=keyOf(r); const kk=(r.keys||[]).join('|');
@@ -309,7 +313,7 @@ const slideOf=dk=>{ const d=ST.sd[dk]; return d?d.o*d.o*(3-2*d.o):0; };
 function sense(dk){ const d=ST.sd[dk]||(ST.sd[dk]={o:0,t:0}); d.t=HOLD; }
 function sensors(dt){ const kx0=111320*Math.cos(S.lat*Math.PI/180);
   if(mode!=='glider') for(const r of ST.live){ if(Math.abs(r.cx-S.lng)*kx0>300||Math.abs(r.cy-S.lat)*111320>300) continue; const X=(S.lng-r.cx)*r.kx, Y=(S.lat-r.cy)*r.ky;
-    for(const q of r.doors){ const dx=q.x1-q.x0, dy=q.y1-q.y0, t=Math.max(0,Math.min(1,((X-q.x0)*dx+(Y-q.y0)*dy)/(dx*dx+dy*dy||1))); if(Math.hypot(q.x0+dx*t-X,q.y0+dy*t-Y)<SEE_M) sense(q.dk); } }
+    for(const q of r.doors.concat(r.vest||[])){ const dx=q.x1-q.x0, dy=q.y1-q.y0, t=Math.max(0,Math.min(1,((X-q.x0)*dx+(Y-q.y0)*dy)/(dx*dx+dy*dy||1))); if(Math.hypot(q.x0+dx*t-X,q.y0+dy*t-Y)<SEE_M) sense(q.dk); } }
   let ch=false; for(const k in ST.sd){ const d=ST.sd[k], o=Math.max(0,Math.min(1,d.o+(d.t>0?dt/.65:-dt/1.3))); d.t-=dt; if(o!==d.o){ d.o=o; ch=true; } else if(!o&&d.t<0) delete ST.sd[k]; }
   if(ch) map.triggerRepaint(); return ch; }
 FRAME_HOOKS.push(function storeDoors(dt){ if(!ST.cache.length) return false; if(window.DOORFIT&&DOORFIT.state.ok) return sensors(dt); let ch=false;
