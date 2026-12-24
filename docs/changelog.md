@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Meijer: one big name sign on the front wall between the two towers (names.js), instead of the small one over a tower door; the game's plain sign letters, no logo. Checked for syntax and the test suite only, not drawn in the game. Local only until "push".
+
 - 2026-12-24 — New versions load by themselves (js/update.js v6): the car standing still when a newer index.html is found now reloads straight away (position kept) instead of showing the "New version" button; checked again every 2 min and after 5 s away. While driving the button still appears. Local only until "push".
 
 
