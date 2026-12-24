@@ -4,6 +4,9 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-24 — Meijer: the home block (household, clothes, toys, holiday) stops short of the HOME-side wall: hardware and auto fill the last aisles, so it is nearly at the end but not against the wall (shopcore.js dept order; owner: "almost at the end of the other side, but not close to the other side"). Not seen in the game. Branch meijer-sides (PR #178). Local only until "push".
+
+
 - 2026-12-24 — Meijer: the signs swap back (HOME on the first tower across the front, FRESH on the last) with the food following FRESH (interiors.js `freshLeft`), and the towers on a long front stand at 20% from each end (at least 10 m in), not at the edge of the store (stores.js). Owner: "switch sides and don't have the fresh tower at the edge of the store". Not seen in the game. Branch meijer-sides. Local only until "push".
 
 
