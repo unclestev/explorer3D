@@ -72,8 +72,8 @@ R.no=()=>{ if(!R.on||R.busy) return false; say('You are riding along · get out 
 R.saved=()=>{ const o=R.own, a=R.at, h=rad(a.hdg), r=1.9*(R.seat===1||R.seat===2?1:-1); return {lng:o.lng,lat:o.lat,hdg:((o.hdg%360)+360)%360,foot:{lng:a.lng+Math.cos(h)*r/(111320*Math.cos(rad(a.lat))),lat:a.lat-Math.sin(h)*r/111320,hdg:((a.hdg%360)+360)%360,yaw:0,pit:0}}; };
 
 /* ---------- my seat, and who sits in the others ---------- */
-function seat(eye){ const C=window.COCKPIT; if(C) C.seat=eye&&R.on?spot(eye,R.seat,BACK[C.cab&&C.cab.key]):null; }
-const GT={front:[0,.04,-.23]}, OLD={back:1.14}, BACK={escalade:{back:1},garbage:GT,garbage2:GT,garbagetruck:GT,explorerphoto:OLD,expedition:OLD,snowplow:OLD,navigator:OLD,javelin3d2:OLD,muscle70:OLD};      /* cabins whose seats are not where the others have them (seen from each, 2026-12-24) */
+function seat(eye){ const C=window.COCKPIT; if(!C) return; const o=BACK[C.cab&&C.cab.key], p=C.seat=eye&&R.on?spot(eye,R.seat,o):null; if(p&&o&&o.peek&&(R.seat===2||R.seat===3)){ p[0]+=R.seat===2?-o.peek[0]:o.peek[0]; p[1]+=o.peek[1]; } }      /* peek: tall seats in front, so you look past them, toward the middle */
+const GT={front:[0,.04,-.23]}, OLD={back:.95,peek:[.22,.08]}, COUPE={back:.78,peek:[.22,.04]}, BACK={escalade:{back:1},garbage:GT,garbage2:GT,garbagetruck:GT,explorerphoto:OLD,expedition:OLD,snowplow:OLD,navigator:OLD,javelin3d2:COUPE,muscle70:COUPE};      /* cabins whose seats are not where the others have them (seen from each, 2026-12-24) */
 const cast=new Map(); let G=null, gcab=null;
 function drop(id){ const c=cast.get(id); if(!c) return; cast.delete(id); if(c.o.parent) c.o.parent.remove(c.o); try{ CROWD.free(c.rig); }catch(e){} }
 function clear(){ for(const id of [...cast.keys()]) drop(id); if(G&&G.parent) G.parent.remove(G); G=gcab=null; }
