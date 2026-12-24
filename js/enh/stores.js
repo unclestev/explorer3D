@@ -261,8 +261,7 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
         for(let k=0;k<14;k++){ const w=W+.9-k*.4; if(w<1.2) break; put(c-w,c+w,.3+k*.04,1.9-k*.12,hT+k*.2,hT+(k+1)*.2,BLUE); }   /* a pyramid roof: many thin steps read as one slope (the map can't tilt a face) */
         if(r.ents&&r.ents.length>1){ const ix=r.ents.indexOf(en), word=ix===0?'HOME':ix===r.ents.length-1?'FRESH':'', cell=.24, y0=7.35, ww=(word.length*6-1)*cell;   /* the sign on the tower: HOME on the left one, FRESH on the right, white letters (owner 2026-12-24) */
           if(word){ let u=c-ww/2; for(const ch of word){ FONT[ch].forEach((row,ri)=>{ for(let ci=0;ci<5;ci++) if(row[ci]==='1') put(u+ci*cell,u+(ci+1)*cell,1.27,1.32,y0+(6-ri)*cell,y0+(7-ri)*cell,'#ffffff'); }); u+=6*cell; } } }
-        put(c-W-9,c+W+9,.02,3.2,3.95,4.2,BLUE);    /* the blue metal canopy */
-        for(const z of [-W-9,W+9,-W,W]) put(c+z-.12,c+z+.12,3.0,3.24,0,3.95,BK); }
+      }
     }
 
     for(const q of r.garages){ const go=window.GARAGE?GARAGE.openness(q.gk):0, H=2.4, rise=go*(H-.1), gw=Math.hypot(q.x1-q.x0,q.y1-q.y0)||4, ux=(q.x1-q.x0)/gw, uy=(q.y1-q.y0)/gw;      // the overhead door rolls up out of the opening
