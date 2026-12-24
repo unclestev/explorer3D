@@ -13,7 +13,7 @@ const ramM=s=>{const q=[3.8+(3.5-3.8)*KX,1.9],dx=q[0]-1,dy=q[1]-1.2,L=hypot(dx,d
 /* stowed: the fingers lie flat along the bucket's side, one each side of the hub, as on the owner's photo (see FOLD in js/enh/garbage.js) */
 const fm=s=>mul(gm,T(s*.1+.15,0,-.3),RY(s*FLAT),S(s,1,s<0?.8:.6));   /* and shorter, so they stay within the bucket's side (jjcodesnow: "not coming off the truck, on the bucket when flat") */
 const JXX=JX-DX;
-const parts={arms:[inst(arms,AM),I()],bucket:[inst(bucket,T(-DX,0,0)),I()],ramL:[inst(ram,I()),ramM(-1)],ramR:[inst(ram,I()),ramM(1)],
+const parts={arms:[inst(arms,AM),I()],bucket:[inst(bucket,mul(T(-DX,0,0),T(0,.2,0),S(1,.85,1),T(0,-.2,0))),I()],ramL:[inst(ram,I()),ramM(-1)],ramR:[inst(ram,I()),ramM(1)],
  plate:[inst(plate,I()),gm],fingerL:[inst(finger2,I()),fm(-1)],fingerR:[inst(finger2,I()),fm(1)],bandL:[inst(bandM,I()),fm(-1)],bandR:[inst(bandM,I()),fm(1)],
  rail:[inst(rail,I()),T(JXX,.45,NEAR-.5-ARM)],rod:[inst(rod,I()),mul(T(JXX,.45,-1.1),S(1,1,max(.05,NEAR-.5-ARM+1.1)))],mast:[inst(mast,I()),T(JXX,PYY,NEAR-.5-ARM)],armM:[inst(armM,I()),T(JXX,PYY,NEAR-.5-ARM)]};
 const wheels=[['Wheel_FL',3.95,1.04],['Wheel_FR',3.95,-1.04],['Wheel_RL',-1.65,.98],['Wheel_RR',-1.65,-.98],['Wheel_RL2',-.28,.98],['Wheel_RR2',-.28,-.98]];
