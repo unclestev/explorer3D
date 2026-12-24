@@ -843,7 +843,8 @@ function facades(P,kx,ky,res,rich){
   const fit=(E,s,dk,o)=>{ const F=window.DOORFIT?DOORFIT.of(seed,o):null; if(F){ const d=doors[doors.length-1]; if(d&&d.dk===dk) d.fit=F; } if(!DF) return false;
     if(!open(E,s-.6,s+.6,0)) res.fits.push({at:toLL([E.a[0]+E.ux*s,E.a[1]+E.uy*s]),u:[E.ux,E.uy],n:[E.nx,E.ny],fit:F,dk}); return true; };
   // glass entrance doors (stores, lobbies): dark frame, two glass leaves, push bars
-  const entrance=(E,s)=>{ const dk=door(E,s-.95,s+.95);
+  const noDoors=!!(window.STORES&&STORES.meijerAt&&STORES.meijerAt(P.cx,P.cy));   /* a Meijer's only doors are the tower doors (js/enh/stores.js): none of these */
+  const entrance=(E,s)=>{ if(noDoors) return; const dk=door(E,s-.95,s+.95);
     putD(E,s-(DF?.9:.95),s+(DF?.9:.95),-.04,.05,0,DF?2.4:2.45,'#3b4048',dk);
     if(fit(E,s,dk,{steel:industrial,lit:hash(seed+E.ei,5)<.8})) return;
     for(const z of [-1,1]){ putD(E,z<0?s-.87:s+.05,z<0?s-.05:s+.87,-.02,.06,.06,2.37,'#4d6172',dk); putD(E,z<0?s-.4:s+.1,z<0?s-.1:s+.4,.05,.1,1,1.06,'#c7ccd1'); } };

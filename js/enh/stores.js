@@ -95,7 +95,9 @@ function resolvePts(){ const kx=111320*Math.cos(S.lat*Math.PI/180);
   for(const q of PTS){ if(q.done) continue; if(Math.hypot((q.lng-S.lng)*kx,(q.lat-S.lat)*111320)>900) continue;
     if(ST.list.some(s=>inRing(s.ring,q.lng,q.lat))){ q.done=true; continue; }
     const r=buildingFor(q.lng,q.lat)||q.ring; if(r){ q.done=true; const s=add(r,q.name); if(s) found(s); } } }
-function found(s){ if(ST.told&&ST.told[s.key]) return; (ST.told=ST.told||{})[s.key]=1; if(typeof toast==='function') toast('🏬 '+s.name+' found',2200); }
+const meijerAt=(x,y)=>ST.list.some(s=>s.brand==='Meijer'&&x>=s.bb[0]&&x<=s.bb[2]&&y>=s.bb[1]&&y<=s.bb[3]&&inRing(s.ring,x,y));
+function found(s){ if(s.brand==='Meijer'&&window.ROOFS&&ROOFS.redo) setTimeout(()=>{ try{ ROOFS.redo(); }catch(e){} },400);   /* draw its walls again without the usual doors */
+  if(ST.told&&ST.told[s.key]) return; (ST.told=ST.told||{})[s.key]=1; if(typeof toast==='function') toast('🏬 '+s.name+' found',2200); }
 // OpenStreetMap: anything named Meijer within ~5 km (the store may be mapped as the building, a point, or without a shop tag)
 async function scanOverpass(){ if(ST.busy||typeof ovFetch!=='function') return; ST.busy=true; ST.ovAt=[S.lng,S.lat]; ST.ovT=performance.now();
   const dy=.045, dx=.06, bb=`(${(S.lat-dy).toFixed(4)},${(S.lng-dx).toFixed(4)},${(S.lat+dy).toFixed(4)},${(S.lng+dx).toFixed(4)})`;
@@ -329,5 +331,5 @@ onTick(1500,function storeTick(){
   const nm=ST.nsAt?meters(ST.nsAt[1],ST.nsAt[0],S.lat,S.lng):1e9; if(nm>3000) scanSearch();
   if(ST.list.length||ST.fsig) safe('store doors',drawDoors);
 });
-window.STORES={list:ST.list,at,own,recs,covers,add,frontDir,markHere,slideOf,sense,greet,greeterOn,speak,brandOf,pts:PTS,state:ST,refresh:()=>{ ST.dirty=true; }};
+window.STORES={meijerAt,list:ST.list,at,own,recs,covers,add,frontDir,markHere,slideOf,sense,greet,greeterOn,speak,brandOf,pts:PTS,state:ST,refresh:()=>{ ST.dirty=true; }};
 })();
