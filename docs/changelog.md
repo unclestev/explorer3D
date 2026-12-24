@@ -4,6 +4,9 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-24 — Meijer tower signs bolder (js/enh/stores.js v38; owner: "make the white signs more white and fatter"): letters 20% fatter each way, standing out four times as far from the wall (so they catch more light and show a white edge), a little bigger. Not seen in the game. Branch meijer-bolder-signs. Local only until "push".
+
+
 - 2026-12-24 — Meijer tower inner doors (js/enh/stores.js v37, walk.js): where each tower meets the store there is now a partition with two pairs of sliding doors (two in, two out; the sensor opens them like the outer ones) and you can't walk through the partition except by the doorways. Not seen in the game. Branch meijer-square-towers. Local only until "push".
 
 
