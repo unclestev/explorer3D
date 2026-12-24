@@ -188,7 +188,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
   const edgeOf=i=>{ const a=p[i], b=p[(i+1)%p.length], ex=b[0]-a[0], ey=b[1]-a[1], L=Math.hypot(ex,ey)||1; return {a,L,ux:ex/L,uy:ey/L,nx:ey/L,ny:-ex/L,ei:i}; };
   let sites=[]; if(s.brand==='Meijer'){ const cand=[]; for(let i=0;i<p.length;i++){ const F=edgeOf(i); if(F.L>=8&&F.nx*E.nx+F.ny*E.ny>.7) cand.push(F); } cand.sort((u,v)=>v.L-u.L); const B=cand[0];
     const tw=(L,a,b)=>Math.max(2.8,Math.min(4.6,L/2-.4,a==null?9:a,b==null?9:b));
-    if(B){ if(B.L>=22) sites=[{E:B,c:Math.min(Math.max(10,B.L*.2),B.L/2-5),TW:4.6},{E:B,c:B.L-Math.min(Math.max(10,B.L*.2),B.L/2-5),TW:4.6}]   /* well in from the corners, never at the edge of the store */;
+    if(B){ if(B.L>=22) sites=[{E:B,c:Math.min(Math.max(10,B.L*.2),B.L/2-5),TW:4.6},{E:B,c:B.L-Math.min(Math.max(8,B.L*.12),B.L/2-5),TW:4.6}];   /* FRESH 20% in from its end, HOME on the far side and a little further out, almost at the end but not at the edge */
       else if(cand[1]) sites=[B,cand[1]].map(F=>({E:F,c:F.L/2,TW:tw(F.L)}));
       else if(B.L>=15){ const c0=B.L*.25, c1=B.L*.75, W=tw(B.L,c0-.2,(c1-c0)/2-.1); sites=[{E:B,c:c0,TW:W},{E:B,c:c1,TW:W}]; }
       else sites=[{E:B,c:B.L/2,TW:tw(B.L)}]; } }
@@ -290,7 +290,7 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
           for(const z of [-W-.12,W]) P0(c+z,c+z+.12,0,D,0,hT,TAN);                                                   /* the two sides */
           P0(c-W-.12,c+W+.12,D,D+.2,hT-1.2,hT-.65,BAND); for(const z of [-W-.2,W]) P0(c+z,c+z+.2,-.1,D+.2,hT-1.2,hT-.65,BAND);   /* the blue band round it */
           for(let k=0;k<14;k++){ const w=W+.9-k*.4; if(w<.9) break; P0(c-w,c+w,D/2-(W+.9-k*.4)+0,D/2+w,hT+k*.2,hT+(k+1)*.2,BLUE); } }   /* the pyramid roof over the box */
-        const ix=r.ents.indexOf(en), word=ix===0?'HOME':ix===r.ents.length-1?'FRESH':'', cell=Math.min(.28,(2*W-1.2)/29), y0=6.5, ww=(word.length*6-1)*cell;   /* HOME on the left tower, FRESH on the right, white letters */
+        const ix=r.ents.indexOf(en), word=ix===0?'FRESH':ix===r.ents.length-1?'HOME':'', cell=Math.min(.28,(2*W-1.2)/29), y0=6.5, ww=(word.length*6-1)*cell;   /* HOME on the left tower, FRESH on the right, white letters */
         if(word){ let u=c-ww/2; for(const ch of word){ FONT[ch].forEach((row,ri)=>{ for(let ci=0;ci<5;ci++) if(row[ci]==='1') P0(u+ci*cell-cell*.2,u+(ci+1)*cell+cell*.2,D+.06,D+.26,y0+(6-ri)*cell-cell*.2,y0+(7-ri)*cell+cell*.2,'#ffffff'); }); u+=6*cell; } } }
       else if(MEI){ const c=sm, hT=H0+2.4, W=en.TW||4.6;   /* the Meijer entrance tower (owner's photo 2026-12-24): a square tan tower over a brick base, a blue band under a blue hipped roof, an arched window, a blue canopy either side */
         put(c-W,c+W,.02,1.1,0,hT,TAN); put(c-W-.4,c-W,.02,1.1,0,3.2,BRICK); put(c+W,c+W+.4,.02,1.1,0,3.2,BRICK); put(c-W,c+W,1.1,1.16,0,1.4,BRICK);
