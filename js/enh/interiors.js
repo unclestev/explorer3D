@@ -301,7 +301,9 @@ function Kit(P,R){
 // a chair at (u, v) facing direction f: 0 = +v (away from the door), 1 = -v, 2 = +u, 3 = -u
 function chair(K,S,u,v,f){ const fu=[0,0,1,-1][f], fv=[1,-1,0,0][f], side=f>1;
   K.box(S.seat,u,v,.45,.44,.05,.44); K.box(S.seat,u-fu*.2,v-fv*.2,.7,side?.05:.44,.46,side?.44:.05);
-  for(const a of [-.18,.18]) for(const b of [-.18,.18]) K.box(S.leg,u+a,v+b,.215,.035,.43,.035); }
+  for(const a of [-.18,.18]) for(const b of [-.18,.18]) K.box(S.leg,u+a,v+b,.215,.035,.43,.035); return seatAt(u,v,fu,fv); }
+/* a place to sit: d = which way you face, t = what is in front of you (u, v, how high), out = where you stand up */
+const seatAt=(u,v,du,dv,h,o)=>Object.assign({u,v,d:[du,dv],h:h||.475,t:[u+du*.6,v+dv*.6,.62],out:[u+du*.72,v+dv*.72],by:null},o);
 function stool(K,S,u,v,h){ K.cyl(S.seat,u,v,h,.19,.06); K.cyl(S.leg,u,v,h/2,.03,h); K.cyl(S.leg,u,v,.01,.2,.02); K.cyl(S.leg,u,v,h*.38,.17,.02); }
 function table(K,S,u,v,su,sv,h,round){ h=h||.75;
   if(round){ K.cyl(S.top,u,v,h-.02,su/2,.04); } else K.box(S.top,u,v,h-.02,su,.04,sv);
@@ -549,7 +551,13 @@ function cashWrap(K,S,P,len){ len=len||2.4;
   for(const side of [1,-1]) for(let du=1.6;du<5;du+=.25){ const u=side*du-(side<0?len:0); for(let v=1.2;v<4;v+=P.c){
     if(!P.free(u-.3,v-.4,u+len+.3,v+1.2)) continue;
     K.box(S.front,u+len/2,v+.4,.5,len,1,.75); K.box(S.top,u+len/2,v+.4,1.02,len+.06,.04,.8); K.box(S.dark,u+len*.3,v+.35,1.17,.32,.24,.28); K.box(S.screen,u+len*.3,v+.27,1.4,.3,.2,.03);
-    P.mark(u-.2,v-.2,u+len+.2,v+1.1,2); P.block(u,v+.02,u+len,v+.78); return true; } }
+    P.mark(u-.2,v-.2,u+len+.2,v+1.1,2); P.block(u,v+.02,u+len,v+.78); return {at:[u+len*.7,v+1.13],reg:[u+len*.7,v-.42],to:[u+len*.7,v+.4],side}; } }
+  return false; }
+/* the desk of a place that serves you: beside the door, a shorter one where that does not fit, else at the back of a small room */
+function wrapOr(K,S,P,len){ const w=cashWrap(K,S,P,len)||cashWrap(K,S,P,1.4); if(w) return w; const L2=1.3;
+  for(let v=Math.min(4,P.D-1.6);v>1.8;v-=.25) for(let k=0;k<20;k++){ const u=(k%2?-1:1)*k*.125-L2/2; if(!P.free(u-.1,v-.5,u+L2+.1,v+1.25)) continue;
+    K.box(S.front,u+L2/2,v+.4,.5,L2,1,.6); K.box(S.top,u+L2/2,v+.4,1.02,L2+.06,.04,.66); K.box(S.dark,u+L2*.25,v+.35,1.17,.3,.24,.26); K.box(S.screen,u+L2*.25,v+.27,1.4,.28,.2,.03);
+    P.mark(u,v-.5,u+L2,v+1.2,2); P.block(u,v+.08,u+L2,v+.72); return {at:[u+L2*.7,v+1.05],reg:[u+L2*.7,v-.4],to:[u+L2*.7,v+.4],side:u+L2/2>0?1:-1}; }
   return false; }
 function storeSet(K,R,ty){
   const wood=ty==='books'?pc(R,[0x6e4a30,0x8a5a36,0xa77d54]):null;
@@ -738,25 +746,30 @@ function lineSegs(P,v){ const q=P.q, xs=[]; for(let i=0;i<q.length;i++){ const a
 function vSpan(P,u,v){ let w=v; while(true){ const k=P.cell(u,w+P.c); if(k<0||!P.st[k]) return w; w+=P.c; if(w>P.v1) return w; } }
 /* a waiting area: chairs against the walls (not the front), four to a 2.2 m piece, only where keep(cu, cv) */
 function waitChairs(K,S,P,keep,max){ return alongWalls(P,2.2,.62,'nofront',(cu,cv,a,al,nr)=>{ const f=Math.abs(nr.nv)>=Math.abs(nr.nu)?(nr.nv>0?0:1):(nr.nu>0?2:3);
-    for(let t=-.78;t<.8;t+=.52){ const c=al(t,.32); chair(K,S,c[0],c[1],f); } },max,null,keep); }
+    for(let t=-.78;t<.8;t+=.52){ const c=al(t,.32), s=chair(K,S,c[0],c[1],f); s.out=al(t,1.02); if(P.sv) P.sv.wait.push(s); } },max,null,keep); }
 /* queue posts with belts: a lane from the counter at v back toward the door, centred on u */
 function queueLane(K,S,P,u,v,len){ for(const du of [-.5,.5]){ for(let t=0;t<=len+.01;t+=1.2){ K.cyl(S.leg,u+du,v-t,.48,.028,.96); K.cyl(S.leg,u+du,v-t,.01,.15,.02); }
     K.box(S.belt,u+du,v-len/2,.9,.02,.05,len); P.blockR(u+du,v-len/2,len,.1,Math.PI/2); }
   P.mark(u-.6,v-len-.1,u+.6,v,2); }
 /* a counter across the whole room at v (tellers, post office, dry cleaner): a gap at one end for staff, optional glass above;
    behind it becomes back of house. Returns the gap. */
-function tellerLine(K,S,P,v,HC,glass,gapSide,R){ let gap=null, st=0;
+function tellerLine(K,S,P,v,HC,glass,gapSide,R){ let gap=null, st=0; const V=P.sv;
   for(const [a,b] of lineSegs(P,v)){ if(b-a<2.5) continue; const g0=gap?null:(gapSide>0?b-1.2:a+.2), g1=g0==null?null:g0+1; if(g0!=null) gap=[g0,g1];
     for(const [s0,s1] of g0==null?[[a,b]]:[[a,g0],[g1,b]]) if(s1-s0>.1){ const m=(s0+s1)/2, L=s1-s0;
       K.box(S.front,m,v,.53,L,1.06,.7); K.box(S.top,m,v,1.08,L+.02,.04,.76); P.block(s0,v-.35,s1,v+.35);
       if(glass){ K.box(S.glass,m,v+.1,1.6,L,.95,.02); for(let u=s0;u<=s1+.01;u+=1.8) K.box(S.leg,Math.min(u,s1-.02),v+.1,1.6,.04,.95,.05); }
-      for(let u=s0+.9;u<s1-.5;u+=1.8){ K.box(S.dark,u,v+.15,1.2,.42,.26,.3); K.box(S.screen,u,v+.05,1.38,.4,.25,.02); st++; } } }
+      for(let u=s0+.9;u<s1-.5;u+=1.8){ K.box(S.dark,u,v+.15,1.2,.42,.26,.3); K.box(S.screen,u,v+.05,1.38,.4,.25,.02); st++; if(V) V.posts.push({k:'window',spot:[u+.46,v-.68],at:[u+.46,v+.74],to:[u+.46,v]}); } } }
   for(let j=0;j<P.nv;j++) for(let i=0;i<P.nu;i++){ const k=j*P.nu+i, vv=P.v0+(j+.5)*P.c; if(!P.st[k]) continue; if(vv>v-.4&&vv<v+.4) P.st[k]=2; else if(vv>=v+.4&&P.st[k]===1) P.st[k]=4; }
   if(gap) P.each(gap[0]-.1,v-1.2,gap[1]+.1,v+1.2,k=>{ if(P.st[k]) P.st[k]=3; });
   return {gap,st}; }
 /* two desks back to back with a low screen between, a chair at each (open-plan offices behind a counter) */
-function deskPod(K,S,u,v){ for(const sd of [-1,1]){ K.box(S.top,u,v+sd*.38,.74,1.5,.04,.7); K.box(S.front,u,v+sd*.7,.37,1.45,.72,.04); K.box(S.screen,u,v+sd*.15,1.0,.5,.32,.03); chair(K,S,u,v+sd*1.08,sd>0?1:0); }
+function deskPod(K,S,u,v,P){ for(const sd of [-1,1]){ K.box(S.top,u,v+sd*.38,.74,1.5,.04,.7); K.box(S.front,u,v+sd*.7,.37,1.45,.72,.04); K.box(S.screen,u,v+sd*.15,1.0,.5,.32,.03); const s=chair(K,S,u,v+sd*1.08,sd>0?1:0); if(P&&P.sv) P.sv.type.push({job:'type',seat:s,to:[u,v+sd*.3]}); }
   K.box(S.uph,u,v,1.0,1.5,.5,.04); }
+/* a desk you sit down at: the adviser behind it, two chairs in front (banks, agents, offices) */
+function talkDesk(K,S,P,u,v){ if(!P.free(u-1,v-1.3,u+1,v+1.3,.6)) return false; K.box(S.top,u,v,.74,1.6,.04,.76); K.box(S.front,u,v-.3,.37,1.5,.72,.04); for(const s2 of [-1,1]) K.box(S.front,u+s2*.76,v,.37,.04,.72,.7);
+  K.box(S.dark,u+.5,v+.12,.77,.22,.02,.16); K.box(S.screen,u+.5,v+.12,1.0,.5,.32,.03); K.box(S.dark,u+.5,v+.105,1.0,.52,.34,.02); K.cyl(S.steelD,u-.6,v+.2,.81,.04,.1); K.box(S.white,u-.2,v+.05,.767,.21,.012,.3);
+  const w=chair(K,S,u,v+.8,1), a=chair(K,S,u-.38,v-.78,0), b=chair(K,S,u+.38,v-.78,0); a.out=[u-.38,v-1.5]; b.out=[u+.38,v-1.5]; a.t=b.t=[u,v,.77];
+  P.sv.posts.push({k:'desk',seat:a,staff:w,at:[w.u,w.v],to:[u-.2,v+.1]}); P.mark(u-1,v-1.3,u+1,v+1.3,2); P.block(u-.8,v-.38,u+.8,v+.38); return true; }
 /* a desk against a wall with a monitor, the worker's chair facing it, guest chairs across (banks, offices) */
 function wallDesk(K,S,al,a,nr,guests){ const f=Math.abs(nr.nv)>=Math.abs(nr.nu)?(nr.nv>0?1:0):(nr.nu>0?3:2), g=[1,0,3,2][f];
   const d=al(0,.4); K.box(S.top,d[0],d[1],.74,1.5,.04,.75,a); K.box(S.front,d[0],d[1],.37,1.45,.72,.05,a); const m=al(0,.18); K.box(S.screen,m[0],m[1],1.0,.5,.32,.03,a);
@@ -777,6 +790,9 @@ function poboxTex(){ if(PBT) return PBT; const c=document.createElement('canvas'
   x.fillStyle='#d8c08a'; x.fillRect(0,0,128,128); for(let j=0;j<8;j++) for(let i=0;i<6;i++){ const X=i*21+2, Y=j*16+1; x.fillStyle='#c4a868'; x.fillRect(X,Y,19,14); x.strokeStyle='rgba(0,0,0,.45)'; x.strokeRect(X+.5,Y+.5,18,13); x.fillStyle='#3a2a10'; x.fillRect(X+14,Y+6,2,2); x.fillStyle='rgba(255,255,255,.35)'; x.fillRect(X+2,Y+2,8,3); }
   PBT=new THREE.CanvasTexture(c); PBT.wrapS=PBT.wrapT=THREE.RepeatWrapping; PBT.repeat.set(3,2); return PBT; }
 
+/* an exam bed with its head at one end; you sit on its side, facing n, the doctor in front of you */
+function examBed(K,S,P,u,v,n,a){ K.box(S.white,u,v,.35,1.85,.7,.72,a); K.box(S.uph,u,v,.76,1.85,.1,.72,a); K.box(S.cloth,u-Math.cos(a)*.1,v-Math.sin(a)*.1,.82,1.4,.01,.62,a,0xf4f4f0); K.box(S.uph,u+Math.cos(a)*.75,v+Math.sin(a)*.75,.92,.4,.12,.72,a);
+  if(P.sv) P.sv.posts.push({k:'exam',seat:seatAt(u+n.nu*.14,v+n.nv*.14,n.nu,n.nv,.83,{foot:.36,out:[u+n.nu*.95+Math.cos(a)*.5,v+n.nv*.95+Math.sin(a)*.5]}),at:[u+n.nu*.88,v+n.nv*.88],to:[u,v]}); }
 /* exam / treatment rooms behind a partition: a corridor along it, rooms off the corridor with a door each */
 function examRooms(K,S,P,vp,HC,R,kind){ const vr=vp+1.5; let n=0;
   for(const [a,b] of lineSegs(P,vr)){ const cnt=Math.floor((b-a)/3.1); if(cnt<1) continue; const W=(b-a)/cnt;
@@ -787,13 +803,13 @@ function examRooms(K,S,P,vp,HC,R,kind){ const vr=vp+1.5; let n=0;
       const cu=(ua+ub)/2, ve=vSpan(P,cu,vr), dd=ve-vr; if(dd<2.4) continue; n++;
       // the counter with a sink along the far wall, a stool, a chair by the door
       K.box(S.white,cu,ve-.33,.45,W-.7,.9,.6); K.box(S.top,cu,ve-.33,.92,W-.66,.04,.64); K.cyl(S.steelD,cu+W*.2,ve-.35,.95,.17,.05); P.block(cu-(W-.7)/2,ve-.63,cu+(W-.7)/2,ve-.03);
-      K.cyl(S.seat,cu-W*.25,vr+dd*.55,.55,.2,.06); K.cyl(S.leg,cu-W*.25,vr+dd*.55,.28,.03,.5);
+      K.cyl(S.seat,cu-W*.33,ve-.95,.55,.2,.06); K.cyl(S.leg,cu-W*.33,ve-.95,.28,.03,.5);
       chair(K,S,ub-.45,vr+.5,3);
-      const tu=cu+W*.12, tv=vr+Math.min(dd-1.2,dd*.5);
-      if(kind==='dentist'){ K.cyl(S.leg,tu,tv,.25,.18,.45); K.box(S.uph,tu,tv,.55,.62,.14,1.7); K.box(S.uph,tu,tv-.75,.85,.58,.55,.14); K.cyl(S.leg,tu+.6,tv-.6,1.1,.03,2.1); K.box(S.white,tu+.3,tv-.45,2.05,.6,.08,.08); K.box(S.white,tu,tv-.45,1.95,.3,.12,.2);
+      const tu=cu+W*.12, tv=vr+Math.min(dd-1.2,dd*.5), V=P.sv;
+      if(kind==='dentist'){ K.cyl(S.leg,tu,tv,.25,.18,.45); K.box(S.uph,tu,tv-.28,.55,.6,.14,.7); K.box(S.uph,tu,tv+.12,.34,.5,.42,.1); K.box(S.steelD,tu,tv+.3,.12,.44,.04,.34); K.box(S.uph,tu,tv-.62,.88,.56,.66,.14); K.box(S.uph,tu,tv-.63,1.28,.28,.18,.1); if(V) V.posts.push({k:'teeth',seat:seatAt(tu,tv-.3,0,1,.62,{foot:.14,out:[tu-.7,tv+.6]}),at:[tu-.62,tv-.18],to:[tu,tv-.3]}); K.cyl(S.leg,tu+.6,tv-.6,1.1,.03,2.1); K.box(S.white,tu+.3,tv-.45,2.05,.6,.08,.08); K.box(S.white,tu,tv-.45,1.95,.3,.12,.2);
         P.block(tu-.35,tv-.9,tu+.35,tv+.85); }
-      else if(kind==='veterinary'){ K.box(S.steel,tu,tv,.45,.7,.9,1.2); K.box(S.steelD,tu,tv,.92,.74,.03,1.24); P.block(tu-.35,tv-.6,tu+.35,tv+.6); }
-      else { K.box(S.white,tu,tv,.35,.72,.7,1.85); K.box(S.uph,tu,tv,.76,.72,.1,1.85); K.box(S.cloth,tu,tv+.1,.82,.62,.01,1.4,0,0xf4f4f0); K.box(S.uph,tu,tv-.75,.92,.72,.12,.4); P.block(tu-.36,tv-.93,tu+.36,tv+.93); } } }
+      else if(kind==='veterinary'){ K.box(S.steel,tu,tv,.45,.7,.9,1.2); K.box(S.steelD,tu,tv,.92,.74,.03,1.24); P.block(tu-.35,tv-.6,tu+.35,tv+.6); if(V) V.posts.push({k:'window',spot:[tu-.75,tv],at:[tu+.68,tv],to:[tu,tv]}); }
+      else { examBed(K,S,P,tu,tv,{nu:-1,nv:0},-Math.PI/2); P.block(tu-.36,tv-.93,tu+.36,tv+.93); } } }
   return n; }
 
 /* a car wash tunnel (js/enh/carwash.js decides where the lane runs): a conveyor in the floor, then arches and brushes in the order the
@@ -846,6 +862,10 @@ function services(K,P,R,L,HC){ const ty=L.type, S=brandUp(serviceSet(K,R,ty),L.b
     alongWalls(P,2.4,.4,'back',(cu,cv,a,al)=>{ const c=al(0,.25); K.box(S.shelf,c[0],c[1],.9,2.2,1.8,.4,a); K.box(S.cloth,c[0],c[1],.9,2.1,1.6,.42,a,pc(R,[0xf4f4f0,0x1f6b43,0x1d3557,0xc8242a])); },3);
     spread(P,3.8,D-1.5,4.5,3.4,1,(u,v)=>{ if(!P.free(u-1.5,v-.9,u+1.5,v+.9,.6)) return false; K.box(turf,u,v,.03,3,.06,1.7); K.cyl(S.dark,u+1,v,.065,.06,.02); K.cyl(S.white,u+1,v,.75,.008,1.5); K.box(K.mat(0xc8242a,0x300808),u+1.18,v,1.4,.34,.2,.01); P.mark(u-1.5,v-.9,u+1.5,v+.9,2); P.block(u-1.4,v-.8,u+1.4,v+.8); return true; });
     return 1; }
+  const V=P.sv={posts:[],wait:[],type:[],lifts:[],desk:null,q:null}, done=()=>{ serve(K,S,P,L); return 1; };
+  /* an insurance, real estate or travel agent: no tellers, desks you sit down at */
+  if(ty==='bank'&&/insurance|estate|travel|lender/.test(sub+' '+(L.cls||''))){ V.desk=wrapOr(K,S,P,1.8); waitChairs(K,S,P,(cu,cv)=>cv<4.2,1);
+    spread(P,2.4,D-.6,3,3.4,5,(u,v)=>talkDesk(K,S,P,u,v)); alongWalls(P,1.4,.4,'nofront',(cu,cv,a,al)=>{ const c=al(0,.2); K.box(S.wood,c[0],c[1],.45,1.3,.9,.38,a); K.box(S.top,c[0],c[1],.92,1.34,.03,.4,a); },3); return done(); }
   if(ty==='bank'||ty==='post'){
     const vt=D>=9?Math.min(D-3.4,Math.max(4.5,Math.min(D*.6,11))):null; let tl=null;   /* the lobby is at most ~11 m deep */
     if(vt!=null){ tl=tellerLine(K,S,P,vt,HC,ty==='bank',R()<.5?1:-1,R);
@@ -855,35 +875,39 @@ function services(K,P,R,L,HC){ const ty=L.type, S=brandUp(serviceSet(K,R,ty),L.b
       alongWalls(P,1.6,1.4,'nofront',(cu,cv,a,al,nr)=>wallDesk(K,S,al,a,nr),6,2.4,(cu,cv)=>cv>vt+.8);
       P.zone=0;
       if(ty==='bank') spread(P,vt+2.2,D-1.6,3.4,3.6,12,(u,v)=>{ if(!P.free(u-1.1,v-1.5,u+1.1,v+1.5,.8,4)) return false; deskPod(K,S,u,v); P.mark(u-1,v-1.4,u+1,v+1.4,2); P.block(u-.8,v-.75,u+.8,v+.75); return true; },4);
-      const qu=tl.gap?(tl.gap[0]>0?-1.5:1.5):0; if(P.free(qu-.7,vt-4,qu+.7,vt-.5)) queueLane(K,S,P,qu,vt-.5,3.6); }
+      const qu=tl.gap?(tl.gap[0]>0?-1.5:1.5):0; if(P.free(qu-.7,vt-4,qu+.7,vt-1.5)) queueLane(K,S,P,qu,vt-1.6,2.4); V.q=[qu,vt-1.75]; }
     if(ty==='post'){ alongWalls(P,2.4,.3,'sides',(cu,cv,a,al)=>{ const c=al(0,.12); K.box(S.pobox,c[0],c[1],1.25,2.4,1.7,.22,a); },3,null,(cu,cv)=>vt==null||cv<vt-1);
       spread(P,2,(vt||D)-1.5,3,3,2,(u,v)=>{ if(!P.free(u-.8,v-.6,u+.8,v+.6,.6)) return false; table(K,{top:S.top,leg:S.leg},u,v,1.2,.6,1.05,false); P.mark(u-.8,v-.5,u+.8,v+.5,2); P.block(u-.6,v-.3,u+.6,v+.3); return true; }); }
-    else alongWalls(P,1.6,1.4,'sides',(cu,cv,a,al,nr)=>{ wallDesk(K,S,al,a,nr); },3,3,(cu,cv)=>cv>2.5&&(vt==null||cv<vt-1.6));
+    else spread(P,2,(vt||D)-(vt?1.9:.4),3,3,2,(u,v)=>V.q&&Math.abs(u-V.q[0])<2?false:talkDesk(K,S,P,u,v));
     waitChairs(K,S,P,(cu,cv)=>cv<(vt||D)-1.2,ty==='bank'?2:1);
     // lobby seating: two armchairs and a low table
     if(ty==='bank') spread(P,3,(vt||D)-2,4.5,4,3,(u,v)=>{ if(!P.free(u-1.3,v-.9,u+1.3,v+.9,.8)) return false;
       for(const s2 of [-1,1]){ K.box(S.uph,u+s2*.75,v,.24,.75,.42,.75); K.box(S.uph,u+s2*.75,v+.32,.6,.75,.45,.12); for(const s3 of [-1,1]) K.box(S.uph,u+s2*.75+s3*.33,v,.48,.1,.22,.75); }
       K.box(S.top,u,v,.42,.6,.04,.6); K.cyl(S.leg,u,v,.2,.04,.4); P.mark(u-1.3,v-.8,u+1.3,v+.8,2); P.block(u-1.15,v-.4,u+1.15,v+.45); return true; });
-    if(vt==null) cashWrap(K,S,P,2.4);
-    return 1; }
+    if(vt==null) V.desk=wrapOr(K,S,P,2.4);
+    return done(); }
   if(ty==='medical'){
-    cashWrap(K,S,P,2.4);                                                           // the reception desk
-    let vp=null; if(D>=8.4){ vp=Math.max(3.8,Math.min(D-4.6,D*.45)); P.vp=vp; partition(K,S,P,vp,HC,R()<.5?1:-1); examRooms(K,S,P,vp,HC,R,sub); }
+    V.desk=wrapOr(K,S,P,2.4); V.deep=true;                                       // the reception desk
+    let vp=null; if(D>=8.4){ vp=Math.max(3.8,Math.min(D-4.6,D*.45)); P.vp=vp; partition(K,S,P,vp,HC,R()<.5?1:-1); examRooms(K,S,P,vp,HC,R,sub||L.cls||''); }
+    else alongWalls(P,2.1,1.7,'back',(cu,cv,a,al,nr)=>examBed(K,S,P,al(0,.45)[0],al(0,.45)[1],nr,a),1);
     waitChairs(K,S,P,(cu,cv)=>cv<(vp||D)-.8,8);
-    spread(P,2.2,(vp||D)-1,2.8,1.8,4,(u,v)=>{ if(!P.free(u-1.2,v-.5,u+1.2,v+.5,.8)) return false; for(let t=-.78;t<.8;t+=.52) chair(K,S,u+t,v,1); P.mark(u-1.1,v-.4,u+1.1,v+.4,2); P.block(u-1.05,v-.3,u+1.05,v+.3); return true; });
-    return 1; }
+    spread(P,2.2,(vp||D)-1,2.8,1.8,4,(u,v)=>{ if(!P.free(u-1.2,v-.5,u+1.2,v+.5,.8)) return false; for(let t=-.78;t<.8;t+=.52) V.wait.push(chair(K,S,u+t,v,1)); P.mark(u-1.1,v-.4,u+1.1,v+.4,2); P.block(u-1.05,v-.3,u+1.05,v+.3); return true; });
+    return done(); }
   if(ty==='barber'||ty==='salon'){
     const nm=L.name||'', barber=ty==='barber', nails=!barber&&(sub==='beauty'||/nail|beauty|spa|lash|wax|skin|brow|tan/i.test(nm)), massage=sub==='massage', tattoo=sub==='tattoo';
     const lea=K.mat(0xffffff,0x161616,'leather'), leaC=pc(R,barber?[0x1a1a1c,0x5a1a1a,0x2a2018,0x1f3a2a]:[0x2a2a2c,0xe8b8c8,0xf4f0ea,0x7a6a8a,0x3a3a3c]);
     const red=K.mat(0xc8242a,0x300808), blue=K.mat(0x2a46a8,0x0a1030), wht=K.mat(0xf6f4f0,0x2a2a2a), bulb=K.glowMat(0xfff0d0), gold=K.mat(0xc8a050,0x2a2008), pink=K.mat(0xf0c8d4,0x2a1a20), tray=K.mat(0xffffff,0x161616);
     const bottle=()=>pc(R,[0xd8283a,0x2a7ad8,0xf4f0ea,0x3a9a5a,0xe8c040,0x3a3a3c]);
-    cashWrap(K,S,P,1.8);
+    V.desk=(/^(beauty|massage|tattoo)$/.test(sub)?wrapOr:cashWrap)(K,S,P,1.8);
     waitChairs(K,S,P,(cu,cv)=>cv<3.6,barber?2:1);
     if(massage||tattoo){   /* a treatment bed or two behind a curtain-less partition: bed, a stool, a counter with supplies */
-      spread(P,3.4,D-1.2,3,2.6,4,(u,v)=>{ if(!P.free(u-1,v-1.1,u+1,v+1.1,.8)) return false; K.box(S.white,u,v,.34,.72,.68,1.85); K.box(tattoo?S.dark:S.uph,u,v,.72,.72,.1,1.85); if(!tattoo) K.box(S.cloth,u,v+.1,.78,.62,.01,1.4,0,0xf4f4f0); stool(K,S,u+.8,v,.5);
+      spread(P,3.4,D-1.2,3,2.6,4,(u,v)=>{ if(!P.free(u-1,v-1.1,u+1,v+1.1,.8)) return false; K.box(S.white,u,v,.34,.72,.68,1.85); K.box(tattoo?S.dark:S.uph,u,v,.72,.72,.1,1.85); if(!tattoo) K.box(S.cloth,u,v+.1,.78,.62,.01,1.4,0,0xf4f4f0); stool(K,S,u+(tattoo?.7:.8),v+(tattoo?0:.75),.5);
+        V.posts.push({k:tattoo?'ink':'rub',seat:seatAt(u-.06,v,-1,0,.8,{foot:.34,out:[u-.95,v+.45]}),at:tattoo?[u+.7,v]:[u+.52,v],staff:tattoo?seatAt(u+.7,v,-1,0,.54,{foot:.18}):null,to:[u,v]});
         P.mark(u-.9,v-1.1,u+.9,v+1.1,2); P.block(u-.4,v-.95,u+.4,v+.95); return true; });
       alongWalls(P,1.6,.6,'sides',(cu,cv,a,al)=>{ const c=al(0,.3); K.box(S.front,c[0],c[1],.45,1.6,.9,.55,a); K.box(S.top,c[0],c[1],.92,1.64,.04,.58,a); for(const t of [-.5,0,.5]){ const b=al(t,.3); K.cyl(S.cloth,b[0],b[1],1.02,.04,.14,bottle()); } },3,1.7,(cu,cv)=>cv>3);
-      return 1; }
+      return done(); }
+    /* a chair in front of a mirror (h = its middle, w x t its size); js/enh/servicelife.js makes the mirror real while you sit there */
+    const cutAt=(al,o,h,w,t)=>{ const s=al(0,o), q=al(0,0), n=[(s[0]-q[0])/o,(s[1]-q[1])/o], m=al(0,.8); P.blockR(m[0],m[1],.8,.7,Math.atan2(n[0],-n[1]));   /* nobody walks between you and the mirror */ V.posts.push({k:'hair',seat:seatAt(s[0],s[1],-n[0],-n[1],.6,{foot:.17,t:[...al(0,.3),.9],out:al(.72,o+.35)}),at:al(.05,o+.6),to:s,glass:{c:al(0,.072),n,y:h,w,h:t}}); };
     if(barber){
       /* chairs facing long mirrors along the side walls: a wood counter with clippers and bottles, a leather hydraulic chair, a foot rest */
       alongWalls(P,1.6,1.9,'sides',(cu,cv,a,al)=>{
@@ -894,7 +918,7 @@ function services(K,P,R,L,HC){ const ty=L.type, S=brandUp(serviceSet(K,R,ty),L.b
         const ch=al(0,1.25); K.cyl(S.steelD,ch[0],ch[1],.03,.32,.06); K.cyl(S.steel,ch[0],ch[1],.26,.06,.4);
         K.box(lea,ch[0],ch[1],.52,.6,.14,.6,a,leaC); const bk=al(0,1.55); K.box(lea,bk[0],bk[1],.88,.58,.62,.12,a,leaC); const hd=al(0,1.58); K.box(lea,hd[0],hd[1],1.28,.28,.2,.1,a,leaC);
         for(const t of [-.35,.35]){ const ar=al(t,1.28); K.box(lea,ar[0],ar[1],.7,.08,.08,.5,a,leaC); }
-        const fr=al(0,.72); K.box(S.steelD,fr[0],fr[1],.14,.42,.04,.22,a); const fs=al(0,.84); K.box(S.steel,fs[0],fs[1],.07,.36,.14,.06,a); },10,1.75,(cu,cv)=>cv>3.2);
+        const fr=al(0,.72); K.box(S.steelD,fr[0],fr[1],.14,.42,.04,.22,a); const fs=al(0,.84); K.box(S.steel,fs[0],fs[1],.07,.36,.14,.06,a); cutAt(al,1.25,1.45,1.4,1.2); },10,1.75,(cu,cv)=>cv>3.2);
       /* the barber pole by the window: red, white and blue bands in a glass tube on a chrome cap and base */
       alongWalls(P,.7,.5,'sides',(cu,cv,a,al)=>{ const c=al(0,.25); K.cyl(S.steel,c[0],c[1],1.2,.05,.04); K.cyl(S.steel,c[0],c[1],2.0,.05,.04); const cs=[red,wht,blue,wht];
         for(let i=0;i<8;i++) K.cyl(cs[i%4],c[0],c[1],1.2+.1*i+.05,.085,.1); K.cyl(S.glass,c[0],c[1],1.6,.1,.8); },1,null,(cu,cv)=>cv<3&&cv>1.2);
@@ -902,7 +926,7 @@ function services(K,P,R,L,HC){ const ty=L.type, S=brandUp(serviceSet(K,R,ty),L.b
       alongWalls(P,1.4,1.5,'back',(cu,cv,a,al)=>{ const b=al(0,.3); K.box(S.wood,b[0],b[1],.45,1.3,.9,.55,a); K.box(S.top,b[0],b[1],.92,1.34,.04,.58,a); const w=al(0,.36); K.cyl(S.white,w[0],w[1],.95,.22,.06);
         const sc=al(0,1.1); K.box(lea,sc[0],sc[1],.5,.6,.14,.7,a,leaC); const bk=al(0,.8); K.box(lea,bk[0],bk[1],.82,.58,.5,.12,a,leaC); },2);
       alongWalls(P,2,.4,'back',(cu,cv,a,al)=>{ const b=al(0,.05); K.box(S.wood,b[0],b[1],1.7,2,.04,.4,a); for(let y of [1.4,1.8,2.2]) { const sh=al(0,.2); K.box(S.wood,sh[0],sh[1],y,1.9,.03,.3,a); for(let t=-.85;t<.9;t+=.17){ const g=al(t,.2); K.cyl(S.cloth,g[0],g[1],y+.1,.035,.17,bottle()); } } },1);
-      return 1; }
+      return done(); }
     /* hair and beauty salons: lit vanity mirrors with chairs (nail salons: manicure tables and a row of spa pedicure chairs instead of shampoo bowls) */
     alongWalls(P,1.5,1.7,'sides',(cu,cv,a,al)=>{
       const f=al(0,.03); K.box(S.wood,f[0],f[1],1.5,1.35,1.2,.03,a); const m=al(0,.06); K.box(S.mirror,m[0],m[1],1.5,1.2,1.05,.02,a);
@@ -911,12 +935,12 @@ function services(K,P,R,L,HC){ const ty=L.type, S=brandUp(serviceSet(K,R,ty),L.b
       const c=al(0,.27); K.box(S.front,c[0],c[1],.42,1.4,.84,.5,a); K.box(S.top,c[0],c[1],.86,1.45,.04,.54,a);
       for(const t of [-.4,-.1,.4]){ const b=al(t,.3); K.cyl(S.cloth,b[0],b[1],.98,.035,.15,bottle()); }
       const ch=al(0,1.2); K.cyl(S.steelD,ch[0],ch[1],.03,.28,.06); K.cyl(S.steel,ch[0],ch[1],.25,.05,.4); K.box(lea,ch[0],ch[1],.52,.56,.12,.56,a,leaC); const bk=al(0,1.5); K.box(lea,bk[0],bk[1],.86,.52,.6,.09,a,leaC);
-      const fr=al(0,.86); K.box(S.steelD,fr[0],fr[1],.14,.4,.03,.18,a); },nails?4:10,1.75,(cu,cv)=>cv>3);
+      const fr=al(0,.86); K.box(S.steelD,fr[0],fr[1],.14,.4,.03,.18,a); if(!nails) cutAt(al,1.2,1.5,1.2,1.05); },nails?4:10,1.75,(cu,cv)=>cv>3);
     if(nails){
       alongWalls(P,1.3,1.7,'back',(cu,cv,a,al)=>{ const c=al(0,.28); K.box(lea,c[0],c[1],.5,.62,.16,.6,a,leaC); const bk=al(0,.14); K.box(lea,bk[0],bk[1],.9,.6,.8,.14,a,leaC);
         const bs=al(0,1.2); K.cyl(S.white,bs[0],bs[1],.15,.28,.2); K.cyl(S.glass,bs[0],bs[1],.28,.24,.06); const st=al(0,1.55); K.box(S.steelD,st[0],st[1],.08,.3,.16,.18,a); },5);
       spread(P,4,D-1.6,2.6,2.2,6,(u,v)=>{ if(!P.free(u-.9,v-1,u+.9,v+1,.8)) return false; K.box(tray,u,v,.74,1.1,.04,.6); for(const dx of [-.5,.5]) K.box(S.white,u+dx,v,.37,.04,.72,.56); K.box(S.white,u,v,.4,1.0,.03,.04);
-        K.cyl(S.steelD,u+.4,v+.1,.8,.015,.12); K.cyl(S.steelD,u+.4,v+.1,.9,.08,.1); chair(K,S,u,v-.7,0); chair(K,S,u,v+.7,1); P.mark(u-.8,v-.9,u+.8,v+.9,2); P.block(u-.6,v-.35,u+.6,v+.35); return true; });
+        K.cyl(S.steelD,u+.4,v+.1,.8,.015,.12); K.cyl(S.steelD,u+.4,v+.1,.9,.08,.1); const me=chair(K,S,u,v-.7,0), w=chair(K,S,u,v+.7,1); me.out=[u-.1,v-1.4]; me.t=[u,v,.77]; V.posts.push({k:'nails',seat:me,staff:w,at:[w.u,w.v],to:[u,v]}); P.mark(u-.8,v-.9,u+.8,v+.9,2); P.block(u-.6,v-.35,u+.6,v+.35); return true; });
     } else {
       /* wash basins along the back: basin cabinet, bowl, a chair reclined back to it */
       alongWalls(P,1.1,1.5,'back',(cu,cv,a,al)=>{ const b=al(0,.3); K.box(S.dark,b[0],b[1],.42,1.05,.84,.6,a); const w=al(0,.36); K.cyl(S.white,w[0],w[1],.86,.24,.06); K.cyl(S.steel,w[0],w[1]+.0,1.0,.015,.25);
@@ -927,20 +951,30 @@ function services(K,P,R,L,HC){ const ty=L.type, S=brandUp(serviceSet(K,R,ty),L.b
     }
     /* products for sale: shelves of bottles along a side wall */
     alongWalls(P,2,.4,'sides',(cu,cv,a,al)=>{ const b=al(0,.05); K.box(S.white,b[0],b[1],1.0,2,2,.04,a); for(const y of [.5,.9,1.3,1.7]){ const sh=al(0,.2); K.box(S.white,sh[0],sh[1],y,1.9,.03,.3,a); for(let t=-.85;t<.9;t+=.16){ const g=al(t,.2); K.cyl(S.cloth,g[0],g[1],y+.1,.035,.16,bottle()); } } },1,null,(cu,cv)=>cv<D-2);
-    return 1; }
+    return done(); }
   if(ty==='laundry'){
     if(sub==='dry_cleaning'){ const vt=Math.max(3.2,Math.min(D-2.5,D*.4)); tellerLine(K,S,P,vt,HC,false,1,R);
       let nr=0; for(let v=vt+1.3;v<D-.8&&nr<12;v+=1.4) for(const [a,b] of lineSegs(P,v)) for(let u=a+1;u+1.6<b-.4&&nr<12;u+=2){ if(!P.free(u-.9,v-.3,u+.9,v+.3,.3,4)) continue; nr++; straightRack(K,S,R,u,v,[0xf2f2f0,0xe8eef2,0xdcdcd8]); P.mark(u-.9,v-.3,u+.9,v+.3,2); P.block(u-.8,v-.25,u+.8,v+.25); }
-      return 1; }
+      return done(); }
     // dryers stacked two high along the walls, washers back to back in islands, folding tables
-    alongWalls(P,1.5,.8,'nofront',(cu,cv,a,al)=>{ for(const t of [-.37,.37]) for(const y of [.43,1.3]){ const c=al(t,.38); K.box(S.white,c[0],c[1],y,.72,.85,.76,a); const d=al(t,.77); K.disc(S.door,d[0],d[1],y,.24,.04,a); } },14,null,(cu,cv)=>cv>1.8);
+    alongWalls(P,1.5,.8,'nofront',(cu,cv,a,al)=>{ for(const t of [-.37,.37]) for(const y of [.43,1.3]){ const c=al(t,.38); K.box(S.white,c[0],c[1],y,.72,.85,.76,a); const d=al(t,.77); K.disc(S.door,d[0],d[1],y,.24,.04,a); if(y>1) V.posts.push({k:'dry',spot:al(t,1.3),to:al(t,.8),y}); } },14,null,(cu,cv)=>cv>1.8);
     spread(P,2.2,D-1.4,5,4.4,8,(u,v)=>{ if(!P.free(u-2.4,v-1.6,u+2.4,v+1.6,.9)) return false;
-      for(let t=-1.8;t<=1.81;t+=.72) for(const sd of [-1,1]){ K.box(S.white,u+t,v+sd*.38,.48,.7,.95,.72); K.disc(S.door,u+t,v+sd*.75,.55,.2,.04); K.box(S.dark,u+t,v+sd*.1,1.0,.68,.12,.16); }
+      for(let t=-1.8;t<=1.81;t+=.72) for(const sd of [-1,1]){ K.box(S.white,u+t,v+sd*.38,.48,.7,.95,.72); K.disc(S.door,u+t,v+sd*.75,.55,.2,.04); K.box(S.dark,u+t,v+sd*.1,1.0,.68,.12,.16); V.posts.push({k:'wash',spot:[u+t,v+sd*1.25],to:[u+t,v+sd*.78],y:.55}); }
       P.mark(u-2.3,v-1.5,u+2.3,v+1.5,2); P.block(u-2.2,v-.75,u+2.2,v+.75); return true; });
-    spread(P,2.2,D-1.4,3,2.4,3,(u,v)=>{ if(!P.free(u-1,v-.6,u+1,v+.6,.8)) return false; K.box(S.top,u,v,.88,1.8,.05,.8); K.box(S.leg,u,v,.43,1.7,.86,.06); P.mark(u-1,v-.5,u+1,v+.5,2); P.block(u-.9,v-.4,u+.9,v+.4); return true; });
-    waitChairs(K,S,P,(cu,cv)=>cv<4,1);
-    return 1; }
+    spread(P,2.2,D-1.4,3,2.4,3,(u,v)=>{ if(!P.free(u-1,v-.6,u+1,v+.6,.8)) return false; K.box(S.top,u,v,.88,1.8,.05,.8); K.box(S.leg,u,v,.43,1.7,.86,.06); [0xf0f2f4,0x6a9ac8,0xe8d8c0].forEach((c,i)=>K.box(S.cloth,u+.55,v+.05,.93+i*.045,.27,.04,.22,0,c)); if(!V.desk) V.desk={at:[u,v+.68],reg:[u,v-.75],to:[u,v],side:u<0?-1:1,fold:1}; P.mark(u-1,v-.5,u+1,v+.5,2); P.block(u-.9,v-.4,u+.9,v+.4); return true; });
+    waitChairs(K,S,P,(cu,cv)=>cv<4,1); if(!V.desk) V.desk=wrapOr(K,S,P,1.4);
+    return done(); }
   return 0; }
+
+/* who works here and where you are looked after, handed to js/enh/servicelife.js (P.shop). A place without a desk or window of its own gets by with what it has */
+function serve(K,S,P,L){ const V=P.sv, prof=window.SHOPCORE&&window.SHOPFIT&&SHOPCORE.profileOf(L.type,L.name,(L.sub||'')+(L.sub?'':L.cls||'')); if(!prof||prof.flow!=='service'||!V) return; if(!V.desk&&!V.posts.length&&!(V.desk=wrapOr(K,S,P,1.4))) return;
+  /* the clerk at the desk does the work where nobody else can */
+  if(V.desk&&!V.posts.some(p=>!/wash|dry/.test(p.k))){ V.posts.push(Object.assign({k:'window',spot:V.desk.reg},V.desk)); V.desk=null; } else if(!prof.desk) V.desk=null;
+  const d=V.desk; let bin=[]; for(const w of ['sides','all']) if(!bin.length) alongWalls(P,.5,.5,w,(cu,cv,a,al)=>{ const c=al(0,.26), s=al(0,1.0); K.cyl(S.dark,c[0],c[1],.35,.19,.7); K.cyl(S.steelD,c[0],c[1],.71,.195,.03); bin.push(s[0],s[1],c[0],c[1]); },1,null,(cu,cv)=>cv>1&&cv<Math.max(5,P.D*.4));
+  /* a wide room: it stands free, not far from the door */
+  for(let k=0;k<200&&(!bin.length||Math.abs(bin[2])>9);k++){ const u=(k%2?-1:1)*(1.5+(k>>1)%10*.4), v=.9+Math.floor(k/20)*.3; if(P.free(u-.3,v-.3,u+.3,v+.3,.5)){ K.cyl(S.dark,u,v,.35,.19,.7); K.cyl(S.steelD,u,v,.71,.195,.03); P.mark(u-.25,v-.25,u+.25,v+.25,2); P.block(u-.19,v-.19,u+.19,v+.19); bin=[u-Math.sign(u)*.75,v,u,v]; } }
+  const b=L.brand, lit=b&&prof.apron==null&&!prof.front, q=d?[0,1,2,3].map(i=>[d.reg[0]-d.side*.85*i,d.reg[1]-(i?.05:0)]):V.q?[0,1,2,3].map(i=>[V.q[0],V.q[1]-.8*i]):null;
+  P.shop={prof,F:SHOPFIT.Fit(),cv:1e9,a:0,b:0,reg:d?d.reg:q?q[0]:[0,2],desk:d,queue:q,posts:V.posts,wait:V.wait,type:V.type,lifts:V.lifts,deep:!!V.deep,bin:bin.length?bin:null,shirt:lit?b.main:prof.wear,acc:b?b.acc:null,pal:b?[b.main,b.acc]:null}; }
 
 /* ===================================================================================================================
    Phase 5 (owner 2026-12-03): rows (places of worship, cinema lobbies, libraries) and open floors (gyms, childcare,
@@ -1121,25 +1155,26 @@ function rowsAndOpen(K,P,R,L,HC,g){ const ty=L.type, S=openSet(K,R,ty), D=P.D, s
     for(const s2 of [-1,1]) if(P.free(s2*1.4-.4,1,s2*1.4+.4,1.8)){ plant(K,S,s2*1.6,1.4,true); P.block(s2*1.6-.3,1.1,s2*1.6+.3,1.7); }
     if(P.free(3,1.5,4,3)){ K.box(S.metal,3.5,2.2,.25,.6,.06,1); K.cyl(S.metal,3.2,2.2,1.05,.02,1.6); K.cyl(S.metal,3.8,2.2,1.05,.02,1.6); K.box(S.metal,3.5,2.2,1.85,.66,.04,.04); P.block(3.1,1.7,3.9,2.7); }
     return n+1; }
-  if(ty==='auto'){
-    cashWrap(K,S,P,2);
-    alongWalls(P,2,.7,'nofront',(cu,cv,a,al)=>{ const b=al(0,.35); K.box(S.red,b[0],b[1],.5,2,1,.6,a); K.box(S.metal,b[0],b[1],1.02,2.04,.04,.66,a); },6);
-    const V=window.YD&&YD.VEH;
-    n+=spread(P,3,D-1,4.6,7.2,4,(u,v,i)=>{ if(!P.free(u-2,v-3.3,u+2,v+3.3,.6)) return false;
+  if(ty==='auto'){ const V=P.sv={posts:[],wait:[],type:[],lifts:[],desk:wrapOr(K,S,P,2),q:null};
+    const benches=()=>alongWalls(P,2,.7,'nofront',(cu,cv,a,al)=>{ const b=al(0,.35); K.box(S.red,b[0],b[1],.5,2,1,.6,a); K.box(S.metal,b[0],b[1],1.02,2.04,.04,.66,a); },6);
+    const VH=window.YD&&YD.VEH;                                               /* the first lift is kept free for your car (js/enh/servicelife.js) */
+    const liftAt=(u,v,pad)=>{ if(!P.free(u-2,v-3.3,u+2,v+3.3,typeof pad==='number'?pad:.6)) return false;
       for(const s2 of [-1.45,1.45]){ K.box(S.red,u+s2,v,1.5,.3,3,.3); K.box(S.dark,u+s2,v,.03,.6,.06,.6); K.box(S.metal,u+s2*.75,v-1,1.2,.9,.08,.12); K.box(S.metal,u+s2*.75,v+1,1.2,.9,.08,.12); }
-      if(V&&V.show&&i%2===0){ const key=pc(R,V.SHOW), inRoom=o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=1; } }, car=safe0(()=>V.show(key,pc(R,V.REAL[key].colors),inRoom)); if(car){ const xy=P.xy(u,v); car.position.set(xy[0],1.25,-xy[1]); car.rotation.y=Math.atan2(P.Rt[1],P.Rt[0]); car.traverse(inRoom); g.add(car); CUR_CARS.push(car); } }
-      P.mark(u-1.9,v-3.2,u+1.9,v+3.2,2); P.block(u-1.65,v-.2,u-1.25,v+.2); P.block(u+1.25,v-.2,u+1.65,v+.2); return true; });
+      if(VH&&VH.show&&V.lifts.length){ const key=pc(R,VH.SHOW), inRoom=o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=1; } }, car=safe0(()=>VH.show(key,pc(R,VH.REAL[key].colors),inRoom)); if(car){ const xy=P.xy(u,v); car.position.set(xy[0],1.25,-xy[1]); car.rotation.y=Math.atan2(P.Rt[1],P.Rt[0]); car.traverse(inRoom); g.add(car); CUR_CARS.push(car); } }
+      P.mark(u-1.9,v-3.2,u+1.9,v+3.2,2); P.block(u-1.65,v-.2,u-1.25,v+.2); P.block(u+1.25,v-.2,u+1.65,v+.2); V.lifts.push([u,v]); V.posts.push({k:'lift',lift:[u,v],spot:[u+(u>0?-1.8:1.8),v-1.3],at:[u+(u>0?-1.42:1.42),v-1.45],to:[u+(u>0?-.8:.8),v-1.45]}); return true; };
+    n+=spread(P,3,D-1,4.6,7.2,4,(u,v)=>liftAt(u,v)); for(let v=D-3.6;v>4.4&&!V.lifts.length;v-=.25) for(let u=P.u0+2.2;u<P.u1-2.1;u+=.25) if(liftAt(u,v,.05)) break;   /* a small shop has one */
+    benches(); waitChairs(K,S,P,(cu,cv)=>cv<4.5,1);
     spread(P,2,D-1,2,2,6,(u,v)=>{ if(!P.free(u-.5,v-.5,u+.5,v+.5,.4)) return false; for(let k=0;k<4;k++) K.cyl(S.dark,u,v,.12+k*.23,.33,.22); P.mark(u-.4,v-.4,u+.4,v+.4,2); P.block(u-.35,v-.35,u+.35,v+.35); return true; });
-    return n; }
+    serve(K,S,P,L); return n; }
   if(ty==='schoolrooms') return schoolFloor(K,S,P,R,HC);
-  if(ty==='office'){
-    cashWrap(K,S,P,2.4);
+  if(ty==='office'){ const V=P.sv={posts:[],wait:[],type:[],lifts:[],desk:wrapOr(K,S,P,2.4),q:null,deep:true}; waitChairs(K,S,P,(cu,cv)=>cv<4.2,1);
     let vp=null; if(D>=11&&A>=150){ vp=D-4.6; P.vp=vp; partition(K,S,P,vp,HC,R()<.5?1:-1);
       const segs=lineSegs(P,vp+2.3); if(segs.length){ const [a,b]=segs[0], m=(a+b)/2, L2=Math.min(5,b-a-2.4); if(L2>1.8&&P.free(m-L2/2-.8,vp+1.3,m+L2/2+.8,vp+3.3,.3,4)){ K.box(S.pew,m,vp+2.3,.74,L2,.05,1.2); K.box(S.leg,m,vp+2.3,.37,L2*.6,.72,.4);
-        for(let t=-L2/2+.4;t<L2/2-.2;t+=.8){ chair(K,S,m+t,vp+1.35,0); chair(K,S,m+t,vp+3.25,1); } P.block(m-L2/2,vp+1.7,m+L2/2,vp+2.9); } } }
-    n+=spread(P,2.4,(vp||D)-1,3.2,3.4,16,(u,v)=>{ if(!P.free(u-1,v-1.4,u+1,v+1.4,.6)) return false; deskPod(K,S,u,v); P.mark(u-1,v-1.4,u+1,v+1.4,2); P.block(u-.8,v-.75,u+.8,v+.75); return true; });
+        let k=0; for(let t=-L2/2+.4;t<L2/2-.2;t+=.8){ const a2=chair(K,S,m+t,vp+1.35,0), b2=chair(K,S,m+t,vp+3.25,1); a2.out=[m+t,vp+.75]; a2.t=[m+t,vp+2,.77]; if(k++%2===0) V.posts.push({k:'desk',seat:a2,staff:b2,at:[b2.u,b2.v],to:[m+t,vp+2.5]}); } P.block(m-L2/2,vp+1.7,m+L2/2,vp+2.9); } } }
+    if(!V.posts.length) for(let v=Math.min(D-2.2,6);v>2.6&&!V.posts.length;v-=.5) for(let u=P.u0+1.4;u<P.u1-1.2;u+=.5) if(talkDesk(K,S,P,u,v)) break;   /* no meeting room: one desk to sit down at */
+    n+=spread(P,2.4,(vp||D)-1,3.2,3.4,16,(u,v)=>{ if(!P.free(u-1,v-1.4,u+1,v+1.4,.6)) return false; deskPod(K,S,u,v,P); P.mark(u-1,v-1.4,u+1,v+1.4,2); P.block(u-.8,v-.75,u+.8,v+.75); return true; });
     for(const s2 of [-1,1]) if(P.free(s2*2.2-.3,1,s2*2.2+.3,1.6)) plant(K,S,s2*2.2,1.3,true);
-    return n; }
+    serve(K,S,P,L); return n; }
   // civic: a counter, folding tables in rows; a museum: plinths and framed pictures
   if(sub==='museum'){ alongWalls(P,1.4,.05,'nofront',(cu,cv,a,al)=>{ const c=al(0,.03); K.box(S.dark,c[0],c[1],1.55,1.1,.85,.04,a); K.box(S.poster,c[0],c[1],1.55,.95,.7,.05,a); },16,2.6);
     return spread(P,2.5,D-1.5,3.5,3.5,12,(u,v)=>{ if(!P.free(u-.6,v-.6,u+.6,v+.6,.8)) return false; K.box(S.white,u,v,.5,.6,1,.6); K.box(S.glass,u,v,1.3,.56,.6,.56); K.cyl(S.pew,u,v,1.15,.12,.3); P.block(u-.35,v-.35,u+.35,v+.35); P.mark(u-.5,v-.5,u+.5,v+.5,2); return true; }); }

@@ -296,9 +296,16 @@ const MAKE={
     { const q=at(.066,-.031); p.box('paint',dim(c,.55),0,q[0]-.002,q[1]-.006,.045,.135,.006,.002,.24); } size(U,.012,.06,.2,.162,.075); }
 };
 
+/* a taped box with a label, a folder with papers in it, folded wash with a ribbon (js/enh/servicelife.js) */
+Object.assign(MAKE,{
+  parcel(p,c,d,f,U){ const W=.3, Ht=.2, D=.22; p.box('paint',c,0,Ht/2,0,W,Ht,D,.004).box('gloss',d,0,Ht/2,0,.05,Ht+.002,D+.002,.004); for(const s of [-1,1]) p.box('paint',dim(c,.82),s*.0868,Ht+.0008,0,.122,.0012,.0016);
+    p.box('paint',WH,-.088,.115,D/2+.0008,.1,.075,.0012); for(let i=0;i<3;i++) p.box('paint',DK,-.1,.135-i*.014,D/2+.0017,.055-i*.01,.004,.0008); for(let i=0;i<11;i++) p.box('paint',DK,-.128+i*.0078,.089,D/2+.0017,hash(i,5)>.5?.0042:.0022,.013,.0008); size(U,.05,.1,W,Ht,D); },
+  papers(p,c,d,f,U){ const W=.23, Ht=.31; p.box('paint',c,0,Ht/2,-.006,W,Ht,.003,.002).box('paint',dim(c,1.12),0,Ht/2-.012,.006,W,Ht-.024,.003,.002).box('paint',c,.06,Ht+.005,-.006,.07,.014,.003,.001); for(let i=0;i<3;i++) p.box('paint',WH,.003*(i-1),Ht/2-.004+i*.0015,-.003+i*.003,W-.02,Ht-.02,.0016); p.box('paint',WH,0,.2,.0082,.1,.045,.001).box('paint',DK,0,.205,.0089,.07,.004,.0008); size(U,.012,.25,W,Ht,.02); },
+  linen(p,c,d,f,U){ const L=[c,WH,mix(c,0xffffff,.45),dim(c,.72)]; L.forEach((k,i)=>{ const y=.024+i*.044, w=.23-.008*hash(i,3), z=.18-.01*hash(i,4); p.box('paint',k,.004*(hash(i,7)-.5),y,0,w,.04,z,.016).box('paint',dim(k,.86),0,y-.004,z/2-.0045,w-.03,.003,.01); }); p.box('gloss',d,0,.09,0,.022,.182,.186,.004); size(U,.05,.09,.23,.18,.18); } });
+
 /* each kind's usual colours (food, col); f = its variants, by = their own colours */
 const K=(food,col,f,by)=>({food,col,f,by});
-const KINDS={ shirt:K(0x6a9ac8,0xf4f1ea), hoodie:K(0x8a8e96,0xf4f1ea), jeans:K(0x3a5a8a,0x2a4468), scarf:K(0xb8322a,0xf0e2c4), socks:K(0xe8e4da,0x2a5a9a), cap:K(0x2a3a5a,0xb8322a), shoes:K(0x4a4e56,0xe07a2a),
+const KINDS={ parcel:K(0xc09a6a,0xd8c49a), papers:K(0x2a5a9a,0xf4f1ea), linen:K(0x6a9ac8,0xd8b04a), shirt:K(0x6a9ac8,0xf4f1ea), hoodie:K(0x8a8e96,0xf4f1ea), jeans:K(0x3a5a8a,0x2a4468), scarf:K(0xb8322a,0xf0e2c4), socks:K(0xe8e4da,0x2a5a9a), cap:K(0x2a3a5a,0xb8322a), shoes:K(0x4a4e56,0xe07a2a),
   bouquet:K(0xc4263a,0xe8dcc4,['rose','tulip','daisy','sun'],{rose:[0xc4263a,0xe8dcc4],tulip:[0xd8406a,0xcfe0ee],daisy:[0xf6f4ee,0xe8c8d4],sun:[0xf6b81c,0xc8a878]}),
   plant:K(0x4a8a3a,0xb5623c,['fern','orchid','cactus'],{fern:[0x4a8a3a,0xb5623c],orchid:[0xd86ab8,0xe8e4da],cactus:[0x4f8a58,0xc86a44]}),
   fruit:K(0xc22e28,0x4a8a32,['apple','orange','lemon','tomato','pepper','lettuce','potato','banana'],{apple:[0xb8262a,0x4a8a32],orange:[0xf08a1c,0x4a8a32],lemon:[0xf4d22c,0x4a8a32],tomato:[0xd0342a,0x4a8a32],pepper:[0x3f8a34,0x4a8a32],lettuce:[0x72a83a,0x4a8a32],potato:[0xb89058,0x4a8a32],banana:[0xf2cc34,0x4a8a32]}),
