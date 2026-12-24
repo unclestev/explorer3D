@@ -79,10 +79,12 @@ function face(Z,F,w,y0,H,z,inside,far){ const c=hex(F.c), mt=F.wood?M.wood:M.pai
   if(F.k==='steel'){ const v=F.st?[w*.5-.1,w*.5+.1,h0+H*.66,h0+H*.86]:[w-.3,w-.16,h0+H*.52,h0+H*.86]; Z.sheet(0,w,h0,h0+H,z,[v],c,M.paint); if(far){ Z.f(v[0],v[1],v[2],v[3],z-.004,[.1,.13,.16],M.glass); return; }
     lite(Z,v,z,c,M.paint,1,1); Z.box(.03,w-.03,h0+.02,h0+.26,z,z+.003,[.62,.64,.66],M.metal); if(inside) bar(Z,w,h0,z,met); else { Z.box(w-.1,w-.05,h0+.86,h0+1.12,z,z+.005,met,M.metal); Z.rod(w-.075,h0+.9,w-.075,h0+1.08,z+.045,.011,met); }
     return; }
-  if(F.k==='slide'){ const g=[.09,w-.09,h0+.13,h0+H-.1], i=(d,q)=>[g[0]+d,g[1]-d,g[2]+d,g[3]-d,z-q], blk=[.07,.075,.08];                          /* an automatic sliding door: a slim frame, clear glass, two bumper rails, a caution sticker */
+  if(F.k==='slide'){ const g=F.sw?[.13,w-.13,h0+.3,h0+H-.12]:[.09,w-.09,h0+.13,h0+H-.1], i=(d,q)=>[g[0]+d,g[1]-d,g[2]+d,g[3]-d,z-q], blk=[.07,.075,.08];                          /* an automatic sliding door: a slim frame, clear glass, two bumper rails, a caution sticker */
     Z.sheet(0,w,h0,h0+H,z,[g],c,M.metal); const e=far?g.concat(z-.004):i(.004,.014); if(!far) Z.ring(i(0,0),i(.004,.014),c,M.metal,.7); if(far||!F.sw) Z.f(e[0],e[1],e[2],e[3],e[4],[.36,.46,.54],M.glass);   /* a swinging door (F.sw) has no pane drawn up close, so you look through its frame into the room (owner 2026-12-24: "let me see the inside"); clear light glass: from far away the doors were black (owner 2026-12-24) */
-    for(const [a,b] of [[.84,.93],[.15,.3]]) Z.box(.03,w-.03,h0+a,h0+b,z-.01,z+.022,blk,M.paint); 
-    if(!far) Z.box(.1,w-.1,h0+.3,h0+.84,z-.012,z-.004,[.03,.035,.04],M.paint); if(far) return;   /* the dark lower panel under the push bar, as on the Meijer doors (owner's photo 2026-12-24) */
+    if(F.sw){ Z.box(.11,w-.11,h0+1.0,h0+1.08,z-.012,z+.05,[.74,.76,.78],M.metal); for(const x of [.09,w-.13]) Z.box(x,x+.04,h0+.98,h0+1.1,z-.012,z+.052,blk,M.paint);   /* the silver push bar with black end caps (owner's video 2026-12-24) */
+      if(far) return; }
+    else { for(const [a,b] of [[.84,.93],[.15,.3]]) Z.box(.03,w-.03,h0+a,h0+b,z-.01,z+.022,blk,M.paint); 
+    if(!far) Z.box(.1,w-.1,h0+.3,h0+.84,z-.012,z-.004,[.03,.035,.04],M.paint); if(far) return; }   /* the dark lower panel under the push bar, as on the Meijer doors (owner's photo 2026-12-24) */
     Z.box(w-.012,w,h0,h0+H,z,z+.006,blk,M.paint);                                                                                          /* the rubber edge the two leaves meet on */
     disc(Z,w/2,h0+1.42,z-.011,.105,blk); disc(Z,w/2,h0+1.42,z-.009,.094,hex('#f1d21c')); Z.box(w/2-.011,w/2+.011,h0+1.41,h0+1.475,z-.009,z-.007,blk); Z.box(w/2-.011,w/2+.011,h0+1.37,h0+1.39,z-.009,z-.007,blk);
     return; }
@@ -153,7 +155,7 @@ function leaves(Z,F,far){ if(F.k==='house'){ const w=.97; put(Z,-w/2,0,p=>face(p
 function put(Z,x,m,fn){ const p=Pen(); fn(p); for(const q of p.Q){ const P=q.p.map(v=>[m?x-v[0]:x+v[0],v[1],v[2]]); Z.Q.push(Object.assign({},q,{p:m?[P[1],P[0],P[3],P[2]]:P})); } }
 const normal=p=>{ const a=p[0], b=p[1], d=p[2], e=p[3], u=[d[0]-a[0],d[1]-a[1],d[2]-a[2]], v=[e[0]-b[0],e[1]-b[1],e[2]-b[2]], n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]], L=Math.hypot(...n)||1; return n.map(q=>q/L); };
 /* the same design in the same colours is worked out once */
-const MADE=new Map(); const sig=(F,far)=>[F.k,F.st,F.c,F.tc,F.tr,F.m,F.step,F.side?1:0,far?1:0,F.W?F.W.toFixed(2):'',F.H||'',F.hw||'',F.sl||'',F.sr||'',F.win?1:'',F.blind?1:''].join();
+const MADE=new Map(); const sig=(F,far)=>[F.k,F.st,F.c,F.tc,F.tr,F.m,F.step,F.side?1:0,far?1:0,F.W?F.W.toFixed(2):'',F.H||'',F.hw||'',F.sl||'',F.sr||'',F.win?1:'',F.blind?1:'',F.sw||''].join();
 function made(F,far){ const k=sig(F,far); let m=MADE.get(k); if(m) return m; if(MADE.size>400) MADE.clear(); const a=Pen(), b=Pen(); trim(a,F,far); leaves(b,F,far); const N=q=>{ q.n=normal(q.p); return q; }; m={trim:a.Q.map(N),leaf:b.Q.map(N)}; MADE.set(k,m); return m; }
 
 /* ---------- the shut doors on the map ---------- */
@@ -182,7 +184,7 @@ const all=()=>{ let L=D.list; for(const k in D.extra) L=L.concat(D.extra[k]); re
 /* the ground under a door: given (e), or asked for here, as the map does for its own blocks */
 function ground(q){ if(q.e!=null) return q.e; if(!map.terrain) return 0; if(q._e==null){ const e=map.queryTerrainElevation(q.at); if(e==null){ D.late=performance.now()+2000; return 0; } q._e=e+(map.transform.elevation||0); } return q._e; }
 /* a door that moves, o open: a sliding leaf goes aside, garage sections go up and stop at the top of the opening */
-function posed(p,f,F,o){ if(F.k==='slide'&&F.sw){ const xh=f.i*F.W/2, d=p[0]-xh, a=o*1.5, ca=Math.cos(a), sa=Math.sin(a); return [xh+d*ca,p[1],p[2]+Math.abs(d)*sa*F.sw]; }   /* a swinging leaf turns about its jamb, out (+1) or in (-1) */
+function posed(p,f,F,o){ if(F.k==='slide'&&F.sw){ const xh=f.i*F.W/2, d=p[0]-xh, a=o*(F.sw>0?1.5:.95), ca=Math.cos(a), sa=Math.sin(a); return [xh+d*ca,p[1],p[2]+Math.abs(d)*sa*F.sw]; }   /* a swinging leaf turns about its jamb, out (+1) or in (-1) */
   if(F.k==='slide') return f.i?[p[0]+f.i*o*(F.W/2-.06),p[1],p[2]]:p; return [p[0],Math.min(F.H,p[1]+o*(F.H-.12)),p[2]]; }
 const GREEN=[.1,.95,.3];
 function buffer(nq){ return {v:new Float32Array(nq*4*N),ix:new Uint32Array(nq*6),k:0,i:0}; }

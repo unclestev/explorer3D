@@ -235,7 +235,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
   /* the inner doors (owner 2026-12-24): where the tower meets the store, a partition with four sliding doors, two in and two out, like the outer ones */
   const vest=[], vparts=[]; if(TOW) sites.forEach((t,j)=>{ const F=t.E, c=t.c; vparts.push({E:F,c,TW:t.TW,TD:t.TD,gaps:[[c-2.6,c-.5],[c+.5,c+2.3]]});
     for(const [k,[g0,g1]] of [[0,[c-2.6,c-.5]],[1,[c+.5,c+2.3]]]) vest.push({s0:g0,s1:g1,x0:F.a[0]+F.ux*g0,y0:F.a[1]+F.uy*g0,x1:F.a[0]+F.ux*g1,y1:F.a[1]+F.uy*g1,nx:F.nx,ny:F.ny,dir:MEIB?(k?'in':'out'):undefined,dk:9e8+ST.list.indexOf(s)*16+8+j*2+k,
-      slide:{k:'slide',st:0,c:'#dfe2e4',tc:'#dfe2e4',m:'#c3c8cc',lit:1,W:+(g1-g0).toFixed(2),sl:0,sr:0,sw:MEIB?(k?-1:1):0}}); });
+      slide:{k:'slide',st:0,c:MEIB?'#d3cdbf':'#dfe2e4',tc:MEIB?'#d3cdbf':'#dfe2e4',m:'#c3c8cc',lit:1,W:+(g1-g0).toFixed(2),sl:0,sr:0,sw:MEIB?(k?-1:1):0}}); });
   const doors=entDoors.slice(), base=!TOW&&window.ROOFS&&ROOFS.st0?ROOFS.st0():[];   /* with towers, no other doors: only the tower doors and the loading door */
   for(const r of base){ if(!covers(r)) continue;
     for(const q of r.doors||[]){ const mx=(q.x0+q.x1)/2, my=(q.y0+q.y1)/2, lng=r.cx+mx/r.kx, lat=r.cy+my/r.ky, X=(lng-s.cx)*kx, Y=(lat-s.cy)*ky, hw=Math.hypot(q.x1-q.x0,q.y1-q.y0)/2;
@@ -245,7 +245,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
         doors.push({ei:i,s0:t-hw,s1:t+hw,x0:a[0]+ux*(t-hw),y0:a[1]+uy*(t-hw),x1:a[0]+ux*(t+hw),y1:a[1]+uy*(t+hw),nx:uy,ny:-ux,dk:q.dk}); break; } } }
   /* every way in is an automatic sliding door (js/enh/doorfit.js); beside the two main pairs a fixed glass pane each leaf slides behind, where the wall is long enough */
   const ents=sites.map(t=>{ const F=t.E, room=Math.min(t.c-2.7,F.L-t.c-2.4), sl=t.flat&&room>1.25?1.06:0; return {sm:t.c,E:F,TW:t.TW,TD:t.TD,sl,sr:sl?.92:0}; }), sl=ents[0].sl, sr=ents[0].sr;
-  doors.forEach((q,i)=>{ const en=ents[i>>1], main=i<entDoors.length; q.slide={k:'slide',st:0,c:'#dfe2e4',tc:'#dfe2e4',m:'#c3c8cc',lit:1,W:+(q.s1-q.s0).toFixed(2),sl:main&&i%2===0?en.sl:0,sr:main&&i%2===1?en.sr:0,sw:q.dir==='out'?1:q.dir==='in'?-1:0}; });   /* sw: a Meijer's door swings (out +1, in -1) instead of sliding */
+  doors.forEach((q,i)=>{ const en=ents[i>>1], main=i<entDoors.length; q.slide={k:'slide',st:0,c:q.dir?'#d3cdbf':'#dfe2e4',tc:q.dir?'#d3cdbf':'#dfe2e4',m:'#c3c8cc',lit:1,W:+(q.s1-q.s0).toFixed(2),sl:main&&i%2===0?en.sl:0,sr:main&&i%2===1?en.sr:0,sw:q.dir==='out'?1:q.dir==='in'?-1:0}; });   /* sw: a Meijer's door swings (out +1, in -1) instead of sliding */
   for(const q of garages) q.fit={k:'gar',st:2,c:q.col,tc:'#dfe2e4',W:4,H:2.4};
   return {sl,sr,ents,TOW,vest,vparts,area:areaM(s.ring,kx),key:s.key,keys:s.keys,id:s.id,cx:s.cx,cy:s.cy,kx,ky,p,h:s.h||hOf(s),house:false,doors,garages,bb:s.bb,store:true,brand:s.brand,E,sm}; }
 // the store's pieces come in as their tiles load: look again (at most every 4 s) and grow the outline to take them in
