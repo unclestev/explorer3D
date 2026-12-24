@@ -4,6 +4,9 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-24 — Meijer: only the tower doors (js/enh/buildings.js v104, stores.js v38; owner: "I want only the doors that are under the tower and inside"): the map's own building code no longer draws or registers its usual entrances on a Meijer's walls (STORES.meijerAt), and a Meijer found while you drive has its walls drawn again once (ROOFS.redo). Not seen in the game. The owner also could not see one of the two towers: cause not found yet, asked for a photo. Branch meijer-only-tower-doors. Local only until "push".
+
+
 - 2026-12-24 — Meijer tower inner doors (js/enh/stores.js v37, walk.js): where each tower meets the store there is now a partition with two pairs of sliding doors (two in, two out; the sensor opens them like the outer ones) and you can't walk through the partition except by the doorways. Not seen in the game. Branch meijer-square-towers. Local only until "push".
 
 
