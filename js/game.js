@@ -711,7 +711,7 @@ loadPhoto(CARKEY); loadFront(CARKEY);
 // called every frame after the car transform is set: face the camera, lean with the car's heading and body roll
 function placePhoto(braking){
   const walk=mode==='walk', show=mode==='car'||walk&&!!window.WALK&&WALK.parked()==='car';   // on foot: the parked car
-  if(window.COCKPIT&&COCKPIT.on&&mode==='car'){ if(PHOTO.mesh) PHOTO.mesh.visible=false; if(PHOTO.fm) PHOTO.fm.visible=false; body.visible=false; return; }   // you're inside it
+  if(window.COCKPIT&&COCKPIT.on&&mode==='car'){ if(window.GARBAGE&&GARBAGE.seeOut&&GARBAGE.seeOut()){ placeModel(braking,show); return; } if(PHOTO.mesh) PHOTO.mesh.visible=false; if(PHOTO.fm) PHOTO.fm.visible=false; body.visible=false; return; }   // you're inside it
   if(CARSPEC.model||CARSPEC.proc){ placeModel(braking,show); return; }
   if(!suv.visible){ suv.visible=true; for(const k in MODELS) MODELS[k].g.visible=false; }
   const m=PHOTO.mesh; if(!m) return;
