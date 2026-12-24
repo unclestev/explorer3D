@@ -4,6 +4,9 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-24 — Meijer towers are real (js/enh/stores.js v36; owner: "the tower over the front door", "get rid of those extra doors", "make there be an inside of the tower and make the towers a square"): on a front of 15 m or more each of the two entrances sits in a square tower that stands out from the front (as deep as it is wide); the store's outline takes the towers in, so their inside is part of the room you walk in; the four outer doors (two in, two out) are on each tower's face; the other mapped doors on the store are dropped (the loading door stays); HOME / FRESH on the tower faces; the map's tower walls and roofs step aside while you are inside. NOT built: the four inner doors between tower and store. Not seen in the game (checked with a pretend page: outline, door edges, no errors). Branch meijer-square-towers. Local only until "push".
+
+
 - 2026-12-24 — Meijer fronts from 15 m now get two entrances and two towers too (narrower towers on a short front); the owner still saw no change after the 22 m fix, so the front wall the game picks is probably a short piece (js/enh/stores.js v35). Not seen in the game. Branch meijer-narrow-front. Local only until "push".
 
 
