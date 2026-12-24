@@ -284,7 +284,7 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
     put(sm-.5,sm+.5,.04,.2,0,4.7,'#c6c9cb');                                                             // the tall pillar between the pairs
     // the automatic doors: each pair's two leaves slide apart towards the jambs as you come up, and close behind you
     if(!DF) for(const [c0,c1] of [[sm-2.6,sm-.5],[sm+.5,sm+2.3]]){ const cm=(c0+c1)/2;
-      put(c0,c1,.08,.12,0,2.62,o>.02?'#0d0f12':'#6c737a');                                              // the doorway: dark once they open
+      put(c0,c1,.08,.12,0,2.62,o>.02?'#5b6872':'#9db4c6');                                              // the doorway: dark once they open
       put(cm-.2,cm+.2,.14,.2,2.5,2.6,BK);                                                                // the sensor over each pair
       for(const z of [-1,1]){ const J=cm+z*(c1-c0)/2, lw=(c1-c0)/2-.02, F=J-z*lw*(1-.92*o), A=Math.min(J,F), B=Math.max(J,F);
         put(A,B,.12,.15,.04,2.5,AL);                                                                     // white aluminium frame

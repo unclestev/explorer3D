@@ -80,7 +80,7 @@ function face(Z,F,w,y0,H,z,inside,far){ const c=hex(F.c), mt=F.wood?M.wood:M.pai
     lite(Z,v,z,c,M.paint,1,1); Z.box(.03,w-.03,h0+.02,h0+.26,z,z+.003,[.62,.64,.66],M.metal); if(inside) bar(Z,w,h0,z,met); else { Z.box(w-.1,w-.05,h0+.86,h0+1.12,z,z+.005,met,M.metal); Z.rod(w-.075,h0+.9,w-.075,h0+1.08,z+.045,.011,met); }
     return; }
   if(F.k==='slide'){ const g=[.09,w-.09,h0+.13,h0+H-.1], i=(d,q)=>[g[0]+d,g[1]-d,g[2]+d,g[3]-d,z-q], blk=[.07,.075,.08];                          /* an automatic sliding door: a slim frame, clear glass, two bumper rails, a caution sticker */
-    Z.sheet(0,w,h0,h0+H,z,[g],c,M.metal); const e=far?g.concat(z-.004):i(.004,.014); if(!far) Z.ring(i(0,0),i(.004,.014),c,M.metal,.7); Z.f(e[0],e[1],e[2],e[3],e[4],[.1,.13,.16],M.glass);
+    Z.sheet(0,w,h0,h0+H,z,[g],c,M.metal); const e=far?g.concat(z-.004):i(.004,.014); if(!far) Z.ring(i(0,0),i(.004,.014),c,M.metal,.7); Z.f(e[0],e[1],e[2],e[3],e[4],[.36,.46,.54],M.glass);   /* clear light glass: from far away the doors were black (owner 2026-12-24) */
     for(const [a,b] of [[.84,.93],[.15,.3]]) Z.box(.03,w-.03,h0+a,h0+b,z-.01,z+.022,blk,M.paint); 
     if(!far) Z.box(.1,w-.1,h0+.3,h0+.84,z-.012,z-.004,[.03,.035,.04],M.paint); if(far) return;   /* the dark lower panel under the push bar, as on the Meijer doors (owner's photo 2026-12-24) */
     Z.box(w-.012,w,h0,h0+H,z,z+.006,blk,M.paint);                                                                                          /* the rubber edge the two leaves meet on */

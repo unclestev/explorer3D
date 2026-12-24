@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Meijer sliding doors were black from far away: the glass of a sliding door is now a light clear blue-grey (doorfit.js) and the doorway behind it lighter (stores.js). The dark lower panel under the push bar stays. Checked for syntax and tests only. Local only until "push".
+
 - 2026-12-24 — Meijer tower doors have a direction (stores.js): seen from outside, the right door of each pair opens only for somebody coming in (outer and inner), the left one only for somebody coming out; before, all four opened for anyone near. Checked in the pretend page only. Local only until "push".
 
 - 2026-12-24 — Meijer: one big name sign on the front wall between the two towers (names.js), instead of the small one over a tower door; the game's plain sign letters, no logo. Checked for syntax and the test suite only, not drawn in the game. Local only until "push".
