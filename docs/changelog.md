@@ -3,6 +3,28 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Meijer doors (doorfit.js): the back of each door leaf has the other sticker: red behind the green door, green with the black arrow behind the red door. Syntax and tests only; which face is "back" follows doorfit's inside flag and was not seen in the game. Local only until "push".
+
+- 2026-12-24 — Meijer doors (doorfit.js): the red / green sticker now sits in the middle of the leaf. Syntax and tests only. Local only until "push".
+
+- 2026-12-24 — Meijer doors (doorfit.js): the green sticker has a black arrow (up) instead of a white plus; the two black bars across the door are back (upper at the push-bar height, lower above a shorter silver kick plate). Syntax and tests only. Local only until "push".
+
+- 2026-12-24 — Meijer way-in door sticker: a black arrow on the green sticker instead of the white plus (doorfit.js). Syntax and tests only. Local only until "push".
+
+- 2026-12-24 — Meijer doors: red sticker (white bar) on the way-out door, green sticker (white plus) on the way-in door (doorfit.js); on foot you cannot walk into a store through a red door, from the lot (walk.js doorCross) or from the tower room (vestBlocks, stores.js gaps get gd); you can still walk out through it. Pretend-page and syntax checks only; not tried on foot in the game. Local only until "push".
+
+- 2026-12-24 — Meijer door leaves (doorfit.js): no glass pane at any distance so you see through the door, the round yellow caution sticker moved up onto the glass and two small yellow stickers on the hinge post, as in the owner's video. Syntax and tests only. Local only until "push".
+
+- 2026-12-24 — Meijer doorway like the owner's video (stores.js): ring bands on the black bollards, wide brushed-steel posts beside and between the door pairs, tall glass over the doors in steel bars, and a dark ribbed mat on the floor of each tower room. Syntax, pretend-page run and tests only; not seen in the game. Local only until "push".
+
+- 2026-12-24 — Meijer door leaves closer to the owner's video (doorfit.js, stores.js): cream aluminium frame, silver ribbed kick plate, a black lower rail with a silver top under the silver push bar. Checked for syntax and tests only. Local only until "push".
+
+- 2026-12-24 — Meijer doors follow the owner's video (doorfit.js, stores.js, walk.js): warm aluminium frame with wide stiles and a wide bottom rail, a silver push bar with black end caps, no black bars or dark panel; the way-out (left) door swings open straight, the way-in (right) door only partway (about 55 degrees) into the store. Checked in the pretend page only. Local only until "push".
+
+- 2026-12-24 — Meijer tower doors swing instead of sliding (doorfit.js, stores.js, walk.js): seen from outside the left door of each pair swings out and the right one swings in, hinged at the outer jamb; up close the glass pane is left out so you look through the frame into the room (the room's own leaves keep their clear glass). Other stores' doors still slide. Checked in the pretend page only; not seen in the game. Local only until "push".
+
+- 2026-12-24 — Meijer sliding doors were black from far away: the glass of a sliding door is now a light clear blue-grey (doorfit.js) and the doorway behind it lighter (stores.js). The dark lower panel under the push bar stays. Checked for syntax and tests only. Local only until "push".
+
 - 2026-12-24 — Meijer tower doors have a direction (stores.js): seen from outside, the right door of each pair opens only for somebody coming in (outer and inner), the left one only for somebody coming out; before, all four opened for anyone near. Checked in the pretend page only. Local only until "push".
 
 - 2026-12-24 — Meijer: one big name sign on the front wall between the two towers (names.js), instead of the small one over a tower door; the game's plain sign letters, no logo. Checked for syntax and the test suite only, not drawn in the game. Local only until "push".

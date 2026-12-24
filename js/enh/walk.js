@@ -120,7 +120,7 @@ function doorCross(r,a,b){ const A=loc(r,a[0],a[1]), B=loc(r,b[0],b[1]);
     const cx=d.x0-ux*w, cy=d.y0-uy*w, ex=d.x1+ux*w-cx, ey=d.y1+uy*w-cy, rx=B[0]-A[0], ry=B[1]-A[1], den=rx*ey-ry*ex;
     if(Math.abs(den)<1e-9) continue;
     const t=((cx-A[0])*ey-(cy-A[1])*ex)/den, u=((cx-A[0])*ry-(cy-A[1])*rx)/den;
-    if(t>=0&&t<=1&&u>=0&&u<=1) return d; }
+    if(t>=0&&t<=1&&u>=0&&u<=1){ if(d.dir==='out'&&(A[0]-d.x0)*d.nx+(A[1]-d.y0)*d.ny>0) continue; return d; } }   /* a Meijer's way-out door (red sticker) cannot be walked into from outside */
   return null; }
 // the nearest doorway to where you stand: {r,d,lat (along the wall from its middle), off (out from the wall)}
 function nearDoor(recs,lat,lng){ let best=null;
@@ -606,7 +606,8 @@ function buildRoom(r){
     /* a big store: the two leaves slide aside along the outside of the wall, as on the map (js/enh/stores.js runs the sensor), and the sensor over the door in here */
     if(SLIDE&&d.slide){ const w=W0/2-.004, dl=[];
       for(const side of [0,1]){ const pv=new THREE.Group(), sx=side?d.x1:d.x0, sy=side?d.y1:d.y0, [bx,bz]=to3(sx+d.nx*.1025,sy+d.ny*.1025), sg=side?-1:1, [vx,vz]=to3(-ux*sg,-uy*sg);
-        pv.position.set(bx,0,bz); pv.rotation.y=Math.atan2(-to3(ux*sg,uy*sg)[1],ux*sg); pv.add(DOORFIT.leaf(d.slide,w,2.1,side?-1:1)); g.add(pv); const lf={pv,d,o:0,auto:true,sl:[bx,bz,vx*(w-.056),vz*(w-.056)]}; dl.push(lf); ROOM.leaves.push(lf); }
+        pv.position.set(bx,0,bz); pv.rotation.y=Math.atan2(-to3(ux*sg,uy*sg)[1],ux*sg); pv.add(DOORFIT.leaf(d.slide,w,2.1,side?-1:1)); g.add(pv); const lf={pv,d,o:0,auto:true,sl:[bx,bz,vx*(w-.056),vz*(w-.056)]}; if(d.slide.sw){ const tx=d.nx*d.slide.sw, ty=d.ny*d.slide.sw, a0=pv.rotation.y; let da=Math.atan2(-to3(tx,ty)[1],tx)-a0; da=((da+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; lf.angC=a0; lf.dA=da; }   /* a Meijer's door swings about its jamb, out or in, instead of sliding */
+          dl.push(lf); ROOM.leaves.push(lf); }
       const [cx3,cz3]=to3((d.x0+d.x1)/2-d.nx*(TH2+.075),(d.y0+d.y1)/2-d.ny*(TH2+.075)), sb=new THREE.Mesh(new THREE.BoxGeometry(.34,.1,.09),rmat('blackbar',0x16181b,0x050505)); sb.position.set(cx3,DH+.06,cz3); sb.rotation.y=Math.atan2(-to3(ux,uy)[1],ux); g.add(sb);
       const led=new THREE.Mesh(new THREE.BoxGeometry(.03,.018,.094),new THREE.MeshBasicMaterial({color:0xf21f1a})); led.position.set(.1,0,0); sb.add(led); dl[0].led=led; continue; }
     for(const side of two?[0,1]:[0]){
@@ -1023,7 +1024,7 @@ function curtTick(dt){ const c=ROOM.curt; if(!c||c.o===c.t) return; const st=dt/
 /* a lowered curtain (hem under 2 m) is a wall: stepping across the line it hangs on is blocked */
 function vestBlocks(rec,a,b){ const r=ROOM.r; if(!r||!rec||rec.key!==r.key||!r.vparts) return false; const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]);
   for(const v of r.vparts){ const E=v.E, d0=(q0[0]-E.a[0])*E.nx+(q0[1]-E.a[1])*E.ny, d1=(q1[0]-E.a[0])*E.nx+(q1[1]-E.a[1])*E.ny; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) continue;
-    const t=(q1[0]-E.a[0])*E.ux+(q1[1]-E.a[1])*E.uy; if(t<v.c-v.TW||t>v.c+v.TW) continue; for(const [g0,g1] of v.gaps) if(t>g0&&t<g1) return false; return true; } return false; }   /* the partition between tower and store: walk through its doorways */
+    const t=(q1[0]-E.a[0])*E.ux+(q1[1]-E.a[1])*E.uy; if(t<v.c-v.TW||t>v.c+v.TW) continue; for(let gi=0;gi<v.gaps.length;gi++){ const g0=v.gaps[gi][0], g1=v.gaps[gi][1]; if(t>g0&&t<g1) return v.gd&&v.gd[gi]==='out'&&d0>0; } return true; } return false; }   /* the way-out inner door cannot be walked into from the tower room */   /* the partition between tower and store: walk through its doorways */
 function curtBlocks(rec,a,b){ const c=ROOM.curt, r=ROOM.r; if(!c||!r||!rec||rec.key!==r.key) return false; const e=c.o*c.o*(3-2*c.o); if(c.top-e*(c.hD-.04)>2) return false;
   const q0=loc(r,a[0],a[1]), q1=loc(r,b[0],b[1]), d0=q0[0]*c.UX+q0[1]*c.UY-c.uc, d1=q1[0]*c.UX+q1[1]*c.UY-c.uc; if(!((d0<0&&d1>=0)||(d0>0&&d1<=0))) return false; const uu=q1[0]*Math.cos(c.ang)+q1[1]*Math.sin(c.ang); return uu>=c.s0-.3&&uu<=c.s1+.3; }
 function hoopPose(){ const h=ROOM.hoops; if(!h) return;
@@ -1042,7 +1043,7 @@ function hoopTick(dt){ const h=ROOM.hoops; if(!h) return; if(h.t!==h.lt){ for(co
 function doorSwing(dt){ const r=ROOM.r; if(!r) return; const q=loc(r,S.lat,S.lng);
   greeterTick(dt,q);
   for(const L of ROOM.leaves){ const mx=(L.d.x0+L.d.x1)/2, my=(L.d.y0+L.d.y1)/2;
-    if(L.sl){ if(window.SHOPS&&SHOPS.at(mx,my,1.5)) STORES.sense(L.d.dk); L.o=STORES.slideOf(L.d.dk); L.pv.position.set(L.sl[0]+L.sl[2]*L.o,0,L.sl[1]+L.sl[3]*L.o); if(L.led) L.led.material.color.setHex(L.o>.001?0x1af24d:0xf21f1a); continue; }
+    if(L.sl){ if(window.SHOPS&&SHOPS.at(mx,my,1.5)) STORES.sense(L.d.dk); L.o=STORES.slideOf(L.d.dk); if(L.dA!=null) L.pv.rotation.y=L.angC+L.dA*(L.d.slide.sw>0?.95:.6)*L.o;   /* the way-out door opens straight, the way-in door only part of the way */ else L.pv.position.set(L.sl[0]+L.sl[2]*L.o,0,L.sl[1]+L.sl[3]*L.o); if(L.led) L.led.material.color.setHex(L.o>.001?0x1af24d:0xf21f1a); continue; }
     const near=Math.hypot(q[0]-mx,q[1]-my)<(L.auto?3.8:1.8)||!!(window.SHOPS&&SHOPS.at(mx,my,1.5));   // automatic doors sense you from further off, and open quicker
     L.o=Math.max(0,Math.min(1,L.o+(near?1:-1)*dt/(L.auto?.45:.7))); L.pv.rotation.y=L.angC+L.dA*.95*(L.o*L.o*(3-2*L.o)); } }
 /* The camera between the chase view and your own eyes (owner 2026-12-04: "transitions when moving into buildings can sometimes be clunky ...

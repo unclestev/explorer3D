@@ -217,7 +217,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
     if(t.flat) return {ei:F.ei,s0,s1,x0:F.a[0]+F.ux*s0,y0:F.a[1]+F.uy*s0,x1:F.a[0]+F.ux*s1,y1:F.a[1]+F.uy*s1,nx:F.nx,ny:F.ny,dk,dir};
     const f=t.c-t.TW, O=[F.a[0]+F.ux*f+F.nx*t.TD,F.a[1]+F.uy*f+F.ny*t.TD], a0=s0-f, a1=s1-f;   /* along the tower's face, from its left end */
     return {ei:t.fi,s0:a0,s1:a1,x0:O[0]+F.ux*a0,y0:O[1]+F.uy*a0,x1:O[0]+F.ux*a1,y1:O[1]+F.uy*a1,nx:F.nx,ny:F.ny,dk,dir}; };
-  const entDoors=[]; for(const t of sites) entDoors.push(mk(t,t.c-2.6,t.c-.5,'out'),mk(t,t.c+.5,t.c+2.3,'in'))   /* seen from outside: the left door lets people out, the right one lets them in (owner 2026-12-24) */;
+  const MEIB=s.brand==='Meijer'; const entDoors=[]; for(const t of sites) entDoors.push(mk(t,t.c-2.6,t.c-.5,MEIB&&'out'),mk(t,t.c+.5,t.c+2.3,MEIB&&'in'))   /* seen from outside: the left door lets people out, the right one lets them in (owner 2026-12-24) */;
   const d=entDoors[0], d2=entDoors[1];
   // the doors js/enh/buildings.js drew on the store's pieces work too, where they lie on the outline
   // a big overhead garage door (a loading door) on the parking-lot wall, left of the entrance, that opens with the garage opener and lets you drive in
@@ -233,9 +233,9 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
     const F=cand[0]; if(F){ const gs0=F.s0, gs1=gs0+gw; let depth=0; const mx=F.a[0]+F.ux*(gs0+gw/2), my=F.a[1]+F.uy*(gs0+gw/2); for(const q of p) depth=Math.max(depth,-((q[0]-mx)*F.nx+(q[1]-my)*F.ny));
       garages.push({ei:F.ei,s0:gs0,s1:gs1,x0:F.a[0]+F.ux*gs0,y0:F.a[1]+F.uy*gs0,x1:F.a[0]+F.ux*gs1,y1:F.a[1]+F.uy*gs1,nx:F.nx,ny:F.ny,gk:8e8+ST.list.indexOf(s),col:'#e7e4dc',D:Math.max(6,Math.min(70,depth-.4))}); } }
   /* the inner doors (owner 2026-12-24): where the tower meets the store, a partition with four sliding doors, two in and two out, like the outer ones */
-  const vest=[], vparts=[]; if(TOW) sites.forEach((t,j)=>{ const F=t.E, c=t.c; vparts.push({E:F,c,TW:t.TW,TD:t.TD,gaps:[[c-2.6,c-.5],[c+.5,c+2.3]]});
-    for(const [k,[g0,g1]] of [[0,[c-2.6,c-.5]],[1,[c+.5,c+2.3]]]) vest.push({s0:g0,s1:g1,x0:F.a[0]+F.ux*g0,y0:F.a[1]+F.uy*g0,x1:F.a[0]+F.ux*g1,y1:F.a[1]+F.uy*g1,nx:F.nx,ny:F.ny,dir:k?'in':'out',dk:9e8+ST.list.indexOf(s)*16+8+j*2+k,
-      slide:{k:'slide',st:0,c:'#dfe2e4',tc:'#dfe2e4',m:'#c3c8cc',lit:1,W:+(g1-g0).toFixed(2),sl:0,sr:0}}); });
+  const vest=[], vparts=[]; if(TOW) sites.forEach((t,j)=>{ const F=t.E, c=t.c; vparts.push({E:F,c,TW:t.TW,TD:t.TD,gaps:[[c-2.6,c-.5],[c+.5,c+2.3]],gd:s.brand==='Meijer'?['out','in']:null});
+    for(const [k,[g0,g1]] of [[0,[c-2.6,c-.5]],[1,[c+.5,c+2.3]]]) vest.push({s0:g0,s1:g1,x0:F.a[0]+F.ux*g0,y0:F.a[1]+F.uy*g0,x1:F.a[0]+F.ux*g1,y1:F.a[1]+F.uy*g1,nx:F.nx,ny:F.ny,dir:MEIB?(k?'in':'out'):undefined,dk:9e8+ST.list.indexOf(s)*16+8+j*2+k,
+      slide:{k:'slide',st:0,c:MEIB?'#e2dec8':'#dfe2e4',tc:MEIB?'#e2dec8':'#dfe2e4',m:'#c3c8cc',lit:1,W:+(g1-g0).toFixed(2),sl:0,sr:0,sw:MEIB?(k?-1:1):0}}); });
   const doors=entDoors.slice(), base=!TOW&&window.ROOFS&&ROOFS.st0?ROOFS.st0():[];   /* with towers, no other doors: only the tower doors and the loading door */
   for(const r of base){ if(!covers(r)) continue;
     for(const q of r.doors||[]){ const mx=(q.x0+q.x1)/2, my=(q.y0+q.y1)/2, lng=r.cx+mx/r.kx, lat=r.cy+my/r.ky, X=(lng-s.cx)*kx, Y=(lat-s.cy)*ky, hw=Math.hypot(q.x1-q.x0,q.y1-q.y0)/2;
@@ -245,7 +245,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
         doors.push({ei:i,s0:t-hw,s1:t+hw,x0:a[0]+ux*(t-hw),y0:a[1]+uy*(t-hw),x1:a[0]+ux*(t+hw),y1:a[1]+uy*(t+hw),nx:uy,ny:-ux,dk:q.dk}); break; } } }
   /* every way in is an automatic sliding door (js/enh/doorfit.js); beside the two main pairs a fixed glass pane each leaf slides behind, where the wall is long enough */
   const ents=sites.map(t=>{ const F=t.E, room=Math.min(t.c-2.7,F.L-t.c-2.4), sl=t.flat&&room>1.25?1.06:0; return {sm:t.c,E:F,TW:t.TW,TD:t.TD,sl,sr:sl?.92:0}; }), sl=ents[0].sl, sr=ents[0].sr;
-  doors.forEach((q,i)=>{ const en=ents[i>>1], main=i<entDoors.length; q.slide={k:'slide',st:0,c:'#dfe2e4',tc:'#dfe2e4',m:'#c3c8cc',lit:1,W:+(q.s1-q.s0).toFixed(2),sl:main&&i%2===0?en.sl:0,sr:main&&i%2===1?en.sr:0}; });
+  doors.forEach((q,i)=>{ const en=ents[i>>1], main=i<entDoors.length; q.slide={k:'slide',st:0,c:q.dir?'#e2dec8':'#dfe2e4',tc:q.dir?'#e2dec8':'#dfe2e4',m:'#c3c8cc',lit:1,W:+(q.s1-q.s0).toFixed(2),sl:main&&i%2===0?en.sl:0,sr:main&&i%2===1?en.sr:0,sw:q.dir==='out'?1:q.dir==='in'?-1:0}; });   /* sw: a Meijer's door swings (out +1, in -1) instead of sliding */
   for(const q of garages) q.fit={k:'gar',st:2,c:q.col,tc:'#dfe2e4',W:4,H:2.4};
   return {sl,sr,ents,TOW,vest,vparts,area:areaM(s.ring,kx),key:s.key,keys:s.keys,id:s.id,cx:s.cx,cy:s.cy,kx,ky,p,h:s.h||hOf(s),house:false,doors,garages,bb:s.bb,store:true,brand:s.brand,E,sm}; }
 // the store's pieces come in as their tiles load: look again (at most every 4 s) and grow the outline to take them in
@@ -284,7 +284,7 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
     put(sm-.5,sm+.5,.04,.2,0,4.7,'#c6c9cb');                                                             // the tall pillar between the pairs
     // the automatic doors: each pair's two leaves slide apart towards the jambs as you come up, and close behind you
     if(!DF) for(const [c0,c1] of [[sm-2.6,sm-.5],[sm+.5,sm+2.3]]){ const cm=(c0+c1)/2;
-      put(c0,c1,.08,.12,0,2.62,o>.02?'#0d0f12':'#6c737a');                                              // the doorway: dark once they open
+      put(c0,c1,.08,.12,0,2.62,o>.02?'#5b6872':'#9db4c6');                                              // the doorway: dark once they open
       put(cm-.2,cm+.2,.14,.2,2.5,2.6,BK);                                                                // the sensor over each pair
       for(const z of [-1,1]){ const J=cm+z*(c1-c0)/2, lw=(c1-c0)/2-.02, F=J-z*lw*(1-.92*o), A=Math.min(J,F), B=Math.max(J,F);
         put(A,B,.12,.15,.04,2.5,AL);                                                                     // white aluminium frame
@@ -293,9 +293,11 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
       put(cm-.05,cm+.05,.2,.3,0,.95,BK); }                                                               // black post between each pair's doors
     put(sm+.5,sm+.56,.1,1.9,0,1.05,BK); put(sm+2.3,sm+2.36,.1,1.9,0,1.05,BK);                            // the black gates in front of the exit doors
     put(sm+.56,sm+2.3,1.84,1.9,0,1.05,BK);
-    put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0'); for(const bx of [sm-2.6,sm-.5,sm+.5]) put(bx-.06,bx+.06,.25,.37,0,.95,BK);   /* the black bollards */
+    put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0'); for(const bx of [sm-2.6,sm-.5,sm+.5]){ put(bx-.06,bx+.06,.25,.37,0,.95,BK); put(bx-.1,bx+.1,.22,.4,.3,.4,BK); put(bx-.1,bx+.1,.22,.4,.62,.72,BK); }   /* the black bollards, with their ring bands as in the owner's video */
       if(MEI&&en.TD){ const c=sm, hT=H0+2.4, W=en.TW, D=en.TD, BAND='#1b3f7a';   /* the Meijer tower, square, standing out from the front with the way in on its face (owner's photos 2026-12-24) */
-        if(!IN){ for(const [a0,a1] of [[c-W,c-2.65],[c+2.35,c+W]]){ P0(a0,a1,D-.12,D,0,hT,TAN); P0(a0,a1,D,D+.05,0,1.4,BRICK); } P0(c-2.65,c+2.35,D-.12,D,4.9,hT,TAN);
+        P0(c-W+.5,c+W-.5,.5,D-.4,0,.03,'#2b2e31'); for(let o=.55;o<D-.5;o+=.24) P0(c-W+.5,c+W-.5,o,o+.09,.03,.045,'#5b6066');   /* the dark ribbed mat in the doorway room */
+        if(!IN){ for(const [a0,a1] of [[c-W,c-2.65],[c+2.35,c+W]]){ P0(a0,a1,D-.12,D,0,hT,TAN); P0(a0,a1,D,D+.05,0,1.4,BRICK); } P0(c-2.65,c+2.35,D-.12,D,6.3,hT,TAN); P0(c-2.65,c+2.35,D-.1,D-.02,4.9,6.3,'#9db4c6',1); for(const [m0,m1] of [[c-2.65,c-2.5],[c-.55,c-.4],[c+.4,c+.55],[c+2.2,c+2.35]]) P0(m0,m1,D-.14,D+.04,4.9,6.3,'#b3b9be');   /* the tall glass over the doors, in steel bars */
+          for(const [m0,m1] of [[c-3.0,c-2.65],[c+2.35,c+2.7],[c-.6,c+.6]]) P0(m0,m1,D-.16,D+.14,0,4.9,'#a9afb4');   /* the wide brushed-steel posts */
           for(const z of [-W-.12,W]) P0(c+z,c+z+.12,0,D,0,hT,TAN);                                                   /* the two sides */
           P0(c-W-.12,c+W+.12,D,D+.2,hT-1.2,hT-.65,BAND); for(const z of [-W-.2,W]) P0(c+z,c+z+.2,-.1,D+.2,hT-1.2,hT-.65,BAND);   /* the blue band round it */
           for(let k=0;k<14;k++){ const w=W+.9-k*.4; if(w<.9) break; P0(c-w,c+w,D/2-(W+.9-k*.4)+0,D/2+w,hT+k*.2,hT+(k+1)*.2,BLUE); } }   /* the pyramid roof over the box */
