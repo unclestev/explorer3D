@@ -235,7 +235,7 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
     const AL='#dfe2e4', GL='#27313e', BK='#16181b', YL='#f1d21c', PANEL='#d3d6d8', SEE='#9db4c6';          // SEE: clear glass, drawn on its own see-through layer
     if(DF) for(const q of r.doors.concat(r.garages)){ const F=q.slide||q.fit; if(!F) continue; fits.push({at:toLL([(q.x0+q.x1)/2,(q.y0+q.y1)/2]),u:[-q.ny,q.nx],n:[q.nx,q.ny],fit:F,bk:r.key,dk:q.dk,mv:q.gk!=null?()=>window.GARAGE?GARAGE.openness(q.gk):0:()=>slideOf(q.dk)}); fsig+=r.key+(q.dk||q.gk)+q.x0.toFixed(2)+q.y0.toFixed(2)+F.W+F.sl+F.sr+';'; }
     const MEI=r.brand==='Meijer', H0=Math.max(r.h||8,7), BLUE='#2c5aa0', TAN='#d8c7a2', BRICK='#8a3b2f';
-    if(MEI){ put(0,E.L,.02,.06,0,1.5,BRICK); put(0,E.L,.02,.06,1.5,H0-1.2,TAN); put(0,E.L,.03,.2,H0-1.2,H0,BLUE); }
+    if(MEI){ put(0,E.L,.02,.06,0,H0,TAN); put(0,E.L,.03,.14,H0-1.0,H0-.6,'#1f4a86'); for(let t=0;t<E.L;t+=22) put(t+6,Math.min(E.L,t+16),.02,.1,0,H0-1.1,BRICK); }
     for(const en of r.ents||[{sm,sl:r.sl,sr:r.sr}]){ const sm=en.sm, sl=DF?en.sl:0, sr=DF?en.sr:0;
     if(DF){ put(sm-2.75-sl,sm-2.6,.04,.08,0,2.62,PANEL); put(sm+2.3,sm+2.45+sr,.04,.08,0,2.62,PANEL); put(sm-2.75-sl,sm+2.45+sr,.04,.08,2.62,4.7,PANEL); }   /* open at the doorways, so you see out through the glass from inside */
     else put(sm-2.75-sl,sm+2.45+sr,.04,.08,0,4.7,PANEL);                                                            // the white storefront, tall like the photo
@@ -254,17 +254,16 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
       put(cm-.05,cm+.05,.2,.3,0,.95,BK); }                                                               // black post between each pair's doors
     put(sm+.5,sm+.56,.1,1.9,0,1.05,BK); put(sm+2.3,sm+2.36,.1,1.9,0,1.05,BK);                            // the black gates in front of the exit doors
     put(sm+.56,sm+2.3,1.84,1.9,0,1.05,BK);
-    put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0');
-      if(MEI){ const hg=H0+2.6, c=sm, W=4.4;   /* the Meijer look (owner's photo 2026-12-24): brick piers and base, tan stucco above, blue standing-seam canopy and roof, a tall gable with an arched window */
-        put(c-5.2,c+5.2,.02,.07,0,hg,TAN); put(c-5.2,c-W,.07,.3,0,H0-1.2,BRICK); put(c+W,c+5.2,.07,.3,0,H0-1.2,BRICK);   /* brick piers either side of the gable */
-        put(c-W,c+W,.07,.9,4.9,hg,TAN); put(c-W,c-W+.5,.9,1.05,4.9,hg,BRICK); put(c+W-.5,c+W,.9,1.05,4.9,hg,BRICK);
-        const aw=3.3, ay=6.0, ah=hg-1.0-ay;   /* the arched window: a dark pane with a round top, cut in steps */
-        put(c-aw,c+aw,.9,.96,ay,ay+ah*.6,'#1f2a36'); for(let k=0;k<7;k++){ const t=(k+.5)/7, w=aw*Math.sqrt(Math.max(0,1-t*t)); put(c-w,c+w,.9,.96,ay+ah*.6+t*ah*.4,ay+ah*.6+(t+1/7)*ah*.4,'#1f2a36'); }
-        put(c-aw,c+aw,.96,1,ay,ay+ah*.6,SEE,1); put(c-.04,c+.04,.96,1.04,ay,hg-1.2,AL); put(c-aw,c+aw,.96,1.04,ay+ah*.6-.04,ay+ah*.6+.04,AL);
-        for(let k=-8;k<=8;k++) put(c+k*.55-.03,c+k*.55+.03,0,1.32,hg,hg+.45,'#1f4a86'); put(c-4.7,c+4.7,0,1.3,hg,hg+.45,BLUE); put(c-4.5,c+4.5,0,.6,hg+.45,hg+.8,BLUE);   /* standing seams */
-        put(c-5.2,c+5.2,.1,3.4,3.95,4.2,BLUE); for(let k=-9;k<=9;k++) put(c+k*.55-.025,c+k*.55+.025,.1,3.4,4.2,4.26,'#1f4a86');
-        for(const z of [-5,5]) put(c+z-.12,c+z+.12,3.1,3.34,0,3.95,BK);
-        put(c-2.4,c+2.4,.9,1.0,hg-2.4,hg-1.5,'#c0102a'); }   /* a plain red sign plate, no mark and no lettering of its own; the shop's name goes on it as on every store */
+    put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0'); for(const bx of [sm-2.6,sm-.5,sm+.5]) put(bx-.06,bx+.06,.25,.37,0,.95,BK);   /* the black bollards */
+      if(MEI){ const c=sm, hT=H0+2.4, W=4.6;   /* the Meijer entrance tower (owner's photo 2026-12-24): a square tan tower over a brick base, a blue band under a blue hipped roof, an arched window, a blue canopy either side */
+        put(c-W,c+W,.02,1.1,0,hT,TAN); put(c-W-.4,c-W,.02,1.1,0,3.2,BRICK); put(c+W,c+W+.4,.02,1.1,0,3.2,BRICK); put(c-W,c+W,1.1,1.16,0,1.4,BRICK);
+        put(c-W,c+W,1.1,1.2,hT-1.1,hT-.7,'#1f4a86');
+        for(let k=0;k<5;k++){ const w=W+.5-k*.95; put(c-w,c+w,.5+k*.12,1.7-k*.2,hT+k*.32,hT+(k+1)*.32,k%2?BLUE:'#1f4a86'); }   /* the hipped roof, in steps */
+        const aw=3.4, ay=4.5, ah=hT-1.6-ay;
+        put(c-aw,c+aw,1.1,1.16,ay,ay+ah*.55,'#1f2a36'); for(let k=0;k<7;k++){ const t=(k+.5)/7, w=aw*Math.sqrt(Math.max(0,1-t*t)); put(c-w,c+w,1.1,1.16,ay+ah*.55+k/7*ah*.45,ay+ah*.55+(k+1)/7*ah*.45,'#1f2a36'); }
+        put(c-aw,c+aw,1.16,1.2,ay,ay+ah*.55,SEE,1); for(const z of [-2.3,-1.15,0,1.15,2.3]) put(c+z-.04,c+z+.04,1.16,1.24,ay,ay+ah*.9,AL); put(c-aw,c+aw,1.16,1.24,ay+ah*.55-.04,ay+ah*.55+.04,AL);
+        put(c-W-9,c+W+9,.02,3.2,3.95,4.2,BLUE); put(c-W-9,c+W+9,.02,3.2,4.2,4.3,'#1f4a86');   /* the blue metal canopy */
+        for(const z of [-W-9,W+9,-W,W]) put(c+z-.12,c+z+.12,3.0,3.24,0,3.95,BK); }
     }
 
     for(const q of r.garages){ const go=window.GARAGE?GARAGE.openness(q.gk):0, H=2.4, rise=go*(H-.1), gw=Math.hypot(q.x1-q.x0,q.y1-q.y0)||4, ux=(q.x1-q.x0)/gw, uy=(q.y1-q.y0)/gw;      // the overhead door rolls up out of the opening
