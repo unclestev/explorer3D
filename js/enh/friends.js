@@ -40,7 +40,7 @@ function label(d,p,text){ if(d.text===text) return; d.text=text; if(d.tag){ d.ta
   const c=document.createElement('canvas'), x=c.getContext('2d'), F='700 34px system-ui, sans-serif'; x.font=F; const w=c.width=Math.ceil(x.measureText(text).width)+44, h=c.height=54; x.font=F; x.beginPath(); const r=26; x.moveTo(r,1); x.arcTo(w-1,1,w-1,h-1,r); x.arcTo(w-1,h-1,1,h-1,r); x.arcTo(1,h-1,1,1,r); x.arcTo(1,1,w-1,1,r); x.closePath(); x.fillStyle=INK[(p.id-1)%INK.length]; x.fill(); x.lineWidth=2; x.strokeStyle='rgba(255,255,255,.75)'; x.stroke(); x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(text,w/2,h/2+2);
   const t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearFilter; d.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false})); d.tag.center.set(.5,0); d.tag.renderOrder=40; d.tw=w/h; G.add(d.tag); }
 function wipe(d){ if(d.car) G.remove(d.car); if(d.man){ G.remove(d.man); try{ CROWD.free(d.rig); }catch(e){} } if(d.tag){ G.remove(d.tag); d.tag.material.map.dispose(); d.tag.material.dispose(); } }
-let was=false, n=0;
+let was=false, n=0; const mine={g:null,k:''}, last7=p=>{ const l=p.tr.last(); return l?l[7]:0; };
 function frame(dt){
   if(!M.on||!M.players.size||flying()){ if(!was) return false; was=false; for(const d of D.values()) wipe(d); D.clear(); if(G) G.visible=false; return true; }
   if(!YD.VEH||!YD.VEH.REAL) return false; if(!G){ G=new THREE.Group(); scene.add(G); } G.visible=was=true; n++;
@@ -51,17 +51,21 @@ function frame(dt){
   const put=(o,lat,lng,hdg,y)=>{ const dx=(lng-S.lng)*kx, dy=(lat-S.lat)*111320, f=dx*sb+dy*cb, r=dx*cb-dy*sb; o.position.set(r/m,(y||0)*sc,-f/m); if(hdg!=null){ o.scale.setScalar(sc); o.rotation.y=-(rad(hdg)-b); } return Math.hypot(dx,dy); };
   let i=0; for(const p of M.players.values()){ i++; let d=D.get(p.id); if(!d) D.set(p.id,d={p}); const q=p.tr.at(now); if(!q){ if(d.car) d.car.visible=false; if(d.man) d.man.visible=false; if(d.tag) d.tag.visible=false; continue; }
     const lk=JSON.stringify(p.look); if(d.lkS!==lk){ d.lkS=lk; if(d.man){ G.remove(d.man); try{ CROWD.free(d.rig); }catch(e){} } d.man=d.rig=d.lk=null; d.failed=false; }
-    const walk=q.mode===1, same=inn&&q.floor===frame.lv&&WALK.inRec(inn,q.lat,q.lng), v=walk?p.park&&{lat:p.park[0],lng:p.park[1],hdg:p.park[2],v:0,steer:0}:q.mode===0?q:null;
+    const RI=window.RIDE, rides=q.mode===5, walk=q.mode===1, same=inn&&q.floor===frame.lv&&WALK.inRec(inn,q.lat,q.lng), v=walk||rides?p.park&&{lat:p.park[0],lng:p.park[1],hdg:p.park[2],v:0,steer:0}:q.mode===0?q:null;
     /* the vehicle */
     const ck=p.car+p.col; if(d.car&&d.ck!==ck){ G.remove(d.car); d.car=null; } let far=1e9;
-    if(v&&!inn){ if(!d.car){ d.car=vehicle(p); d.ck=ck; G.add(d.car); } far=put(d.car,v.lat,v.lng,v.hdg); const g=d.car, u=g.userData; g.visible=far<FAR; if(g.visible){ if(u.real) YD.VEH.detail(g,far<(u.real.show===1?95:80)); u.spin-=v.v*dt/u.r; u.steer+=(v.steer-u.steer)*Math.min(1,dt*8); for(const w of u.wheels) w.rotation.x=u.spin; for(const w of u.fronts) w.rotation.y=-u.steer; } }
+    if(v&&!inn&&!(RI&&RI.on&&RI.of===p.id)){ if(!d.car){ d.car=vehicle(p); d.ck=ck; G.add(d.car); } far=put(d.car,v.lat,v.lng,v.hdg); const g=d.car, u=g.userData; g.visible=far<FAR; if(g.visible){ if(u.real) YD.VEH.detail(g,far<(u.real.show===1?95:80)); u.spin-=v.v*dt/u.r; u.steer+=(v.steer-u.steer)*Math.min(1,dt*8); for(const w of u.wheels) w.rotation.x=u.spin; for(const w of u.fronts) w.rotation.y=-u.steer; } }
     else if(d.car) d.car.visible=false;
     /* the person */
     const see=walk&&(q.floor>0?same:!inn), D0=Math.hypot((q.lng-S.lng)*kx,(q.lat-S.lat)*111320); if(see&&D0<FACE*2) person(d,p);
     if(d.man){ d.man.visible=see&&D0<FACE*2; if(d.man.visible){ put(d.man,q.lat,q.lng,q.hdg); const L=d.at, mv=L?Math.hypot((q.lng-L[1])*kx,(q.lat-L[0])*111320)/Math.max(dt,.001):0; d.gv+=(Math.min(7,mv)-d.gv)*Math.min(1,dt*7); if(d.gv<.06) d.gv=0; const cy=GAIT.cycle(Math.max(.3,d.gv)); d.ph=(d.ph+d.gv*dt/cy*Math.PI*2)%(Math.PI*2);
       if((d.gv||d.moved)&&(M.players.size<3||(n+i)%2===0||!d.gv)){ PEOPLE.pose(d.rig,d.gv?{phase:d.ph,gv:d.gv,cycle:cy}:{amp:0}); d.moved=d.gv>0; } } } d.at=[q.lat,q.lng];
     /* the name */
-    label(d,p,p.n+(p.gone?' …':p.away?' · away':walk&&q.floor>0&&!same?' · inside':q.mode===2?' · boat':q.mode>2?' · flying':'')); const near=D0<FAR*1.5; d.tag.visible=near; if(near){ const h=walk?(d.lk?d.lk.h:1.8)+.22:q.mode===0?/^garbage|snowplow|tractor/.test(p.car)?4:2.35:2.6; put(d.tag,q.lat,q.lng,null,h); d.tag.scale.set(tag*d.tw,tag,1); } }
+    const crew=RI?RI.crew(p.id).map(c=>c.p.n):[], tail=q.mode===0&&crew.length?' + '+crew.join(' + '):''; let lat=q.lat, lng=q.lng, hide=!!(RI&&RI.on&&RI.of===p.id&&COCKPIT.on);
+    if(rides&&RI){ const l=last7(p), me=l===M.id, w=M.players.get(l), wq=w&&w.tr.at(now), mine=me&&!RI.on, C=RI.crew(l); hide=C.length&&C[0].id!==p.id||!!(wq&&wq.mode===0)||me&&COCKPIT.on||RI.on&&RI.of===l&&COCKPIT.on; if(mine&&mode!=='walk'){ lat=S.lat; lng=S.lng; } if(C.length>1) d.all=C.map(c=>c.p.n).join(' + '); else d.all=null; }
+    label(d,p,(rides&&d.all||p.n)+tail+(p.gone?' …':p.away?' · away':walk&&q.floor>0&&!same?' · inside':q.mode===2?' · boat':rides?'':q.mode>2?' · flying':'')); const near=D0<FAR*1.5&&!hide; d.tag.visible=near; if(near){ const h=walk?(d.lk?d.lk.h:1.8)+.22:q.mode===0||rides?/^garbage|snowplow|tractor/.test(p.car)?4:2.35:2.6; put(d.tag,lat,lng,null,h); d.tag.scale.set(tag*d.tw,tag,1); } }
+  /* my own vehicle, parked, while I ride in somebody else's */
+  const o=window.RIDE&&RIDE.on&&RIDE.own; if(o){ const k=o.key+o.col; if(mine.k!==k){ if(mine.g) G.remove(mine.g); mine.g=vehicle({car:o.key,col:o.col}); mine.k=k; G.add(mine.g); } mine.g.visible=put(mine.g,o.lat,o.lng,o.hdg)<FAR; } else if(mine.g) mine.g.visible=false;
   return true; }
 FRAME_HOOKS.push(dt=>{ try{ return frame(dt); }catch(e){ if(!frame.bad){ frame.bad=true; console.warn('friends',e); } return false; } });
 window.FRIENDS={drawn:D,lookOf};

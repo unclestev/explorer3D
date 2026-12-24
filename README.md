@@ -48,6 +48,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `challenges.js` — time trials and glider challenges (only when started from 🏆)
   - `police.js` — police chases (only when Police patrols is switched on in 🏆)
   - `stick.js` — touch thumbstick for driving, walking and the jet, with its Brake / Jump button
+  - `ride.js` — riding along in a friend's vehicle: seats, getting in and out, the people you see in the cabin
   - `rooms.js` — multiplayer: private rooms, ⚙️ Friends, invite links, the "is online" pop-up (server: `rooms/`)
   - `friends.js` — draws the friends in your room: vehicles, people, names
   - `airfield.js` — what stands on an airport: hangars with sliding doors and terminals (on the real buildings), hold lines, taxiway signs, approach lights

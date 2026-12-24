@@ -1207,6 +1207,7 @@ function resume(f,park){ if(mode==='walk'||!f||!park) return false;
 /* ---------- getting out and back in ---------- */
 function getOut(){
   if(mode==='walk') return getIn();
+  if(window.RIDE&&RIDE.on) return RIDE.out();                      /* out of a friend's car (js/enh/ride.js) */
   if(mode==='jet'){ toast('Get out of the jet first (✈️)'); return; }
   if(mode==='glider'){ toast(PK.mode?'Land first (tap 🪂), then walk back to your '+vehName():'Land first (tap 🪂)',2400); return; }
   if(mode==='boat'){ toast("You can't get out on the water. Head for the shore first",2600); return; }
@@ -1229,10 +1230,18 @@ function getOut(){
   step.cam=null; step.mph=-1; dirty=true;
   toast('On foot: steer to turn · WALK to walk, press higher to run · Space jumps · C switches the view · tap 🚗 by the '+vehName()+' to get back in',4500);
 }
+/* out of a friend's car, o: {lat, lng, hdg, spots: [[right, ahead]…], park: your own vehicle, still where you left it} */
+const dryOpen=(la,ln)=>!safe('walk spot',()=>inBuilding(la,ln)||inWater(la,ln));
+function alight(o){ const h=rad(o.hdg); let at=null; for(const [r,f] of o.spots){ const p=offsetPt(o.lat,o.lng,h,r,f); if(!at) at=p; if(dryOpen(p[0],p[1])){ at=p; break; } }
+  Object.assign(PK,o.park); S.lat=at[0]; S.lng=at[1]; S.hdg=o.hdg; S.v=0; S.steer=0; S.roll=S.pitch=0; Object.assign(W,{v:0,phase:0,amp:0,run:0,near:false,jumpY:0,jumpV:0,view:null}); setMode('walk'); step.cam=null; step.mph=-1; dirty=true; }
+/* your own vehicle, far away after a ride, to where you stand */
+function bring(){ if(mode!=='walk'||!PK.mode||IN.rec) return false; const h=rad(S.hdg); for(const [r,f] of [[3.2,0],[-3.2,0],[0,6],[0,-6],[5,5],[-5,5],[7,0],[-7,0]]){ const p=offsetPt(S.lat,S.lng,h,r,f), a=offsetPt(p[0],p[1],h,0,2.6), b=offsetPt(p[0],p[1],h,0,-2.6);
+    if(![p,a,b].every(q=>dryOpen(q[0],q[1]))) continue; Object.assign(PK,{lat:p[0],lng:p[1],hdg:S.hdg}); dirty=true; toast('Your '+vehName()+' is here',1800); return true; } toast('No room for it here: go to an open spot',2400); return false; }
 function getIn(){
+  if(window.RIDE&&RIDE.take&&RIDE.take(carInfo().d)) return;
   if(IN.rec&&!inRec(IN.rec,PK.lat,PK.lng)){ toast('Walk out through a door first, then back to your '+vehName(),2600); return; }
   const c=carInfo();
-  if(c.d>reach()){ toast('Your '+vehName()+' is '+c.dist+' '+c.where+'. Walk back to it to get in',2800); return; }
+  if(c.d>reach()){ if(window.RIDE&&RIDE.far) RIDE.far(c.d); toast('Your '+vehName()+' is '+c.dist+' '+c.where+'. Walk back to it to get in',2800); return; }
   S.lat=PK.lat; S.lng=PK.lng; S.hdg=PK.hdg; S.v=0; S.steer=0; S.roll=S.pitch=0; W.jumpY=0; W.jumpV=0;
   const m=PK.mode||'car'; PK.mode=null;
   car.position.set(0,0,0);
@@ -1461,7 +1470,7 @@ function jump(){
 }
 window.WALK={spot:()=>safe('spot',spot), resume:(f,p)=>safe('resume',()=>resume(f,p)), waiting:()=>!!RES, stop:()=>{ W.v=0; W.vx=W.vy=0; W.push=0; },   /* stand still (portals.js: back from another game) */
   inStore:()=>!!(ROOM.sw&&ROOM.sw.length),storeLights:(k,on)=>flipLights(k,on),step:(dt,st,gas,now,fin,tot)=>{ try{ walkStep(dt,st,gas,now,fin,tot); }catch(e){ console.warn('walk',e); renderer.render(scene,camera); } },
-  parked:()=>PK.mode, getOut:()=>safe('walk',getOut), toggle:()=>safe('walk',getOut), jump:()=>safe('jump',jump), pace:v=>{ if(v){ PACE=v==='real'?'real':'quick'; try{ localStorage.setItem('ydPace',PACE); }catch(e){} } return PACE; }, view:()=>safe('view',view), setView:v=>safe('view',()=>setView(v)), firstPerson:()=>wantFirst(), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
+  parked:()=>PK.mode, getOut:()=>safe('walk',getOut), alight:o=>safe('alight',()=>alight(o)), bring:()=>safe('bring',bring), toggle:()=>safe('walk',getOut), jump:()=>safe('jump',jump), pace:v=>{ if(v){ PACE=v==='real'?'real':'quick'; try{ localStorage.setItem('ydPace',PACE); }catch(e){} } return PACE; }, view:()=>safe('view',view), setView:v=>safe('view',()=>setView(v)), firstPerson:()=>wantFirst(), state:W, person, parkedAt:PK,   /* toggle: the F key (js/enh/controls.js) */
   insideId:()=>IN.rec?IN.rec.id:null, inside:IN, peek:PEEK, roomTick:dt=>safe('room',()=>roomTick(dt)),
   perf:PERF, camx:CAMX, fpv:FPV, nearOn, nearOff, dims:()=>ROOM.dimM, eyeHeight:()=>eyeH(),
   gym:()=>{ const r=IN.rec; if(!(r&&r.gym&&ROOM.spk&&ROOM.r&&ROOM.r.key===r.key&&inRec(r,S.lat,S.lng))) return null; const q=loc(r,S.lat,S.lng); return {key:r.key,spk:ROOM.spk,x:q[0],y:q[1],hdg:(typeof S.camB==='number'?S.camB:S.hdg)}; },   /* the gym you stand in and where its speakers hang (js/enh/gymaudio.js) */

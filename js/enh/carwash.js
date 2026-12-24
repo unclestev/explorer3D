@@ -145,7 +145,7 @@ function gate(lat,lng,nLat,nLng,ahead){
 /* ---------- riding through ---------- */
 const STAGES=[[0,.1,'Pre-soak','#6aa8ff'],[.1,.27,'Soap and foam','#ff7ac8'],[.27,.52,'Brushes','#ffd23a'],[.52,.66,'Rinse','#5ad1ff'],[.66,.78,'Triple foam shine','#c58aff'],[.78,.94,'Dryers','#e8f1ff'],[.94,1.01,'All done','#4ade80']];
 const stageAt=f=>{ for(const s of STAGES) if(f>=s[0]&&f<s[1]) return s; return STAGES[STAGES.length-1]; };
-function eligible(){ if(off||mode!=='car'||(window.IGN&&!IGN.drive())) return null; if(W.ride) return null;
+function eligible(){ if(off||window.RIDE&&RIDE.on||mode!=='car'||(window.IGN&&!IGN.drive())) return null; if(W.ride) return null;
   for(const s of nearSites(S.lat,S.lng,24)){ if(s.kind!=='tunnel') continue;
     for(const e of [(window.DRIVETHRU&&DRIVETHRU.washDir(s))||s.e0||1]){ const f=frame(s,e,S.lat,S.lng), h=S.hdg*RAD, d=Math.sin(h)*f.ux+Math.cos(h)*f.uy;
       if(f.t>-20&&f.t<s.o.L*.3&&Math.abs(f.w)<4.5&&d>.8&&(S.v||0)>-.1) return {s,e,f}; } }

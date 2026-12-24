@@ -15,6 +15,7 @@ function put(k,v){
 }
 function where(){
   if(typeof S==='undefined') return null;
+  if(window.RIDE&&RIDE.on) return RIDE.saved();                     /* in a friend's car (js/enh/ride.js) */
   const P=window.WALK&&WALK.parkedAt;
   if(mode==='walk'&&P&&isFinite(P.lat)&&isFinite(P.lng)){ const p={lng:P.lng,lat:P.lat,hdg:((P.hdg%360)+360)%360}, f=WALK.spot&&WALK.spot(); if(f&&[f.lng,f.lat,f.hdg].every(Number.isFinite)) p.foot=f; return p; }
   const p={lng:S.lng,lat:S.lat,hdg:((S.hdg%360)+360)%360}; if(mode==='boat') p.boat=1; return p;

@@ -37,7 +37,7 @@ function track(){ const L=[]; let off=null, gap=120, lastAt=0, lag=0, seen=0;
       const q=o(a), s=Math.min(.5,(t-a[0])/1000), c=q.mode===0||q.mode===2?1:0, m=q.v*s*c, h=rad(q.hdg); q.lat+=Math.cos(h)*m/111320; q.lng+=Math.sin(h)*m/(111320*Math.cos(rad(q.lat))); if(t-a[0]>700) q.v=0; return q; } }; }
 
 const P=new Map();                                          /* id -> {id, n, car, col, look, park, away, tr} */
-const M=window.MULTI={get on(){ return !!code; },get code(){ return code; },get state(){ return state; },players:P,SERVER,enter,leave,goTo,track,clean,settings:open};
+const M=window.MULTI={get on(){ return !!code; },get code(){ return code; },get state(){ return state; },get id(){ return id; },nudge:()=>{ lastT=0; lastS=''; pump.h=0; },players:P,SERVER,enter,leave,goTo,track,clean,settings:open};
 let code=null, state='off', sock=null, tries=0, timer=0, me='', heard=0, lastS='', lastT=0, why='', id=0;
 if(!SERVER||typeof WebSocket==='undefined'){ hideTab(); return; }
 function hideTab(){ const g=document.querySelector('#settings .setGrp[data-tab="Friends"]'), b=document.querySelector('#setTabs button[data-tab="Friends"]'); if(b){ if(b.classList.contains('on')&&b.parentNode.firstChild!==b) b.parentNode.firstChild.click(); b.remove(); } if(g) g.remove(); }
@@ -47,15 +47,15 @@ const MODE={car:0,tractor:0,walk:1,boat:2,glider:3,jet:4};
 
 /* ---------- what I send ---------- */
 let nick=ls('ydMpName')||''; if(!nick) nick='Driver '+(10+crypto.getRandomValues(new Uint8Array(1))[0]%90);
-function hello(){ const K=window.PEOPLE&&PEOPLE.look?PEOPLE.look():{}, w=mode==='walk'&&window.WALK&&WALK.parkedAt, r6=v=>Math.round(v*1e6)/1e6;
-  return JSON.stringify({t:'h',n:nick,car:typeof CARKEY==='string'?CARKEY:'explorer',col:CARSPEC.paint,away:document.hidden,
+function hello(){ const K=window.PEOPLE&&PEOPLE.look?PEOPLE.look():{}, o=window.RIDE&&RIDE.on&&RIDE.own, w=o||mode==='walk'&&window.WALK&&WALK.parkedAt, r6=v=>Math.round(v*1e6)/1e6;
+  return JSON.stringify({t:'h',n:nick,car:o?o.key:typeof CARKEY==='string'?CARKEY:'explorer',col:o?o.col:CARSPEC.paint,away:document.hidden,
     look:{fem:K.model==='female',h:K.height,skin:K.skin,hair:K.hair,top:K.top,jeans:K.pants,st:K.hairStyle,beard:K.beard,hat:K.hat,hatC:K.hatC,gl:K.glasses},
     park:w&&isFinite(w.lat)&&isFinite(w.lng)?[r6(w.lat),r6(w.lng),Math.round(w.hdg||0)]:null}); }
 let floor=0, floorT=0;
 function myFloor(now){ if(now-floorT<300) return floor; floorT=now; const f=mode==='walk'&&window.WALK&&WALK.spot&&WALK.spot(); return floor=f&&f.in?(f.lvl?2:1):0; }
-function where(now){ const md=MODE[mode]===undefined?0:MODE[mode], r=(v,n)=>Math.round(v*n)/n; return [r(S.lat,1e7),r(S.lng,1e7),r(((S.hdg%360)+360)%360,10),r(md===1?0:S.v||0,100),r(Math.max(-1,Math.min(1,S.steer||0)),100),md,myFloor(now)]; }
+function where(now){ const md=MODE[mode]===undefined?0:MODE[mode], r=(v,n)=>Math.round(v*n)/n; if(window.RIDE&&RIDE.on) return [r(S.lat,1e7),r(S.lng,1e7),r(((S.hdg%360)+360)%360,10),RIDE.seat,0,5,RIDE.of]; return [r(S.lat,1e7),r(S.lng,1e7),r(((S.hdg%360)+360)%360,10),r(md===1?0:S.v||0,100),r(Math.max(-1,Math.min(1,S.steer||0)),100),md,myFloor(now)]; }
 /* how often: 10 a second with a friend near, less from further off, hardly ever while standing still, never when alone */
-function every(now){ let d=1e9; for(const p of P.values()){ const q=p.tr.last(); if(q) d=Math.min(d,dist(q[1],q[2])); else d=0; } return d<500?95:d<2000?240:950; }
+function every(now){ if(window.RIDE&&RIDE.on) return 1000; let d=1e9; for(const p of P.values()){ const q=p.tr.last(); if(q) d=Math.min(d,dist(q[1],q[2])); else d=0; } return d<500?95:d<2000?240:950; }
 const dist=(la,ln)=>Math.hypot((la-S.lat)*111320,(ln-S.lng)*111320*Math.cos(rad(S.lat)));
 function pump(){ if(!sock||sock.readyState!==1||!id||typeof S==='undefined') return; const now=performance.now();
   if(now-pump.h>700||!me){ pump.h=now; const h=hello(); if(h!==me){ me=h; sock.send(h); lastT=0; } }
@@ -117,7 +117,7 @@ function card(o){ clearTimeout(cardT); box.textContent=''; box.classList.toggle(
 function crumb(p,q){ if(q[6]!==0){ return; } const T=p.path||(p.path=[]), l=T[T.length-1], d=l?away(l,q):9; if(d>60) T.length=0; if(d>3){ T.push([q[1],q[2]]); if(T.length>14) T.shift(); } }
 const away=(l,q)=>Math.hypot((q[1]-l[0])*111320,(q[2]-l[1])*111320*Math.cos(rad(q[1])));
 function behind(p,q){ if(q[6]!==0||!p.path) return null; for(let i=p.path.length-1;i>0;i--){ const d=away(p.path[i],q); if(d>=10&&d<=40){ const c=p.path[i], n=p.path[i+1]||[q[1],q[2]]; return {lat:c[0],lng:c[1],hdg:(Math.atan2((n[1]-c[1])*Math.cos(rad(c[0])),n[0]-c[0])*180/Math.PI+360)%360}; } } return null; }
-function goTo(i){ const p=P.get(i), q=p&&p.tr.last(); if(!q){ say('No word from '+(p?p.n:'them')+' yet'); return; } const x=$('setX'); if(x) x.click(); if(q[6]>2) say(p.n+' is in the air: going to the road below',2500);
+function goTo(i){ const p=P.get(i), q=p&&p.tr.last(); if(!q){ say('No word from '+(p?p.n:'them')+' yet'); return; } const x=$('setX'); if(x) x.click(); if(q[6]>2&&q[6]!==5) say(p.n+' is in the air: going to the road below',2500);
   const to=q[7]>0&&p.park?p.park:[q[1],q[2]], b=behind(p,q); YD.teleport(b?Object.assign(b,{name:'Near '+p.n}):{lat:to[0],lng:to[1],name:'Near '+p.n,back:16}); }
 
 /* ---------- ⚙️ Friends, and the button that shows you are in a room ---------- */
@@ -131,7 +131,7 @@ function show(){ const n=P.size; chip.style.display=code?'':'none'; chip.textCon
 function list(force){ const L=$('mpList'); if(!L||!code) return; const now=performance.now();
   if(force||L.childElementCount!==P.size){ L.textContent=''; for(const p of P.values()){ const r=document.createElement('div'); r.className='mpP'; const a=document.createElement('span'), b=document.createElement('button'); b.textContent='Go to'; b.addEventListener('click',e=>{ e.stopPropagation(); goTo(p.id); }); r.append(a,b); r.dataset.id=p.id; L.append(r); } }
   for(const r of L.children){ const p=P.get(+r.dataset.id); if(!p) continue; const q=p.tr.last(), c=(typeof CARS!=='undefined'&&CARS[p.car]||{}).name||'car', d=q?dist(q[1],q[2]):0;
-    r.firstChild.textContent=p.n+' · '+(p.gone?'connection lost':p.away?'away':q&&q[6]===1?'on foot':q&&q[6]===2?'in the boat':q&&q[6]>2?'flying':c)+(q?' · '+(d<30?'next to you':far(d)):''); } }
+    r.firstChild.textContent=p.n+' · '+(p.gone?'connection lost':p.away?'away':q&&q[6]===1?'on foot':q&&q[6]===2?'in the boat':q&&q[6]===5?'riding along':q&&q[6]>2?'flying':c)+(q?' · '+(d<30?'next to you':far(d)):''); } }
 const nm=$('mpName'); nm.value=nick; nm.addEventListener('change',()=>{ const v=nm.value.replace(/\s+/g,' ').trim().slice(0,16); if(v){ nick=v; ls('ydMpName',v); me=''; } nm.value=nick; });
 const fresh=()=>enter(rnd(8));
 $('mpOn').addEventListener('click',e=>{ e.stopPropagation(); if(code) leave(); else { const L=rooms(); if(L[0]) enter(L[0]); else fresh(); } });

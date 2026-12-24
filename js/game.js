@@ -567,6 +567,7 @@ function loadPhoto(key){
 // are in water"): only while the car is in the water; picking any car (or the same one) takes you back out of it
 let BOATPICK=false;
 function pickBoat(){
+  if(window.RIDE&&RIDE.no()) return;
   if(mode==='boat') return;
   if(mode!=='car'&&mode!=='tractor'){ toast('🚤 Get in your vehicle and drive into the water first',2600); return; }
   if(!S.inWater){ toast('🚤 The boat is for the water: drive into a lake or river, then pick it',3000); return; }
@@ -582,6 +583,7 @@ function pickSled(){
   setCar('snowmobile'); toast('🛷 Snowmobile · thumb throttle on the gas · lean into the turns · it grinds on bare pavement',3600);
 }
 function setCar(key){
+  if(window.RIDE&&RIDE.no()) return;                             /* riding in a friend's car (js/enh/ride.js) */
   if(!CARS[key]) return;
   if(mode==='boat'||BOATPICK){ BOATPICK=false; if(mode==='boat') setMode(CARS[key].tractor?'tractor':'car'); if(S.inWater) toast('🌊 Back in the '+(CARS[key].tractor?'tractor':'car')+': wade to the shore',2400); }
   if(key===CARKEY&&PHOTO.key===key) return;
@@ -1532,6 +1534,7 @@ function nearestLift(){
   return arrow+' '+dist;
 }
 function toggleGlider(){
+  if(window.RIDE&&RIDE.no()) return;
   if(mode==='jet'){ toast('Get out of the jet first (✈️)'); return; }
   if(mode==='glider'){ if(G.phase!=='land'){ G.phase='land'; toast('Landing: straight down'); } return; }
   Object.assign(G,{alt:0,air:11,bank:0,vs:0,lift:0,phase:'launch',t:0,from:mode});   // from: 'walk' lands you back on foot
@@ -1664,6 +1667,7 @@ function stepPart(now,dt,fin,tot){
   if(mode==='jet'&&window.JET){ if(fin) JET.step(tot,now,{WH,kS,tSteer,tGas}); return; }
   if(mode==='walk'&&window.WALK){ WALK.step(dt,st,gas,now,fin,tot); return; }   // on foot (js/enh/walk.js)
 
+  const RD=!!(window.RIDE&&RIDE.on); if(RD){ gas=0; st=0; wBrake=0; }   /* a passenger (js/enh/ride.js): the driver's messages move the car */
   // longitudinal
   let a=0, braking=false;
   const tractor=(mode==='tractor'), pw=tractor?TRACTOR:1, vmax=MAXV*pw, sled=mode==='car'&&!!CARSPEC.sled, bw=REAL&&!boat?HANDLING.brakeK(SPEEDUP):1, bk=(sled?.45:1)*bw;   // a snowmobile's one disc brake on the track: about half a car's stopping. bw: real braking for how fast the world goes past
@@ -1779,12 +1783,12 @@ function stepPart(now,dt,fin,tot){
   else S.slip=TY&&Math.abs(TY.vy)>.02?-Math.atan(TY.vy/(Math.abs(S.v)>.01?S.v:.01)):0;      // a sliding car goes one way and points another
 
   // move, with collision against buildings & water
-  const side=TY?TY.vy:0, dm=(S.v<0?-1:1)*Math.hypot(S.v,side)*dt*SPEEDUP, h=rad(S.hdg)-(S.slip||0);                  // a sliding snowmobile goes where it's heading less its slide
+  const side=TY?TY.vy:0, dm=RD?0:(S.v<0?-1:1)*Math.hypot(S.v,side)*dt*SPEEDUP, h=rad(S.hdg)-(S.slip||0);                  // a sliding snowmobile goes where it's heading less its slide
   let nLat=S.lat+Math.cos(h)*dm/111320, nLng=S.lng+Math.sin(h)*dm/(111320*Math.cos(rad(S.lat)));
   let blocked=false, inBuilding=false; const CKP=!!(window.COCKPIT&&COCKPIT.on), QG=QGEO();   // QG: answer from the map data, not the screen   // cockpit view (js/enh/cockpit.js): the car is under the camera, off screen
   // realistic driving: buildings, trees and traffic are solid. The car is drawn larger than life (EXAG), so its nose is too.
-  const SOLID=REAL&&(mode==='car'||mode==='tractor'), NOSE=(mode==='tractor'?3.6:2.4)*(SOLID?Math.max(1,EXAG*.85):1);
-  if(Math.hypot(S.v,side)>(SOLID?.05:.5) && styleReady && blockIds.length){
+  const SOLID=REAL&&!RD&&(mode==='car'||mode==='tractor'), NOSE=(mode==='tractor'?3.6:2.4)*(SOLID?Math.max(1,EXAG*.85):1);
+  if(!RD && Math.hypot(S.v,side)>(SOLID?.05:.5) && styleReady && blockIds.length){
     const ahead=[nLng+Math.sin(h)*NOSE/(111320*Math.cos(rad(S.lat)))*Math.sign(S.v), nLat+Math.cos(h)*NOSE/111320*Math.sign(S.v)];
     // garages (js/enh/garage.js): through an open door and around inside one, its walls rule instead of the house's
     let gg=mode==='car'&&window.WASH?WASH.gate(S.lat,S.lng,nLat,nLng,ahead):null;           // car washes (js/enh/carwash.js): the lane through a tunnel
@@ -1826,7 +1830,7 @@ function stepPart(now,dt,fin,tot){
     if(!inAny(landCache.water,bLng,bLat)){ blocked=true; S.v=-Math.sign(S.v)*Math.min(Math.abs(S.v)*.2,1.5);
       if(!(step.shoreT>performance.now())){ step.shoreT=performance.now()+6000; toast('🏝️ Shore ahead: pick a car (or the tractor) in ⚙️ Car to drive on land',3500); } } }
   smashing=inBuilding||step.crashT>0;
-  if(!blocked){ S.lat=nLat; S.lng=nLng; }
+  if(RD) RIDE.place(dt); else if(!blocked){ S.lat=nLat; S.lng=nLng; }
   S.dist+=S.v*dt; step.dm+=dm;
   if(!fin) return;                                               // more slices of this frame to come: nothing to draw yet
   dt=tot;

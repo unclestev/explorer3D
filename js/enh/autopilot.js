@@ -9,7 +9,7 @@ let B=6;                                        // planned braking, game m/s^2: 
 const full=()=>28*(REAL?HANDLING.brakeK(SPEEDUP):1);                // full brakes on dry road (js/game.js)
 const press=()=>.8*Math.min(1,grip()+.15);                          // the hardest it presses the brake: just short of a skid
 const setB=()=>{ B=Math.min(6,.85*press()*full()*grip()); };
-const CAN=()=>mode==='car'||mode==='tractor';
+const CAN=()=>(mode==='car'||mode==='tractor')&&!(window.RIDE&&RIDE.on);
 const A={on:false,i:0,route:null,oxAt:null,ctl:null,stops:[],passed:new Set(),waitT:0,lastTarget:0,
   lane:1.6,laneT:0,off:0,pass:0,passCar:null,blockT:0,why:'',sig:0,sigEnd:0,sigDone:-1,sigT:0};
 

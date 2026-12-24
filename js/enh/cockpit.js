@@ -3727,7 +3727,7 @@ CK.view=function(dt){
   if(W!==CK.W||H!==CK.H){ CK.W=W; CK.H=H; renderer.setSize(W,H,false); }
   // glance left / right with Q / E (held), on top of a drag on the screen
   const KH=id=>!!(window.CTRL&&CTRL.held(id)), kl=(KH('lookL')?-1:0)+(KH('lookR')?1:0); CK.look+=(kl*80-CK.look)*Math.min(1,dt*7);
-  const yaw=clamp(LOOK.yaw,-140,140)+CK.look+(P.yaw0||0), yr=yaw*DEG;   /* yaw0: a car's resting gaze, turned a little toward the windshield's middle */
+  const yaw=clamp(LOOK.yaw,-140,140)+CK.look+(CK.seat?0:P.yaw0||0), yr=yaw*DEG;   /* yaw0: a car's resting gaze, turned a little toward the windshield's middle */
   S.camB=((S.hdg+yaw)%360+360)%360;
   const want=P.pitch+LOOK.pitch*.6, pitch=clamp(want,50,85);
   /* Cockpit view only. The saved fov is the vertical field. On a wide phone that opens the
@@ -3763,7 +3763,8 @@ CK.view=function(dt){
   const H0=CK.head||(CK.head={x:0,z:0,vx:0,vz:0});
   const calm=window.CALM?0:1, tx=clamp(-lat/9.8,-1,1)*.045*calm, tz=clamp(-lon/9.8,-1.2,1.2)*.05*calm;
   for(let i=0,n=Math.max(1,Math.ceil(dt/.05-1e-6)),d=dt/n;i<n;i++){ H0.vx+=((tx-H0.x)*60-H0.vx*11)*d; H0.vz+=((tz-H0.z)*60-H0.vz*11)*d; H0.x+=H0.vx*d; H0.z+=H0.vz*d; }   // (a slow frame in slices: the spring would fly apart)
-  const ex=P.eye[0]+.1*Math.sin(yr)+H0.x, ez=P.eye[2]+.1*(1-Math.cos(yr))-H0.z, eh=P.eye[1]+(S.by||0)*.5-Math.abs(H0.z)*.15;
+  const ST=CK.seat||[0,0,0];                                        /* a passenger's seat (js/enh/ride.js), from the driver's eye */
+  const ex=P.eye[0]+ST[0]+.1*Math.sin(yr)+H0.x, ez=P.eye[2]+ST[2]+.1*(1-Math.cos(yr))-H0.z, eh=P.eye[1]+ST[1]+(S.by||0)*.5-Math.abs(H0.z)*.15;
   /* the Scooper (jjcodesnow 2026-12-23: "look like a garbage truck inside, the size of a garbage truck"): it sits in the garbage cab, but its real driver's seat is 4.25 m ahead of the car's centre,
      so the world is seen from there while the cab is drawn as it always is (the cab's own camera below keeps using ex, eh, ez) */
   const WO=(typeof CARKEY!=='undefined'&&CARKEY==='garbagetruck')?SCOOPER_SEAT:[0,0,0], exW=ex+WO[0], ezW=ez+WO[2], ehW=eh+WO[1];

@@ -115,9 +115,9 @@ const SEAT={ explorer:[.5,-.33], explorerxlt:[.5,-.33], explorerphoto:[.38,-.08]
   javelin3d2:[.38,.05], muscle70:[.38,.05], modely:[.37,.14], modelx:[.54,-.25], timemachine:[.4,.02], expedition:[.42,-.03], snowplow:[.42,-.03], garbage:[.74,-.17], garbage2:[.74,-.17], garbagetruck:[.74,-.17], golfcart:[.38,.05] };
 const meshes=G=>{ let n=0; G.traverse(o=>{ if(o.isMesh) n++; }); return n; }, mine=o=>{ for(;o;o=o.parent) if(o===H.car) return true; return false; };
 function clearCar(){ free(H.car); H.car=null; H.cab=null; }
-function inCar(){ hideFp(); for(const m of MESH.values()) m.visible=false; const K=window.COCKPIT, cab=K&&K.cab; if(!cab||!cab.G) return false; hookTap();
+function inCar(){ hideFp(); for(const m of MESH.values()) m.visible=false; const K=window.COCKPIT, cab=K&&K.cab; if(!cab||!cab.G) return false; hookTap(); { const t=!!(window.RIDE&&RIDE.taken&&RIDE.taken()); if(t!==!!H.sat){ H.sat=t; H.re=true; } }   /* somebody sits there: you keep hold of your bag */
   if(cab===H.cab&&!H.re){ if((H.tk++)%30) return false; const k=meshes(cab.G)-(H.car?meshes(H.car):0); if(k===H.mn) return false; }   /* the cabin's own file came in: feel for the holders again */
-  clearCar(); H.cab=cab; H.re=false; H.mn=meshes(cab.G); const hl=HOLDERS[cab.key]||[], s=SEAT[cab.key], q=C.inCar(H.list,hl.length,!!s), G=new THREE.Group(); G.name='carried';
+  clearCar(); H.cab=cab; H.re=false; H.mn=meshes(cab.G); const hl=HOLDERS[cab.key]||[], s=H.sat?null:SEAT[cab.key], q=C.inCar(H.list,hl.length,!!s), G=new THREE.Group(); G.name='carried';
   const put=(m,x,y,z,ry,tap)=>{ m.position.set(x,y,z); m.rotation.y=ry; m.userData.tap=tap; m.traverse(o=>{ if(o.isMesh) o.renderOrder=/clear/.test(o.name)?6:4; }); G.add(m); };
   q.holders.forEach((it,i)=>{ const [x,z,d]=hl[i]; put(SHOPFIT.item(it),x,well(cab,x,z)-d,z,.5,it); });
   const two=q.carrier.length&&q.bag.length, seat=(m,dx,ry,up)=>{ const x=s[0]+dx, y0=cab.P.eye[1]-.1, a=well(cab,x,s[1]-.08,undefined,y0), b=well(cab,x,s[1]+.08,undefined,y0), t=clamp(Math.atan2(a-b,.16),-.05,.24), h=Math.max((a+b)/2,well(cab,x,s[1],undefined,y0)); put(m,x,h+(up||0),s[1],ry,'list'); m.rotation.order='XYZ'; m.rotation.x=t; };   /* it leans back with the cushion */

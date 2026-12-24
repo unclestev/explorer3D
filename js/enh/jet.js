@@ -60,6 +60,7 @@ shadow.renderOrder=-1; camera.add(shadow); shadow.visible=false;
 
 /* ---------- in and out ---------- */
 function toggle(){
+  if(window.RIDE&&RIDE.no()) return;
   if(mode==='jet'){
     if(J.phase==='ground'&&J.v<4) return leave();
     if(performance.now()-J.exitAsk<3500) return leave();

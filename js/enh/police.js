@@ -12,7 +12,7 @@ const T={trail:[],len:0,chase:null,group:null,coolUntil:0};   // no new chase fo
 
 // breadcrumb of where you've driven (last ~900 m), newest last
 onTick(100,function policeTrail(){
-  if(!(mode==='car'||mode==='tractor')){ T.trail.length=0; return; }
+  if(!(mode==='car'||mode==='tractor')||window.RIDE&&RIDE.on){ T.trail.length=0; return; }
   const x=S.lng*MLNG, y=S.lat*MLAT, a=T.trail[T.trail.length-1];
   if(a&&Math.hypot(x-a[0],y-a[1])>200) T.trail.length=0;           // a jump: start fresh
   if(!a||Math.hypot(x-a[0],y-a[1])>3) T.trail.push([x,y]);
