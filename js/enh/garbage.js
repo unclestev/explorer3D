@@ -200,8 +200,19 @@
     update(dt); place(); wasRest=!G.active&&!busy()&&!G.load&&!bits.some(b=>b.on); return true;
   }
 
+  /* Cockpit view (jjcodesnow 2026-12-23: "let me see the bucket, the cans dumping and the arches on the side"): the Expedition seat sits
+     behind the Scooper's real cab, so the truck's own body (node Truck + Windows) would be a wall in front of you. Seen from the seat only the
+     bucket, arches, rams and claws are drawn, where they always are, and the cabin goes over them. G.seeOut() tells game.js placePhoto to keep the model. */
+  let ckHid=false;
+  G.seeOut=()=>here()&&!!window.COCKPIT&&!!COCKPIT.on;
+  function seat(){
+    const M=typeof MODELS!=='undefined'&&MODELS.garbagetruck; const root=M&&M.g&&M.g.children[0]; if(!root) return false;
+    const want=G.seeOut(); if(want===ckHid) return false; ckHid=want;
+    for(const n of ['Truck','Windows']){ const o=root.getObjectByName(n); if(o) o.visible=!want; }
+    return true;
+  }
   (window.YD&&YD.onReady?YD.onReady:fn=>fn())(function(){
-    try{ build(); FRAME_HOOKS.push(frame);
+    try{ build(); FRAME_HOOKS.push(frame); FRAME_HOOKS.push(seat);
       const prev=window.onCarChange; window.onCarChange=function(){ try{ if(!here()&&setup()) G.reset(); G.active=G.active&&here(); }catch(e){} if(typeof prev==='function') return prev.apply(this,arguments); };
     }catch(e){ console.warn('garbage route',e); }
   });
