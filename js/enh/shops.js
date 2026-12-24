@@ -278,7 +278,7 @@ function take(){ if(!X||X.my.st!=='ready') return false; const s=X.my.spot; if(X
 /* ---------- plugged in ---------- */
 PLAY.register({
   step(dt,rec,me){ const c=window.INTERIOR&&INTERIOR.cur(), P=c&&c.P; if(X&&(!P||X.P!==P)) close(); if(!X&&P&&P.shop&&P.shop.root&&window.PEOPLE&&PEOPLE.act) open(P);
-    if(!X) return null; if(!me||!rec||rec.key!==X.P.rec.key){ X.me=null; if(X.my.st==='menu') cancel(); if(!X.flow&&FLOWS.seat) FLOWS.seat.left(); return null; } return mine(dt,me,rec); },
+    if(!X) return null; if(!me||!rec||rec.key!==X.P.rec.key){ X.me=null; if(X.my.st==='menu') cancel(); if(!X.flow&&FLOWS.seat) FLOWS.seat.left(); return null; } const r=mine(dt,me,rec), w=X&&X.mw; if(r&&w&&w.seat){ r.seat=true; r.on=w.set||w.table||null; } return r; },
   act(){ if(!X) return false; if(MN.on){ const e=MN.cells[MN.i]; if(e) e.click(); return true; } if(X.flow) return X.flow.act(); const T=FLOWS.seat; if(T&&T.sitting()) return T.act(); if(X.my.st==='ready'&&X.me&&hyp(X.G.pick[X.my.spot][0]-X.me.u,X.G.pick[X.my.spot][1]-X.me.v)<1.6) return take(); if(X.cash&&X.cash.with==='me'&&!X.my.st) return startOrder(); return T?T.act():false; },
   locked:()=>!!X&&(X.my.st==='menu'||!!X.flow&&X.flow.locked()||!X.flow&&!!FLOWS.seat&&FLOWS.seat.sitting()),
   drop:close, leave:close,

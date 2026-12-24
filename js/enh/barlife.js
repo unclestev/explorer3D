@@ -16,7 +16,7 @@ const show=m=>{ m.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; }); X.root.a
 const food=i=>!!i.m.plate, glassy=i=>i.hold==='glass', here=i=>{ i.here=true; if(G.pal) i.pal=G.pal; return i; };
 
 /* ---------- what stands in front of somebody ---------- w = {seat, on: [items], item: the one in the hand, set: the shapes} */
-const lay=w=>{ kill(w.set); w.set=null; if(!w.on||!w.on.length||!w.seat) return; const g=new THREE.Group(); let d=0, f=0; for(const it of w.on){ const p=spotOf(w.seat,food(it),food(it)?f++:d++); if(w.item===it&&!food(it)) continue; it.up=w.item===it; const m=SHOPFIT.item(it); m.position.set(p[0],p[2],-p[1]); m.rotation.y=p[3]; g.add(m); } w.set=show(g); };
+const lay=w=>{ kill(w.set); w.set=null; if(!w.on||!w.on.length||!w.seat) return; const g=new THREE.Group(); let d=0, f=0; for(const it of w.on){ const p=spotOf(w.seat,food(it),food(it)?f++:d++); if(w.item===it&&!food(it)) continue; it.up=w.item===it; const m=SHOPFIT.item(it); m.position.set(p[0],p[2],-p[1]); m.rotation.y=p[3]; m.userData.it=it; g.add(m); } w.set=show(g); };
 /* drinks to the right of the middle, food to the left: [u, v, y, turn] */
 function spotOf(s,isFood,i){ const z=clamp(hyp(s.t[0]-s.u,s.t[1]-s.v),.43,.5), r=isFood?-.11-.25*i:.13+.1*i, f=z+(isFood?.03:i*.05), [a,b]=s.d; if(G.dine) return tableSpot(s,isFood,i); return [s.u+a*f+b*r,s.v+b*f-a*r,s.t[2]+.003,Math.atan2(-a,b)]; }
 /* at a table: the plate right in front of you, a second one to the left of it, glasses up on the right */
@@ -141,7 +141,7 @@ function bagOff(w){ if(!w.go.length) return; CARRY.add(w.go); w.go=[]; kill(w.go
 /* on your stool: you stay where you are, look round with the steering, and see from sitting height */
 function seated(dt,me,rec){ const w=X.mw, s=w.seat, W=WALK.state, H=window.CTRL&&CTRL.held; w.k=clamp(w.k+(w.up?-dt:dt)/.75,0,1); const k=ease(w.k), out=w.up?w.out||[s.u,G.cv-1.0]:w.from, u=mix(out[0],s.u,k), v=mix(out[1],s.v,k), p=toMap(X.P,u,v), r=rec;
   S.lng=r.cx+p[0]/r.kx; S.lat=r.cy+p[1]/r.ky; if(!w.up&&w.k<1) S.hdg=(w.h0+(((w.h1-w.h0)%360+540)%360-180)*k+360)%360; me.x=p[0]; me.y=p[1]; X.me.u=u; X.me.v=v;
-  if(H&&X.my.st!=='menu'&&w.k===1){ const t=(H('steerR')?1:0)-(H('steerL')?1:0), q=(H('gas')?1:0)-(H('brake')?1:0); if(t) LOOK.yaw=clamp(LOOK.yaw+t*75*dt,-120,120); if(q) LOOK.pitch=clamp(LOOK.pitch+q*60*dt,-70,60); if(t||q) dirty=true; } if(!w.up&&w.k<1) LOOK.pitch=mix(LOOK.pitch,-24,k*.3);
+  if(H&&X.my.st!=='menu'&&w.k===1){ const t=(H('steerR')?1:0)-(H('steerL')?1:0), q=(H('gas')?1:0)-(H('brake')?1:0); if(t) LOOK.yaw=clamp(LOOK.yaw+t*75*dt,-120,120); if(q) LOOK.pitch=clamp(LOOK.pitch+q*60*dt,-70,60); if(t||q) dirty=true; } if(!w.up&&w.k<1) LOOK.pitch=mix(LOOK.pitch,s.t?innerWidth<innerHeight*.75?-46:-32:-24,k*.3) /* at a table: your plate clear of the keys at the bottom */;
   const h=PEOPLE.eye()/.93; W.sitY=-(h*.515-s.h)*k; W.sit={sit:k,seat:s.h,foot:s.foot,gv:0,lean:.05*k}; if(w.k<1) dirty=true;
   if(w.up&&w.k<=0) standing(); }
 function standing(){ const w=X.mw, W=WALK.state; if(w.seat){ if(w.set) X.left.push({m:w.set,s:w.seat,u:w.seat.u,v:w.seat.v,bar:!!w.seat.bar}); w.seat.by=null; } w.set=null; w.seat=null; w.on=[]; w.item=null; w.up=false; W.sitY=0; W.sit=null; W.posed=true; if(X.my.st==='sit') X.my.st=''; dirty=true; }
@@ -157,8 +157,8 @@ const low=it=>it.m.n.toLowerCase(), up=(w,f)=>w.on.find(i=>food(i)===f&&i.left>.
 function sip(it){ if(!X||!X.mw.seat||X.mw.k<1||X.mw.item) return false; const w=X.mw; it=it||w.last&&w.last.left>.03&&w.last||up(w,false)||up(w,true); if(!it) return false; if(!CARRY.taste(it,food(it),()=>{ w.item=null; if(X&&X.mw===w){ if(it.left<.04){ it.left=0; toast('That was the last of your '+low(it)+'.',2200); } lay(w); } })) return false; w.last=it; w.item=it; lay(w); return true; }
 function mine(dt,me,rec){ const my=X.my, w=X.mw; if(w.seat) seated(dt,me,rec); CARRY.table(!!w.seat);
   if(my.st==='menu'){ K.keysTick(); return {hud:'',buttons:[]}; }
-  if(w.seat){ if(w.k<1) return {hud:'',buttons:[]}; const B=[], d=up(w,false), f=up(w,true); if(my.st!=='made') B.push({t:w.on.length||w.go.length?'Order more':'Order',go:!d&&!f,f:call}); if(d) B.push({t:'Sip '+low(d),go:true,f:()=>sip(d)}); if(f) B.push({t:'Eat '+low(f),go:!d,f:()=>sip(f)}); if(my.st!=='made') B.push({t:'Get up',f:getUp});
-    return {hud:my.st==='made'?'Your order is being made.':my.call?'The bartender is on the way.':w.go.length?'Your order to go is on the bar. You take it along when you get up.':'',buttons:B}; }
+  if(w.seat){ if(w.k<1) return {hud:'',buttons:[]}; const B=[], d=up(w,false), f=up(w,true); if(my.st!=='made') B.push({t:w.on.length||w.go.length?'Order more':'Order',i:'📋',s:w.on.length||w.go.length?'More':'Order',go:!d&&!f,f:call}); if(d) B.push({t:'Sip '+low(d),i:d.m.i,s:'Sip',it:d,go:true,f:()=>sip(d)}); if(f) B.push({t:'Eat '+low(f),i:f.m.i,s:'Eat',it:f,go:!d,f:()=>sip(f)}); if(my.st!=='made') B.push({t:'Get up',i:'🚶',f:getUp});
+    return {hud:my.st==='made'?'Your order is being made.':my.call?'The bartender is on the way.':w.go.length?'Your order to go is on the bar. You take it along when you get up.':'',buttons:B,eat:sip}; }
   const u=X.me.u, v=X.me.v, end=hyp(u-G.servAt[0],v-G.servAt[1])<.95;
   if(my.st==='ready'){ const dd=hyp(u-G.serv[0],v-G.cv)<1.7; return dd?{hud:'Your order is ready.',buttons:[{t:'Pick up',go:true,f:pickUp}]}:{hud:'Your order to go is ready at the end of the bar.'}; }
   if(my.st==='made') return {hud:'Your order to go is being made. Wait at the end of the bar.'};

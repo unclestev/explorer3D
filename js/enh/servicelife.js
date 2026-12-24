@@ -178,16 +178,16 @@ const up=()=>{ const w=X.mw; if(!w.seat||w.up||w.k<1) return false; w.up=true; r
 function drop(){ const m=M(), q=m.post; K.closeMenu(); if(m.st==='serve'&&q&&q.man&&q.k!=='lift') say(q.man,'No problem, another time!','me'); m.put=false; idle(); if(X.mw.seat) up(); }
 function mine(dt,me,rec){ const m=M(), w=X.mw; if(w.seat){ B.seated(dt,me,rec); if(w.seat) busy(dt,w); CARRY.table(!!w.seat); if(!w.seat&&m.st==='sit') m.st=''; } washTick(dt); const r=yours(dt,m,w); m.go=r&&r.buttons&&(r.buttons.find(b=>b.go)||m.st!=='serve'&&r.buttons[0])||null; return r; }
 function yours(dt,m,w){ if(m.st==='menu'){ K.keysTick(); return {hud:'',buttons:[]}; } if(w.seat&&(w.k<1||w.up)) return {hud:'',buttons:[]};
-  const q=m.post, UP={t:'Get up',f:up};
+  const q=m.post, UP={t:'Get up',i:'🚶',f:up};
   if(m.st==='serve'){ const s=m.svc, left=Math.max(1,Math.ceil(s.T-m.t)); serve(dt); if(m.st!=='serve') return {hud:'',buttons:w.seat?[UP]:[]}; if(q.k==='lift') { const o=waitSeat(w); return {hud:'They\'re working on your '+carName()+': '+left+' seconds.',buttons:w.seat?[UP]:o?[{t:'Sit down',go:true,f:()=>sit(o)}]:[]}; }
-    if(!w.seat&&!near(q.spot,1.5)){ drop(); return null; } const man=q.man, /* close up the bubble is out of sight */ near2=man&&w.seat&&man.bubT>0&&m.line; return {hud:near2?'“'+m.line+'”':s.n+(m.it?': '+m.it.t.toLowerCase():''),buttons:w.seat?[{t:'Never mind',f:drop}]:[]}; }
+    if(!w.seat&&!near(q.spot,1.5)){ drop(); return null; } const man=q.man, /* close up the bubble is out of sight */ near2=man&&w.seat&&man.bubT>0&&m.line; return {hud:near2?'“'+m.line+'”':s.n+(m.it?': '+m.it.t.toLowerCase():''),buttons:w.seat?[{t:'Never mind',i:'✖️',f:drop}]:[]}; }
   if(m.st==='wait'){ m.t+=dt; const z=m.t>3?X.open.find(p=>!p.by&&p.man&&p.man.rig):null; if(z){ z.by='me'; m.post=z; m.st='go'; m.t=0; say(z.man,pick(G.prof.next),'me'); } const o=waitSeat(w); return {hud:'Somebody will call you in a moment.',buttons:w.seat?[UP]:o?[{t:'Sit down',go:true,f:()=>sit(o)}]:[]}; }
   if(m.st==='go'){ const at=q.seat?q.seat.out:q.spot, C0={t:'Never mind',f:drop}; if(w.seat&&w.seat!==q.seat) return {hud:'The '+G.prof.who+' is ready for you.',buttons:[Object.assign({},UP,{go:true})]};
     if(q.seat?near0(q.seat,1.1):near(q.spot,.8)){ if(!q.seat){ begin(); return {hud:'',buttons:[]}; } return {hud:'',buttons:[{t:'Take a seat',go:true,f:()=>{ if(sit(q.seat)) begin(); }}]}; } return {hud:'The '+G.prof.who+' is ready for you, '+dirOf(at[0],at[1])+'.',buttons:[C0]}; }
   if(m.no>0) m.no-=dt; if(m.last>0) m.last-=dt;
   /* in a chair of theirs with nothing asked for yet */
   if(m.see&&((m.see.t-=dt)<0||!near(m.see.q.spot,1.6))) m.see=null;
-  if(w.seat){ const mq=myPost(w); if(mq) return {hud:myHud(mq,m.own||0),buttons:[{t:w.seat.stand?mq.k==='run'?'Step off':'Done':'Get up',go:true,f:up}]}; const p=X.open.find(p=>p.seat===w.seat); return {hud:m.last>0?'“'+m.line+'”':'',buttons:p&&p.man&&!(m.no>0)?[{t:'Talk to the '+G.prof.who,go:true,f:()=>{ p.by='me'; m.post=p; ask(p.man,()=>{ m.post=p; begin(); }); }},UP]:[Object.assign({},UP,{go:true})]}; }
+  if(w.seat){ const mq=myPost(w); if(mq) return {hud:myHud(mq,m.own||0),buttons:[{t:w.seat.stand?mq.k==='run'?'Step off':'Done':'Get up',i:'🚶',go:true,f:up}]}; const p=X.open.find(p=>p.seat===w.seat); return {hud:m.last>0?'“'+m.line+'”':'',buttons:p&&p.man&&!(m.no>0)?[{t:'Talk to the '+G.prof.who,i:'💬',s:'Talk',go:true,f:()=>{ p.by='me'; m.post=p; ask(p.man,()=>{ m.post=p; begin(); }); }},UP]:[Object.assign({},UP,{go:true})]}; }
   const mac=machine(); if(mac&&mac.buttons.length) return mac;
   const D=G.desk, bin=window.SHOPSEAT&&SHOPSEAT.bin(X), b=[]; if(bin) b.push(bin);
   if(D&&near(D.reg,1.25)&&X.cash.rig){ const c=X.ppl.find(p=>p.st==='ask'); if(c) return {hud:'You\'re next.',buttons:b}; b.push({t:'Talk to the '+(G.prof.desk||G.prof.who),go:!bin,f:()=>ask(X.cash,wait)}); return {hud:'',buttons:b}; }

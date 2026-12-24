@@ -1367,7 +1367,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
     if(styleReady){ const p=map.project([S.lng,S.lat]), f=QGEO()?geoRoads(S.lng,S.lat,4):hitRoad(p.x,p.y,8);
 
       roadEl.textContent=IN.rec?'Indoors':'On foot'; roadEl.className=''; /* the street shows next to it: game.js updateRoadX */ }
-    const st2=swim?(Math.abs(W.v)<.1?'Treading water':'Swimming'):skate?(Math.abs(W.v)<.3?'On the ice':W.push>0?'Skating':'Gliding'):Math.abs(W.v)<.05?'Standing':W.v<0?'Stepping back':W.run>.6?'Running':W.run>.15?'Jogging':'Walking';
+    const st2=swim?(Math.abs(W.v)<.1?'Treading water':'Swimming'):skate?(Math.abs(W.v)<.3?'On the ice':W.push>0?'Skating':'Gliding'):Math.abs(W.v)<.05?W.sit&&W.sit.sit>.5?'Sitting':'Standing':W.v<0?'Stepping back':W.run>.6?'Running':W.run>.15?'Jogging':'Walking';
     if(st2!==step.surf){ step.surf=st2; surfEl.textContent=st2; surfEl.style.color=''; }
     const c=carInfo(); W.near=c.d<=reach()&&(!IN.rec||inRec(IN.rec,PK.lat,PK.lng));
     nearEl.textContent=W.near?'Tap 🚗 to get back in':IN.rec?'Inside · walk out through a door to leave':W.near?'Tap 🚗 to get back in':(PK.mode==='tractor'?'🚜':'🚗')+' Your '+vehName()+': '+c.dist+' '+c.where;

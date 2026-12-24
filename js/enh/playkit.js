@@ -21,7 +21,13 @@ css.textContent=`#playHud{position:fixed;left:50%;top:calc(var(--st,8px) + 4px);
 #playMeter{display:none;position:relative;width:min(240px,60vw);height:14px;border-radius:8px;background:rgba(15,23,42,.85);overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
 #playMeter i{position:absolute;left:0;top:0;bottom:0;width:0;background:#f59e0b}
 #playMeter b{position:absolute;top:0;bottom:0;background:rgba(34,197,94,.75)}
-#playBar #playHud{position:static;transform:none;max-width:92vw;font-size:13px;line-height:1.35;padding:5px 12px}`;
+#playBar #playHud{position:static;transform:none;max-width:92vw;font-size:13px;line-height:1.35;padding:5px 12px}
+body.seated #compass,body.seated #ctl{visibility:hidden}
+#playBar.slim{bottom:calc(var(--sb,10px) - 2px)}#playBar.slim .row{gap:6px;flex-wrap:nowrap}
+#playBar.slim button{position:relative;width:52px;height:48px;padding:0;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(20,24,32,.72);box-shadow:0 2px 6px rgba(0,0,0,.35);font:600 11px/1.15 system-ui,sans-serif;overflow:hidden}
+#playBar.slim button b{font:400 19px/1.1 system-ui,sans-serif}#playBar.slim button.go{background:rgba(194,65,12,.92)}
+#playBar.slim button i{position:absolute;left:0;bottom:0;height:3px;background:#fbbf24}#playBar.slim button.go i{background:#fff}
+@media(min-width:700px){#playBar.slim{left:auto;right:calc(var(--sr,8px) + 4px);align-items:flex-end}}`;
 document.head.appendChild(css);
 const hud=document.createElement('div'); hud.id='playHud';
 const bar=document.createElement('div'); bar.id='playBar';
@@ -31,15 +37,32 @@ document.body.append(hud,bar);
 /* a phone held upright has no room at the top, so the score line rides on top of the buttons there */
 const narrow=window.matchMedia('(max-width:600px)'), seat=()=>{ if(narrow.matches) bar.prepend(hud); else document.body.appendChild(hud); };
 narrow.addEventListener('change',seat); seat();
-let barSig='', hudText='', touchHeld=false;
+let barSig='', hudText='', touchHeld=false, slim=false, bits=[];
 /* buttons: [{t:'label', f:()=>{}, hold:true (the SHOOT button: held, not tapped), go:true}] — rebuilt only when the set changes,
    so a button being held isn't replaced under the finger */
-function buttons(list){ list=list||[]; const sig=list.map(b=>b.t+(b.hold?'~':'')).join('|'); if(sig===barSig) return; barSig=sig; row.textContent='';
-  for(const b of list){ const el=document.createElement('button'); el.textContent=b.t; if(b.go) el.className='go';
+function buttons(list){ list=list||[]; const sig=(slim?'s:':'')+list.map(b=>b.t+(b.hold?'~':'')+(slim&&b.go?'!':'')).join('|'); if(sig===barSig){ if(slim) list.forEach((b,i)=>left(bits[i],b.it)); return; } barSig=sig; row.textContent=''; bits=[];
+  for(const b of list){ const el=document.createElement('button'); if(slim) small(el,b); else el.textContent=b.t; if(b.go) el.className='go';
     el.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(b.hold){ touchHeld=true; try{ el.setPointerCapture(e.pointerId); }catch(err){} } });   // no focus: Space must not "click" it again
     if(b.hold){ const up=()=>{ touchHeld=false; }; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up); el.addEventListener('lostpointercapture',up); }
     el.addEventListener('click',e=>{ e.stopPropagation(); el.blur(); if(!b.hold&&b.f) b.f(); });
     row.appendChild(el); } lift(); }
+/* sitting down (owner 2026-12-23: the wide buttons "take up too much screen and interfere with what is on the table"): small keys in one row at
+   the very bottom, where the pedals and the compass are while you walk; b.i = picture, b.s = one or two words, b.it = the food or drink it is
+   about, with what is left of it as a line. The full words stay for screen readers and as the tip under the mouse */
+function small(el,b){ const p=document.createElement('b'); p.textContent=b.i||'•'; p.setAttribute('aria-hidden','true'); el.append(p,b.s||b.t); el.title=b.t+(b.go?' (Enter)':''); el.setAttribute('aria-label',b.t); let bar=null; if(b.it){ bar=document.createElement('i'); el.append(bar); } bits.push(bar); left(bar,b.it); }
+function left(bar,it){ if(!bar||!it) return; const w=Math.round(it.left*100)+'%'; if(bar.style.width!==w) bar.style.width=w; }
+function seatBar(on){ if(on===slim) return; slim=on; bar.classList.toggle('slim',on); document.body.classList.toggle('seated',on); }
+/* or tap the food or the drink itself: the thing on your table (r.on) nearest to the finger. r.eat(it) = a bite or a sip of it */
+const V3=new THREE.Vector3(), BX=new THREE.Box3(), itemOf=o=>o.userData.it||o.userData.item;
+function pickOn(x,y){ const r=table; if(!r||!r.on||!r.eat||!r.on.parent) return null; let best=null, bd=1e9; camera.updateMatrixWorld(); r.on.updateWorldMatrix(true,true); const W=innerWidth, H=innerHeight;
+  (function walk(o){ const it=itemOf(o); if(!it||!it.m){ o.children.forEach(walk); return; } if(!(it.left>.03)||it.trash) return; BX.makeEmpty(); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; BX.setFromObject(o); if(BX.isEmpty()) return;
+    for(let i=0;i<8;i++){ V3.set(i&1?BX.max.x:BX.min.x,i&2?BX.max.y:BX.min.y,i&4?BX.max.z:BX.min.z).project(camera); if(V3.z>1) return; const a=(V3.x+1)*W/2, b=(1-V3.y)*H/2; x0=Math.min(x0,a); x1=Math.max(x1,a); y0=Math.min(y0,b); y1=Math.max(y1,b); }
+    if(x<x0-10||x>x1+10||y<y0-10||y>y1+10) return; const d=Math.hypot((x-(x0+x1)/2)/(x1-x0+20),(y-(y0+y1)/2)/(y1-y0+20)); if(d<bd){ bd=d; best=it; } })(r.on);
+  return best; }
+let table=null; function tap(e){ const it=e&&e.clientX!=null&&typeof mode!=='undefined'&&mode==='walk'?pickOn(e.clientX,e.clientY):null; if(!it) return false; table.eat(it); return true; }
+{ let at=0, el=document.getElementById('map'), hand=false; if(el) el.addEventListener('pointermove',e=>{ if(!table&&!hand||e.pointerType==='touch'||e.buttons||e.timeStamp-at<90) return; at=e.timeStamp; const h=!!pickOn(e.clientX,e.clientY); if(h!==hand){ hand=h; const c=el.querySelector('canvas'); if(c) c.style.cursor=h?'pointer':''; } }); }
+/* once: that you can tap it */
+let hinted=false; function hint(r){ if(hinted||!r.on||!r.buttons.some(b=>b.it)) return; hinted=true; try{ if(localStorage.getItem('ydSeatHint')) return; localStorage.setItem('ydSeatHint','1'); }catch(e){} toast('Tap your food or drink on the table to have some.',3600); }
 /* on a narrow screen the light switches (js/enh/walk.js) stand in the same place: they go above */
 const lift=()=>document.body.style.setProperty('--play-h',narrow.matches&&(barSig||hudText)?bar.offsetHeight+8+'px':'0px');
 narrow.addEventListener('change',lift);
@@ -97,12 +120,12 @@ const sfx={ buzzer, bounce:v=>{ const k=clamp(v,0,1); tone(190,85,.11,.24*k); to
 /* ---------- the games ---------- */
 let cur=null, curBody=false;                   /* the game that owns the panel this frame; it is showing your body */
 function step(dt,rec,me){
-  const io=input(); cur=null; curBody=false; let hudT='', btns=null, pw=null, sw=.7;
-  for(const g of games){ const r=g.step(Math.min(dt,.05),rec,me,io); if(r){ cur=g; if(r.body) curBody=true; hudT=r.hud; btns=r.buttons; pw=r.power; sw=r.sweet==null?.7:r.sweet; } }
-  say(hudT); buttons(btns); meter(pw,sw); return !!cur; }
+  const io=input(); cur=null; curBody=false; let hudT='', btns=null, pw=null, sw=.7, st=null;
+  for(const g of games){ const r=g.step(Math.min(dt,.05),rec,me,io); if(r){ cur=g; if(r.body) curBody=true; hudT=r.hud; btns=r.buttons; pw=r.power; sw=r.sweet==null?.7:r.sweet; if(r.seat) st=r; } }
+  table=st; seatBar(!!st); if(st&&st.eat) hint(st); say(hudT); buttons(btns); meter(pw,sw); return !!cur; }
 /* a game is drawing your whole body (chase view), so the walking figure steps aside */
 const bodyShown=()=>!!(cur&&curBody);
-function quiet(){ say(''); buttons([]); meter(null); touchHeld=false; other=false; was=false; cur=null; }
+function quiet(){ table=null; seatBar(false); say(''); buttons([]); meter(null); touchHeld=false; other=false; was=false; cur=null; }
 function drop(){ for(const g of games) g.drop&&g.drop(); quiet(); }
 function leave(){ for(const g of games) g.leave&&g.leave(); quiet(); }
 /* indoors (a building, or out on a rink) the 3D terrain is off: nothing of it shows and it is the slowest thing drawn
@@ -118,6 +141,7 @@ window.PLAY={register:g=>games.push(g),step,bodyShown,drop,leave,
   locked:()=>games.some(g=>g.locked&&g.locked()),                                  /* your feet are planted (at the oche) */
   blocks:(rec,a,b)=>{ for(const g of games){ const r=g.blocks&&g.blocks(rec,a,b); if(r) return r; } return false; },                    /* a step into something solid (the ball cart) */
   setHeld:v=>{ other=!!v; },
+  tap,                                                                              /* js/enh/look.js: a tap on the view; true = it was on your table */
   clamp,ease,mix,pingpong,arms,eye,toRoom,draw,sfx,tone,noise};
 const prev=window.onModeChange;                                                   // back in the car: put everything away
 window.onModeChange=(m,was2)=>{ if(prev) prev(m,was2); if(m!=='walk') leave(); };

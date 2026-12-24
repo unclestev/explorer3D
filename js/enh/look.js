@@ -30,7 +30,7 @@ mapEl.addEventListener('pointermove',e=>{
 const lift=e=>{
   if(!pts.delete(e.pointerId)) return;
   if(drag&&drag.id===e.pointerId){
-    if(!drag.on){ if(window.COCKPIT&&COCKPIT.tapKey&&COCKPIT.tapKey(e)) lastTap=0;   // a tap on a cockpit key (the sunroof's), not the map
+    if(!drag.on){ if(window.COCKPIT&&COCKPIT.tapKey&&COCKPIT.tapKey(e)||window.PLAY&&PLAY.tap&&PLAY.tap(e)) lastTap=0;   // a tap on a cockpit key (the sunroof's) or on the food on your table, not the map
       else { const t=performance.now(); if(t-lastTap<320){ reset(); lastTap=0; } else lastTap=t; } }   // double tap
     drag=null; }
 };

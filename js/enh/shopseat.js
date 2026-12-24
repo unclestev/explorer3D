@@ -29,8 +29,8 @@ function eat(it){ if(!sitting()) return false; const w=X.mw; if(w.k<1||w.up||w.i
 /* every frame in your seat */
 function mine(dt,me,rec){ const w=X.mw, my=X.my; B.seated(dt,me,rec); const on=!!w.seat&&w.k>.45; if(on!==w.laid){ w.laid=on; CARRY.table(on); lay(); if(on&&CARRY.list.length) snd('cup',X.me.u,X.me.v); }
   if(!w.seat){ CARRY.at(null); if(CARRY.tray()&&!food()&&!G.bin){ CARRY.tray(false); CARRY.litter(true); } return null; }
-  if(w.k<1) return {hud:'',buttons:[]}; const f=next(true), d=next(false), b=[]; if(f) b.push({t:'Eat '+low(f),go:true,f:()=>eat(f)}); if(d) b.push({t:'Sip '+low(d),go:!f,f:()=>eat(d)}); b.push({t:'Get up',go:!f&&!d,f:up});
-  return {hud:my.st==='made'?'Your order is being made.':my.st==='ready'?'Your order is ready at the pick-up end.':'',buttons:b}; }
+  if(w.k<1) return {hud:'',buttons:[]}; const f=next(true), d=next(false), b=[]; if(f) b.push({t:'Eat '+low(f),i:f.m.i,s:'Eat',it:f,go:true,f:()=>eat(f)}); if(d) b.push({t:'Sip '+low(d),i:d.m.i,s:'Sip',it:d,go:!f,f:()=>eat(d)}); b.push({t:'Get up',i:'🚶',go:!f&&!d,f:up});
+  return {hud:my.st==='made'?'Your order is being made.':my.st==='ready'?'Your order is ready at the pick-up end.':'',buttons:b,eat}; }
 /* on your feet: r = what the counter has to say */
 function near(r){ if(X.my.st==='menu') return r; const has=r&&r.buttons&&r.buttons.some(q=>q.go), b=(r&&r.buttons||[]).slice(), bin=binOf(X), s=nearSeat(); if(bin) b.push(Object.assign(bin,{go:!has})); if(s) b.push({t:'Sit down',go:!has&&!bin,f:sit});
   let hud=r&&r.hud||''; if(!hud&&!b.length) hud=CARRY.tray()&&food()?'Take any free table.':where(X); return hud||b.length?{hud,buttons:b}:r; }

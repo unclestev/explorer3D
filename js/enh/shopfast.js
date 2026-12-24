@@ -102,7 +102,7 @@ function boxes(its){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0)
 function tray(its,pal0,bare,on){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F.at(0,0,0,0), pal=(its.find(i=>i.pal)||{}).pal||pal0, U=g.userData, w=.42, d=.31; U.tray=true; U.half=w/2; U.r=.012; U.gy=.012; U.top=.02;
   if(!bare){ p.box('gloss',pal?dim(pal[0],.55):0x4a3a34,0,.006,0,w,.01,d,.004); for(const s of [-1,1]) p.box('gloss',pal?dim(pal[0],.6):0x54433c,s*(w/2-.006),.012,0,.012,.018,d,.005).box('gloss',pal?dim(pal[0],.6):0x54433c,0,.012,s*(d/2-.006),w,.018,.012,.005); p.box('paint',0xfaf6ec,0,.0116,0,w-.06,.001,d-.06); K.done(F,g); }
   const bx=its.filter(i=>i.hold==='box'), cups=its.filter(C.fits), eat=its.filter(i=>!C.fits(i)&&i.hold!=='box'), put=(m,x,z,r)=>{ m.position.set(x,y,z); m.rotation.y=r||0; g.add(m); }; let y=bare?0:.0125;
-  const there=it=>!on||on.includes(it), bl=bx.filter(there); if(bl.length){ const b=boxes(bl); put(b,0,0); y+=b.userData.top; }                          /* pizzas flat, the rest stands on them */
+  const there=it=>!on||on.includes(it), bl=bx.filter(there); if(bl.length){ const b=boxes(bl); b.userData.it=bl[0]; put(b,0,0); y+=b.userData.top; }                          /* pizzas flat, the rest stands on them */
   eat.forEach((it,i)=>{ if(!there(it)) return; const few=eat.length<3; put(SHOPFIT.item(it),few?-.1+i*.11:-.15+.09*(i>>1),few?(i%2?-.055:.045):i%2?-.065:.055,.4-i*.7); }); cups.forEach((it,i)=>there(it)&&put(SHOPFIT.item(it),i<3?.145:.05,i<3?-.085+i*.088:-.1)); return g; }
 
 /* ====================================================================================================================
