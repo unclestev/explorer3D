@@ -257,7 +257,7 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
     put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0'); for(const bx of [sm-2.6,sm-.5,sm+.5]) put(bx-.06,bx+.06,.25,.37,0,.95,BK);   /* the black bollards */
       if(MEI){ const c=sm, hT=H0+2.4, W=4.6;   /* the Meijer entrance tower (owner's photo 2026-12-24): a square tan tower over a brick base, a blue band under a blue hipped roof, an arched window, a blue canopy either side */
         put(c-W,c+W,.02,1.1,0,hT,TAN); put(c-W-.4,c-W,.02,1.1,0,3.2,BRICK); put(c+W,c+W+.4,.02,1.1,0,3.2,BRICK); put(c-W,c+W,1.1,1.16,0,1.4,BRICK);
-        put(c-W-.08,c+W+.08,1.1,1.26,hT-.5,hT,'#1f4a86'); for(const z of [-W-.08,W]) put(c+z,c+z+.08,.02,1.26,hT-.5,hT,'#1f4a86');   /* the blue band round the tower, front and both sides, above the signs */
+        put(c-W-.05,c+W+.05,1.1,1.24,hT-.22,hT,'#1f4a86'); for(const z of [-W-.05,W]) put(c+z,c+z+.05,.02,1.24,hT-.22,hT,'#1f4a86');   /* the blue band round the tower, front and both sides, above the signs */
         for(let k=0;k<14;k++){ const w=W+.9-k*.4; if(w<1.2) break; put(c-w,c+w,.3+k*.04,1.9-k*.12,hT+k*.2,hT+(k+1)*.2,BLUE); }   /* a pyramid roof: many thin steps read as one slope (the map can't tilt a face) */
         const aw=3.4, ay=4.5, ah=3.0;
         put(c-aw,c+aw,1.1,1.16,ay,ay+ah*.55,'#1f2a36'); for(let k=0;k<7;k++){ const t=(k+.5)/7, w=aw*Math.sqrt(Math.max(0,1-t*t)); put(c-w,c+w,1.1,1.16,ay+ah*.55+k/7*ah*.45,ay+ah*.55+(k+1)/7*ah*.45,'#1f2a36'); }
