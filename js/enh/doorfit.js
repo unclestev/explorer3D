@@ -82,7 +82,8 @@ function face(Z,F,w,y0,H,z,inside,far){ const c=hex(F.c), mt=F.wood?M.wood:M.pai
   if(F.k==='slide'){ const g=F.sw?[.13,w-.13,h0+.3,h0+H-.12]:[.09,w-.09,h0+.13,h0+H-.1], i=(d,q)=>[g[0]+d,g[1]-d,g[2]+d,g[3]-d,z-q], blk=[.07,.075,.08];                          /* an automatic sliding door: a slim frame, clear glass, two bumper rails, a caution sticker */
     Z.sheet(0,w,h0,h0+H,z,[g],c,M.metal); const e=far?g.concat(z-.004):i(.004,.014); if(!far) Z.ring(i(0,0),i(.004,.014),c,M.metal,.7); if(far||!F.sw) Z.f(e[0],e[1],e[2],e[3],e[4],[.36,.46,.54],M.glass);   /* a swinging door (F.sw) has no pane drawn up close, so you look through its frame into the room (owner 2026-12-24: "let me see the inside"); clear light glass: from far away the doors were black (owner 2026-12-24) */
     if(F.sw){ Z.box(.11,w-.11,h0+1.0,h0+1.08,z-.012,z+.05,[.74,.76,.78],M.metal); for(const x of [.09,w-.13]) Z.box(x,x+.04,h0+.98,h0+1.1,z-.012,z+.052,blk,M.paint);   /* the silver push bar with black end caps (owner's video 2026-12-24) */
-      if(far) return; }
+      if(far) return;
+      Z.box(.12,w-.12,h0+.02,h0+.28,z-.012,z+.03,[.7,.72,.74],M.metal); Z.box(.11,w-.11,h0+.6,h0+.68,z-.012,z+.03,blk,M.paint); Z.box(.11,w-.11,h0+.68,h0+.72,z-.012,z+.034,[.74,.76,.78],M.metal); }   /* the ribbed silver kick plate and the lower rail with its silver top, as on the video's doors */
     else { for(const [a,b] of [[.84,.93],[.15,.3]]) Z.box(.03,w-.03,h0+a,h0+b,z-.01,z+.022,blk,M.paint); 
     if(!far) Z.box(.1,w-.1,h0+.3,h0+.84,z-.012,z-.004,[.03,.035,.04],M.paint); if(far) return; }   /* the dark lower panel under the push bar, as on the Meijer doors (owner's photo 2026-12-24) */
     Z.box(w-.012,w,h0,h0+H,z,z+.006,blk,M.paint);                                                                                          /* the rubber edge the two leaves meet on */
