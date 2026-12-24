@@ -241,6 +241,9 @@ function Plan(rec,at){
   for(const q2 of ds){ const mx=(q2.x0+q2.x1)/2, my=(q2.y0+q2.y1)/2, w=Math.hypot(q2.x1-q2.x0,q2.y1-q2.y0)/2+.5, du=P.uv(mx,my), n2=[-q2.nx*Rt[0]-q2.ny*Rt[1],-q2.nx*F[0]-q2.ny*F[1]];
     for(let s=0;s<2.2;s+=.2){ const cu=du[0]+n2[0]*s, cv=du[1]+n2[1]*s, a=Math.abs(n2[0])>.7; P.mark(cu-(a?.2:w),cv-(a?w:.2),cu+(a?.2:w),cv+(a?w:.2),3); } }
   for(const g of rec.garages||[]){ const mx=(g.x0+g.x1)/2, my=(g.y0+g.y1)/2, du=P.uv(mx,my); P.mark(du[0]-2,du[1]-2,du[0]+2,du[1]+2,3); }
+  /* a Meijer's towers (js/enh/stores.js; owner 2026-12-24: "don't have the shelves go through the doors and make their space"): the tower room and a lobby 5 m deep behind its inner doors stay clear */
+  for(const v of rec.vparts||[]){ const E=v.E, pt=(t,o)=>P.uv(E.a[0]+E.ux*t+E.nx*o,E.a[1]+E.uy*t+E.ny*o), cs=[pt(v.c-v.TW,v.TD),pt(v.c+v.TW,v.TD),pt(v.c-v.TW,-5),pt(v.c+v.TW,-5)];
+    P.mark(Math.min(...cs.map(q=>q[0])),Math.min(...cs.map(q=>q[1])),Math.max(...cs.map(q=>q[0])),Math.max(...cs.map(q=>q[1])),3); }
   return P;
 }
 
