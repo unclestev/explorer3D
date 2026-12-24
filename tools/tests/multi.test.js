@@ -11,4 +11,4 @@ test('turning through north takes the short way; a teleport does not slide',()=>
   const u=M.track(); u.add([0,41,-88,0,0,0,0,0],0); u.add([100,42,-88,0,0,0,0,0],100); for(let n=0;n<600;n+=20){ const la=u.at(n).lat; assert.ok(la===41||la===42); } });
 test('old and repeated messages are ignored, a restarted friend is not',()=>{ const t=M.track(); t.add([9e5,41,-88,0,0,0,0,0],10); t.add([9e5-100,10,10,0,0,0,0,0],20); assert.equal(t.last()[1],41); t.add([50,40,-88,0,0,0,0,0],30); assert.equal(t.last()[1],40); });
 test('codes: typed with dash, small letters, or as a link; anything else is no code',()=>{ assert.equal(M.clean('abcd-2345'),'ABCD2345'); assert.equal(M.clean('https://unclestev.github.io/explorer3D/#room=ABCD2345'),'ABCD2345'); for(const s of ['','ABCD234','ABCD23456','ABCDO234',null,'#room=']) assert.equal(M.clean(s),null); });
-test('without a server address multiplayer stays out of the way',()=>{ assert.equal(M.on,false); assert.equal(M.SERVER,''); });
+test('off by default, and only over a secure line to our own server',()=>{ assert.equal(M.on,false); assert.match(M.SERVER,/^wss:\/\/explorer3d-rooms\.[\w-]+\.workers\.dev$/); });

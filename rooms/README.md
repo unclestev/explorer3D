@@ -15,14 +15,13 @@ A small Cloudflare Worker that passes messages between the players in a private 
 
 Then open the game at http://localhost:8013 (the port given above): on localhost the game always uses `ws://localhost:8787`. No Cloudflare account is needed.
 
-## Put it online (once, by the owner)
+## Online since 2026-12-24
 
-In the Cloudflare dashboard, in the account that has `arcade-referee`:
-1. **Workers & Pages → Create → Import a repository**, pick `explorer3D`.
-2. Name `explorer3d-rooms`, root directory `rooms`, deploy command `npx wrangler deploy`. Deploy.
-3. Put the address it shows into `LIVE` in `js/enh/rooms.js`, as `wss://…workers.dev`. While `LIVE` is empty the Friends tab is hidden and the game never contacts a server.
+At `wss://explorer3d-rooms.sfailla.workers.dev` (`LIVE` in `js/enh/rooms.js`; empty it to hide multiplayer in the game). Set up by the owner in the Cloudflare dashboard, in the account that has `arcade-referee`:
+1. **Workers & Pages -> Create application -> GitHub**, repository `explorer3D`.
+2. Name `explorer3d-rooms`, no build command, deploy command `npx wrangler deploy --config rooms/wrangler.toml` (the setup page showed no root directory).
 
-After that every push to `main` that changes this folder updates the server (set the build watch path to `rooms/*` so other pushes don't rebuild it).
+A push to `main` deploys it again; whoever is playing is reconnected by the game.
 
 ## Free plan
 

@@ -9,7 +9,7 @@
    window.MULTI = {on, code, players, enter(code), leave(), goTo(id), track(), clean(code)} */
 (()=>{
 'use strict';
-const LIVE='';                                             /* the server's address, wss://…; empty = not online yet, and the Friends tab stays hidden */
+const LIVE='wss://explorer3d-rooms.sfailla.workers.dev';                                             /* the server's address, wss://…; empty = not online yet, and the Friends tab stays hidden */
 const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname), SERVER=LOCAL?'ws://localhost:8787':LIVE;
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', $=id=>document.getElementById(id), rad=d=>d*Math.PI/180;
 const ls=(k,v)=>{ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} return null; };
