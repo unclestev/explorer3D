@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Meijer crowd also fills the lot (shoppers.js v2): standing cars in the stalls nearest the front, which stalls chosen by a seed from the stall itself (same every time): Quiet none, Normal about a third, Busy about nine in ten, up to 14 / 30 / 56 by graphics level; cars still come and go among them. Pretend-page run only. Local only until "push".
+
 - 2026-12-24 — Shoppers' cars at Meijers, stage 1 of 3 (new js/enh/shoppers.js, index.html setting row): near a Meijer with a lot, cars come in off a road, park in a free stall near the front, stay 40-110 s and back out and leave. ⚙️ Places → Meijer crowd: Quiet (none) / Normal (up to 4 at a time, default, the owner's pick) / Busy (up to 10) (`ydBusy`). Off when the traffic switch is off, flying, or inside a building. Not solid yet. Stages 2 and 3 (people walking to the doors, shopping carts) not started. Run only in a pretend page (cars arrive, park, leave); not seen in the game. Local only until "push".
 
 - 2026-12-24 — Meijer way-in (green) door opens wider: about 70 degrees instead of 55 (doorfit.js, walk.js). Syntax and tests only. Local only until "push".

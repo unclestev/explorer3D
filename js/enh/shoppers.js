@@ -1,5 +1,5 @@
 /* Shoppers' cars at the Meijer stores (owner 2026-12-24: "make people actually drive to Meijer and park and walk in the store and have it sometimes
-   be busy ... and make me pick if I want it busy"). Stage 1 of 3 (the other two: the shoppers walking to the doors, and shopping carts).
+   be busy ... and make me pick if I want it busy"). The lot is as full as the setting says (Normal about a third of the stalls near the front, Busy nearly full), with cars still coming and going. Stage 1 of 3 (the other two: the shoppers walking to the doors, and shopping carts).
    Near a Meijer, cars come off a road, drive into the lot, park in a free stall close to the front, stay a while (the time the shoppers would
    spend inside) and back out and leave. How many is ⚙️ Places → Meijer crowd: Quiet (none) / Normal / Busy (localStorage 'ydBusy', default Normal,
    the owner's pick). Nothing here is scored or can go wrong for the player: no penalty, no mission. These cars are light drawings in the car layer
@@ -25,9 +25,9 @@ function findSite(){
   /* the front: where the tower doors are (stores.js ents), else the store's middle */
   let fl=[best.cx,best.cy]; const r=best.rec; if(r&&r.ents&&r.ents.length&&r.kx){ let sx=0, sy=0; for(const e of r.ents){ const F=e.E; sx+=F.a[0]+F.ux*e.sm+F.nx*(e.TD||0); sy+=F.a[1]+F.uy*e.sm+F.ny*(e.TD||0); } sx/=r.ents.length; sy/=r.ents.length; fl=[r.cx+sx/r.kx,r.cy+sy/r.ky]; }
   const F=xy(fl[0],fl[1]), near=[];
-  for(const q of stalls){ const p=xy(q.lng,q.lat), d=Math.hypot(p[0]-F[0],p[1]-F[1]); if(d<14||d>120) continue; if(st.meijerAt&&st.meijerAt(q.lng,q.lat)) continue; near.push({q,p,d}); }
+  for(const q of stalls){ const p=xy(q.lng,q.lat), d=Math.hypot(p[0]-F[0],p[1]-F[1]); if(d<14||d>135) continue; if(st.meijerAt&&st.meijerAt(q.lng,q.lat)) continue; near.push({q,p,d}); }
   if(near.length<6) return null; near.sort((a,b)=>a.d-b.d);
-  return {s:best,front:F,stalls:near.slice(0,60)}; }
+  return {s:best,front:F,stalls:near.slice(0,160)}; }
 
 /* ---------- a road to come in from ---------- */
 function roadPoint(target){
@@ -36,11 +36,23 @@ function roadPoint(target){
   for(const sg of G.segs){ const mx=(sg[0]+sg[2])/2, my=(sg[1]+sg[3])/2, p=xy(G.lng+mx/kx,G.lat+my/111320), d=Math.hypot(p[0]-target[0],p[1]-target[1]); if(d>55&&d<190&&sg[4]<=12) cand.push({p,d}); }
   if(!cand.length) return null; cand.sort((a,b)=>Math.abs(a.d-110)-Math.abs(b.d-110)); const c=cand[Math.floor(C.rnd()*Math.min(8,cand.length))]; return c.p; }
 
+const key=q=>q.lng.toFixed(6)+','+q.lat.toFixed(6);
+const hs=q=>{ let h=Math.imul(Math.round(q.lng*1e6)|0,73856093)^Math.imul(Math.round(q.lat*1e6)|0,19349663); h^=h>>>13; h=Math.imul(h,1274126177); return ((h^(h>>>16))>>>0)/4294967296; };   /* the same stalls are full every time: seeded by the stall, never Math.random */
+const FILL={quiet:0,normal:.3,busy:.92}, PCAP=()=>[14,30,56][Math.max(0,Math.min(2,gfx('traf')))];
+const moving=()=>C.cars.filter(c=>!c.fixed);
+/* the lot's standing cars: how full it is follows the setting (Normal about a third, Busy nearly full); the nearest stalls first, up to what the graphics level can draw */
+function syncFixed(){
+  const want=new Map(); if(C.site&&lvl!=='quiet'){ const cap=PCAP(), f=FILL[lvl]||0; let n=0; for(const o of C.site.stalls){ if(n>=cap) break; if(hs(o.q)<f){ want.set(key(o.q),o); n++; } } }
+  for(const c of C.cars.slice()) if(c.fixed&&!want.has(c.key)) drop(c);
+  const have=new Set(C.cars.filter(c=>c.fixed).map(c=>c.key)); let made=0;
+  for(const [k,o] of want){ if(have.has(k)||made>=6) continue; if(C.cars.some(c=>!c.fixed&&c.stall&&key(c.stall)===k)) continue;   /* a few at a time, so the frame never stalls */
+    const into=o.q.into*Math.PI/180; C.cars.push({mesh:mesh(),fixed:true,key:k,stall:o.q,x:o.p[0],y:o.p[1],hd:into,v:0,st:'park',fade:0,t:0,legs:[],k:0,dwell:1e9}); made++; } }
+
 /* ---------- a car ---------- */
 const mesh=()=>{ const g=YD.VEH.build(shadow.material); g.visible=false; C.group.add(g); return g; };
 function arrive(){
-  if(C.cars.length>=CAP[lvl]||!C.site) return false;
-  const free=C.site.stalls.filter(o=>!C.cars.some(c=>c.stall===o.q)); if(!free.length) return false;
+  if(moving().length>=CAP[lvl]||!C.site) return false;
+  const free=C.site.stalls.filter(o=>!C.cars.some(c=>c.stall&&key(c.stall)===key(o.q))); if(!free.length) return false;
   const o=free[Math.floor(Math.pow(C.rnd(),1.6)*free.length)], q=o.q, into=q.into*Math.PI/180, ax=Math.sin(into), ay=Math.cos(into);
   const appr=[o.p[0]-ax*7,o.p[1]-ay*7], from=roadPoint(appr); if(!from) return false;
   const c={mesh:mesh(),stall:q,x:from[0],y:from[1],hd:Math.atan2(appr[0]-from[0],appr[1]-from[1]),v:0,st:'in',fade:0,t:0,
@@ -50,7 +62,7 @@ function leave(c){ c.st='out'; c.k=0; c.legs=[{p:c.appr.slice(),v:1.6,rev:true},
 function drop(c){ C.group.remove(c.mesh); const i=C.cars.indexOf(c); if(i>=0) C.cars.splice(i,1); }
 
 function step(c,dt,px,py){
-  const SU=SPEEDUP||1; c.t+=dt; c.fade=Math.min(1,c.fade+dt*2);
+  const SU=SPEEDUP||1; c.t+=dt; c.fade=Math.min(1,c.fade+dt*2); if(c.fixed) return false;
   if(c.st==='park'){ if(c.t>c.dwell) leave(c); else return false; }
   const L=c.legs[c.k]; if(!L){ if(c.st==='in'){ c.st='park'; c.t=0; c.hd=c.into; c.v=0; return false; } c.dead=true; return false; }
   const dx=L.p[0]-c.x, dy=L.p[1]-c.y, d=Math.hypot(dx,dy);
@@ -88,14 +100,14 @@ function frame(dt){
 FRAME_HOOKS.push(function shoppers(dt){ try{ return frame(dt); }catch(e){ console.warn('[shoppers]',e&&e.message||e); return false; } });
 
 /* every x kept between frames is metres east: when the longitude band changes (js/scale.js) they are rescaled */
-SCALE.on(r=>{ for(const c of C.cars){ c.x*=r; c.home[0]*=r; c.appr[0]*=r; for(const L of c.legs) L.p[0]*=r; } if(C.site){ C.site.front[0]*=r; for(const o of C.site.stalls) o.p[0]*=r; } });
+SCALE.on(r=>{ for(const c of C.cars){ c.x*=r; if(c.home){ c.home[0]*=r; c.appr[0]*=r; } for(const L of c.legs) L.p[0]*=r; } if(C.site){ C.site.front[0]*=r; for(const o of C.site.stalls) o.p[0]*=r; } });
 onReady(function shoppersInit(){ C.group=new THREE.Group(); scene.add(C.group); });
-onTick(2000,function shoppersSite(){ if(lvl==='quiet'||!traffOn()){ C.site=null; return; } safe('shoppers site',()=>{ C.site=findSite(); }); });
+onTick(2000,function shoppersSite(){ if(lvl==='quiet'||!traffOn()){ C.site=null; for(const c of C.cars.slice()) drop(c); return; } safe('shoppers site',()=>{ C.site=findSite(); syncFixed(); }); });
 
 /* ---------- ⚙️ Places → Meijer crowd: Quiet / Normal / Busy ---------- */
 const pick=document.getElementById('busyPick');
 function show(){ if(pick) for(const b of pick.querySelectorAll('button')) b.classList.toggle('on',b.dataset.busy===lvl); }
-function set(v){ if(!LV.includes(v)) return; lvl=v; try{ localStorage.setItem(KEY,v); }catch(e){} C.next=0; show(); if(v==='quiet') for(const c of C.cars.slice()) drop(c); }
+function set(v){ if(!LV.includes(v)) return; lvl=v; try{ localStorage.setItem(KEY,v); }catch(e){} C.next=0; show(); if(v==='quiet') for(const c of C.cars.slice()) drop(c); else safe('shoppers fill',syncFixed); }
 if(pick) pick.addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button[data-busy]'); if(!b) return; set(b.dataset.busy);
   if(typeof say==='function') say(b.dataset.busy==='quiet'?'Meijer crowd: quiet, no shoppers':b.dataset.busy==='busy'?'Meijer crowd: busy':'Meijer crowd: normal',2400); });
 show();
