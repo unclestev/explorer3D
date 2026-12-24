@@ -234,13 +234,8 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
       feats.push({type:'Feature',properties:{c,b,h,g:g?1:0},geometry:{type:'Polygon',coordinates:[ring]}}); };
     const AL='#dfe2e4', GL='#27313e', BK='#16181b', YL='#f1d21c', PANEL='#d3d6d8', SEE='#9db4c6';          // SEE: clear glass, drawn on its own see-through layer
     if(DF) for(const q of r.doors.concat(r.garages)){ const F=q.slide||q.fit; if(!F) continue; fits.push({at:toLL([(q.x0+q.x1)/2,(q.y0+q.y1)/2]),u:[-q.ny,q.nx],n:[q.nx,q.ny],fit:F,bk:r.key,dk:q.dk,mv:q.gk!=null?()=>window.GARAGE?GARAGE.openness(q.gk):0:()=>slideOf(q.dk)}); fsig+=r.key+(q.dk||q.gk)+q.x0.toFixed(2)+q.y0.toFixed(2)+F.W+F.sl+F.sr+';'; }
-    const W0=4.6, MEI=r.brand==='Meijer', H0=Math.max(r.h||8,7), BLUE='#2c5aa0', TAN='#d8c7a2', BRICK='#8a3b2f';
+    const FONT={F:['11111','10000','10000','11110','10000','10000','10000'],R:['11110','10001','10001','11110','10100','10010','10001'],E:['11111','10000','10000','11110','10000','10000','11111'],S:['01111','10000','10000','01110','00001','00001','11110'],H:['10001','10001','10001','11111','10001','10001','10001'],O:['01110','10001','10001','10001','10001','10001','01110'],M:['10001','11011','10101','10101','10001','10001','10001']}; const W0=4.6, MEI=r.brand==='Meijer', H0=Math.max(r.h||8,7), BLUE='#2c5aa0', TAN='#d8c7a2', BRICK='#8a3b2f';
     if(MEI){ put(0,E.L,.02,.06,0,H0,TAN); put(0,E.L,.03,.14,H0-1.0,H0-.6,'#1f4a86'); for(let t=0;t<E.L;t+=22) put(t+6,Math.min(E.L,t+16),.02,.1,0,H0-1.1,BRICK); }
-    if(MEI&&r.ents&&r.ents.length>1){ const FONT={F:['11111','10000','10000','11110','10000','10000','10000'],R:['11110','10001','10001','11110','10100','10010','10001'],E:['11111','10000','10000','11110','10000','10000','11111'],S:['01111','10000','10000','01110','00001','00001','11110'],H:['10001','10001','10001','11111','10001','10001','10001'],O:['01110','10001','10001','10001','10001','10001','01110'],M:['10001','11011','10101','10101','10001','10001','10001']};
-      const x0=r.ents[0].sm+W0+1.2, x1=r.ents[r.ents.length-1].sm-W0-1.2, span=x1-x0, cell=Math.min(.34,(span-2.6)/54), y0=4.3, WH='#f4f4f1', RED='#c0102a';   /* a big white sign between the two towers: HOME on the left, FRESH on the right (owner 2026-12-24) */
-      if(cell>.12){ put(x0,x1,.1,.17,y0-.35,y0+7*cell+.35,WH);
-        const word=(w,sx)=>{ let u=sx; for(const ch of w){ const g=FONT[ch]; g.forEach((row,ri)=>{ for(let ci=0;ci<5;ci++) if(row[ci]==='1') put(u+ci*cell,u+(ci+1)*cell,.17,.22,y0+(6-ri)*cell,y0+(7-ri)*cell,RED); }); u+=6*cell; } };
-        word('HOME',x0+.5); word('FRESH',x1-.5-30*cell+cell); } }
     for(const en of r.ents||[{sm,sl:r.sl,sr:r.sr}]){ const sm=en.sm, sl=DF?en.sl:0, sr=DF?en.sr:0;
     if(DF){ put(sm-2.75-sl,sm-2.6,.04,.08,0,2.62,PANEL); put(sm+2.3,sm+2.45+sr,.04,.08,0,2.62,PANEL); put(sm-2.75-sl,sm+2.45+sr,.04,.08,2.62,4.7,PANEL); }   /* open at the doorways, so you see out through the glass from inside */
     else put(sm-2.75-sl,sm+2.45+sr,.04,.08,0,4.7,PANEL);                                                            // the white storefront, tall like the photo
@@ -262,11 +257,13 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
     put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0'); for(const bx of [sm-2.6,sm-.5,sm+.5]) put(bx-.06,bx+.06,.25,.37,0,.95,BK);   /* the black bollards */
       if(MEI){ const c=sm, hT=H0+2.4, W=4.6;   /* the Meijer entrance tower (owner's photo 2026-12-24): a square tan tower over a brick base, a blue band under a blue hipped roof, an arched window, a blue canopy either side */
         put(c-W,c+W,.02,1.1,0,hT,TAN); put(c-W-.4,c-W,.02,1.1,0,3.2,BRICK); put(c+W,c+W+.4,.02,1.1,0,3.2,BRICK); put(c-W,c+W,1.1,1.16,0,1.4,BRICK);
-        put(c-W,c+W,1.1,1.2,hT-1.1,hT-.7,'#1f4a86');
-        put(c-W-.5,c+W+.5,.5,1.7,hT,hT+.5,BLUE); put(c-W+.8,c+W-.8,.9,1.3,hT+.5,hT+1.0,BLUE);   /* a plain blue cap, no ridges */
-        const aw=3.4, ay=4.5, ah=hT-1.6-ay;
+        put(c-W,c+W,1.1,1.2,hT-.4,hT,'#1f4a86');
+        put(c-W-.9,c+W+.9,.3,1.9,hT,hT+.55,BLUE); put(c-W+.5,c+W-.5,.8,1.4,hT+.55,hT+1.1,BLUE);   /* the hipped roof: a wide eave, then a narrower top (the map can't slope it) */
+        const aw=3.4, ay=4.5, ah=3.0;
         put(c-aw,c+aw,1.1,1.16,ay,ay+ah*.55,'#1f2a36'); for(let k=0;k<7;k++){ const t=(k+.5)/7, w=aw*Math.sqrt(Math.max(0,1-t*t)); put(c-w,c+w,1.1,1.16,ay+ah*.55+k/7*ah*.45,ay+ah*.55+(k+1)/7*ah*.45,'#1f2a36'); }
         put(c-aw,c+aw,1.16,1.2,ay,ay+ah*.55,SEE,1); for(const z of [-2.3,-1.15,0,1.15,2.3]) put(c+z-.04,c+z+.04,1.16,1.24,ay,ay+ah*.9,AL); put(c-aw,c+aw,1.16,1.24,ay+ah*.55-.04,ay+ah*.55+.04,AL);
+        if(r.ents&&r.ents.length>1){ const ix=r.ents.indexOf(en), word=ix===0?'HOME':ix===r.ents.length-1?'FRESH':'', cell=.24, y0=8.1, ww=(word.length*6-1)*cell;   /* the sign on the tower: HOME on the left one, FRESH on the right, white letters (owner 2026-12-24) */
+          if(word){ put(c-W+.4,c+W-.4,1.2,1.27,y0-.25,y0+7*cell+.25,'#c0102a'); let u=c-ww/2; for(const ch of word){ FONT[ch].forEach((row,ri)=>{ for(let ci=0;ci<5;ci++) if(row[ci]==='1') put(u+ci*cell,u+(ci+1)*cell,1.27,1.32,y0+(6-ri)*cell,y0+(7-ri)*cell,'#ffffff'); }); u+=6*cell; } } }
         put(c-W-9,c+W+9,.02,3.2,3.95,4.2,BLUE);    /* the blue metal canopy */
         for(const z of [-W-9,W+9,-W,W]) put(c+z-.12,c+z+.12,3.0,3.24,0,3.95,BK); }
     }
