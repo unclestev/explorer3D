@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Big stores (Meijer): food only on the food side. The back-wall coolers no longer count the household aisles as food, and the leftover-floor fresh produce stays in the food end (36% of the departments' width) instead of spreading over the whole floor. The home side has more home aisles (shopcore.js dept list: household, folded, gifts, toys, holiday, auto, hardware). Pretend-page run only. Local only until "push".
+
 - 2026-12-24 — Meijer lot cars are ordinary cars only (shoppers.js v3): picked from the drivable models shorter than 6.5 m, so no garbage trucks and no snow plow park or drive in the lot (traffic on the roads is unchanged). Pretend-page run only. Local only until "push".
 
 - 2026-12-24 — Meijer crowd also fills the lot (shoppers.js v2): standing cars in the stalls nearest the front, which stalls chosen by a seed from the stall itself (same every time): Quiet none, Normal about a third, Busy about nine in ten, up to 14 / 30 / 56 by graphics level; cars still come and go among them. Pretend-page run only. Local only until "push".
