@@ -4,6 +4,9 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-24 — Meijer: the baking aisle (flour, sugar, spices; sign BAKING / SPICES) gets two bays in the department row instead of one, so it shows as a proper aisle (shopcore.js; owner asked for a baking aisle). Not seen in the game. Branch meijer-home-all-the-way (PR #179). Local only until "push".
+
+
 - 2026-12-24 — Meijer: the home block (household, clothes, toys, holiday: ten of the 25 departments) runs all the way to the HOME-side end, its last shelves 1.5 m (5 ft, the fitted gondola margin in interiors.js) from the wall; hardware and auto move before it (shopcore.js). Owner: "make the home side all the way down to the other side, but not touching the edge, like 5 feet away". Not seen in the game. Branch meijer-home-all-the-way. Local only until "push".
 
 
