@@ -340,5 +340,5 @@ function frameStep(dt,now,I){
   const u=document.querySelector('#hud .unit'); if(u) u.textContent=on?'kt':'mph';
   if(was==='jet'&&!on){ setHud(false); snd('stop'); root.visible=shadow.visible=false; hud.style.display='none'; bar.classList.remove('on'); } }; }
 
-window.JET={step:frameStep,toggle,engine,gear,view,state:J,get on(){ return mode==='jet'; }};
+window.JET={nose:v=>{ touchPitch=v; },step:frameStep,toggle,engine,gear,view,state:J,get on(){ return mode==='jet'; }};
 })();

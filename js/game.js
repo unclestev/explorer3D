@@ -1644,6 +1644,7 @@ function stepPart(now,dt,fin,tot){
   let st=Math.abs(tSteer)>.05?tSteer:wS, gas=Math.abs(tGas)>.05?tGas:wG; const hand=KH('handbrake');
   // the wheel's pedals as an automatic: gas drives the way the selector says, the brake only ever brakes (js/enh/wheel.js)
   let wBrake=0; const WA=!!(WH&&WH.ok&&!WH.cal&&Math.abs(kG)<.05&&Math.abs(tGas)<.05&&mode!=='walk'&&mode!=='glider'&&mode!=='jet');
+  if(window.STICK&&STICK.hold&&(mode==='car'||mode==='tractor')){ wBrake=1; gas=0; }   /* the round BRAKE button (js/enh/stick.js) */
   if(WA){ wBrake=WH.brake||0; gas=WH.sel==='D'?WH.pedal:WH.sel==='R'?-WH.pedal:0; S.sel=WH.sel; } else S.sel=null;
   // Park Assist (js/enh/park.js, Explorer / Expedition): while you hold the park button it steers, drives and brakes itself
   if(window.PARK&&PARK.active){ const pc=PARK.control(dt,{st:Math.max(Math.abs(kS),Math.abs(tSteer))>.05?(Math.abs(kS)>.05?kS:tSteer):0,gas:Math.max(0,WA?(WH.pedal||0):gas),brake:Math.max(wBrake,WA?0:-Math.min(0,gas))});
@@ -1657,7 +1658,7 @@ function stepPart(now,dt,fin,tot){
     if(stIn>.05||Math.abs(gas)>.05||hand||wBrake>.05) AUTO.takeover(); else { const c=AUTO.control(dt); st=c.st; gas=c.gas; wBrake=0; if(window.FFB) FFB.cmd=c.st; } }
   // engine switched off (js/enh/ignition.js): the gas does nothing; the brakes still work, the car rolls to a stop
   if(window.IGN&&!IGN.drive()&&(mode==='car'||mode==='tractor')){ if(window.AUTO&&AUTO.on) AUTO.takeover(); gas=S.v>.5?Math.min(0,gas):S.v<-.5?Math.max(0,gas):0; }
-  if(window.GOLF){ const gi=GOLF.input(st,gas,dt); if(gi){ st=gi[0]; gas=gi[1]; } }   /* standing over a golf ball (js/enh/golfplay.js): steering aims */
+  if(window.GOLF){ const gi=GOLF.input(st,gas,dt); if(gi){ st=gi[0]; gas=gi[1]; if(window.STICK) STICK.busy(); } }   /* standing over a golf ball (js/enh/golfplay.js): steering aims */
   S.gas=gas; S.stIn=st;                                            // pedal + steering input for add-ons (engine sound, cockpit wheel)
   if(mode==='glider'){ if(fin) glideStep(tot,st,gas,now); return; }
   if(mode==='jet'&&window.JET){ if(fin) JET.step(tot,now,{WH,kS,tSteer,tGas}); return; }

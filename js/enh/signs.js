@@ -77,6 +77,12 @@ function* computeBlades(){
   out.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
   blades=out.slice(0,50); bladeAt=at0; ENH.signsDirty=true; SG.dirty=true;
 }
+/* Stop points away from any street are in parking lots, where the map has one at nearly every aisle end (owner 2026-12-24: "an excessive amount of
+   stop signs"): where a lot meets a street each keeps its sign, 12 m apart at least; further in, one per 60 m. Which ones stay does not
+   depend on where you are. streets = the traffic roads (they hold no lot lanes); without them everything counts as a lot */
+function thin(list,streets){ const cell=new Map(), C=30, seg=streets||[]; for(const s of seg){ const n=Math.ceil(s.len/15); for(let i=0;i<=n;i++){ const x=s.a.x+(s.b.x-s.a.x)*i/n, y=s.a.y+(s.b.y-s.a.y)*i/n, k=Math.floor(x/C)+','+Math.floor(y/C); if(!cell.has(k)) cell.set(k,[]); cell.get(k).push(x,y); } }
+  const street=o=>{ const a=Math.floor(o.x/C), b=Math.floor(o.y/C); for(let i=-1;i<2;i++) for(let j=-1;j<2;j++){ const q=cell.get((a+i)+','+(b+j)); if(q) for(let k=0;k<q.length;k+=2) if(Math.hypot(q[k]-o.x,q[k+1]-o.y)<25) return true; } return false; };
+  const all=list.map(o=>({o,st:street(o)})).sort((a,b)=>b.st-a.st||a.o.id-b.o.id), keep=[]; for(const c of all) if(!keep.some(k=>Math.hypot(k.o.x-c.o.x,k.o.y-c.o.y)<(c.st?12:60))) keep.push(c); return keep.map(k=>k.o); }
 // drop signs a few metres off to a corner so they stand beside the road, not in it
 function* buildSigns(){
   const src=map.getSource('enh-signs'); if(!src) return; ENH.signsDirty=false; const at0=[S.lng,S.lat], P2=[]; let n=0;
@@ -88,12 +94,13 @@ function* buildSigns(){
   /* stop signs and signals come per approach from the road graph (js/enh/traffic.js markControls): on the driver's right of that
      approach, short of the junction, facing the oncoming driver. Only mapped points that match no junction, or everything while
      the traffic graph isn't built (traffic off), keep the old fixed-offset placement. */
+  const lots=list=>thin(list,window.TRAFFIC&&TRAFFIC.state?TRAFFIC.state.segs:null);
   const TS=window.TRAFFIC&&TRAFFIC.state, CT=TS&&TS.controls&&TS.oxAt===OX.at?TS:null;
   if(CT){ for(const c of CT.controls) if(near(c)){ if(++n%4===0) yield; pt(c.x,c.y,c.k==='stop'?{k:'stop'}:{k:'sig',ph:c.ph},[c.fx,c.fy]); }
-    for(const o of CT.unmatched.stops) if(near(o)) pt(o.x+3,o.y-3,{k:'stop'});
+    for(const o of lots(CT.unmatched.stops)) if(near(o)) pt(o.x+3,o.y-3,{k:'stop'});
     for(const o of CT.unmatched.sigs) if(near(o)) pt(o.x-6,o.y-6,{k:'sig',ph:hash(Math.round(o.x/60),Math.round(o.y/60))<.5?0:1}); }
   else{
-    for(const o of OX.stops) if(near(o)) pt(o.x+3,o.y-3,{k:'stop'});
+    for(const o of lots(OX.stops)) if(near(o)) pt(o.x+3,o.y-3,{k:'stop'});
     for(const o of OX.sigs) if(near(o)) pt(o.x-6,o.y-6,{k:'sig',ph:hash(Math.round(o.x/60),Math.round(o.y/60))<.5?0:1}); }
   yield; for(const o of OX.xings) if(near(o)) pt(o.x+4,o.y+4,{k:'xing'});
   src.setData({type:'FeatureCollection',features:F}); PTS.length=0; for(const q of P2) PTS.push(q); CS.dirty=true; ENH.signsAt=at0;
@@ -252,7 +259,9 @@ FRAME_HOOKS.push(function streetSigns(dt){
     g.position.set(r/m,0,-f/m); g.scale.setScalar(sc*u.fade); g.rotation.y=b; }
   return changed;
 });
-/* ---------- cockpit: real-size stop signs, traffic signals and railroad crossbucks (owner 2026-11-21: "street lights and
+/* In every view from the ground since 2026-12-24 (owner: stop signs "sometimes show through buildings"): the flat icons are painted over
+   everything, so they are only for flying now.
+   ---------- cockpit: real-size stop signs, traffic signals and railroad crossbucks (owner 2026-11-21: "street lights and
    stop signs from far away show up real big"). The map icons (sg-icons) keep one screen size at every distance, which
    suits the chase camera; from the driver's seat they are hidden and these 3D ones stand in the car layer instead, at
    real size, facing along the road they stand by (toward whoever drives that road), hidden behind buildings like traffic.
@@ -288,19 +297,20 @@ function csSync(){ CS.dirty=false; const cx=S.lng*MLNG, cy=S.lat*MLAT, R=POWER?2
   for(const [k,g] of CS.map) if(!want.has(k)){ csKill(g); CS.map.delete(k); }
   for(const [k,o] of want) if(!CS.map.has(k)) CS.map.set(k,csMake(o)); }
 FRAME_HOOKS.push(function cockpitSigns(dt){
-  const FP=!!(window.COCKPIT&&COCKPIT.on)&&!flying();
+  const FP=!flying(), SEAT=!!(window.COCKPIT&&COCKPIT.on&&COCKPIT.eyeWorld); let ch=false;
   if(map.getLayer('sg-icons')&&CS.vis!==FP){ CS.vis=FP; try{ map.setLayoutProperty('sg-icons','visibility',FP?'none':'visible'); }catch(e){} }   // the flat icons only outside
   if(!FP){ if(CS.g&&CS.g.visible){ CS.g.visible=false; return true; } return false; }
   if(!CS.g){ CS.g=new THREE.Group(); scene.add(CS.g); CS.dirty=true; }
   const cx=S.lng*MLNG, cy=S.lat*MLAT; if(!CS.at||Math.hypot(cx-CS.at[0],cy-CS.at[1])>60){ CS.at=[cx,cy]; CS.dirty=true; }
-  if(CS.dirty) csSync(); CS.g.visible=true;
-  const m=mpp(S.lat,S.zoom), b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b), sc=1/m, CE=COCKPIT.eyeWorld;
+  if(CS.dirty){ csSync(); ch=true; } if(!CS.g.visible){ CS.g.visible=true; ch=true; }
+  const m=mpp(S.lat,S.zoom), b=rad(S.camB), sb=Math.sin(b), cb=Math.cos(b), sc=1/m, D=.5*innerHeight/Math.tan(rad(camera.fov)/2)*m, tp=rad(map.getPitch()), CE=SEAT?COCKPIT.eyeWorld:{x:cx-sb*D*Math.sin(tp),y:cy-cb*D*Math.sin(tp),h:D*Math.cos(tp)};   /* not in the seat: the chase camera */
   const now=performance.now(), doOcc=now-CS.occT>(POWER?300:120), hid=window.TRAFFIC&&TRAFFIC.hidden; if(doOcc){ CS.occT=now; CS.rr=(CS.rr||0)+1; }
   const t=(Date.now()/1000)%30, ph=[t<12?'g':t<15?'y':'r', t<15?'r':t<27?'g':'y'];
   const k=YD.AT?(YD.AT.k||0):0, M=csMats(), f=1-.45*k; M.post.color.setRGB(.55*f,.58*f,.62*f); M.back.color.setRGB(.55*f,.58*f,.6*f); M.stop.color.setScalar(f); M.xb.color.setScalar(f); M.xb2.color.setScalar(f);
+  const lk=ph[0]+ph[1]; if(CS.lk!==lk){ CS.lk=lk; ch=true; }
   for(const g of CS.map.values()){ const o=g.userData.o, dx=o.x-cx, dy=o.y-cy;
     if(doOcc&&hid&&CE&&((g.id+CS.rr)%3===0)) g.userData.occ=hid({px:o.x,py:o.y},CE.x,CE.y,CE.h);   // a third of them per check: no pile-up in one frame
-    g.visible=!g.userData.occ; if(!g.visible) continue;
+    if(g.visible===!!g.userData.occ){ g.visible=!g.userData.occ; ch=true; } if(!g.visible) continue;
     const fw=dx*sb+dy*cb, r=dx*cb-dy*sb; g.position.set(r/m,0,-fw/m); g.scale.setScalar(sc);
     // face along the road it stands by, toward the side the driver is on (seen edge-on from the cross street); no road known: face the driver
     const ex=CE?CE.x:cx, ey=CE?CE.y:cy; let de, dn;                  // world direction the sign's face points (east, north)
@@ -308,7 +318,7 @@ FRAME_HOOKS.push(function cockpitSigns(dt){
     else if(o.ang!=null){ const ux=Math.sin(o.ang), uy=Math.cos(o.ang), sd=(ex-o.x)*ux+(ey-o.y)*uy>=0?1:-1; de=ux*sd; dn=uy*sd; } else { de=ex-o.x; dn=ey-o.y; }
     g.rotation.y=Math.atan2(de*cb-dn*sb,-(de*sb+dn*cb));               // local +z (the face) onto that direction in the car layer
     if(g.userData.lamps){ const on=ph[o.ph?1:0]; for(const L of g.userData.lamps) L.m.color.setHex(M.lamp[L.c][L.c===on?0:1]); } }
-  return true;
+  return SEAT||ch;   /* parked: nothing to draw again */
 });
-Object.assign(YD,{OX});
+Object.assign(YD,{OX,thinStops:thin});
 })();

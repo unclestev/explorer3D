@@ -1107,18 +1107,21 @@ function fpCam(dt){
   CAMX.d=0;
   const W2=innerWidth, H=innerHeight, fov=FPV.fov, DEGR=Math.PI/180;
   S.camB=((S.hdg+LOOK.yaw)%360+360)%360;
-  const want=86+LOOK.pitch*.6, p=Math.max(30,Math.min(160,want)), mp=Math.min(p,85), tilt=Math.min(70,Math.max(0,p-85));
+  const want=86+LOOK.pitch*.6, p=Math.max(30,Math.min(160,want)), mp=Math.min(p,85), tilt=Math.min(IN.rec?70:45,Math.max(0,p-85));
   const Dpx=.5*H/Math.tan(fov*DEGR/2), pr=mp*DEGR, eh=eyeH();
   const z=Math.min(24,Math.log2(78271.517*Math.cos(S.lat*DEGR)/(eh/(Dpx*Math.cos(pr))))), mm=78271.517*Math.cos(S.lat*DEGR)/Math.pow(2,z);
+  /* looking up outdoors: the picture's middle moves down the screen (map and 3D things alike, so signs stay on their walls); only past the
+     bottom edge does the map picture itself slide */
+  const rise=Dpx*Math.tan(tilt*DEGR), off=IN.rec?0:Math.min(rise,H*.49);
   S.zoom=z; const b=S.camB*DEGR, camH=Dpx*mm*Math.cos(pr), F=Dpx*mm*Math.sin(pr);
   try{ if(Math.abs(map.transform.fov-fov)>.01) map.transform.fov=fov; }catch(e){}
-  map.jumpTo({center:[S.lng+F*Math.sin(b)/(111320*cosLat()),S.lat+F*Math.cos(b)/111320],bearing:S.camB,zoom:z,pitch:mp,padding:{top:0,bottom:0,left:0,right:0}});
+  map.jumpTo({center:[S.lng+F*Math.sin(b)/(111320*cosLat()),S.lat+F*Math.cos(b)/111320],bearing:S.camB,zoom:z,pitch:mp,padding:{top:off*2,bottom:0,left:0,right:0}});
   // looking up past the map's 85 degree limit: the room's camera keeps tilting, the map picture slides down to match
-  const drop=Math.round(Dpx*Math.tan(tilt*DEGR)); if(drop!==FPV.drop){ FPV.drop=drop; map.getCanvas().style.transform=drop?'translateY('+drop+'px)':''; }
+  const drop=Math.round(rise-off); if(drop!==FPV.drop){ FPV.drop=drop; map.getCanvas().style.transform=drop?'translateY('+drop+'px)':''; }
   if(W2!==step.W||H!==step.H){ step.W=W2; step.H=H; renderer.setSize(W2,H,false); }
-  camera.clearViewOffset(); camera.fov=fov; camera.aspect=W2/H; camera.near=Math.max(.5,.05/mm); camera.far=4000/mm;
+  if(IN.rec||rise<.5) camera.clearViewOffset(); else camera.setViewOffset(W2,H,0,-rise,W2,H); camera.fov=fov; camera.aspect=W2/H; camera.near=Math.max(.5,.05/mm); camera.far=4000/mm;
   camera.position.set(0,camH/mm,0); camera.up.set(0,1,0); camera.lookAt(0,camH/mm-Math.cos(pr)*100,-Math.sin(pr)*100);
-  if(tilt) camera.rotateX(tilt*DEGR); camera.updateProjectionMatrix();
+  if(tilt&&IN.rec) camera.rotateX(tilt*DEGR); camera.updateProjectionMatrix();
   step.cam=null; }
 function fpOff(keep){ FPV.on=false; FPV.drop=0; map.getCanvas().style.transform=''; try{ map.transform.fov=36.87; }catch(e){}
   camera.fov=36.87; camera.near=10; camera.far=50000; camera.updateProjectionMatrix(); LOOK.pitch=Math.min(LOOK.pitch,12); if(!keep) step.W=0; step.cam=null; dirty=true; }
@@ -1273,6 +1276,7 @@ function setMedium(m){
   else if(was==='swim') toast('Out of the water',1200);
   pose(); }
 function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in slices of a slow frame (game.js step): only the last one draws
+  { const q=!RES&&window.STICK&&STICK.walk?safe('stick',()=>STICK.walk(dt,FPV.on)):null; if(q){ S.hdg=(S.hdg+q.turn+360)%360; if(STICK.on){ st=0; gas=q.gas; } } }   /* touch thumbstick: you go where you push (js/enh/stick.js) */
   if(window.PLAY&&PLAY.locked()){ st=0; gas=0; W.v=0; }             /* at the dart line: your feet stay put and the keys aim */
   if(BACK&&styleReady){ BACK=false; if(wantFirst()) CAMX.u=1; else PIT=0; if(RES) toast('Taking you back inside…',9000); }
   if(RES){ gas=0; W.v=0; if(styleReady) RES.t+=dt; }                /* back after a refresh: your room is still loading */
@@ -1393,11 +1397,11 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   // camera: closer than driving, follows where you face
   const dB=((S.hdg+LOOK.yaw-S.camB+540)%360)-180; S.camB+=dB*(1-Math.exp(-dt*4));
   const gv=window.GOLF&&GOLF.view, tz=gv?gv.z:tzc;   /* over a golf ball (js/enh/golfplay.js) its own view */ S.zoom+=(tz-S.zoom)*Math.min(1,dt*2.5);
-  const Wd=innerWidth,H=innerHeight,padTop=H*(gv?gv.pad:chaseIn?.22:.34), cm0=step.cam||{}, PIT=gv?viewPitch(68):chasePitch(chaseIn);                       /* on a rink you look down more, to see your stick and the puck */
+  const Wd=innerWidth,H=innerHeight,padTop=H*(gv?gv.pad:chaseIn?.22:.34+.62*Math.max(0,Math.min(1,(LOOK.pitch-10)/32))), cm0=step.cam||{}, PIT=gv?viewPitch(68):chasePitch(chaseIn);                       /* on a rink you look down more, to see your stick and the puck */
   camMoved=dirty||Wd!==cm0.W||H!==cm0.H||PIT!==cm0.p||Math.abs(S.lng-cm0.lng)>1e-8||Math.abs(S.lat-cm0.lat)>1e-8||Math.abs(S.camB-cm0.b)>.005||Math.abs(S.zoom-cm0.z)>.0003;
   if(camMoved){ step.cam={lng:S.lng,lat:S.lat,b:S.camB,z:S.zoom,W:Wd,H,p:PIT};
     map.jumpTo({center:[S.lng,S.lat],bearing:S.camB,zoom:S.zoom,pitch:PIT,padding:{top:padTop,bottom:0,left:0,right:0}}); }
-  if(Wd!==step.W||H!==step.H||PIT!==step.pit){ step.W=Wd; step.H=H; step.pit=PIT;
+  if(Wd!==step.W||H!==step.H||PIT!==step.pit||padTop!==step.pad){ step.W=Wd; step.H=H; step.pit=PIT; step.pad=padTop;   /* pad: looking up in chase view, you sink and the signs and sky come into view */
     renderer.setSize(Wd,H,false); camera.aspect=Wd/H; camera.setViewOffset(Wd,H,0,-padTop/2,Wd,H);
     aimCam3D(H,PIT); placeGlider(); }
   }

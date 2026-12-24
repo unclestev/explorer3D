@@ -61,6 +61,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow"><span>Realistic driving<small>Real acceleration and top speed · grip and bumps by surface and weather · solid buildings, trees and traffic</small></span><button id="realBtn" class="switch" aria-label="Realistic driving"></button></div>
     <div class="setRow carRow"><span>Drive wheels<small id="wheelsStat">Which wheels the engine turns</small></span><div class="seg" id="wheelsPick"><button data-wheels="own">Car's own</button><button data-wheels="fwd">Front</button><button data-wheels="rwd">Rear</button><button data-wheels="awd">All</button></div></div>
     <div class="setRow"><span>Traction control<small id="tcStat">Stops the tyres spinning</small></span><div class="seg" id="tcPick"><button data-tc="auto">Auto</button><button data-tc="on">On</button><button data-tc="off">Off</button></div></div>
+    <div class="setRow" id="touchRow" style="display:none"><span>Touch controls<small>Stick: one thumb does it all · Stick + pedals: the stick only steers · Classic: slider and pedals</small></span><div class="seg" id="touchPick"><button data-touch="stick">Stick</button><button data-touch="both">Stick + pedals</button><button data-touch="classic">Classic</button></div></div>
     <div class="setRow" id="ctrlRow" style="display:none"><span>Controls<small>What every key, wheel button and controller button does · / key</small></span><div class="stepper"><button id="ctrlBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Show</button></div></div>
     <div class="setRow carRow"><span>Traffic<small>Other cars on the road · more at rush hour, fewer at night</small></span><div class="seg" id="trafficPick"><button data-tl="off">Off</button><button data-tl="light">Light</button><button data-tl="normal">Normal</button><button data-tl="busy">Busy</button></div><button id="trafficBtn" hidden></button></div>
   </div>
@@ -139,7 +140,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/scale.js?v=1"></script>
 <script src="js/handling.js?v=1"></script>
 <script src="js/tires.js?v=2"></script>
-<script src="js/game.js?v=190"></script>
+<script src="js/game.js?v=191"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -158,7 +159,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/core.js?v=7"></script>
 <script src="js/enh/controls.js?v=31"></script>
 <script src="js/enh/roads.js?v=12"></script>
-<script src="js/enh/signs.js?v=23"></script>
+<script src="js/enh/signs.js?v=24"></script>
 <script src="js/enh/nav.js?v=15"></script>
 <script src="js/enh/atmos.js?v=49"></script>
 <script src="js/enh/textures.js?v=20"></script>
@@ -183,7 +184,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/towers.js?v=31"></script>
 <script src="js/enh/sound.js?v=30"></script>
 <script src="js/enh/jetsound.js?v=1"></script>
-<script src="js/enh/jet.js?v=3"></script>
+<script src="js/enh/jet.js?v=4"></script>
 <script src="js/enh/gait.js?v=1"></script>
 <script src="js/enh/hockey.js?v=1"></script>
 <script src="js/enh/player.js?v=4"></script>
@@ -206,7 +207,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/goods.js?v=4"></script>
 <script src="js/enh/interiors.js?v=45"></script>
 <script src="js/enh/gymspk.js?v=4"></script>
-<script src="js/enh/walk.js?v=130"></script>
+<script src="js/enh/walk.js?v=131"></script>
 <script src="js/enh/faces.js?v=1"></script>
 <script src="js/enh/crowd.js?v=5"></script>
 <script src="js/enh/carry.js?v=9"></script>
@@ -216,7 +217,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/storelife.js?v=4"></script>
 <script src="js/enh/shopseat.js?v=3"></script>
 <script src="js/enh/servicelife.js?v=4"></script>
-<script src="js/enh/look.js?v=8"></script>
+<script src="js/enh/look.js?v=9"></script>
 <script src="js/enh/wheel.js?v=14"></script>
 <script src="js/enh/ffb.js?v=3"></script>
 <script src="js/enh/homes.js?v=4"></script>
@@ -292,6 +293,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/garbage.js?v=9"></script>
 <script src="js/enh/rooms.js?v=2"></script>
 <script src="js/enh/friends.js?v=1"></script>
+<script src="js/enh/stick.js?v=1"></script>
 <script src="js/enh/boot.js?v=9"></script>
 </body>
 </html>
