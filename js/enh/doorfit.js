@@ -84,6 +84,7 @@ function face(Z,F,w,y0,H,z,inside,far){ const c=hex(F.c), mt=F.wood?M.wood:M.pai
     if(F.sw){ Z.box(.11,w-.11,h0+1.0,h0+1.08,z-.012,z+.05,[.74,.76,.78],M.metal); for(const x of [.09,w-.13]) Z.box(x,x+.04,h0+.98,h0+1.1,z-.012,z+.052,blk,M.paint);   /* the silver push bar with black end caps (owner's video 2026-12-24) */
       if(far) return;
       Z.box(.12,w-.12,h0+.02,h0+.28,z-.012,z+.03,[.7,.72,.74],M.metal); Z.box(.11,w-.11,h0+.6,h0+.68,z-.012,z+.03,blk,M.paint); Z.box(.11,w-.11,h0+.68,h0+.72,z-.012,z+.034,[.74,.76,.78],M.metal); }   /* the ribbed silver kick plate and the lower rail with its silver top, as on the video's doors */
+      Z.box(0,.19,h0+.1,h0+H-.1,z-.013,z+.034,[.6,.62,.64],M.metal); for(const y of [.2,H-.55]) Z.box(0,.07,h0+y,h0+y+.2,z-.013,z+.05,blk,M.paint); Z.box(w-.2,w-.14,h0+.94,h0+1.14,z-.012,z+.07,blk,M.paint);   /* the brushed-steel hinge post, two black hinge blocks, and the black bracket of the push bar */
     else { for(const [a,b] of [[.84,.93],[.15,.3]]) Z.box(.03,w-.03,h0+a,h0+b,z-.01,z+.022,blk,M.paint); 
     if(!far) Z.box(.1,w-.1,h0+.3,h0+.84,z-.012,z-.004,[.03,.035,.04],M.paint); if(far) return; }   /* the dark lower panel under the push bar, as on the Meijer doors (owner's photo 2026-12-24) */
     Z.box(w-.012,w,h0,h0+H,z,z+.006,blk,M.paint);                                                                                          /* the rubber edge the two leaves meet on */
