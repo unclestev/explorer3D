@@ -265,7 +265,7 @@ function Kit(P,R){
   /* a shelf len long, its front edge centred on (u, v), filled from aisle cat; lev = which shelf (0 the lowest), n0 = its place in the run, dep = how deep */
   K.row=(cat,lev,n0,u,v,y,nu,nv,len,dep,hi)=>{ if(!window.GOODS) return; const n=Math.max(1,Math.round(len/GOODS.W0)), l=len/n, tu=-nv, tv=nu;
     for(let i=0;i<n;i++){ const o=(i+.5)*l-len/2; K.bay(GOODS.pick(cat,lev,n0+i,K.seed),u+tu*o,v+tv*o,y,nu,nv,l/GOODS.W0,Math.min(1,(hi||.4)/.37),dep/GOODS.D0); } };
-  K.sign=(u,v,y,no,cat)=>hang.push({u,v,y,no,cat}); K.seed=seedOf(P.rec.key+'|goods')%1000003;
+  K.sign=(u,v,y,no,cat,t)=>hang.push({u,v,y,no,cat,t}); K.seed=seedOf(P.rec.key+'|goods')%1000003;
   K.glowMat=(hex,map)=>{ const m=new THREE.MeshBasicMaterial({color:hex,map:map||null}); K.glow.push(m); return m; };
   K.lit=(k,i)=>window.FINISH?K.glowMat(0xffffff,FINISH[k](i)):K.glowMat(k==='mirror'?0xb8c4cc:k==='menu'?0xfff3e0:0x2a3a4a);   /* a till's screen, a menu board, a mirror */
   const add=(geo,m,u,v,y,su,sy,sv,turn,col,tilt)=>{ const k=geo+'|'+m.uuid; if(!lists.has(k)) lists.set(k,{geo,m,a:[]}); lists.get(k).a.push([u,v,y,su,sy,sv,turn||0,col,tilt||0]); };
@@ -619,15 +619,17 @@ function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand
   /* what each aisle sells: both sides of an aisle hold the same kind of thing, and the sign over it says which */
   const ORDER=prof&&(prof.aisle||!big&&prof.few)?prof.aisle||prof.few:own&&!big?['snacks','canned','snacks','household','drinks','breakfast']:small?['snacks','canned','drinks','household','breakfast']:['breakfast','canned','snacks','baking','drinks','household','pets','health'], off=K.seed%ORDER.length;
   const bin={u:P.u0}, noOf=u=>Math.max(0,Math.floor((u-bin.u)/(w+aisle))), left=P.freshLeft!=null?P.freshLeft:K.seed%2, dept=big&&prof.dept||null, dHi=Math.min(P.u1,Math.max(P.u0,-65)+130), dLo=Math.max(P.u0,dHi-130), nA=Math.max(1,Math.floor((P.u1-P.u0)/(w+aisle))),   /* left: the side the fresh food is on; dLo to dHi: the departments, near the door you came in by even when the store runs on for another 100 m */
-    catOf=dept?u=>{ const m=bin.u+(noOf(u)+.5)*(w+aisle); if(m<dLo-2||m>dHi+2) return ['household','hardware','toys','pets','gifts','auto'][(noOf(u)>>1)%6]; const k=Math.max(0,Math.min(.999,(m-dLo)/(dHi-dLo))); return dept[Math.floor((left?k:1-k)*dept.length)]; }:u=>ORDER[(noOf(u)+off)%ORDER.length], FOOD=/canned|breakfast|snacks|baking|drinks|wine|household/, wallAt=u=>dept?catOf(u):wallCat;
+    catOf=dept?u=>{ const m=bin.u+(noOf(u)+.5)*(w+aisle), k=Math.max(0,Math.min(.999,(left?m-P.u0:P.u1-m)/Math.max(1,P.u1-P.u0)));   /* owner 2026-12-24: all the food on the fresh side, all the home things on the other, every aisle filled: k = how far from the fresh end */
+      return k<.5?FOODL[Math.floor(k*2*FOODL.length)]:HOMEL[Math.floor((k-.5)*2*HOMEL.length)]; }:u=>ORDER[(noOf(u)+off)%ORDER.length], FOOD=dept?/canned|breakfast|snacks|baking|drinks|wine/:/canned|breakfast|snacks|baking|drinks|wine|household/, FOODL=dept?dept.filter(q=>/canned|breakfast|snacks|baking|drinks|wine/.test(q)):[], HOMEL=dept?dept.filter(q=>!/canned|breakfast|snacks|baking|drinks|wine/.test(q)):[], wallAt=u=>dept?catOf(u):wallCat;
   const pal=food||prof&&prof.aisle?catOf:ty==='pharmacy'?'health':ty==='hardware'?'hardware':/^(electronics|video_games|mobile_phone|computer|music)$/.test(L.sub||'')?'media':/^(gift|toys|games|antiques)$/.test(L.sub||'')?'gifts':'books', wallCat=prof&&prof.wall?prof.wall:food?(small?'snacks':'household'):pal;
   const hangSign=(u,v,c)=>{ const y=Math.min(HC-.45,2.9); K.sign(u,v,y,null,c); for(const s of [-.5,.5]) K.cyl(S.leg,u+s,v,(HC+y+.31)/2,.008,HC-y-.31); }; if(own) own.rk=0;
+  const ws=[], wallSign=(al,cat,nn)=>{ if(!dept||HC<3.2||ws.length>=30) return; const p=al(0,.35); if(ws.some(o=>o.c===cat&&Math.hypot(o.u-p[0],o.v-p[1])<9)) return; ws.push({c:cat,u:p[0],v:p[1]}); K.sign(p[0],p[1],Math.min(HC-.35,2.85),null,cat,Math.abs(nn.nu)>Math.abs(nn.nv)?Math.PI/2:0); };   /* the same sign over the shelves along the walls: what each stretch of wall sells */
   let front=small||own?1:checkouts(K,S,P,R,2.4,Math.max(2,Math.min(12,Math.floor((P.u1-P.u0)/6))));
   if((small||!front)&&!own) cashWrap(K,S,P,ty==='pharmacy'?2.4:2);
   const vA=big?own.front:small?2.2:(front?5.6:3);
   // back wall: coolers (food and gas-station shops) or tall shelving; pharmacy: shelving and a counter in front of it
-  if(food){ let k=0; alongWalls(P,2.4,.85,'back',(cu,cv,a,al)=>{ if(dept&&!FOOD.test(catOf(cu))){ const q=catOf(cu); wallShelf(K,S,R,cu,cv,a,al,2.4,.6,2.2,q); own.put(q,al(-1.1,.6),al(1.1,.6),al(0,1.2)); return; }
-    const c=prof?(prof.cold||['drinks','drinks','cooler','drinks','freezer'])[k%(prof.cold||[1,2,3,4,5]).length]:ty==='gas'?'drinks':(k+K.seed)%7>4?'freezer':'cooler'; cooler(K,S,a,al,2.4,.85,c,k*2); if(own) own.put(c==='drinks'?'cold':c,al(-1.1,.85),al(1.1,.85),al(0,1.45)); k++; },own&&!big?8:0,own&&!big?.25:0); }
+  if(food){ let k=0; alongWalls(P,2.4,.85,'back',(cu,cv,a,al,nn)=>{ if(dept&&!FOOD.test(catOf(cu))){ const q=catOf(cu); wallShelf(K,S,R,cu,cv,a,al,2.4,.6,2.2,q); wallSign(al,q,nn); own.put(q,al(-1.1,.6),al(1.1,.6),al(0,1.2)); return; }
+    const c=prof?(prof.cold||['drinks','drinks','cooler','drinks','freezer'])[k%(prof.cold||[1,2,3,4,5]).length]:ty==='gas'?'drinks':(k+K.seed)%7>4?'freezer':'cooler'; cooler(K,S,a,al,2.4,.85,c,k*2); wallSign(al,c,nn); if(own) own.put(c==='drinks'?'cold':c,al(-1.1,.85),al(1.1,.85),al(0,1.45)); k++; },own&&!big?8:0,own&&!big?.25:0); }
   else alongWalls(P,2.4,.6,'back',(cu,cv,a,al)=>{ wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:2,wallCat); if(own) own.put(wallCat,al(-1.1,.6),al(1.1,.6),al(0,1.2)); });
   if(ty==='pharmacy'||dept){ const hs=dept?[...Array(nA).keys()].map(i=>P.u0+(i+.5)*(w+aisle)).filter(u=>catOf(u)==='health'):[0], m=hs.length?(hs[0]+hs[hs.length-1])/2-2.4*(dept?1:0):0; const wide=dept&&hs.length?Math.max(3,(hs[hs.length-1]-hs[0])/2):3;
     /* a big store's back wall is seldom straight: from the back of the room to the first place with room for the counter and somebody behind it */
@@ -636,7 +638,7 @@ function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand
     /* the pharmacist, behind the counter */ if(dept){ P.mark(u-.6,v-1.8,u+5.4,v-.1,3); if(HC>3) hangSign(u+2.4,v-.2,'rx'); } if(own) own.staff.push({job:'rx',at:[u+1.7,v+1.18],to:[u+1.7,v+.4],say:['Hi! Do you have a question about something?','Hello! I\'ll be right with you.','Hi there! Feeling all right?']}); break; } } }
   if(ty==='gas'&&!own) gasBar(K,S,P,R);
   // side walls: shelving (coolers along one side in a supermarket too)
-  alongWalls(P,2.4,.6,'sides',(cu,cv,a,al)=>{ const q=wallAt(cu); wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:ty==='books'?2.1:1.9,q); if(own) own.put(q,al(-1.1,.6),al(1.1,.6),al(0,1.2)); });
+  alongWalls(P,2.4,.6,'sides',(cu,cv,a,al,nn)=>{ const q=wallAt(cu); wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:ty==='books'?2.1:1.9,q); wallSign(al,q,nn); if(own) own.put(q,al(-1.1,.6),al(1.1,.6),al(0,1.2)); });
   /* fruit and vegetables: low wooden tables heaped with crates. A supermarket keeps a front corner for them, before the aisles are laid out */
   let pn=0; const produce=(ua,ub,vb,max)=>{ let i=0; for(let v=vA;v<vb&&i<max;v+=P.c) for(let u=ua;u+2<ub&&i<max;u+=P.c){ if(!P.free(u-.9,v-.9,u+2.7,v+2.1,1)) continue;
     K.box(S.wood,u+.9,v+.6,.32,1.66,.64,1.06); K.box(S.wood,u+.9,v+.6,.665,1.8,.05,1.2);
