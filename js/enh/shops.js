@@ -39,7 +39,7 @@ function embody(p){ if(!window.CROWD||!CROWD.ready(p.lk)) return false; const ri
   p.stale=9; put(p); if(p.item) give(p,p.item,p.side); return true; }
 function unbody(p){ if(!p.g) return; const D=WALK.dims&&WALK.dims(); if(D) for(const m of p.rig.userData.crowd.mats){ const i=D.indexOf(m); if(i>=0) D.splice(i,1); }
   setMesh(p,null); clearTray(p); bubble(p,null); p.rig.traverse(o=>{ if(o.name==='apron') o.visible=false; }); CROWD.free(p.rig); if(p.g.parent) p.g.parent.remove(p.g); p.g=null; }
-const put=p=>{ if(p.g){ p.g.position.set(p.u,0,-p.v); p.g.rotation.y=Math.PI-p.th; } };
+const put=p=>{ if(p.g){ p.g.position.set(p.u,p.y||0,-p.v); p.g.rotation.y=Math.PI-p.th; } };
 /* a place in the room in the person's own frame: x right, y up, z minus = ahead */
 const local=(p,u,v,y)=>{ const a=u-p.u, b=v-p.v, s=Math.sin(p.th), c=Math.cos(p.th); return [a*c-b*s,y,-(a*s+b*c)]; };
 const eyeOf=p=>p.h*.93-(p.seat?(p.h*.515-p.seat.h)*p.sit:0);
@@ -60,7 +60,7 @@ const setHeld=(m,at,al)=>{ if(m.userData.hang){ m.rotation.set(0,Math.PI/2,0); m
 /* one arm on its way to where it should be */
 function armTick(A,dt){ const w0=A.w; A.w+=clamp(A.tw-A.w,-dt*3.4,dt*3.4); if(!A.tat) return A.w!==w0; if(!A.at||w0<.02) { A.at=A.tat.slice(); A.al=(A.tal||[0,1,0]).slice(); return A.w!==w0; } const k=1-Math.exp(-dt*6.5); let d=0; for(let i=0;i<3;i++){ const q=(A.tat[i]-A.at[i])*k; A.at[i]+=q; d+=Math.abs(q); A.al[i]+=(A.tal[i]-A.al[i])*k; } return d>.0006||A.w!==w0; }
 const spec=A=>A.w>.01&&A.at&&A.s?Object.assign({at:A.at,along:A.al,t:ease(A.w)},A.s):null;
-function poseIt(p){ const o=PEOPLE.act(p.rig,{gv:p.spd>.05?p.spd:0,phase:p.ph,sit:ease(p.sit),seat:p.seat?p.seat.h:.46,foot:p.seat&&p.seat.foot||0,lean:p.lean+(p.sit>.5?.07:0),look:p.look,L:spec(p.L),R:spec(p.R)});
+function poseIt(p){ const o=PEOPLE.act(p.rig,{gv:p.spd>.05?p.spd:0,phase:p.ph,sit:ease(p.sit),seat:p.seat?p.seat.h:.46,foot:p.seat&&p.seat.foot||0,pedal:p.pedal,lean:p.lean+(p.sit>.5?.07:0),look:p.look,L:spec(p.L),R:spec(p.R)});
   if(p.mesh){ const g=o[p.side]; p.mesh.visible=!!g; const U=p.mesh.userData; if(U.half){ const l=o.L; p.mesh.visible=!!(g&&l); if(g&&l){ p.mesh.rotation.set(0,0,0); p.mesh.position.set((g[0]+l[0])/2,(g[1]+l[1])/2-U.gy,(g[2]+l[2])/2); } } else if(g) setHeld(p.mesh,g,p[p.side].al); }
   if(p.off){ const g=o[p.off.side]; p.off.m.visible=!!g; if(g) setHeld(p.off.m,g,p[p.off.side].al); } p.stale=0; }
 

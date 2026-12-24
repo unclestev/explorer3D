@@ -1142,7 +1142,8 @@ function act(root,st){
   const J=root.userData; if(!J||!J.skinned) return {}; const s=J.fig.scale.y, k=mk(J), t=st.sit||0;
   gaitSkin(J,{gv:st.gv||0,phase:st.gv?st.phase:PH0});
   if(t>0){ const y0=(st.seat-J.met.hip*s)*t; J.fig.position.y=y0; J.fig.updateWorldMatrix(true,true); const floor=((st.foot||0)*t-y0)/s+ank(J);
-    legToSkin(J,'L',-.11*k,floor,-.40*k*t,0); legToSkin(J,'R',.11*k,floor,-.40*k*t,0);
+    const pd=st.pedal, py=pd==null?0:.085*Math.sin(pd), pz=pd==null?0:.085*Math.cos(pd);   /* on a bike the feet go round */
+    legToSkin(J,'L',-.11*k,floor+py/s,(-.40+pz)*k*t,0); legToSkin(J,'R',.11*k,floor-py/s,(-.40-pz)*k*t,0);
     if(!st.L) armToSkin(J,'L',-.14*k,mixN(.86*k,J.met.hip+.12,t),-.30*k*t,[-.36*k,J.met.hip+.22,.08]); if(!st.R) armToSkin(J,'R',.14*k,mixN(.86*k,J.met.hip+.12,t),-.30*k*t,[.36*k,J.met.hip+.22,.08]); }
   const pit=figAxis(J.fig,1,0,0), yaw=figAxis(J.fig,0,1,0);
   if(st.lean){ addWorldRot(J.spine,pit,-st.lean*.55); addWorldRot(J.spine2,pit,-st.lean*.45); }

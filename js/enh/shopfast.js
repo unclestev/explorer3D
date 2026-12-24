@@ -22,6 +22,10 @@ const posterT=(prof,k,col)=>tex('fposter|'+prof.id+'|'+k+'|'+col,256,320,(x,w,h)
 const legs=(p,w,c)=>{ for(const s of [-1,1]) for(const z of [-.24,.22]) p.cyl('steel',CHR,s*(w/2-.05),.06,z,.02,.12,{s:10}); p.box('steel',c||ST,0,.5,-.01,w-.01,.76,.58,.006); };
 const PIECE={
   /* a deep fryer: a vat with two baskets, handles out */
+  /* a popcorn machine: a lit glass case full of popcorn with the kettle hanging in it, on a cabinet */
+  popper(p,w){ const W=w-.06; p.box('steel',ST,0,.47,0,w-.01,.86,.6,.006).box('steel',CHR,0,.92,0,w,.04,.63,.006).box('gloss',0xa8242a,0,1.0,0,W,.12,.5,.01).box('gloss',0xa8242a,0,1.72,0,W,.14,.5,.012).box('gloss',0xffe9b0,0,1.645,0,W-.08,.01,.42); for(const x of [-1,1]) for(const z of [-1,1]) p.box('steel',CHR,x*(W/2-.015),1.36,z*.235,.025,.6,.025,.003);
+    p.box('clear',0xe9f5fb,0,1.36,.245,W-.05,.58,.006).box('gloss',0xf2dc98,0,1.1,0,W-.07,.1,.42,.02); for(let i=0;i<90;i++) p.sph('gloss',i%4?0xf6e6b0:0xfffaf0,(hash(i,1)-.5)*(W-.1),1.15+hash(i,2)*.07,(hash(i,3)-.5)*.4,.019,[1.2,.9,1],i);
+    p.cyl('steel',CHR,.0,1.46,0,.11,.13,{r2:.13,s:20}).cyl('steel',DK,0,1.6,0,.012,.12,{s:8}).box('steel',CHR,W*.3,1.24,.15,.16,.05,.1,.01); },
   fryer(p,w){ legs(p,w); p.box('steel',0x8f959a,0,.9,.02,w-.01,.04,.62,.006).box('steel',ST,0,1.08,-.29,w-.01,.36,.04,.006).box('gloss',0xb9801f,0,.923,.03,w-.12,.006,.4); const n=w>.6?2:1;
     for(let i=0;i<n;i++) for(const s of [-1,1]){ const x=(n>1?(i-.5)*w*.46:0)+s*w/n*.2, y=s>0?.97:.94; p.box('steel',0x9ba1a6,x,y,-.02,w/n*.34,.1,.28,.004).cyl('gloss',BLK,x,y+.09,.28,.011,.2,{s:8,rx:1.15}); for(let j=0;j<16;j++) p.box('gloss',j%3?0xe9b64c:0xd99a34,x+(hash(j,i)-.5)*w/n*.3,y+.05+hash(j,3)*.02,-.02+(hash(i+3,j)-.5)*.24,.009,.009,.06,0,hash(j,5)-.5,j,hash(j,7)-.5); }
     p.box('gloss',BLK,0,.74,.285,w-.1,.09,.012,.004); for(let i=0;i<3;i++) p.box('glow',[0x7be08a,0xffb04a,0xff6a4a][i],-w/2+.12+i*.06,.74,.293,.025,.02,.004); },
@@ -74,6 +78,8 @@ function shape(p,it,U){ const m=it.m, c=m.food; let L=Math.max(.0,it.left);
   const pal=it.pal, col=pal?pal[0]:0xc8402e, s=.55+.45*L, k=m.shape; U.r=.042; U.gy=.05; U.top=.1;
   if(k==='burger'||k==='burger2'){ /* half out of its wrapper */ const two=k==='burger2'; p.box('paint',FOIL,0,.034,0,.1,.066,.062,.012).box('paint',col,0,.03,0,.101,.014,.063,.004); for(const z of [-1,1]) p.box('paint',dim(FOIL,.95),0,.068,z*.031,.088,.02,.003,.001,z*.25);
     if(L>.04){ const y=.05+.03*s, R=.044*s+.004; p.geo('gloss',0xd39a50,SHOPFIT.kit.sphG(R,14),0,y,-.013,Math.PI/2,0,0,[1,.36,1]).geo('gloss',0xc98c44,SHOPFIT.kit.sphG(R,14),0,y,.016,Math.PI/2,0,0,[1,.3,1]).cyl('gloss',m.id==='chick'?0xc98436:0x5a2f1c,0,y,.001,R*.99,.009,{rx:Math.PI/2,s:16}).cyl('gloss',0xf2b632,0,y,-.005,R*1.02,.003,{rx:Math.PI/2,s:4}).cyl('gloss',0x6fa844,0,y,.0075,R*1.05,.003,{rx:Math.PI/2,s:9}); if(two) p.cyl('gloss',0x5a2f1c,0,y,.0125,R*.99,.008,{rx:Math.PI/2,s:16}); U.top=y+R; } return true; }
+  if(k==='popcorn'){ const B=m.id==='bigpop'?1.28:1, h=.105*B; U.gy=h*.45; U.top=h+.03; U.r=.04*B; const n=16; for(let i=0;i<n;i++){ const a=i/n*TAU; p.box('paint',i%2?0xffffff:col,Math.sin(a)*.0405*B,h/2,Math.cos(a)*.0405*B,.0172*B,h,.002,0,0,a); } p.cyl('paint',0xffffff,0,.003,0,.04*B,.006,{s:16});
+    const t=.03+(h-.03)*L; p.cyl('gloss',0xf2dc98,0,t-.006,0,.039*B,.006,{s:16}); for(let i=0;i<34;i++){ const a=i*2.4, r=.036*B*Math.sqrt(hash(i,1)); p.sph('gloss',i%4?c:0xfffaf0,Math.sin(a)*r,t+hash(i,2)*.02*L+(1-r/(.04*B))*.012*L,Math.cos(a)*r,.0072,[1.2,.9,1],i); } return true; }
   if(k==='fries'){ U.gy=.045; U.top=.115; U.r=.036; fries(p,L,col,c); return true; }
   if(k==='nuggets'){ U.gy=.035; U.top=.09; U.r=.046; p.cyl('paint',col,0,.035,0,.036,.07,{r2:.05,s:22,open:true}).cyl('paint',0xffffff,0,.005,0,.036,.01,{s:22}).tor('paint',0xffffff,0,.07,0,.05,.0018,Math.PI/2); const n=Math.ceil(8*L); for(let i=0;i<n;i++) p.sph('gloss',i%2?c:dim(c,.86),(hash(i,1)-.5)*.055,.06+hash(i,2)*.026,(hash(i,3)-.5)*.055,.0185,[1.25,.72,1],i*1.3); return true; }
   if(k==='taco'){ U.gy=.035; U.top=.085; U.r=.03; p.box('paint',FOIL,0,.02,0,.11,.04,.042,.012); if(L>.04) for(const z of [-1,1]) p.geo('gloss',0xe9bc5c,wedgeHalf(),0,.03,z*.012,Math.PI/2+z*.12,0,0,[s,1,s]); if(L>.04) for(let i=0;i<14*s;i++) p.box('gloss',[c,0x6fa844,0xd2402e,0xf2c75c][i%4],(hash(i,1)-.5)*.095*s,.074*s+hash(i,2)*.01,(hash(i,3)-.5)*.016,.015,.009,.012,.002,0,i); return true; }
@@ -102,7 +108,7 @@ function tray(its,pal0,bare,on){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F
 /* ====================================================================================================================
    the plan: see SHOPFIT.plan. Stations (G.st): reg, pick, then what SHOPCORE's fast food recipes name */
 /* what stands along the back wall for each kind, from the drink machine on: [station, piece, width, may be left out (highest first)] */
-const LINE={
+const LINE={ cinema:[['drink','drinks',.9],['pop','popper',1.05],['heat','warmer',.8],['make','make',.7,1]],
   burger:[['drink','drinks',.8],['shake','shaker',.55,2],['make','make',1],['heat','warmer',.75],['fry','fryer',.8,1],['grill','grill',.95]],
   chicken:[['drink','drinks',.8],['make','make',.9],['heat','warmer',.9],['fry','fryer',.85],['grill','fryer',.6,1]],
   pizza:[['drink','drinks',.8],['make','make',.9],['oven','oven',1.05],['prep','make',1,1]],
@@ -114,7 +120,7 @@ function plan(P,R,L,HC,H,prof){
   const mk=(a0,b0,a1,b1,s)=>P.mark(Math.max(P.u0,a0),Math.max(P.v0,b0),Math.min(P.u1,a1),Math.min(P.v1,b1),s), pk=a=>K.pick(a,R);
   const fr=K.frame(P,R,HC,H,{wide:P.u1-P.u0<10.6?10:8.6,min:3.9,deep:2.95,tiny:2.2}); if(!fr) return null; const {a,b,cv,back,gap,tiny}=fr, W=b-a;
   const F=K.start(), flip=R()<.5, X=t=>flip?b-t:a+t;
-  const acc=BR?BR.main:pk({burger:[0xc23a2b,0xd69a1f,0x2f5f8a],chicken:[0xc23a2b,0xd07a1f],pizza:[0xb5321f,0x2f6a3f],mexican:[0xc8641f,0x2f7a6a,0xa83a5a],sub:[0x3f7f4a,0xd69a1f],asian:[0xb5281f,0x2a2a2c]}[kind]), acc2=BR?BR.acc:pk([0xf2ead8,0xe9c46a,0x3a3a3c]);
+  const acc=BR?BR.main:pk({burger:[0xc23a2b,0xd69a1f,0x2f5f8a],chicken:[0xc23a2b,0xd07a1f],pizza:[0xb5321f,0x2f6a3f],mexican:[0xc8641f,0x2f7a6a,0xa83a5a],sub:[0x3f7f4a,0xd69a1f],asian:[0xb5281f,0x2a2a2c],cinema:[0xa8242a,0x2a3a6a,0x6a1f3a]}[kind]), acc2=BR?BR.acc:pk([0xf2ead8,0xe9c46a,0x3a3a3c]);
   const wood=pk([0xb58a5e,0x8a5f3e,0xd2b48c]), top=pk([0xe9e4da,0x4a4a4c,0xcfc6b6]), front=pk(['wood','tile','gloss']);
   const G={prof,solo:tiny,pal:[acc,acc2],shirt:acc===0x1a1a1a?acc2:acc,hat:acc,apron:prof.apron,cv,back,a,b,W,F,acc,wood,seats:[],st:{},art:[],lane:back-1.38,hot:[]};
   const S=G.st, sFront=cv+(tiny?1.06:1.1), sBack=back-(tiny?1.0:.98), face=(u,v,y,s)=>({at:[u,s>0?sBack:sFront],to:[u,v],y,s});
@@ -134,14 +140,14 @@ function plan(P,R,L,HC,H,prof){
   /* ---- the kitchen line ---- */
   let ba=a+.03, bb=b-.03; if(gap&&gap[1]>a&&gap[0]<b){ if(gap[0]-a>b-gap[1]) bb=gap[0]-.16; else ba=gap[1]+.16; }
   const bw=bb-ba, bz=back-.32, inv=ba>a+.1!==flip, U=t=>inv?ba+t:bb-t;         /* from the pick-up's end */
-  let line=LINE[kind].map(q=>q.slice()); if(S.make) line=line.filter(q=>q[0]!=='make'); if(tiny) line=line.filter(q=>/^(drink|make|heat|oven|toast)$/.test(q[0]));
+  let line=LINE[kind].map(q=>q.slice()); if(S.make) line=line.filter(q=>q[0]!=='make'); if(tiny) line=line.filter(q=>/^(drink|make|heat|oven|toast|pop)$/.test(q[0]));
   const sum=()=>line.reduce((n,q)=>n+q[2],0); for(let k=3;k>0;k--) if(sum()>bw) line=line.filter(q=>q[3]!==k); { const n=sum(); if(n>bw) line.forEach(q=>{ q[2]*=bw/n; }); else { const spare=bw-n, g=line.filter(q=>/make|drink|grill|prep/.test(q[0])); g.forEach(q=>{ q[2]+=Math.min(.7,spare/g.length); }); } }
   { const left=bw-sum(); let t=0, h0=null, h1=0; F.at((ba+bb)/2,back-.015,0,0).box('tile',0xffffff,0,1.4,0,bw,2.0,.02);
     const hoods=[]; line.forEach(([k,piece,w],i)=>{ const u=U(t+w/2), p=F.at(u,bz,0,0); if(piece==='make') PIECE.make(p,w-.02,kind); else if(piece==='warmer') PIECE.warmer(p,w-.02,kind,acc); else if(piece==='drinks'||piece==='shaker') PIECE[piece](p,w-.02,acc); else if(piece==='grill') PIECE.grill(p,w-.02,kind==='mexican'?0xb8743c:0); else PIECE[piece](p,w-.02);
       S[k]=face(u,bz,k==='oven'?1.2:k==='drink'?1.1:1.0,1); if(/fryer|grill|wok|oven/.test(piece)){ if(h0==null) h0=t; h1=t+w; } t+=w; if(piece==='make'||piece==='drinks'){ /* a shelf of boxes and cups */ p.box('steel',CHR,0,1.78,-.16,w-.08,.016,.3,.003); for(let j=0,n=Math.floor((w-.2)/.17);j<n;j++) for(let q=0;q<2+(j*7+i)%3;q++) p.box('paint',(j+i)%2?KRAFT:acc,-w/2+.18+j*.17,1.815+q*.062,-.16,.14,.058,.2,.003); } });
     if(left>.35){ const p=F.at(U(t+left/2),bz,0,0); p.box('steel',ST,0,.5,-.01,left-.03,.8,.58,.006).box('steel',CHR,0,.915,0,left-.02,.03,.62,.006); if(left>.6) A.sink(F_at(p,0,.935,.02)); }
     if(h0!=null) PIECE.hood(F.at(U((h0+h1)/2),bz+.02,0,0),h1-h0+.08,Math.min(HC-.3,2.12)); }
-  for(const k of ['heat','fry','grill','oven','toast','shake','wok','wok2','prep','make','drink','cups']) if(!S[k]) S[k]=S.make&&k!=='make'?S.make:S.heat||S.drink; if(!S.case) S.case=S.oven&&kind==='pizza'?S.oven:S.heat;
+  for(const k of ['heat','fry','grill','oven','toast','shake','wok','wok2','prep','make','drink','cups','pop']) if(!S[k]) S[k]=S.make&&k!=='make'?S.make:S.heat||S.drink; if(!S.case) S.case=S.oven&&kind==='pizza'?S.oven:S.heat;
   G.hot=tiny?[]:prof.hot.filter(k=>line.some(q=>q[0]===k));
 
   /* ---- the lit boards over the tills, hung from the ceiling ---- */
@@ -167,7 +173,7 @@ function plan(P,R,L,HC,H,prof){
   for(const s of R()<.5?['l','r']:['r','l']){ let k=0; for(let v=.8;v+1.86<cv-1.4&&k<6;v+=.2) if(booth(s,v)){ v+=1.72; k++; } }
   const tb=(cu,c)=>{ if(!P.free(cu-1.0,c-.72,cu+1.0,c+.72,.32)) return false; tableTop(F.at(cu,c,0,0),.7,.72); for(const e of [-1,1]){ PIECE.chair(F.at(cu+e*.6,c,0,Math.atan2(-e,0)),chair,leg); seat(cu+e*.6,c,-e,0,cu,c,.75,.468); } mk(cu-1.0,c-.62,cu+1.0,c+.62,2); P.block(cu-.35,c-.36,cu+.35,c+.36); nt++; return true; };
   H.spread(P,1.1,cv-1.25,2.1,1.6,12,tb); if(nt<2) H.spread(P,.8,cv-1.2,2.05,1.45,4,tb);
-  K.onWalls(P,F,cv,6,(p,k)=>{ p.box('gloss',BLK,0,1.72,0,.68,.84,.025,.004).pic(posterT(prof,k,acc),0,1.72,.014,.64,.8,false); });
+  if(kind!=='cinema') K.onWalls(P,F,cv,6,(p,k)=>{ p.box('gloss',BLK,0,1.72,0,.68,.84,.025,.004).pic(posterT(prof,k,acc),0,1.72,.014,.64,.8,false); });
   return P.shop=G; }
 /* the fourth board: the food in a row */
 const posterWide=(prof,col)=>tex('fwide|'+prof.id+'|'+col,768,440,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,css(col)); g.addColorStop(1,css(dim(col,.6))); x.fillStyle=g; x.fillRect(0,0,w,h); x.fillStyle='rgba(255,246,224,.92)'; x.beginPath(); x.ellipse(w/2,h*.55,w*.42,h*.34,0,0,TAU); x.fill(); x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#2a2422'; const L=[...new Set(prof.menu.filter(m=>!m.set).map(m=>m.i))].slice(0,3); x.font='150px system-ui, sans-serif'; L.forEach((e,i)=>x.fillText(e,w/2+(i-(L.length-1)/2)*185,h*.55)); });
