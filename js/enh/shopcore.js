@@ -187,6 +187,10 @@ STORE('florist',['florist'],[ware('flowers','rose','Roses','🌹','bouquet',0xc0
 STORE('bicycle',['bicycle'],[ware('case','helmet','Bike helmet','🚴','helmet',0x2a6ac0),ware('case','bell','Bike bell','🔔','bell',0xc8ccd0),ware('case','bidon','Water bottle','🚰','bidon',0x3aa0c8)],{till:'plain',hi:['Hi! Do you ride a lot?','Hello! Looking for some gear?','Hi, welcome in!']});
 STORE('furniture',['furniture'],[ware('case','lamp','Table lamp','💡','lamp',0x4a7a8a),ware('case','cushion','Cushion','🛋️','cushion',0xc88a3a),ware('case','frame','Picture frame','🖼️','frame',0x6e4a30),ware('case','hvase','Vase','🏺','vase',0xb85a3a),ware('case','hcandle','Candle','🕯️','candle',0xe8e0cc)],{noApron:1,till:'plain',hi:['Hi! Try any sofa you like.','Hello! Furnishing a new place?','Hi, welcome in!']});
 STORE('shop',['shop'],[...GIFT,GAME('gifts'),...BOOKS.map(m=>Object.assign({},m,{at:'gifts'})),ware('case','steddy','Teddy bear','🧸','teddy',0xa87848),ware('case','scap','Baseball cap','🧢','cap',0x2f5a8a),...from('candy')],{wall:'gifts'});
+/* the big stores that sell everything (owner 2026-12-23, phase 5 part 3): dept = the departments from one side wall to the other, food first; js/enh/interiors.js lays them out, with clothes in the middle and a pharmacy counter at the back */
+STORE('super',['grocery'],[...PROFILES.market.menu,...WINE,BEER,...PROFILES.hardware.menu.filter(m=>m.at==='hardware'),...PROFILES.auto.menu.filter(m=>m.at==='auto'&&m.id!=='bulbs'),...PROFILES.tech.menu.filter(m=>m.at==='tech'&&m.id!=='game'&&!TOYS.some(t=>t.id===m.id)),...TOYS,GAME('toys'),Object.assign(GAME('tech','Video game'),{id:'vgame'}),...BOOKS,...GIFT,...PROFILES.clothing.menu.filter(m=>m.at==='folded'),
+  ware('case','teddy','Teddy bear','🧸','teddy',0xa87848),ware('case','cap','Baseball cap','🧢','cap',0x2f5a8a),ware('case','shoes','Sneakers','👟','shoes',0xf0efea,{col:0x3a5a8a}),ware('case','lamp','Table lamp','💡','lamp',0x4a7a8a),ware('case','cushion','Cushion','🛋️','cushion',0xc88a3a),ware('case','flash','Flashlight','🔦','flash',0x2a2e34)],
+  {match:/\bmeijer|wal-?mart|super ?center|hypermarket/,dept:['canned','breakfast','snacks','baking','drinks','wine','snacks','household','household','pets','health','health','books','toys','toys','tech','tech','hardware','hardware','auto'],few:['snacks','canned','household','drinks','health','breakfast','toys'],cold:['cooler','drinks','freezer','cooler','beer','freezer'],staff:'stock',shirt:null,hi:['Hi! Did you find everything?','Hello! How are you today?','Hi there! Find everything okay?']});
 const HI=['Hi there! What can I get for you?','Hello! What would you like?','Hi! What are you having today?'];
 for(const k in PROFILES){ const p=PROFILES[k]; p.id=k; if(!p.hi) p.hi=HI; }
 /* the profile for a business: its type, then its name ("Taco Bell" is Mexican, a name that says nothing sells burgers) */
@@ -286,6 +290,9 @@ function newLine(){ const q=[]; return {q,
 function grid(u0,v0,u1,v1,c,test){ const w=Math.max(1,Math.ceil((u1-u0)/c)), h=Math.max(1,Math.ceil((v1-v0)/c)), ok=new Uint8Array(w*h);
   for(let j=0;j<h;j++) for(let i=0;i<w;i++) ok[j*w+i]=test(u0+(i+.5)*c,v0+(j+.5)*c)?1:0;
   return {u0,v0,c,w,h,ok}; }
+/* what stands in the room taken out of the grid, one piece at a time (a supermarket has hundreds), m more on every side */
+function carve(g,obs,m){ for(const o of obs){ const c=Math.cos(o.a), s=Math.sin(o.a), a=o.h[0]+m, b=o.h[1]+m, eu=Math.abs(a*c)+Math.abs(b*s), ev=Math.abs(a*s)+Math.abs(b*c), at=(q,o0,n)=>Math.max(0,Math.min(n,Math.floor((q-o0)/g.c)));
+    for(let j=at(o.c[1]-ev,g.v0,g.h);j<at(o.c[1]+ev,g.v0,g.h)+1&&j<g.h;j++) for(let i=at(o.c[0]-eu,g.u0,g.w);i<at(o.c[0]+eu,g.u0,g.w)+1&&i<g.w;i++){ const x=g.u0+(i+.5)*g.c-o.c[0], y=g.v0+(j+.5)*g.c-o.c[1]; if(Math.abs(x*c+y*s)<a&&Math.abs(-x*s+y*c)<b) g.ok[j*g.w+i]=0; } } return g; }
 const cellOf=(g,p)=>{ const i=Math.floor((p[0]-g.u0)/g.c), j=Math.floor((p[1]-g.v0)/g.c); return i<0||j<0||i>=g.w||j>=g.h?-1:j*g.w+i; };
 const midOf=(g,k)=>[g.u0+(k%g.w+.5)*g.c,g.v0+(Math.floor(k/g.w)+.5)*g.c];
 function nearest(g,p){ const k0=cellOf(g,p); if(k0>=0&&g.ok[k0]) return k0; let best=-1, bd=1e9;
@@ -313,5 +320,5 @@ function path(g,a,b){ const s=nearest(g,a), e=nearest(g,b); if(s<0||e<0) return 
 function reach(g,p){ const s=nearest(g,p), W=g.w, r=new Uint8Array(W*g.h), q=[s]; if(s<0) return r; r[s]=1; while(q.length){ const k=q.pop(), i=k%W; for(const n of [i?k-1:-1,i<W-1?k+1:-1,k-W,k+W]) if(n>=0&&n<r.length&&g.ok[n]&&!r[n]){ r[n]=1; q.push(n); } } return r; }
 const reaches=(g,r,p)=>{ const k=nearest(g,p); return k>=0&&!!r[k]; };
 
-window.SHOPCORE={FLAVORS,MENU,PROFILES,profileOf,quick,SIZES,make,order,meal,roomFor,freeze,thaw,label,say,fits,things,room,tidy,spend,empty,inCar,recipe,jobs,random,newLine,grid,path,reach,reaches};
+window.SHOPCORE={FLAVORS,MENU,PROFILES,profileOf,quick,SIZES,make,order,meal,roomFor,freeze,thaw,label,say,fits,things,room,tidy,spend,empty,inCar,recipe,jobs,random,newLine,grid,carve,path,reach,reaches};
 })();

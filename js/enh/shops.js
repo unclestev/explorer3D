@@ -96,7 +96,7 @@ function snd(k,u,v){ const P=window.PLAY, m=X&&X.me; if(!P||!P.tone||!m) return;
 /* ---------- opening up ---------- */
 const N=()=>[2,4,6][gfx('ppl')];
 function open(P){ const G=P.shop; X={P,G,root:G.root,ppl:[],tk:[],line:C.newLine(),spots:[null,null,null],me:null,my:{st:'',t:0},spawn:rnd(4,8),dirty:true,born:0,shop:G.prof.id};
-  X.grid=C.grid(P.u0,P.v0,P.u1,P.v1,.25,(u,v)=>{ if(v>G.cv-.3&&u>G.a-.2&&u<G.b+.2) return false; const k=P.cell(u,v); if(k<0||(P.st[k]!==1&&P.st[k]!==3)) return false; for(const o of P.obs){ const a=u-o.c[0], b=v-o.c[1], c=Math.cos(o.a), s=Math.sin(o.a); if(Math.abs(a*c+b*s)<o.h[0]+.2&&Math.abs(-a*s+b*c)<o.h[1]+.2) return false; } return true; });
+  X.grid=C.grid(P.u0,P.v0,P.u1,P.v1,(P.u1-P.u0)*(P.v1-P.v0)>6000?.4:.25,(u,v)=>{ if(v>G.cv-.3&&u>G.a-.2&&u<G.b+.2) return false; const k=P.cell(u,v); return k>=0&&(P.st[k]===1||P.st[k]===3); }); C.carve(X.grid,P.obs,.2);
   /* the same two people work here every time */
   let h=7; for(const ch of P.rec.key+'|staff') h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0; const R=()=>{ h=(h+0x6D2B79F5)>>>0; let t=Math.imul(h^h>>>15,1|h); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
   const shirt=G.prof.shirt==null?G.shirt:G.prof.shirt; X.flow=FLOWS[G.prof.flow]||null; if(X.flow){ X.flow.open(X,R,shirt); return; } if(FLOWS.seat) FLOWS.seat.open(X);

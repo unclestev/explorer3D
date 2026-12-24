@@ -246,7 +246,7 @@ function Plan(rec,at){
 
 /* a shirt on its hanger, one unit wide, high and deep, its front to v: sloping shoulders, short sleeves, soft edges */
 function garment(){ const s=new THREE.Shape(); s.moveTo(-.13,.5); s.quadraticCurveTo(0,.4,.13,.5); s.quadraticCurveTo(.3,.48,.38,.4); s.lineTo(.5,.1); s.lineTo(.37,.05); s.lineTo(.34,.2); s.quadraticCurveTo(.31,-.1,.36,-.49); s.quadraticCurveTo(0,-.52,-.36,-.49); s.quadraticCurveTo(-.31,-.1,-.34,.2); s.lineTo(-.37,.05); s.lineTo(-.5,.1); s.lineTo(-.38,.4); s.quadraticCurveTo(-.3,.48,-.13,.5);
-  const g=new THREE.ExtrudeGeometry(s,{depth:.5,bevelEnabled:true,bevelThickness:.25,bevelSize:.02,bevelOffset:-.02,bevelSegments:2,curveSegments:4}); g.translate(0,0,-.25); return g; }
+  const g=new THREE.ExtrudeGeometry(s,{depth:.5,bevelEnabled:true,bevelThickness:.25,bevelSize:.02,bevelOffset:-.02,bevelSegments:1,curveSegments:3}); g.translate(0,0,-.25); return g; }
 /* a bunch of flower heads from above and all round, one unit wide, high and deep (one colour; its leaves are the caller's) */
 function posy(){ const p=[], n=[], t=[], N=17, H=new THREE.SphereGeometry(1,7,4).toNonIndexed(), hp=H.attributes.position, hn=H.attributes.normal, hu=H.attributes.uv; for(let i=0;i<N;i++){ const y=1-(i+.5)/N*1.05, r=Math.sqrt(Math.max(0,1-y*y)), a=i*2.39996, s=.115+.02*(i%3), c=[Math.cos(a)*r*.38,y*.72-.3+.04*(i%2),Math.sin(a)*r*.38]; for(let k=0;k<hp.count;k++){ p.push(c[0]+hp.getX(k)*s,c[1]+hp.getY(k)*s*.8,c[2]+hp.getZ(k)*s); n.push(hn.getX(k),hn.getY(k),hn.getZ(k)); t.push(hu.getX(k),hu.getY(k)); } }
   const g=new THREE.BufferGeometry(); for(const [k,a,s] of [['position',p,3],['normal',n,3],['uv',t,2]]) g.setAttribute(k,new THREE.Float32BufferAttribute(a,s)); return g; }
@@ -291,7 +291,7 @@ function Kit(P,R){
       L.a.forEach((e,i)=>{ const xy=P.xy(e[0],e[1]); Pv.set(xy[0],e[2],-xy[1]); S.set(e[3],e[4],e[5]); Q.copy(q0); if(e[6]) Q.multiply(new THREE.Quaternion().setFromAxisAngle(Y,e[6])); if(e[8]) Q.multiply(new THREE.Quaternion().setFromAxisAngle(XA,e[8])); M.compose(Pv,Q,S); im.setMatrixAt(i,M);
         if(hasC){ Cc.setHex(e[7]==null?0xffffff:e[7]); im.setColorAt(i,Cc); } });
       im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.frustumCulled=false; im.renderOrder=1; g.add(im); K.ims.push(im); n++; }
-    if(window.GOODS){ const at=o=>{ const xy=P.xy(o.u,o.v); return Object.assign({},o,{x:xy[0],z:-xy[1],t:yaw+(o.t||0)}); }; K.shared=GOODS.mesh(g,bays.map(at)); if(hang.length){ const nos=[...new Set(hang.map(o=>o.no))].sort((x,y)=>x-y); for(const o of hang) o.no=nos.indexOf(o.no)+1; const m=GOODS.signs(g,hang.map(at),K.signHex||'#2f5a4a'); if(m) K.mats.push(m); } }
+    if(window.GOODS){ const at=o=>{ const xy=P.xy(o.u,o.v); return Object.assign({},o,{x:xy[0],z:-xy[1],t:yaw+(o.t||0)}); }; K.shared=GOODS.mesh(g,bays.map(at)); if(hang.length){ const nos=[...new Set(hang.map(o=>o.no))].filter(n=>n!=null).sort((x,y)=>x-y); for(const o of hang) if(o.no!=null) o.no=nos.indexOf(o.no)+1; const m=GOODS.signs(g,hang.map(at),K.signHex||'#2f5a4a'); if(m) K.mats.push(m); } }
     if(window.FINISH&&FINISH.rich()&&!K.noShade){ const im=FINISH.shadows(P.obs.filter(o=>o.h[0]>.12&&o.h[1]>.03).map(o=>{ const xy=P.xy(o.c[0],o.c[1]); return new THREE.Matrix4().compose(new THREE.Vector3(xy[0],.026,-xy[1]),new THREE.Quaternion().setFromAxisAngle(Y,yaw+o.a),new THREE.Vector3(o.h[0]*2+.44,1,o.h[1]*2+.44)); })); if(im){ g.add(im); K.ims.push(im); } }
     return n; };
   return K;
@@ -531,7 +531,7 @@ function gondolas(K,S,P,R,vA,vB,o){ let n=0; const w=o.w||1.2, aisle=o.aisle||2;
   /* fit: start the rows where the most shelf stands (a small shop with counters along its walls) */
   let e0=o.edge||2.2; if(o.fit){ const ok=(u,v)=>P.free(u-.6,v,u+w+.6,v+P.c,.5), T=new Map(), len=u=>{ const k=Math.round(u*100); if(T.has(k)) return T.get(k); let s=0, r=0; for(let v=vA;v+P.c<=vB+P.c;v+=P.c){ if(v+P.c<=vB&&ok(u,v)) r+=P.c; else { if(r>=2.4) s+=r; r=0; } } T.set(k,s); return s; };
     let best=0; for(let e=1.5;e<1.5+w+aisle;e+=.15){ let s=0; for(let u=P.u0+e;u+w<=P.u1-1.5;u+=w+aisle) s+=len(u); if(s>best+.3){ best=s; e0=e; } } }
-  const cols=[]; for(let u=P.u0+e0;u+w<=P.u1-(o.fit?1.5:o.edge||2.2);u+=w+aisle) cols.push(u);
+  if(o.at) o.at(e0); const cols=[]; for(let u=P.u0+e0;u+w<=P.u1-(o.fit?1.5:o.edge||2.2);u+=w+aisle) cols.push(u);
   cols.sort((a,b)=>Math.abs(a+w/2)-Math.abs(b+w/2));                 /* outward from the way in, so a capped store fills round the door */
   for(const u of cols){ if(n>=(o.max||99)) break;
     let run=null, hung=false; const flush=v1=>{ if(run!=null&&v1-run>=2.4){ gondola(K,S,R,u+w/2,run,v1,o.h,o.pal,w,aisle); if(o.put) o.put(u,w,run,v1); if(o.sign&&!hung){ hung=true; o.sign(u+w+aisle/2,run); } P.mark(u,run-.3,u+w,v1+.3,2); P.block(u,run-.3,u+w,v1+.3); n++; } run=null; };
@@ -594,37 +594,51 @@ function gasBar(K,S,P,R){
       for(let y=.55;y<1.9;y+=.38) for(let t=-.82;t<.85;t+=.2){ const d=al(t,.45); K.box(S.goods,d[0],d[1],y,.17,.3,.03,a,pc(R,[0xd8283a,0xf0f0f0,0x2a5aa8,0xe8c030,0x3a3a3a,0x3ab04a])); } },1,null,(cu,cv)=>cv>2.6);
 }
 /* a store you can buy from (js/enh/shopshelf.js): its register, staff places and displays, or null. Meijer and Walmart have their own room (stores.js) */
-function sells(P,R,L,HC,A){ if(!window.SHOPSHELF||!window.SHOPCORE||window.STORES&&STORES.own&&STORES.own(P.rec)) return null; const f=SHOPCORE.profileOf(L.type,L.name,L.sub); return f&&f.flow==='shelf'?SHOPSHELF.plan(P,R,L,HC,f,A>=900):null; }
+function sells(P,R,L,HC,A){ if(!window.SHOPSHELF||!window.SHOPCORE) return null; const f=SHOPCORE.profileOf(L.type,L.name,L.sub); return f&&f.flow==='shelf'?SHOPSHELF.plan(P,R,L,HC,f,A>=900):null; }
+/* one clothes rack centred at u, v, if there is room for it */
+function rack(K,S,P,R,own,u,v,round){ const su=round?1.2:1.8, sv=round?1.2:.9; if(!P.free(u-su/2-.5,v-sv/2-.5,u+su/2+.5,v+sv/2+.5,.6)) return false;
+  if(round) roundRack(K,S,R,u,v,CLOTH); else straightRack(K,S,R,u,v,CLOTH); P.mark(u-su/2-.3,v-sv/2-.3,u+su/2+.3,v+sv/2+.3,2); P.block(u-su/2,v-sv/2,u+su/2,v+sv/2);
+  if(own) for(const [y,s] of [[v-sv/2,-.6],[v+sv/2,.6]]) own.put('racks',[u-su/2+.1,y],[u+su/2-.1,y],[u,y+s]); return true; }
 function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand,'front'), A=P.rec.area||((P.u1-P.u0)*P.D);
   /* a shop you can buy from: its register, coffee bar and so on come from js/enh/shopshelf.js, which also keeps where everything is (own.put) */
   const own=sells(P,R,L,HC,A), prof=own&&own.prof, big=!!own&&own.big, small=A<450||!!own&&!big, gas=!!prof&&prof.id==='gas';
   const w=ty==='hardware'?1.4:1.2, aisle=ty==='hardware'?2.6:small?1.5:2.1, food=prof?!!prof.cold||gas:ty==='grocery'||ty==='gas';
   /* what each aisle sells: both sides of an aisle hold the same kind of thing, and the sign over it says which */
   const ORDER=prof&&(prof.aisle||!big&&prof.few)?prof.aisle||prof.few:own&&!big?['snacks','canned','snacks','household','drinks','breakfast']:small?['snacks','canned','drinks','household','breakfast']:['breakfast','canned','snacks','baking','drinks','household','pets','health'], off=K.seed%ORDER.length;
-  const noOf=u=>Math.max(0,Math.floor((u-P.u0)/(w+aisle))), catOf=u=>ORDER[(noOf(u)+off)%ORDER.length];
+  const bin={u:P.u0}, noOf=u=>Math.max(0,Math.floor((u-bin.u)/(w+aisle))), left=K.seed%2, dept=big&&prof.dept||null, dHi=Math.min(P.u1,Math.max(P.u0,-65)+130), dLo=Math.max(P.u0,dHi-130), nA=Math.max(1,Math.floor((P.u1-P.u0)/(w+aisle))),   /* left: the side the fresh food is on; dLo to dHi: the departments, near the door you came in by even when the store runs on for another 100 m */
+    catOf=dept?u=>{ const m=bin.u+(noOf(u)+.5)*(w+aisle); if(m<dLo-2||m>dHi+2) return ['household','hardware','toys','pets','gifts','auto'][(noOf(u)>>1)%6]; const k=Math.max(0,Math.min(.999,(m-dLo)/(dHi-dLo))); return dept[Math.floor((left?k:1-k)*dept.length)]; }:u=>ORDER[(noOf(u)+off)%ORDER.length], FOOD=/canned|breakfast|snacks|baking|drinks|wine|household/, wallAt=u=>dept?catOf(u):wallCat;
   const pal=food||prof&&prof.aisle?catOf:ty==='pharmacy'?'health':ty==='hardware'?'hardware':/^(electronics|video_games|mobile_phone|computer|music)$/.test(L.sub||'')?'media':/^(gift|toys|games|antiques)$/.test(L.sub||'')?'gifts':'books', wallCat=prof&&prof.wall?prof.wall:food?(small?'snacks':'household'):pal;
+  const hangSign=(u,v,c)=>{ const y=Math.min(HC-.45,2.9); K.sign(u,v,y,null,c); for(const s of [-.5,.5]) K.cyl(S.leg,u+s,v,(HC+y+.31)/2,.008,HC-y-.31); }; if(own) own.rk=0;
   let front=small||own?1:checkouts(K,S,P,R,2.4,Math.max(2,Math.min(12,Math.floor((P.u1-P.u0)/6))));
   if((small||!front)&&!own) cashWrap(K,S,P,ty==='pharmacy'?2.4:2);
   const vA=big?own.front:small?2.2:(front?5.6:3);
   // back wall: coolers (food and gas-station shops) or tall shelving; pharmacy: shelving and a counter in front of it
-  if(food){ let k=0; alongWalls(P,2.4,.85,'back',(cu,cv,a,al)=>{ const c=prof?(prof.cold||['drinks','drinks','cooler','drinks','freezer'])[k%(prof.cold||[1,2,3,4,5]).length]:ty==='gas'?'drinks':(k+K.seed)%7>4?'freezer':'cooler'; cooler(K,S,a,al,2.4,.85,c,k*2); if(own) own.put(c==='drinks'?'cold':c,al(-1.1,.85),al(1.1,.85),al(0,1.45)); k++; },own&&!big?8:0,own&&!big?.25:0); }
+  if(food){ let k=0; alongWalls(P,2.4,.85,'back',(cu,cv,a,al)=>{ if(dept&&!FOOD.test(catOf(cu))){ const q=catOf(cu); wallShelf(K,S,R,cu,cv,a,al,2.4,.6,2.2,q); own.put(q,al(-1.1,.6),al(1.1,.6),al(0,1.2)); return; }
+    const c=prof?(prof.cold||['drinks','drinks','cooler','drinks','freezer'])[k%(prof.cold||[1,2,3,4,5]).length]:ty==='gas'?'drinks':(k+K.seed)%7>4?'freezer':'cooler'; cooler(K,S,a,al,2.4,.85,c,k*2); if(own) own.put(c==='drinks'?'cold':c,al(-1.1,.85),al(1.1,.85),al(0,1.45)); k++; },own&&!big?8:0,own&&!big?.25:0); }
   else alongWalls(P,2.4,.6,'back',(cu,cv,a,al)=>{ wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:2,wallCat); if(own) own.put(wallCat,al(-1.1,.6),al(1.1,.6),al(0,1.2)); });
-  if(ty==='pharmacy'){ const v=P.D-2.6; for(let u=-3;u<=3;u+=P.c){ if(P.free(u-.2,v,u+5,v+.9)){ K.box(S.front,u+2.4,v+.4,.55,4.8,1.1,.75); K.box(S.top,u+2.4,v+.4,1.12,4.86,.04,.8); P.mark(u,v-.1,u+4.8,v+1,2); P.block(u,v,u+4.8,v+.8);
-    /* the pharmacist, behind the counter */ if(own) own.staff.push({job:'rx',at:[u+1.7,v+1.18],to:[u+1.7,v+.4],say:['Hi! Do you have a question about something?','Hello! I\'ll be right with you.','Hi there! Feeling all right?']}); break; } } }
+  if(ty==='pharmacy'||dept){ const hs=dept?[...Array(nA).keys()].map(i=>P.u0+(i+.5)*(w+aisle)).filter(u=>catOf(u)==='health'):[0], m=hs.length?(hs[0]+hs[hs.length-1])/2-2.4*(dept?1:0):0; const wide=dept&&hs.length?Math.max(3,(hs[hs.length-1]-hs[0])/2):3;
+    /* a big store's back wall is seldom straight: from the back of the room to the first place with room for the counter and somebody behind it */
+    const deep=u=>{ if(!dept) return P.D-2.6; for(let v=P.D-2;v>P.D*.4;v-=P.c) if(P.free(u-.2,v-.3,u+5,v+1.8)) return v; return P.D; };
+    for(let u=m-wide;u<=m+wide;u+=P.c){ const v=deep(u); if(P.free(u-.2,v,u+5,v+.9)){ K.box(S.front,u+2.4,v+.4,.55,4.8,1.1,.75); K.box(S.top,u+2.4,v+.4,1.12,4.86,.04,.8); P.mark(u,v-.1,u+4.8,v+1,2); P.block(u,v,u+4.8,v+.8);
+    /* the pharmacist, behind the counter */ if(dept){ P.mark(u-.6,v-1.8,u+5.4,v-.1,3); if(HC>3) hangSign(u+2.4,v-.2,'rx'); } if(own) own.staff.push({job:'rx',at:[u+1.7,v+1.18],to:[u+1.7,v+.4],say:['Hi! Do you have a question about something?','Hello! I\'ll be right with you.','Hi there! Feeling all right?']}); break; } } }
   if(ty==='gas'&&!own) gasBar(K,S,P,R);
   // side walls: shelving (coolers along one side in a supermarket too)
-  alongWalls(P,2.4,.6,'sides',(cu,cv,a,al)=>{ wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:ty==='books'?2.1:1.9,wallCat); if(own) own.put(wallCat,al(-1.1,.6),al(1.1,.6),al(0,1.2)); });
+  alongWalls(P,2.4,.6,'sides',(cu,cv,a,al)=>{ const q=wallAt(cu); wallShelf(K,S,R,cu,cv,a,al,2.4,.6,ty==='hardware'?2.6:ty==='books'?2.1:1.9,q); if(own) own.put(q,al(-1.1,.6),al(1.1,.6),al(0,1.2)); });
   /* fruit and vegetables: low wooden tables heaped with crates. A supermarket keeps a front corner for them, before the aisles are laid out */
   let pn=0; const produce=(ua,ub,vb,max)=>{ let i=0; for(let v=vA;v<vb&&i<max;v+=P.c) for(let u=ua;u+2<ub&&i<max;u+=P.c){ if(!P.free(u-.9,v-.9,u+2.7,v+2.1,1)) continue;
     K.box(S.wood,u+.9,v+.6,.32,1.66,.64,1.06); K.box(S.wood,u+.9,v+.6,.665,1.8,.05,1.2);
     if(window.GOODS) for(let t=0;t<6;t++){ const e=t<3?-1:1; K.bay(GOODS.crate(pn*3+t),u+.9+((t%3)-1)*.585,v+.6+e*.585,.69,0,e); }   /* six crates, three a side */
     P.mark(u-.6,v-.6,u+2.4,v+1.8,2); P.block(u,v,u+1.8,v+1.2); if(own){ own.put('produce',[u+.1,v],[u+1.7,v],[u+.9,v-.6]); own.put('produce',[u+.1,v+1.2],[u+1.7,v+1.2],[u+.9,v+1.8]); } i++; pn++; u+=3; } };
   if(prof&&prof.id==='market'&&small) produce(P.u0+1.4,P.u1-1.4,P.D*.6,A>160?3:1);
-  if(ty==='grocery'&&!small){ const wd=Math.min(12,(P.u1-P.u0)*.3), left=K.seed%2; if(wd>4.5) produce(left?P.u0+1.4:P.u1-1.4-wd,left?P.u0+1.4+wd:P.u1-1.4,Math.min(vA+9.5,P.D*.5),12); }
+  if(ty==='grocery'&&!small){ const wd=Math.min(dept?16:12,(P.u1-P.u0)*.3), pL=dept?dLo:P.u0, pR=dept?dHi:P.u1; if(wd>4.5) produce(left?pL+1.4:pR-1.4-wd,left?pL+1.4+wd:pR-1.4,Math.min(vA+9.5,P.D*.5),dept?20:12); }
+  /* clothes on racks in the middle, as you come past the checkouts */
+  if(dept){ const W=(dHi-dLo)*.15, vB=Math.min(vA+26,P.D*.5); let i=0; S.cloth=K.mat(0xffffff,0x0a0a0a,'garment'); for(let v=vA+1.6;v<vB;v+=2.8,i++) for(let u=-W,j=0;u<=W&&own.rk<36;u+=3,j++) if(rack(K,S,P,R,own,u,v,(i+j)%2===0)) own.rk++;
+    if(own.rk&&HC>3) hangSign(0,vA+.2,'clothes'); if(pn&&HC>3) hangSign(left?dLo+7:dHi-7,vA-.4,'fresh'); }
   // the middle: gondolas
   const h=ty==='hardware'?2.6:ty==='books'?1.6:ty==='grocery'&&!small?1.9:1.5;
   if(ty==='hardware'){ S.shelf=S.rack; }
-  let n=gondolas(K,S,P,R,vA,P.D-2.6,{h,pal,w,aisle,fit:!!own,put:own&&((u,w,a,b)=>{ for(const s of [-1,1]){ const x=u+w/2+s*w/2; own.put(catOf(x+s*aisle/2),[x,a],[x,b],[x+s*.6,(a+b)/2]); } }),edge:small?1.6:2.4,max:A>4000?(ty==='hardware'?60:90):60,
+  let n=gondolas(K,S,P,R,vA,P.D-2.6,{h,pal,w,aisle,fit:!!own,at:e=>{ bin.u=P.u0+e-aisle-w/2; },   /* count the aisles from where they really are */
+    put:own&&((u,w,a,b)=>{ for(const s of [-1,1]){ const x=u+w/2+s*w/2; own.put(catOf(x+s*aisle/2),[x,a],[x,b],[x+s*.6,(a+b)/2]); } }),edge:small?1.6:2.4,max:dept?380:A>4000?(ty==='hardware'?60:90):60,
     sign:ty==='grocery'&&!small&&HC>3?(u,v)=>{ const y=Math.min(HC-.45,2.9); K.sign(u,v+.6,y,noOf(u)+1,catOf(u)); for(const s of [-.5,.5]) K.cyl(S.leg,u+s,v+.6,(HC+y+.31)/2,.008,HC-y-.31); }:null});
   /* open floor left over: more of the same */
   if(ty==='grocery'&&!small) produce(P.u0+2,P.u1-2,P.D-3,14);
@@ -663,9 +677,7 @@ function showroom(K,P,R,L,HC,g){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.b
     // fitting rooms against the back wall: cubicles with side panels and a curtain
     alongWalls(P,1.25,1.4,'back',(cu,cv,a,al)=>{ for(const t of [-.6,.6]){ const q=al(t,.7); K.box(S.front,q[0],q[1],1.05,.05,2.1,1.4,a); } const c=al(0,1.38); K.box(S.cloth,c[0],c[1],1.08,1.15,1.9,.03,a,pc(R,[0x5a2a3a,0x2f3f5a,0xb8a888,0x3a4a3a])); },4);
     alongWalls(P,2.4,.5,'sides',(cu,cv,a,al)=>{ wallShelf(K,S,R,cu,cv,a,al,2.4,.5,2,'folded'); put('folded',al(-1.1,.5),al(1.1,.5),al(0,1.1)); });
-    n=spread(P,vF||2.4,P.D-1.6,2.9,2.7,70,(u,v,i,j)=>{ const round=(i+j)%2===0, su=round?1.2:1.8, sv=round?1.2:.9;
-      if(!P.free(u-su/2-.5,v-sv/2-.5,u+su/2+.5,v+sv/2+.5,.6)) return false;
-      if(round) roundRack(K,S,R,u,v,CLOTH); else straightRack(K,S,R,u,v,CLOTH); P.mark(u-su/2-.3,v-sv/2-.3,u+su/2+.3,v+sv/2+.3,2); P.block(u-su/2,v-sv/2,u+su/2,v+sv/2); round4('racks',u-su/2,v-sv/2,u+su/2,v+sv/2); return true; });
+    n=spread(P,vF||2.4,P.D-1.6,2.9,2.7,70,(u,v,i,j)=>{ return rack(K,S,P,R,own,u,v,(i+j)%2===0); });
     return n; }
   if(ty==='jewelry'){
     const caseAt=(cu,cv,a,len)=>{ K.box(S.front,cu,cv,.42,len,.84,.55,a); K.box(S.caseIn,cu,cv,.86,len-.06,.03,.5,a); K.box(S.glass,cu,cv,1.0,len,.26,.56,a);
@@ -1384,5 +1396,5 @@ if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(function shelves(){ if(!CU
 
 /* how far (m) you are from the foot of this floor's stairs (null if there are none): walk.js changes floors when you step on them */
 function stairDist(lat,lng){ if(!CUR||!CUR.P.stair) return null; const P=CUR.P, r=P.rec, q=P.uv((lng-r.cx)*r.kx,(lat-r.cy)*r.ky); return Math.hypot(q[0]-P.stair.u,q[1]-P.stair.v); }
-window.INTERIOR={storeLook:()=>({type:'grocery',fam:'aisles',label:'Grocery',name:'',floor:T.grocery.floors[0],wall:['drywall','#ddd5c0'],ceil:T.grocery.ceils[0]}),homeLook:lvl=>({type:'home315',fam:'home315',label:'House',name:'',floor:['planks','#b98a52'],wall:['drywall','#e6dcc0'],ceil:['stipple','#f7f6f2'],HC:lvl?2.75:4.6}),type,stairDist,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,typeOf,TYPES:T,SUB,CLS,cur:()=>CUR};
+window.INTERIOR={storeLook:n=>({type:'grocery',fam:'aisles',label:'Grocery',name:n||'',brand:n&&window.BIZCOLORS?BIZCOLORS.of(n,'grocery'):null,floor:T.grocery.floors[0],wall:['drywall','#ddd5c0'],ceil:T.grocery.ceils[0]}),homeLook:lvl=>({type:'home315',fam:'home315',label:'House',name:'',floor:['planks','#b98a52'],wall:['drywall','#e6dcc0'],ceil:['stipple','#f7f6f2'],HC:lvl?2.75:4.6}),type,stairDist,look,pick,build,blocks,drop,furnishOn,units,unitCuts,known,typeOf,TYPES:T,SUB,CLS,cur:()=>CUR};
 })();

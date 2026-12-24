@@ -224,7 +224,7 @@ const CAT={ breakfast:{lo:['cerealA','cerealB'],hi:['cerealB','cerealA','breakfa
   cooler:{lo:['milk'],hi:['cartons','dairy','eggs','milk']}, freezer:{lo:['frozen'],hi:['frozen','ice']}, hardware:{lo:['paints','tools'],hi:['boxesH','tools','paints','boxesH']}, books:{lo:['booksA'],hi:['booksA','booksC','booksB']}, media:{lo:['games','booksA'],hi:['games','booksB','booksA']},
   folded:{lo:['foldA'],hi:['foldB','foldA']}, gifts:{lo:['gifts','wares'],hi:['wares','gifts','booksB','wares']},
   wine:{lo:['wineA'],hi:['wineA','wineB']}, spirits:{lo:['beer'],hi:['spirits','wineB','spirits']}, beer:{lo:['beer'],hi:['beer']}, auto:{lo:['auto1'],hi:['auto2','auto1','auto2']}, toys:{lo:['toys1'],hi:['toys2','toys1']}, tech:{lo:['toys2','tech'],hi:['tech','games']} };
-const SIGN={breakfast:['CEREAL','SPREADS'],canned:['SOUP','PASTA'],snacks:['CHIPS','COOKIES'],drinks:['SODA','WATER'],baking:['BAKING','SPICES'],household:['PAPER','LAUNDRY'],pets:['PET','FOOD'],health:['HEALTH','BEAUTY'],hardware:['PAINT','TOOLS']};
+const SIGN={breakfast:['CEREAL','SPREADS'],canned:['SOUP','PASTA'],snacks:['CHIPS','COOKIES'],drinks:['SODA','WATER'],baking:['BAKING','SPICES'],household:['PAPER','LAUNDRY'],pets:['PET','FOOD'],health:['HEALTH','BEAUTY'],hardware:['PAINT','TOOLS'],wine:['WINE',''],spirits:['SPIRITS',''],beer:['BEER',''],auto:['CAR','CARE'],books:['BOOKS','CARDS'],toys:['TOYS','GAMES'],tech:['PHONES','AUDIO'],gifts:['GIFTS',''],clothes:['CLOTHES'],rx:['PHARMACY'],fresh:['FRUIT & VEG']};
 /* the bay for shelf `lev` (0 = lowest) at bay `n` of a run: neighbours in pairs hold the same, as stores do */
 function pick(cat,lev,n,seed){ const C=CAT[cat]||CAT.gifts, a=lev?C.hi:C.lo; return ID[a[(hash(n>>1,lev,seed|0)%997+lev)%a.length]]; }
 const crate=k=>CRATES[k%CRATES.length];
@@ -259,21 +259,22 @@ function mesh(g,list){ drop(); if(!list.length) return []; const M=mats(), n=lis
   list.forEach((o,i)=>{ const b=BAYS[o.b]; q.setFromAxisAngle(Y,o.t); p.set(o.x,o.y,o.z); s.set(o.sx||1,o.sy||1,o.sz||1); m.compose(p,q,s); m.toArray(NM,i*16); s.x*=b.L; s.z*=b.D||D0; m.compose(p,q,s); m.toArray(FM,i*16); if(!per.has(o.b)) per.set(o.b,[]); per.get(o.b).push(i); });
   far.geometry.setAttribute('aBay',new THREE.InstancedBufferAttribute(ids,2)); far.frustumCulled=false; far.renderOrder=1; g.add(far);
   const near=new Map(); for(const [b,l] of per){ const im=new THREE.InstancedMesh(geo(b),M[0],Math.min(l.length,160)); im.frustumCulled=false; im.renderOrder=1; im.count=0; im.visible=false; g.add(im); near.set(b,im); }
-  CUR={list,far,near,NM,FM,ids,at:null}; return M; }
+  list.forEach((o,i)=>{ ids[i*2]=o.b; ids[i*2+1]=BAYS[o.b].top; }); far.instanceMatrix.array.set(FM);
+  CUR={list,far,near,NM,FM,at:null,was:new Set(),up:false,lo:1e9,hi:-1}; far.onAfterRender=()=>{ if(CUR&&CUR.far===far){ CUR.up=true; CUR.lo=1e9; CUR.hi=-1; } };   /* up: all of it is on the graphics chip */ return M; }
 /* near bays as shapes, the rest as pictures (their tops lie at the goods' own height: aBay.y) */
-function sort(x,z){ const C=CUR, r=reach(), r2=r*r; C.at=[x,z,r]; let f=0; const cnt=new Map(); const fa=C.far.instanceMatrix.array;
+function sort(x,z){ const C=CUR, r=reach(), r2=r*r; C.at=[x,z,r]; const fa=C.far.instanceMatrix.array, was=C.was, now=new Set();
   for(const im of C.near.values()) im.count=0;
-  for(let i=0;i<C.list.length;i++){ const o=C.list[i], dx=o.x-x, dz=o.z-z, im=dx*dx+dz*dz<r2?C.near.get(o.b):null;
-    if(im&&im.count<im.instanceMatrix.count){ im.instanceMatrix.array.set(C.NM.subarray(i*16,i*16+16),im.count*16); im.count++; }
-    else { fa.set(C.FM.subarray(i*16,i*16+16),f*16); C.ids[f*2]=o.b; C.ids[f*2+1]=BAYS[o.b].top; f++; } }
-  C.far.count=f; C.far.visible=f>0; C.far.instanceMatrix.needsUpdate=true; C.far.geometry.attributes.aBay.needsUpdate=true; for(const im of C.near.values()){ im.visible=im.count>0; im.instanceMatrix.needsUpdate=true; } }
+  for(let i=0;i<C.list.length;i++){ const o=C.list[i], dx=o.x-x, dz=o.z-z; if(dx*dx+dz*dz>=r2) continue; const im=C.near.get(o.b); if(im.count>=im.instanceMatrix.count) continue; im.instanceMatrix.array.set(C.NM.subarray(i*16,i*16+16),im.count*16); im.count++; now.add(i); }
+  /* the pictures stay where they are; only those that change places with a shape are touched (a big store has 30,000) */
+  const put=(i,on)=>{ if(on) fa.set(C.FM.subarray(i*16,i*16+16),i*16); else fa.fill(0,i*16,i*16+15); C.lo=Math.min(C.lo,i); C.hi=Math.max(C.hi,i); }; for(const i of was) if(!now.has(i)) put(i,true); for(const i of now) if(!was.has(i)) put(i,false);
+  C.was=now; const A=C.far.instanceMatrix; if(C.hi>=0){ if(C.up){ A.updateRange.offset=C.lo*16; A.updateRange.count=(C.hi-C.lo+1)*16; } A.needsUpdate=true; } for(const im of C.near.values()){ im.visible=im.count>0; im.instanceMatrix.needsUpdate=true; } }
 function tick(x,z){ if(!CUR) return false; const a=CUR.at; if(a&&a[2]===reach()&&Math.hypot(a[0]-x,a[1]-z)<.8) return false; sort(x,z); return true; }
 function drop(){ if(!CUR) return; CUR.far.dispose(); for(const im of CUR.near.values()) im.dispose(); CUR=null; }
 
 /* ---------- the signs hanging over the aisles: a number and two words, both sides. list: [{x, y, z, t, no, cat}] ---------- */
 function signs(g,list,hex){ if(!list.length) return null; const n=Math.min(64,list.length), RW=n>32?16:8, c=document.createElement('canvas'); c.width=1024; c.height=RW*128; const x=c.getContext('2d'), P=[], T=[], Q=[];
-  list.slice(0,n).forEach((o,i)=>{ const X=(i%4)*256, Y=(i>>2)*128; x.fillStyle=hex; x.fillRect(X,Y,256,128); x.fillStyle='rgba(255,255,255,.95)'; x.fillRect(X+8,Y+8,76,112); x.fillStyle=hex; x.textAlign='center'; x.textBaseline='middle'; x.font='900 78px Arial, sans-serif'; x.fillText(o.no,X+46,Y+68,70);
-    x.fillStyle='#fff'; x.textAlign='left'; x.font='bold 38px Arial, sans-serif'; (SIGN[o.cat]||['GROCERY','']).forEach((w,k)=>x.fillText(w,X+94,Y+42+k*46,154));
+  list.slice(0,n).forEach((o,i)=>{ const X=(i%4)*256, Y=(i>>2)*128; x.fillStyle=hex; x.fillRect(X,Y,256,128); if(o.no==null){ x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle'; x.font='bold 46px Arial, sans-serif'; x.fillText((SIGN[o.cat]||[''])[0],X+128,Y+66,236); } else { x.fillStyle='rgba(255,255,255,.95)'; x.fillRect(X+8,Y+8,76,112); x.fillStyle=hex; x.textAlign='center'; x.textBaseline='middle'; x.font='900 78px Arial, sans-serif'; x.fillText(o.no,X+46,Y+68,70);
+    x.fillStyle='#fff'; x.textAlign='left'; x.font='bold 38px Arial, sans-serif'; (SIGN[o.cat]||['GROCERY','']).forEach((w,k,A)=>x.fillText(w,X+94,A[1]?Y+42+k*46:Y+66,154)); }
     const ca=Math.cos(o.t), sa=Math.sin(o.t), w=.62, h=.31, u0=(i%4)/4, v1=1-(i>>2)/RW, e=.002; for(const f of [1,-1]){ const p=(a,b)=>[o.x+a*w*f*ca+sa*.012*f,o.y+b*h,o.z-a*w*f*sa+ca*.012*f];
       for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){ P.push(...p(a,b)); Q.push(sa*f,0,ca*f); T.push(u0+(a+1)/8*(1-e)+e/8,v1-1/RW+(b+1)/(2*RW)); } } });
   const G=new THREE.BufferGeometry(), t=new THREE.CanvasTexture(c); t.anisotropy=8; G.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(T,2));
@@ -287,5 +288,5 @@ const ONE={}; function one(k){ if(ONE[k]) return ONE[k]; const Z=Pen(), B=BAGS[k
   if(PR[k].add){ const m=Z.p.length; PR[k].add(Z,-cx,0,0); for(let i=m;i<Z.p.length;i+=3){ x0=Math.min(x0,Z.p[i]+cx); x1=Math.max(x1,Z.p[i]+cx); y1=Math.max(y1,Z.p[i+1]); } }
   return ONE[k]={g:Z.geo(),w:x1-x0,h:y1,d:B?B[2]:half?-2*Z.mid:-z0}; }
 let HELD=null; const heldMat=()=>{ if(!HELD){ HELD=new THREE.MeshLambertMaterial({map:sheet(),vertexColors:true,color:0xb6b6b6,emissive:0x545454,side:THREE.DoubleSide}); HELD.onBeforeCompile=s=>{ s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;'); }; HELD.customProgramCacheKey=()=>'ydGoodsH'; } return HELD; };
-window.GOODS={one,heldMat,has:k=>!!PR[k],prep,CAT,SIGN,pick,crate,mesh,signs,tick,drop,BAYS,ID,D0,W0,CL,CD,geo,cur:()=>CUR,stats:()=>CUR&&{bays:CUR.list.length,far:CUR.far.count,near:[...CUR.near.values()].reduce((a,m)=>a+m.count,0),kinds:[...CUR.near.values()].filter(m=>m.count).length,tris:[...CUR.near].reduce((a,[b,m])=>a+m.count*geo(b).attributes.position.count/3,0)|0}};
+window.GOODS={one,heldMat,has:k=>!!PR[k],prep,CAT,SIGN,pick,crate,mesh,signs,tick,drop,BAYS,ID,D0,W0,CL,CD,geo,cur:()=>CUR,stats:()=>CUR&&{bays:CUR.list.length,far:CUR.list.length-CUR.was.size,near:[...CUR.near.values()].reduce((a,m)=>a+m.count,0),kinds:[...CUR.near.values()].filter(m=>m.count).length,tris:[...CUR.near].reduce((a,[b,m])=>a+m.count*geo(b).attributes.position.count/3,0)|0}};
 })();

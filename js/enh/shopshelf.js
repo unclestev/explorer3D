@@ -58,7 +58,7 @@ const PIECE={
 function plan(P,R,L,HC,prof,big){ if(P.u1-P.u0<4.4||P.D<5.5) return null; const F=KT.start(), mk=(a0,b0,a1,b1,s)=>P.mark(Math.max(P.u0,a0),Math.max(P.v0,b0),Math.min(P.u1,a1),Math.min(P.v1,b1),s), BR=L.brand||null;
   const acc=BR?BR.main:KT.pick([0xb8322a,0x2a5a9a,0x2f7a4a,0xd8782a],R), col=KT.pick([0xe8e4da,0x6a6e74,0xb08a62],R), top=KT.pick([0x35332f,0xe8e3d8,0x8f8a82],R), wood=KT.pick([0x8a5a38,0xa9754a,0x6b452b,0xc49a6a],R), wide=P.u1-P.u0, gas=prof.id==='gas';
   const has=k=>prof.menu.filter(m=>m.at===k), candy=has('candy').length>0;
-  const G={prof,pal:BR?[BR.main,BR.acc]:null,apron:prof.noApron?null:acc,hat:null,cv:1e9,a:0,b:0,F,seats:[],st:{},takes:[],staff:[],solo:true,lineMax:3,acc,wood}, none=()=>{};
+  const G={prof,pal:BR?[BR.main,BR.acc]:null,apron:prof.noApron?null:acc,hat:null,cv:1e9,a:0,b:0,F,seats:[],st:{},takes:[],staff:[],solo:true,lineMax:3,acc,shirt:acc,wood}, none=()=>{};
   const loc=(q,x,z)=>[q.u+x*Math.cos(q.turn)+z*Math.sin(q.turn),q.v+x*Math.sin(q.turn)-z*Math.cos(q.turn)];
   const zone=(q,x0,z0,x1,z1,s)=>{ const e=loc(q,x0,z0), f=loc(q,x1,z1); mk(Math.min(e[0],f[0]),Math.min(e[1],f[1]),Math.max(e[0],f[0]),Math.max(e[1],f[1]),s); }, block=(q,x0,z0,x1,z1)=>{ const e=loc(q,x0,z0), f=loc(q,x1,z1); P.block(Math.min(e[0],f[0]),Math.min(e[1],f[1]),Math.max(e[0],f[0]),Math.max(e[1],f[1])); };
   G.put=(k,a,b,at)=>G.takes.push({k,a,b,at});

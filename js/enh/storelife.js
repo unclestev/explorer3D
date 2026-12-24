@@ -32,8 +32,10 @@ function open(x,R,shirt){ X=x; G=X.G; X.till=null; X.fill=null; G.takes=G.takes.
   if(G.prof.staff==='stock'&&N()>3){ const t=pick(G.takes.filter(t=>t.ok&&t.k!=='candy')); if(t){ const l=looks(R,shirt), q=onto(t,t.at[0],t.at[1]); X.ppl.push(person({staff:'stock',lk:l,h:l.h,u:t.at[0],v:t.at[1],th:Math.atan2(q[0]-t.at[0],q[1]-t.at[1]),st:'look',on:t,t:0,T:rnd(6,14)})); } }
   for(let i=0;i<Math.max(1,N()-2);i++){ const p=shopper(); if(!p.stops.length) break; const t=p.stops[0]; p.u=t.at[0]; p.v=t.at[1]; p.th=Math.atan2(onto(t,p.u,p.v)[0]-p.u,onto(t,p.u,p.v)[1]-p.v); p.st='look'; p.t=rnd(0,1.5); X.ppl.push(p); }
   /* back after a refresh: what lay on the counter is in your hands again */ for(const i of unpaid()) i.till=false; CARRY.refresh(); }
+/* a place not too far from you: in a store this size nobody would be seen otherwise */
+function near(A){ if(!G.big) return pick(A); const u=X.me?X.me.u:0, v=X.me?X.me.v:0; return [0,1,2,3].map(()=>pick(A)).sort((a,b)=>hyp(a.at[0]-u,a.at[1]-v)-hyp(b.at[0]-u,b.at[1]-v))[0]; }
 /* somebody who wants one to three things */
-function shopper(){ const lk=looks(Math.random), A=G.takes.filter(t=>t.ok&&t.k!=='candy'), one=A.length?pick(A):null, L=A.filter(t=>hyp(t.at[0]-one.at[0],t.at[1]-one.at[1])<15).sort(()=>Math.random()-.5)   /* in a big store: things near each other */, n=Math.random()<.45?1:Math.random()<.6?2:3, stops=[], used=new Set(); for(const t of L){ if(stops.length>=n) break; if(used.has(t.k)||[...used].some(k=>POUR.test(k))&&POUR.test(t.k)||X.ppl.some(p=>p.stops&&p.stops[0]===t)) continue; used.add(t.k); stops.push(t); }
+function shopper(){ const lk=looks(Math.random), A=G.takes.filter(t=>t.ok&&t.k!=='candy'), one=A.length?near(A):null, L=A.filter(t=>hyp(t.at[0]-one.at[0],t.at[1]-one.at[1])<15).sort(()=>Math.random()-.5)   /* in a big store: things near each other */, n=Math.random()<.45?1:Math.random()<.6?2:3, stops=[], used=new Set(); for(const t of L){ if(stops.length>=n) break; if(used.has(t.k)||[...used].some(k=>POUR.test(k))&&POUR.test(t.k)||X.ppl.some(p=>p.stops&&p.stops[0]===t)) continue; used.add(t.k); stops.push(t); }
   return person({lk,h:lk.h,stops,its:[],st:'enter'}); }
 function arrive(){ const p=shopper(), s=Math.random()<.5?-1:1; p.u=s*4.5; p.v=-2.6; X.ppl.push(p); straight(p,[[s*.9,-1.7],[0,-.75],[0,.75]],()=>next(p)); p.th=Math.atan2(-s,.2); }
 
