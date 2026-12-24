@@ -188,7 +188,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
   const edgeOf=i=>{ const a=p[i], b=p[(i+1)%p.length], ex=b[0]-a[0], ey=b[1]-a[1], L=Math.hypot(ex,ey)||1; return {a,L,ux:ex/L,uy:ey/L,nx:ey/L,ny:-ex/L,ei:i}; };
   let sites=[]; if(s.brand==='Meijer'){ const cand=[]; for(let i=0;i<p.length;i++){ const F=edgeOf(i); if(F.L>=8&&F.nx*E.nx+F.ny*E.ny>.7) cand.push(F); } cand.sort((u,v)=>v.L-u.L); const B=cand[0];
     const tw=(L,a,b)=>Math.max(2.8,Math.min(4.6,L/2-.4,a==null?9:a,b==null?9:b));
-    if(B){ if(B.L>=22) sites=[{E:B,c:Math.max(5.3,B.L*.22),TW:4.6},{E:B,c:Math.min(B.L-5.3,B.L*.78),TW:4.6}];
+    if(B){ if(B.L>=22) sites=[{E:B,c:Math.max(5.3,B.L*.12),TW:4.6},{E:B,c:Math.min(B.L-5.3,B.L*.88),TW:4.6}];
       else if(cand[1]) sites=[B,cand[1]].map(F=>({E:F,c:F.L/2,TW:tw(F.L)}));
       else if(B.L>=15){ const c0=B.L*.25, c1=B.L*.75, W=tw(B.L,c0-.2,(c1-c0)/2-.1); sites=[{E:B,c:c0,TW:W},{E:B,c:c1,TW:W}]; }
       else sites=[{E:B,c:B.L/2,TW:tw(B.L)}]; } }
@@ -224,7 +224,7 @@ function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
     const F=cand[0]; if(F){ const gs0=F.s0, gs1=gs0+gw; let depth=0; const mx=F.a[0]+F.ux*(gs0+gw/2), my=F.a[1]+F.uy*(gs0+gw/2); for(const q of p) depth=Math.max(depth,-((q[0]-mx)*F.nx+(q[1]-my)*F.ny));
       garages.push({ei:F.ei,s0:gs0,s1:gs1,x0:F.a[0]+F.ux*gs0,y0:F.a[1]+F.uy*gs0,x1:F.a[0]+F.ux*gs1,y1:F.a[1]+F.uy*gs1,nx:F.nx,ny:F.ny,gk:8e8+ST.list.indexOf(s),col:'#e7e4dc',D:Math.max(6,Math.min(70,depth-.4))}); } }
   /* the inner doors (owner 2026-12-24): where the tower meets the store, a partition with four sliding doors, two in and two out, like the outer ones */
-  const vest=[], vparts=[]; if(TOW) sites.forEach((t,j)=>{ const F=t.E, c=t.c; vparts.push({E:F,c,TW:t.TW,gaps:[[c-2.6,c-.5],[c+.5,c+2.3]]});
+  const vest=[], vparts=[]; if(TOW) sites.forEach((t,j)=>{ const F=t.E, c=t.c; vparts.push({E:F,c,TW:t.TW,TD:t.TD,gaps:[[c-2.6,c-.5],[c+.5,c+2.3]]});
     for(const [k,[g0,g1]] of [[0,[c-2.6,c-.5]],[1,[c+.5,c+2.3]]]) vest.push({s0:g0,s1:g1,x0:F.a[0]+F.ux*g0,y0:F.a[1]+F.uy*g0,x1:F.a[0]+F.ux*g1,y1:F.a[1]+F.uy*g1,nx:F.nx,ny:F.ny,dk:9e8+ST.list.indexOf(s)*16+8+j*2+k,
       slide:{k:'slide',st:0,c:'#dfe2e4',tc:'#dfe2e4',m:'#c3c8cc',lit:1,W:+(g1-g0).toFixed(2),sl:0,sr:0}}); });
   const doors=entDoors.slice(), base=!TOW&&window.ROOFS&&ROOFS.st0?ROOFS.st0():[];   /* with towers, no other doors: only the tower doors and the loading door */
@@ -290,13 +290,13 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
           for(const z of [-W-.12,W]) P0(c+z,c+z+.12,0,D,0,hT,TAN);                                                   /* the two sides */
           P0(c-W-.12,c+W+.12,D,D+.2,hT-1.2,hT-.65,BAND); for(const z of [-W-.2,W]) P0(c+z,c+z+.2,-.1,D+.2,hT-1.2,hT-.65,BAND);   /* the blue band round it */
           for(let k=0;k<14;k++){ const w=W+.9-k*.4; if(w<.9) break; P0(c-w,c+w,D/2-(W+.9-k*.4)+0,D/2+w,hT+k*.2,hT+(k+1)*.2,BLUE); } }   /* the pyramid roof over the box */
-        const ix=r.ents.indexOf(en), word=ix===0?'HOME':ix===r.ents.length-1?'FRESH':'', cell=Math.min(.28,(2*W-1.2)/29), y0=6.5, ww=(word.length*6-1)*cell;   /* HOME on the left tower, FRESH on the right, white letters */
+        const ix=r.ents.indexOf(en), word=ix===0?'FRESH':ix===r.ents.length-1?'HOME':'', cell=Math.min(.28,(2*W-1.2)/29), y0=6.5, ww=(word.length*6-1)*cell;   /* HOME on the left tower, FRESH on the right, white letters */
         if(word){ let u=c-ww/2; for(const ch of word){ FONT[ch].forEach((row,ri)=>{ for(let ci=0;ci<5;ci++) if(row[ci]==='1') P0(u+ci*cell-cell*.2,u+(ci+1)*cell+cell*.2,D+.06,D+.26,y0+(6-ri)*cell-cell*.2,y0+(7-ri)*cell+cell*.2,'#ffffff'); }); u+=6*cell; } } }
       else if(MEI){ const c=sm, hT=H0+2.4, W=en.TW||4.6;   /* the Meijer entrance tower (owner's photo 2026-12-24): a square tan tower over a brick base, a blue band under a blue hipped roof, an arched window, a blue canopy either side */
         put(c-W,c+W,.02,1.1,0,hT,TAN); put(c-W-.4,c-W,.02,1.1,0,3.2,BRICK); put(c+W,c+W+.4,.02,1.1,0,3.2,BRICK); put(c-W,c+W,1.1,1.16,0,1.4,BRICK);
         put(c-W-.15,c+W+.15,1.1,1.45,hT-1.2,hT-.65,'#1b3f7a'); for(const z of [-W-.15,W]) put(c+z,c+z+.15,.02,1.45,hT-1.2,hT-.65,'#1b3f7a');   /* the blue band round the tower, front and both sides, above the signs */
         for(let k=0;k<14;k++){ const w=W+.9-k*.4; if(w<1.2) break; put(c-w,c+w,.3+k*.04,1.9-k*.12,hT+k*.2,hT+(k+1)*.2,BLUE); }   /* a pyramid roof: many thin steps read as one slope (the map can't tilt a face) */
-        if(r.ents&&r.ents.length>1){ const ix=r.ents.indexOf(en), word=ix===0?'HOME':ix===r.ents.length-1?'FRESH':'', cell=Math.min(.24,(2*W-.9)/29), y0=7.35, ww=(word.length*6-1)*cell;   /* the sign on the tower: HOME on the left one, FRESH on the right, white letters (owner 2026-12-24) */
+        if(r.ents&&r.ents.length>1){ const ix=r.ents.indexOf(en), word=ix===0?'FRESH':ix===r.ents.length-1?'HOME':'', cell=Math.min(.24,(2*W-.9)/29), y0=7.35, ww=(word.length*6-1)*cell;   /* the sign on the tower: HOME on the left one, FRESH on the right, white letters (owner 2026-12-24) */
           if(word){ let u=c-ww/2; for(const ch of word){ FONT[ch].forEach((row,ri)=>{ for(let ci=0;ci<5;ci++) if(row[ci]==='1') put(u+ci*cell,u+(ci+1)*cell,1.27,1.32,y0+(6-ri)*cell,y0+(7-ri)*cell,'#ffffff'); }); u+=6*cell; } } }
       }
     }

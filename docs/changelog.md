@@ -4,6 +4,12 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-24 — Meijer: the signs swap sides (FRESH on the first tower across the front, HOME on the last; stores.js) and the store follows them: the food and fresh produce are on the FRESH side and the home departments (household, clothes, toys, holiday) on the HOME side (interiors.js `P.freshLeft`, replacing the coin toss per store). Not seen in the game. Branch meijer-layout (PR #176). Local only until "push".
+
+
+- 2026-12-24 — Meijer: towers farther apart (12% and 88% along a long front), the tower rooms and a 5 m lobby behind the inner doors stay clear of shelves (interiors.js Plan keeps them clear, state 3), and the big-store departments now hold clothes (folded stacks, sign CLOTHES), two toys and two holiday bays (new `holiday` bay, sign HOLIDAY / SEASONAL) beside the household aisles (shopcore.js dept list, goods.js, storelife.js). Checked by syntax and tests only; not seen in the game. FRESH is now on the left tower and HOME on the right (owner: switch sides). Branch meijer-layout. Local only until "push".
+
+
 - 2026-12-24 — Meijer towers on any front (js/enh/stores.js, walk.js; owner: still one flat tower, no second tower, no inner doors): the game used to pick one wall as the front and, when it was shorter than 15 m, drew the old flat single tower. Now each tower is a site on its own wall: two towers on a long front, else on the two longest walls facing the same way (a store with a notched front), else one; the outline, doors, partitions and signs follow each tower's wall. Checked with made-up outlines (a plain 80 m box, a notched front, a 12 m wide and an 18 m wide box); not seen in the game. Branch meijer-towers-any-front. Local only until "push".
 
 
