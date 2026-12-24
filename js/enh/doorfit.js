@@ -80,7 +80,7 @@ function face(Z,F,w,y0,H,z,inside,far){ const c=hex(F.c), mt=F.wood?M.wood:M.pai
     lite(Z,v,z,c,M.paint,1,1); Z.box(.03,w-.03,h0+.02,h0+.26,z,z+.003,[.62,.64,.66],M.metal); if(inside) bar(Z,w,h0,z,met); else { Z.box(w-.1,w-.05,h0+.86,h0+1.12,z,z+.005,met,M.metal); Z.rod(w-.075,h0+.9,w-.075,h0+1.08,z+.045,.011,met); }
     return; }
   if(F.k==='slide'){ const g=[.09,w-.09,h0+.13,h0+H-.1], i=(d,q)=>[g[0]+d,g[1]-d,g[2]+d,g[3]-d,z-q], blk=[.07,.075,.08];                          /* an automatic sliding door: a slim frame, clear glass, two bumper rails, a caution sticker */
-    Z.sheet(0,w,h0,h0+H,z,[g],c,M.metal); const e=far?g.concat(z-.004):i(.004,.014); if(!far) Z.ring(i(0,0),i(.004,.014),c,M.metal,.7); Z.f(e[0],e[1],e[2],e[3],e[4],[.36,.46,.54],M.glass);   /* clear light glass: from far away the doors were black (owner 2026-12-24) */
+    Z.sheet(0,w,h0,h0+H,z,[g],c,M.metal); const e=far?g.concat(z-.004):i(.004,.014); if(!far) Z.ring(i(0,0),i(.004,.014),c,M.metal,.7); if(far||!F.sw) Z.f(e[0],e[1],e[2],e[3],e[4],[.36,.46,.54],M.glass);   /* a swinging door (F.sw) has no pane drawn up close, so you look through its frame into the room (owner 2026-12-24: "let me see the inside"); clear light glass: from far away the doors were black (owner 2026-12-24) */
     for(const [a,b] of [[.84,.93],[.15,.3]]) Z.box(.03,w-.03,h0+a,h0+b,z-.01,z+.022,blk,M.paint); 
     if(!far) Z.box(.1,w-.1,h0+.3,h0+.84,z-.012,z-.004,[.03,.035,.04],M.paint); if(far) return;   /* the dark lower panel under the push bar, as on the Meijer doors (owner's photo 2026-12-24) */
     Z.box(w-.012,w,h0,h0+H,z,z+.006,blk,M.paint);                                                                                          /* the rubber edge the two leaves meet on */
@@ -182,7 +182,8 @@ const all=()=>{ let L=D.list; for(const k in D.extra) L=L.concat(D.extra[k]); re
 /* the ground under a door: given (e), or asked for here, as the map does for its own blocks */
 function ground(q){ if(q.e!=null) return q.e; if(!map.terrain) return 0; if(q._e==null){ const e=map.queryTerrainElevation(q.at); if(e==null){ D.late=performance.now()+2000; return 0; } q._e=e+(map.transform.elevation||0); } return q._e; }
 /* a door that moves, o open: a sliding leaf goes aside, garage sections go up and stop at the top of the opening */
-function posed(p,f,F,o){ if(F.k==='slide') return f.i?[p[0]+f.i*o*(F.W/2-.06),p[1],p[2]]:p; return [p[0],Math.min(F.H,p[1]+o*(F.H-.12)),p[2]]; }
+function posed(p,f,F,o){ if(F.k==='slide'&&F.sw){ const xh=f.i*F.W/2, d=p[0]-xh, a=o*1.5, ca=Math.cos(a), sa=Math.sin(a); return [xh+d*ca,p[1],p[2]+Math.abs(d)*sa*F.sw]; }   /* a swinging leaf turns about its jamb, out (+1) or in (-1) */
+  if(F.k==='slide') return f.i?[p[0]+f.i*o*(F.W/2-.06),p[1],p[2]]:p; return [p[0],Math.min(F.H,p[1]+o*(F.H-.12)),p[2]]; }
 const GREEN=[.1,.95,.3];
 function buffer(nq){ return {v:new Float32Array(nq*4*N),ix:new Uint32Array(nq*6),k:0,i:0}; }
 function write(B,q,set,mv){ const A=maplibregl.MercatorCoordinate.fromLngLat(q.at), [X0,Y0,mu]=D.o, ox=(A.x-X0)/mu, oy=(Y0-A.y)/mu, e=ground(q), [ux,uy]=q.u, [nx,ny]=q.n, v=B.v, z0=q.z||0;

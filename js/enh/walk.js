@@ -606,7 +606,8 @@ function buildRoom(r){
     /* a big store: the two leaves slide aside along the outside of the wall, as on the map (js/enh/stores.js runs the sensor), and the sensor over the door in here */
     if(SLIDE&&d.slide){ const w=W0/2-.004, dl=[];
       for(const side of [0,1]){ const pv=new THREE.Group(), sx=side?d.x1:d.x0, sy=side?d.y1:d.y0, [bx,bz]=to3(sx+d.nx*.1025,sy+d.ny*.1025), sg=side?-1:1, [vx,vz]=to3(-ux*sg,-uy*sg);
-        pv.position.set(bx,0,bz); pv.rotation.y=Math.atan2(-to3(ux*sg,uy*sg)[1],ux*sg); pv.add(DOORFIT.leaf(d.slide,w,2.1,side?-1:1)); g.add(pv); const lf={pv,d,o:0,auto:true,sl:[bx,bz,vx*(w-.056),vz*(w-.056)]}; dl.push(lf); ROOM.leaves.push(lf); }
+        pv.position.set(bx,0,bz); pv.rotation.y=Math.atan2(-to3(ux*sg,uy*sg)[1],ux*sg); pv.add(DOORFIT.leaf(d.slide,w,2.1,side?-1:1)); g.add(pv); const lf={pv,d,o:0,auto:true,sl:[bx,bz,vx*(w-.056),vz*(w-.056)]}; if(d.slide.sw){ const tx=d.nx*d.slide.sw, ty=d.ny*d.slide.sw, a0=pv.rotation.y; let da=Math.atan2(-to3(tx,ty)[1],tx)-a0; da=((da+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; lf.angC=a0; lf.dA=da; }   /* a Meijer's door swings about its jamb, out or in, instead of sliding */
+          dl.push(lf); ROOM.leaves.push(lf); }
       const [cx3,cz3]=to3((d.x0+d.x1)/2-d.nx*(TH2+.075),(d.y0+d.y1)/2-d.ny*(TH2+.075)), sb=new THREE.Mesh(new THREE.BoxGeometry(.34,.1,.09),rmat('blackbar',0x16181b,0x050505)); sb.position.set(cx3,DH+.06,cz3); sb.rotation.y=Math.atan2(-to3(ux,uy)[1],ux); g.add(sb);
       const led=new THREE.Mesh(new THREE.BoxGeometry(.03,.018,.094),new THREE.MeshBasicMaterial({color:0xf21f1a})); led.position.set(.1,0,0); sb.add(led); dl[0].led=led; continue; }
     for(const side of two?[0,1]:[0]){
@@ -1042,7 +1043,7 @@ function hoopTick(dt){ const h=ROOM.hoops; if(!h) return; if(h.t!==h.lt){ for(co
 function doorSwing(dt){ const r=ROOM.r; if(!r) return; const q=loc(r,S.lat,S.lng);
   greeterTick(dt,q);
   for(const L of ROOM.leaves){ const mx=(L.d.x0+L.d.x1)/2, my=(L.d.y0+L.d.y1)/2;
-    if(L.sl){ if(window.SHOPS&&SHOPS.at(mx,my,1.5)) STORES.sense(L.d.dk); L.o=STORES.slideOf(L.d.dk); L.pv.position.set(L.sl[0]+L.sl[2]*L.o,0,L.sl[1]+L.sl[3]*L.o); if(L.led) L.led.material.color.setHex(L.o>.001?0x1af24d:0xf21f1a); continue; }
+    if(L.sl){ if(window.SHOPS&&SHOPS.at(mx,my,1.5)) STORES.sense(L.d.dk); L.o=STORES.slideOf(L.d.dk); if(L.dA!=null) L.pv.rotation.y=L.angC+L.dA*.95*L.o; else L.pv.position.set(L.sl[0]+L.sl[2]*L.o,0,L.sl[1]+L.sl[3]*L.o); if(L.led) L.led.material.color.setHex(L.o>.001?0x1af24d:0xf21f1a); continue; }
     const near=Math.hypot(q[0]-mx,q[1]-my)<(L.auto?3.8:1.8)||!!(window.SHOPS&&SHOPS.at(mx,my,1.5));   // automatic doors sense you from further off, and open quicker
     L.o=Math.max(0,Math.min(1,L.o+(near?1:-1)*dt/(L.auto?.45:.7))); L.pv.rotation.y=L.angC+L.dA*.95*(L.o*L.o*(3-2*L.o)); } }
 /* The camera between the chase view and your own eyes (owner 2026-12-04: "transitions when moving into buildings can sometimes be clunky ...
