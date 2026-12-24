@@ -49,7 +49,10 @@ function syncFixed(){
     const into=o.q.into*Math.PI/180; C.cars.push({mesh:mesh(),fixed:true,key:k,stall:o.q,x:o.p[0],y:o.p[1],hd:into,v:0,st:'park',fade:0,t:0,legs:[],k:0,dwell:1e9}); made++; } }
 
 /* ---------- a car ---------- */
-const mesh=()=>{ const g=YD.VEH.build(shadow.material); g.visible=false; C.group.add(g); return g; };
+/* shoppers drive ordinary cars: never the garbage trucks or the snow plow (anything over 6.5 m); a shuffled bag keeps the mix of models */
+let bag=[];
+const pickCar=()=>{ const R=YD.VEH.REAL; if(!bag.length){ bag=Object.keys(R).filter(k=>R[k].len<6.5&&!R[k].snow); for(let i=bag.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [bag[i],bag[j]]=[bag[j],bag[i]]; } } return bag.pop(); };
+const mesh=()=>{ const k=YD.VEH.REAL&&YD.VEH.buildReal?pickCar():null, col=k?YD.VEH.REAL[k].colors[Math.floor(Math.random()*YD.VEH.REAL[k].colors.length)]:0, g=k?YD.VEH.buildReal(k,col,shadow.material):YD.VEH.build(shadow.material); g.visible=false; C.group.add(g); return g; };
 function arrive(){
   if(moving().length>=CAP[lvl]||!C.site) return false;
   const free=C.site.stalls.filter(o=>!C.cars.some(c=>c.stall&&key(c.stall)===key(o.q))); if(!free.length) return false;
