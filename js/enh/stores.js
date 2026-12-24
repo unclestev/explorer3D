@@ -255,11 +255,16 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
     put(sm+.5,sm+.56,.1,1.9,0,1.05,BK); put(sm+2.3,sm+2.36,.1,1.9,0,1.05,BK);                            // the black gates in front of the exit doors
     put(sm+.56,sm+2.3,1.84,1.9,0,1.05,BK);
     put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0');
-      if(MEI){ const hg=H0+2.6, c=sm;   /* the Meijer look (owner's photo 2026-12-24): brick below, tan above, blue metal canopy, a tall gable with an arched window */
-        put(c-5.2,c+5.2,.02,.07,0,1.5,BRICK); put(c-5.2,c+5.2,.02,.07,1.5,hg,TAN);
-        put(c-4.4,c+4.4,.07,.9,4.9,hg,TAN); put(c-3.6,c+3.6,.9,.96,6.2,hg-1.1,'#1f2a36'); put(c-3.6,c+3.6,.96,1,6.2,hg-1.1,SEE,1); put(c-3.6,c-3.52,.96,1.04,6.2,hg-1.1,AL); put(c+3.52,c+3.6,.96,1.04,6.2,hg-1.1,AL); put(c-.04,c+.04,.96,1.04,6.2,hg-1.1,AL);
-        put(c-4.7,c+4.7,0,1.3,hg,hg+.45,BLUE); put(c-4.5,c+4.5,0,.6,hg+.45,hg+.8,BLUE);
-        put(c-5.2,c+5.2,.1,3.4,3.95,4.2,BLUE); for(const z of [-5,5]) put(c+z-.12,c+z+.12,3.1,3.34,0,3.95,BK); }
+      if(MEI){ const hg=H0+2.6, c=sm, W=4.4;   /* the Meijer look (owner's photo 2026-12-24): brick piers and base, tan stucco above, blue standing-seam canopy and roof, a tall gable with an arched window */
+        put(c-5.2,c+5.2,.02,.07,0,hg,TAN); put(c-5.2,c-W,.07,.3,0,H0-1.2,BRICK); put(c+W,c+5.2,.07,.3,0,H0-1.2,BRICK);   /* brick piers either side of the gable */
+        put(c-W,c+W,.07,.9,4.9,hg,TAN); put(c-W,c-W+.5,.9,1.05,4.9,hg,BRICK); put(c+W-.5,c+W,.9,1.05,4.9,hg,BRICK);
+        const aw=3.3, ay=6.0, ah=hg-1.0-ay;   /* the arched window: a dark pane with a round top, cut in steps */
+        put(c-aw,c+aw,.9,.96,ay,ay+ah*.6,'#1f2a36'); for(let k=0;k<7;k++){ const t=(k+.5)/7, w=aw*Math.sqrt(Math.max(0,1-t*t)); put(c-w,c+w,.9,.96,ay+ah*.6+t*ah*.4,ay+ah*.6+(t+1/7)*ah*.4,'#1f2a36'); }
+        put(c-aw,c+aw,.96,1,ay,ay+ah*.6,SEE,1); put(c-.04,c+.04,.96,1.04,ay,hg-1.2,AL); put(c-aw,c+aw,.96,1.04,ay+ah*.6-.04,ay+ah*.6+.04,AL);
+        for(let k=-8;k<=8;k++) put(c+k*.55-.03,c+k*.55+.03,0,1.32,hg,hg+.45,'#1f4a86'); put(c-4.7,c+4.7,0,1.3,hg,hg+.45,BLUE); put(c-4.5,c+4.5,0,.6,hg+.45,hg+.8,BLUE);   /* standing seams */
+        put(c-5.2,c+5.2,.1,3.4,3.95,4.2,BLUE); for(let k=-9;k<=9;k++) put(c+k*.55-.025,c+k*.55+.025,.1,3.4,4.2,4.26,'#1f4a86');
+        for(const z of [-5,5]) put(c+z-.12,c+z+.12,3.1,3.34,0,3.95,BK);
+        put(c-2.4,c+2.4,.9,1.0,hg-2.4,hg-1.5,'#c0102a'); }   /* a plain red sign plate, no mark and no lettering of its own; the shop's name goes on it as on every store */
     }
 
     for(const q of r.garages){ const go=window.GARAGE?GARAGE.openness(q.gk):0, H=2.4, rise=go*(H-.1), gw=Math.hypot(q.x1-q.x0,q.y1-q.y0)||4, ux=(q.x1-q.x0)/gw, uy=(q.y1-q.y0)/gw;      // the overhead door rolls up out of the opening
