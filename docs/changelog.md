@@ -4,6 +4,9 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-24 — Meijer: the home block (household, clothes, toys, holiday) now fills the far end of the store, against the HOME wall, with pets, health, books, tech, hardware and auto between it and the food (shopcore.js dept order; owner: "make the home section a lot more far down", read as: further along toward the HOME end — he did not answer the question). Not seen in the game. Branch meijer-home-end. Local only until "push".
+
+
 - 2026-12-24 — Meijer: the signs swap sides (FRESH on the first tower across the front, HOME on the last; stores.js) and the store follows them: the food and fresh produce are on the FRESH side and the home departments (household, clothes, toys, holiday) on the HOME side (interiors.js `P.freshLeft`, replacing the coin toss per store). Not seen in the game. Branch meijer-layout (PR #176). Local only until "push".
 
 
