@@ -182,6 +182,9 @@ function build(g,rec,o){
   const sweep=new THREE.Mesh(box,lam(0x9aa0aa,0x33363c)); sweep.scale.set(D.W+.3,.16,.05); sweep.visible=false; G.add(sweep);
   const man=bowler(); man.group.visible=false; G.add(man.group);
   G.traverse(c=>{ if(c.isMesh){ c.frustumCulled=false; if(!c.renderOrder) c.renderOrder=1; } });
+  /* the snack and shoe counter, where there is floor for it behind or beside the lanes (js/enh/interiors.js nook); an alley walled off in a mall has none */
+  if(!zone&&window.INTERIOR&&INTERIOR.nook) safe('snack counter',()=>{ const lane=(x,y)=>{ const X=(x-L.O[0])*L.R[0]+(y-L.O[1])*L.R[1], Y=(x-L.O[0])*L.F[0]+(y-L.O[1])*L.F[1]; return X>-.8&&X<W+.8&&Y>-(appr+(L.behind>=1.7?1.9:.5))&&Y<back+.4; }, y=-(appr+4);
+    const res=INTERIOR.nook(g,rec,{k:'bowl',F:L.F,ok:(x,y)=>!lane(x,y),to:[L.O[0]+L.R[0]*W/2+L.F[0]*y,L.O[1]+L.R[1]*W/2+L.F[1]*y],type:'bowling',HC,wallM:o.wallM}); if(res) mats.push(...res.mats); });
   const neon=cosmicExtras(G,L,{W,HC,appr,deck,len}); 
   C={key:rec.key,rec,g,G,L,neon,zone,dark:null,len,deck,appr,W,HC,pairs,tvs,big,tvc,tvt,live,still,spots,ball,aim,sweep,man,obs,bm,
     mode:'off',st:'aim',t:0,lane:0,lx:()=>C.L.lanes[C.lane].x,line:0,aimA:0,hook:0,q:0,me:null,sim:null,wheel:null,armed:true,was:{},game:KEPT.get(rec.key)||null,note:'',noteT:0,tvAt:0};
@@ -241,7 +244,7 @@ function neonTick(dt){ const N=C.neon; if(!COSMIC) return; N.t+=dt;
 function setDark(on){ if(!C) return; C.neon.group.visible=on;
   if(!on){ if(C.dark){ for(const [mesh,day,night] of C.dark){ mesh.material=day; night.dispose(); } C.dark=null; } if(typeof dirty!=='undefined') dirty=true; return; }
   if(C.dark) return; C.dark=[]; const twins=new Map();
-  C.g.traverse(o=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)) return; for(let p=o;p&&p!==C.g;p=p.parent) if(p===C.neon.group) return;
+  C.g.traverse(o=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)) return; for(let p=o;p&&p!==C.g;p=p.parent) if(p===C.neon.group||p.userData.nook) return;   /* the counter keeps its lights */
     const day=o.material;
     if(o.isInstancedMesh&&day.isMeshBasicMaterial&&day.map&&day.side===THREE.DoubleSide){ let dim=twins.get(day); if(!dim){ dim=day.clone(); dim.color.setHex(0x17153a); twins.set(day,dim); } o.material=dim; C.dark.push([o,day,dim]); return; }   /* the store's ceiling panels */
     if(day.isMeshBasicMaterial&&day.map) return;                 /* the screens and lane numbers stay lit */

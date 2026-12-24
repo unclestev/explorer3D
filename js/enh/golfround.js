@@ -99,12 +99,14 @@ function offer(){
     if(dd<230&&!C.hinted&&!R){ C.hinted=true; toast('⛳ '+C.name+' pro shop ahead: look for the big green PRO SHOP sign on the roof'+(indoor?'. Park, get out and walk in to the desk':''),5500); }
     if(indoor&&mode==='car'&&dd<30&&Math.abs(S.v)<3&&!C.hinted2&&!R){ C.hinted2=true; toast('🚶 Get out (F or the walker button) and walk in to the check-in desk',4500); }
     if(inside||(!indoor&&Math.abs(S.v)<6&&dd<45)||(Math.abs(S.v)<6&&hyp(q[0]-t[0],q[1]-t[1])<30)){ at=C; inDesk=inside; break; } }
-  if(at){ offered=at; const n=at.holes.length;
+  if(at){ offered=at; const n=at.holes.length, desk1=inDesk&&proAt();
+    if(desk1){ GOLF.buttons([]); GOLF.say(desk1.my.st||desk1.mw.seat?'':'⛳ '+at.name+' · PRO SHOP\n'+(near1(desk1)?n+' holes':'Talk to the golf pro at the desk to check in')); return; }   /* somebody works here: you ask at the desk (js/enh/servicelife.js) */
     GOLF.say('⛳ '+at.name+' · PRO SHOP\n'+n+' holes · par '+at.holes.reduce((a,h)=>a+h.par,0)+(at.estimated?' · layout estimated':''));
     const b=[{t:(inDesk?'Check in at the desk · ':'Check in · ')+n+' holes (Enter)',go:true,enter:true,f:()=>begin(at)}];
     if(n>9) b.push({t:'Front 9',f:()=>begin(at,9)});
     GOLF.buttons(b); }
   else if(offered){ offered=null; GOLF.say(''); GOLF.buttons([]); } }
+const proAt=()=>{ const X=window.SERVICELIFE&&SERVICELIFE.state(); const q=X&&X.shop==='proshop'&&X.G.posts.find(p=>p.k==='window'&&p.man&&p.man.rig); return q?{me:X.me,my:X.my,mw:X.mw,at:q.spot}:null; }, near1=X=>!!X.me&&hyp(X.me.u-X.at[0],X.me.v-X.at[1])<1.4;
 onTick(500,function golfDesk(){ safe('golf desk',offer); });
-window.GOLFROUND={begin,quit,lieIn,state:()=>R,offering:()=>!!offered};
+window.GOLFROUND={begin,quit,here:n=>{ if(offered&&!R&&mode==='walk') begin(offered,n<18&&offered.holes.length>9?n:0); },lieIn,state:()=>R,offering:()=>!!offered};
 })();

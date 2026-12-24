@@ -152,7 +152,7 @@ function put(){ const m=M(), s=m.svc; if(!s.look||!m.it) return; const o={[s.loo
 function serve(dt){ const m=M(), s=m.svc, q=m.post, man=q.k==='lift'?X.cash:q.man; m.t+=dt; const n=s.say.length, k=m.t/s.T; while(m.sd<n&&k>(m.sd+.12)/(n+.35)){ m.line=fill(s.say[m.sd],m.it?s.ask==='style'?STYLE[m.it.v]||m.it.t:m.it.t:''); say(man,m.line,q.k==='lift'?null:'me'); m.sd++; }
   if(!m.put&&k>.72){ m.put=true; put(); } if(k<1) return; m.put=false; m.line=fill(s.end); say(man,m.line,'me'); if(X.mw.seat) m.last=3.4; if(s.wash&&window.WASHFX) try{ WASHFX.setDirt(0,0); }catch(e){} if(q.k==='lift') carDown();
   if(s.gives){ if(!room(s)){ const it=C.make(X.shop,s.gives); if(G.pal) it.pal=G.pal; CARRY.add([it]); snd('paper',X.me.u,X.me.v); } else toast('Your hands are full, so you left the '+C.PROFILES[X.shop].menu.find(i=>i.id===s.gives).n.toLowerCase()+' here.',3000); }
-  if(m.hat){ m.hat=false; toast('Your hat is off so you can see your hair. Put it back on in ⚙️ Player.',3600); } idle(); m.no=2.5; }
+  if(m.hat){ m.hat=false; toast('Your hat is off so you can see your hair. Put it back on in ⚙️ Player.',3600); } idle(); m.no=2.5; if(s.run&&window.GOLFROUND) setTimeout(()=>GOLFROUND.here(s.run),1600); }
 /* what you do for yourself there (the same places the others use): on a treadmill or a mat you stand, else you sit */
 const DO={run:'Get on the treadmill',bike:'Ride the bike',bench:'Lift weights',mat:'Stretch',pew:'Sit down',read:'Sit down and read',look:'Take a closer look'};
 const mySeat=q=>q.seat||(q.mine=q.mine||{u:q.on[0],v:q.on[1],d:[0,1],h:.46,t:[q.on[0],q.on[1]+.6,.6],out:q.spot,stand:true,y:q.y,by:null});

@@ -112,7 +112,8 @@ function open(P){ const G=P.shop; X={P,G,root:G.root,ppl:[],tk:[],line:C.newLine
 const wants=stay=>C.meal(X.shop,Math.random,stay).map(own), own=it=>{ if(it&&X.G.pal) it.pal=X.G.pal; return it; };
 function close(){ if(!X) return; if(!X.flow&&FLOWS.seat) FLOWS.seat.close(); for(const p of X.ppl) try{ unbody(p); }catch(e){} for(const s of X.spots) if(s&&s.mesh) s.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); menu(false); if(X.flow) X.flow.close(); X=null; }
 function arrive(){ const G=X.G, lk=looks(Math.random), s=Math.random()<.5?-1:1, p=person({lk,h:lk.h,u:s*4.5,v:-2.6,st:'enter'}); X.ppl.push(p); X.line.join(p.id);
-  straight(p,[[s*.9,-1.7],[0,-.75],[0,.75]],()=>{ p.st='line'; p.t=0; }); p.th=Math.atan2(-s,.2); }
+  const W=G.way, inn=()=>{ p.st='line'; p.t=0; }; if(W&&W.length){ const e=W[W.length-1]; p.u=e[0]; p.v=e[1]; straight(p,W.slice(0,-1).reverse().concat([[0,.75]]),inn); return; }   /* a counter inside a bigger room (INTERIOR.nook): from the real door */
+  straight(p,[[s*.9,-1.7],[0,-.75],[0,.75]],inn); p.th=Math.atan2(-s,.2); }
 
 /* ---------- customers ---------- */
 const NICE=['Thanks!','Thank you!','Perfect, thanks.'], OK=['Coming right up!','You got it!','Sure thing!'];
@@ -126,7 +127,7 @@ const tilt=it=>it.hold==='glass'||it.here&&it.m.glass?.45+.55*(1-it.left):it.hol
 /* what somebody asks for: the same thing more than once is said as a number */
 const NUM=['','','two','three','four'], many=(w,n)=>n<2?w:NUM[n]?(/s$| with |, /.test(w)?NUM[n]+' orders of '+w:NUM[n]+' '+w+(/(ch|sh|x)$/.test(w)?'es':'s')):n+' '+w;
 function asks(l){ return [...new Set(l)].map(w=>many(w[0].toLowerCase()+w.slice(1),l.filter(q=>q===w).length)).join(', ').replace(/, ([^,]*)$/,' and $1'); }
-function leave(p){ if(p.seat){ p.seat.by=null; } p.seat=null; p.st='leave'; const s=Math.random()<.5?-1:1; go(p,[0,.7],()=>straight(p,[[0,-.9],[s*1.2,-1.9],[s*6,-2.7]],()=>{ p.gone=true; })); }
+function leave(p){ if(p.seat){ p.seat.by=null; } p.seat=null; p.st='leave'; const s=Math.random()<.5?-1:1; go(p,[0,.7],()=>straight(p,X.G.way&&X.G.way.length?X.G.way:[[0,-.9],[s*1.2,-1.9],[s*6,-2.7]],()=>{ p.gone=true; })); }
 function customer(p,dt){ const G=X.G, L=X.line; p.t+=dt; p.tl=null;
   if((p.item||p.kit)&&p.st!=='sit') carry(p);
   switch(p.st){
@@ -277,7 +278,7 @@ function take(){ if(!X||X.my.st!=='ready') return false; const s=X.my.spot; if(X
 
 /* ---------- plugged in ---------- */
 PLAY.register({
-  step(dt,rec,me){ const c=window.INTERIOR&&INTERIOR.cur(), P=c&&c.P; if(X&&(!P||X.P!==P)) close(); if(!X&&P&&P.shop&&P.shop.root&&window.PEOPLE&&PEOPLE.act) open(P);
+  step(dt,rec,me){ const c=window.INTERIOR&&INTERIOR.cur(), P=c&&(c.nook||c.P); if(X&&(!P||X.P!==P)) close(); if(!X&&P&&P.shop&&P.shop.root&&window.PEOPLE&&PEOPLE.act) open(P);
     if(!X) return null; if(!me||!rec||rec.key!==X.P.rec.key){ X.me=null; if(X.my.st==='menu') cancel(); if(!X.flow&&FLOWS.seat) FLOWS.seat.left(); return null; } const r=mine(dt,me,rec), w=X&&X.mw; if(r&&w&&w.seat){ r.seat=true; r.on=w.set||w.table||null; } return r; },
   act(){ if(!X) return false; if(MN.on){ const e=MN.cells[MN.i]; if(e) e.click(); return true; } if(X.flow) return X.flow.act(); const T=FLOWS.seat; if(T&&T.sitting()) return T.act(); if(X.my.st==='ready'&&X.me&&hyp(X.G.pick[X.my.spot][0]-X.me.u,X.G.pick[X.my.spot][1]-X.me.v)<1.6) return take(); if(X.cash&&X.cash.with==='me'&&!X.my.st) return startOrder(); return T?T.act():false; },
   locked:()=>!!X&&(X.my.st==='menu'||!!X.flow&&X.flow.locked()||!X.flow&&!!FLOWS.seat&&FLOWS.seat.sitting()),

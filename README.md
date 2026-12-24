@@ -104,7 +104,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `golfplay.js` — the golf shot: clubs, aim, power meter, ball flight, lies and the golf cart
   - `golfround.js` — checking in at the pro shop and playing 9 or 18 holes with a scorecard
   - `golfrange.js` — driving range games (target rings, closest to the flag, long drive) at mapped ranges
-  - `golfshop.js` — the pro shop's rooms: the building's walk-in record becomes a golf pro shop with a check-in desk, club bags, shirts and a putting mat
+  - `golfshop.js` — the pro shop's rooms: the building's walk-in record becomes a golf pro shop with a golf pro at the check-in desk (18 or 9 holes, balls, a glove, a cap, a shirt), club bags, racks of shirts and a putting mat
   - `sports.js` — golf, basketball, hockey and darts results for the 🏆 Stats tab
   - `fields.js` — football, soccer, baseball / softball fields and basketball hoops wherever OpenStreetMap maps them
   - `homes.js` — photo-matched houses (315 and 317 Prairieview Dr, Oswego, from the owner's photos): finds the building by its map address tag, else by the Census geocoder point on the west side of the street, and gives it its own brick / siding, roof colour, garage doors, entry, shrubs and driveway colour; asked for by buildings.js
@@ -138,7 +138,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `jetsound.js` — the F/A-18's synthesized sounds: engines, afterburner, APU start, wind, gear, touchdown, cockpit warnings
   - `ice.js` — water freezes at 32 °F or below (from the real weather) so you can skate on it
   - `playkit.js`, `hoops.js`, `darts.js` — games indoors on foot: shoot baskets in school gyms (ball cart, 2s and 3s on the scoreboard), darts in bars (501, 301, Cricket, Around the clock, Count-up). In first person the arms are the player model's
-  - `bowling.js`, `bowlingcore.js` — bowling alleys: lanes in any business mapped as one (real lane count where known), ten-pin scoring for 1-4 players, an animated bowler, a TV over each pair (YouTube on yours), rooftop signs, cosmic bowling, and walled off inside shared buildings; `node tools/test-bowling.js` checks the scoring, pin physics and lane fitting
+  - `bowling.js`, `bowlingcore.js` — bowling alleys: lanes in any business mapped as one (real lane count where known), ten-pin scoring for 1-4 players, an animated bowler, a TV over each pair (YouTube on yours), rooftop signs, a snack and shoe counter, cosmic bowling, and walled off inside shared buildings; `node tools/test-bowling.js` checks the scoring, pin physics and lane fitting
   - `hockey.js` — hockey as plain numbers: skating (carves, hockey stops), aimed shots, the puck's flight, the goalie and the other skater
   - `rink.js` — ice arenas get a hockey rink inside: goalies, stick handling, aimed shots, and free skate, shootout or 1-on-1
   - `names.js` — business names (shops, restaurants, fuel…) as signs on the buildings' walls, lit after dark; ⚙️ View → Business names

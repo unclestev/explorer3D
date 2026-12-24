@@ -42,8 +42,11 @@ const PIECE={
   make(p,w,kind){ legs(p,w); p.box('steel',ST,0,.9,0,w-.01,.04,.62,.008).box('wood',0xe3c9a0,0,.93,.18,w-.06,.022,.22,.004); PIECE.pans(F_at(p,0,.93,-.14),w-.08,kind);
     p.cyl('gloss',0xc8322a,w/2-.09,1.03,.0,.026,.13,{s:14}).cyl('gloss',0xc8322a,w/2-.09,1.11,.0,.01,.04,{r2:.004,s:10}).cyl('gloss',0xe9b82f,w/2-.16,1.03,.0,.026,.13,{s:14}).cyl('gloss',0xe9b82f,w/2-.16,1.11,.0,.01,.04,{r2:.004,s:10}); },
   /* a rail of steel pans, n of them, with what goes on this kind of food */
-  pans(p,w,kind){ const T={burger:[0x5f9a3c,0xd2402e,0xf2ead8,0x6f9a44,0xf2b632],chicken:[0x5f9a3c,0xf2ead8,0x6f9a44,0xd2402e],pizza:[0xf2e2b0,0xb8321f,0x4a8a3a,0xd9b98a,0x3a2a2a,0xc4574a],mexican:[0x7a4426,0xd9a45c,0x5f9a3c,0xd2402e,0xf2c75c,0xf6f2ea,0x3a241c,0x7a9a44],sub:[0xe8c8a4,0xc4574a,0x5f9a3c,0xd2402e,0xf2e2a0,0x6f9a44,0xb892b0,0xf2b632],asian:[0xd9681e,0x5a7a34,0xd9a850,0xf3ead6,0xc4432a,0x8a4a2a]}[kind]||[0x5f9a3c,0xd2402e];
+  pans(p,w,kind){ const T={burger:[0x5f9a3c,0xd2402e,0xf2ead8,0x6f9a44,0xf2b632],chicken:[0x5f9a3c,0xf2ead8,0x6f9a44,0xd2402e],pizza:[0xf2e2b0,0xb8321f,0x4a8a3a,0xd9b98a,0x3a2a2a,0xc4574a],mexican:[0x7a4426,0xd9a45c,0x5f9a3c,0xd2402e,0xf2c75c,0xf6f2ea,0x3a241c,0x7a9a44],sub:[0xe8c8a4,0xc4574a,0x5f9a3c,0xd2402e,0xf2e2a0,0x6f9a44,0xb892b0,0xf2b632],asian:[0xd9681e,0x5a7a34,0xd9a850,0xf3ead6,0xc4432a,0x8a4a2a],school:[0xf0b83a,0xd0913f,0x5f9a3c,0xe8c8a4,0xf2b632,0xd2402e]}[kind]||[0x5f9a3c,0xd2402e];
     const n=Math.max(2,Math.round(w/.19)), d=w/n; p.box('steel',CHR,0,.02,0,w,.045,.3,.004); for(let i=0;i<n;i++){ const x=-w/2+d*(i+.5), c=T[i%T.length]; p.box('gloss',0x44484c,x,.043,0,d-.02,.003,.26).box('gloss',c,x,.046,0,d-.035,.012,.24,.004); for(let j=0;j<14;j++) p.box('gloss',j%3?c:dim(c,.8),x+(hash(j,i)-.5)*(d-.06),.056+hash(j,9)*.012,(hash(i,j)-.5)*.2,.034,.012,.024,.003,hash(j,4)-.5,j); if(i%2) p.cyl('steel',CHR,x+d*.2,.1,.09,.005,.17,{s:6,rx:.6}); } },
+  /* rental shoes in their pigeonholes, a pair in each */
+  shoes(p,w,col){ const n=Math.max(3,Math.floor((w-.04)/.21)), s=(w-.04)/n, WR=window.SHOPWARES; p.box('wood',0x8a5f3e,0,1.0,-.27,w,2,.03,.004).box('gloss',dim(col,.8),0,.17,0,w,.34,.5,.006); for(let i=0;i<=n;i++) p.box('wood',0xa9754a,-w/2+.02+i*s,1.17,-.1,.018,1.66,.36,.002); for(let k=0;k<=7;k++) p.box('wood',0xa9754a,0,.36+k*.235,-.1,w,.016,.36,.002);
+    if(WR) for(let k=0;k<7;k++) for(let i=0;i<n;i++) if(hash(i,k+2)>.16) WR.draw(F_at(p,-w/2+.02+(i+.5)*s,.37+k*.235,-.08),{m:{id:'bshoes',wrap:'shoes',food:(i+k)%2?0xc8322a:0xe8e2d6,col:0x1f3f8a,hold:'bag'},hold:'bag',left:1},{}); },
   /* the warmer: two lit shelves of wrapped food and fries */
   warmer(p,w,kind,col){ legs(p,w); p.box('steel',ST,0,.9,0,w-.01,.04,.62,.008); for(const y of [1.12,1.42]) p.box('steel',CHR,0,y,-.06,w-.02,.014,.44,.003).box('glow',0xffb765,0,y+.232,-.02,w-.1,.01,.05); for(const s of [-1,1]) p.box('steel',ST,s*(w/2-.012),1.3,-.06,.02,.78,.46,.004); p.box('steel',ST,0,1.69,-.06,w,.04,.48,.006);
     const n=Math.max(2,Math.floor((w-.06)/.13)), U={}; for(let k=0;k<3;k++){ const y=[.92,1.128,1.428][k]; for(let i=0;i<n;i++) for(let r=0;r<2;r++){ const q=F_at(p,(i-(n-1)/2)*.125,y,.06-r*.14); if(k===0||kind==='chicken'&&k===1) fries(q,1,col,0xf0c45a); else if((i+k)%4===3) boxOf(q,col); else wrapped(q,(i+r)%2?FOIL:0xf2dca8,col); } } },
@@ -109,6 +112,8 @@ function tray(its,pal0,bare,on){ const g=new THREE.Group(), F=SHOPFIT.Fit(), p=F
    the plan: see SHOPFIT.plan. Stations (G.st): reg, pick, then what SHOPCORE's fast food recipes name */
 /* what stands along the back wall for each kind, from the drink machine on: [station, piece, width, may be left out (highest first)] */
 const LINE={ cinema:[['drink','drinks',.9],['pop','popper',1.05],['heat','warmer',.8],['make','make',.7,1]],
+  bowl:[['drink','drinks',.8],['shoes','shoes',1.15],['make','make',.9],['heat','warmer',.75],['fry','fryer',.6,2],['grill','grill',.8,1]],
+  school:[['drink','drinks',.9],['heat','warmer',.8],['oven','oven',1.05],['prep','make',.9,1]],
   burger:[['drink','drinks',.8],['shake','shaker',.55,2],['make','make',1],['heat','warmer',.75],['fry','fryer',.8,1],['grill','grill',.95]],
   chicken:[['drink','drinks',.8],['make','make',.9],['heat','warmer',.9],['fry','fryer',.85],['grill','fryer',.6,1]],
   pizza:[['drink','drinks',.8],['make','make',.9],['oven','oven',1.05],['prep','make',1,1]],
@@ -120,14 +125,14 @@ function plan(P,R,L,HC,H,prof){
   const mk=(a0,b0,a1,b1,s)=>P.mark(Math.max(P.u0,a0),Math.max(P.v0,b0),Math.min(P.u1,a1),Math.min(P.v1,b1),s), pk=a=>K.pick(a,R);
   const fr=K.frame(P,R,HC,H,{wide:P.u1-P.u0<10.6?10:8.6,min:3.9,deep:2.95,tiny:2.2}); if(!fr) return null; const {a,b,cv,back,gap,tiny}=fr, W=b-a;
   const F=K.start(), flip=R()<.5, X=t=>flip?b-t:a+t;
-  const acc=BR?BR.main:pk({burger:[0xc23a2b,0xd69a1f,0x2f5f8a],chicken:[0xc23a2b,0xd07a1f],pizza:[0xb5321f,0x2f6a3f],mexican:[0xc8641f,0x2f7a6a,0xa83a5a],sub:[0x3f7f4a,0xd69a1f],asian:[0xb5281f,0x2a2a2c],cinema:[0xa8242a,0x2a3a6a,0x6a1f3a]}[kind]), acc2=BR?BR.acc:pk([0xf2ead8,0xe9c46a,0x3a3a3c]);
+  const acc=BR?BR.main:pk({burger:[0xc23a2b,0xd69a1f,0x2f5f8a],chicken:[0xc23a2b,0xd07a1f],pizza:[0xb5321f,0x2f6a3f],mexican:[0xc8641f,0x2f7a6a,0xa83a5a],sub:[0x3f7f4a,0xd69a1f],asian:[0xb5281f,0x2a2a2c],cinema:[0xa8242a,0x2a3a6a,0x6a1f3a],bowl:[0x1f3f8a,0xa5162c,0x5a2a86],school:[0x2f5f8a,0x3a6a4a,0x8a2a2a]}[kind]), acc2=BR?BR.acc:pk([0xf2ead8,0xe9c46a,0x3a3a3c]);
   const wood=pk([0xb58a5e,0x8a5f3e,0xd2b48c]), top=pk([0xe9e4da,0x4a4a4c,0xcfc6b6]), front=pk(['wood','tile','gloss']);
   const G={prof,solo:tiny,pal:[acc,acc2],shirt:acc===0x1a1a1a?acc2:acc,hat:acc,apron:prof.apron,cv,back,a,b,W,F,acc,wood,seats:[],st:{},art:[],lane:back-1.38,hot:[]};
   const S=G.st, sFront=cv+(tiny?1.06:1.1), sBack=back-(tiny?1.0:.98), face=(u,v,y,s)=>({at:[u,s>0?sBack:sFront],to:[u,v],y,s});
 
   /* ---- the front counter ---- the serving line or slice case at one end, the tills, the pick-up at the other */
   const seg=(t0,t1)=>{ const w=t1-t0; if(w<.03) return; const p=F.at(X((t0+t1)/2),cv+.35,0,0); p.box('gloss',BLK,0,.05,-.02,w,.1,.6).box(front,front==='wood'?wood:front==='tile'?WH:dim(acc,.92),0,.53,-.005,w,.86,.65,.004).box('gloss',acc,0,.86,.325,w,.1,.012).box('gloss',top,0,.985,0,w,.05,.74,.012); if(front!=='gloss') p.box('gloss',acc2,0,.79,.325,w,.02,.012); };
-  seg(0,W); const lined=/^(mexican|sub|asian|pizza)$/.test(kind), cw=!lined||W<3.6?0:Math.max(1.2,Math.min(3,W-2.7-(W>6.5?.6:0)));
+  seg(0,W); const lined=/^(mexican|sub|asian|pizza|school)$/.test(kind), cw=!lined||W<3.6?0:Math.max(1.2,Math.min(3,W-2.7-(W>6.5?.6:0)));
   if(cw){ const u=X(.1+cw/2); if(kind==='pizza'){ PIECE.slices(F.at(u,cv+.36,1.01,0),cw,acc); S.case=face(u,cv+.4,1.1,-1); } else { PIECE.line(F.at(u,cv+.36,1.01,0),cw,kind); S.make=face(u,cv+.45,1.06,-1); } }
   let reg=cw?cw+.62:tiny?.6:.75; const pickT=W-(tiny?.4:.55), ru=X(reg);
   const till=(t)=>{ const u=X(t); A.register(F.at(u+(flip?-.1:.1),cv+.42,1.01,Math.PI),acc); A.reader(F.at(u+(flip?.17:-.17),cv+.16,1.01,0)); }; till(reg); if(!tiny) for(let t=reg+1.15,n=0;t<pickT-1.05&&n<2;t+=1.15,n++) till(t);
@@ -140,14 +145,14 @@ function plan(P,R,L,HC,H,prof){
   /* ---- the kitchen line ---- */
   let ba=a+.03, bb=b-.03; if(gap&&gap[1]>a&&gap[0]<b){ if(gap[0]-a>b-gap[1]) bb=gap[0]-.16; else ba=gap[1]+.16; }
   const bw=bb-ba, bz=back-.32, inv=ba>a+.1!==flip, U=t=>inv?ba+t:bb-t;         /* from the pick-up's end */
-  let line=LINE[kind].map(q=>q.slice()); if(S.make) line=line.filter(q=>q[0]!=='make'); if(tiny) line=line.filter(q=>/^(drink|make|heat|oven|toast|pop)$/.test(q[0]));
+  let line=LINE[kind].map(q=>q.slice()); if(S.make) line=line.filter(q=>q[0]!=='make'); if(tiny) line=line.filter(q=>/^(drink|make|heat|oven|toast|pop|shoes)$/.test(q[0]));
   const sum=()=>line.reduce((n,q)=>n+q[2],0); for(let k=3;k>0;k--) if(sum()>bw) line=line.filter(q=>q[3]!==k); { const n=sum(); if(n>bw) line.forEach(q=>{ q[2]*=bw/n; }); else { const spare=bw-n, g=line.filter(q=>/make|drink|grill|prep/.test(q[0])); g.forEach(q=>{ q[2]+=Math.min(.7,spare/g.length); }); } }
   { const left=bw-sum(); let t=0, h0=null, h1=0; F.at((ba+bb)/2,back-.015,0,0).box('tile',0xffffff,0,1.4,0,bw,2.0,.02);
-    const hoods=[]; line.forEach(([k,piece,w],i)=>{ const u=U(t+w/2), p=F.at(u,bz,0,0); if(piece==='make') PIECE.make(p,w-.02,kind); else if(piece==='warmer') PIECE.warmer(p,w-.02,kind,acc); else if(piece==='drinks'||piece==='shaker') PIECE[piece](p,w-.02,acc); else if(piece==='grill') PIECE.grill(p,w-.02,kind==='mexican'?0xb8743c:0); else PIECE[piece](p,w-.02);
+    const hoods=[]; line.forEach(([k,piece,w],i)=>{ const u=U(t+w/2), p=F.at(u,bz,0,0); if(piece==='make') PIECE.make(p,w-.02,kind); else if(piece==='warmer') PIECE.warmer(p,w-.02,kind,acc); else if(piece==='drinks'||piece==='shaker'||piece==='shoes') PIECE[piece](p,w-.02,acc); else if(piece==='grill') PIECE.grill(p,w-.02,kind==='mexican'?0xb8743c:0); else PIECE[piece](p,w-.02);
       S[k]=face(u,bz,k==='oven'?1.2:k==='drink'?1.1:1.0,1); if(/fryer|grill|wok|oven/.test(piece)){ if(h0==null) h0=t; h1=t+w; } t+=w; if(piece==='make'||piece==='drinks'){ /* a shelf of boxes and cups */ p.box('steel',CHR,0,1.78,-.16,w-.08,.016,.3,.003); for(let j=0,n=Math.floor((w-.2)/.17);j<n;j++) for(let q=0;q<2+(j*7+i)%3;q++) p.box('paint',(j+i)%2?KRAFT:acc,-w/2+.18+j*.17,1.815+q*.062,-.16,.14,.058,.2,.003); } });
     if(left>.35){ const p=F.at(U(t+left/2),bz,0,0); p.box('steel',ST,0,.5,-.01,left-.03,.8,.58,.006).box('steel',CHR,0,.915,0,left-.02,.03,.62,.006); if(left>.6) A.sink(F_at(p,0,.935,.02)); }
     if(h0!=null) PIECE.hood(F.at(U((h0+h1)/2),bz+.02,0,0),h1-h0+.08,Math.min(HC-.3,2.12)); }
-  for(const k of ['heat','fry','grill','oven','toast','shake','wok','wok2','prep','make','drink','cups','pop']) if(!S[k]) S[k]=S.make&&k!=='make'?S.make:S.heat||S.drink; if(!S.case) S.case=S.oven&&kind==='pizza'?S.oven:S.heat;
+  for(const k of ['heat','fry','grill','oven','toast','shake','wok','wok2','prep','make','drink','cups','pop','shoes']) if(!S[k]) S[k]=S.make&&k!=='make'?S.make:S.heat||S.drink; if(!S.case) S.case=S.oven&&kind==='pizza'?S.oven:S.heat;
   G.hot=tiny?[]:prof.hot.filter(k=>line.some(q=>q[0]===k));
 
   /* ---- the lit boards over the tills, hung from the ceiling ---- */
@@ -163,7 +168,7 @@ function plan(P,R,L,HC,H,prof){
 
   /* ---- the dining room ---- */
   const stand=(len,dep,pv,f)=>K.wallStand(P,F,cv,mk,len,dep,pv,f), leg=0x3a3c40;
-  if(cv>4) stand(1.35,.62,cv-1.9,p=>PIECE.fountain(p,acc,top));
+  if(cv>4&&!P.nook) stand(1.35,.62,cv-1.9,p=>PIECE.fountain(p,acc,top));
   const bin=stand(.62,.56,2.0,p=>{ p.box('gloss',acc,0,.55,0,.6,1.1,.54,.014).box('gloss',BLK,0,.86,.272,.4,.2,.008,.006).box('gloss',WH,0,.7,.274,.4,.05,.006); for(let i=0;i<6;i++) p.box('gloss',dim(acc,.58),0,1.106+i*.011,0,.42,.009,.31,.003); }); if(bin) G.bin=[bin.u+(bin.s==='l'?.66:-.66),bin.v,bin.u,bin.v];
   const seat=(u,v,du,dv,tu,tv,ty,h)=>G.seats.push({u,v,d:[du,dv],t:[tu,tv,ty],h,by:null}), chair=pk([acc,acc2,0x3a3a3c]), pad=acc;
   let nt=0; const tableTop=(p,w,d)=>{ p.box('gloss',top,0,.735,0,w,.03,d,.01).box('gloss',acc,0,.733,0,w+.006,.016,d+.006,.006).cyl('steel',leg,0,.36,0,.035,.7,{s:14}).cyl('steel',leg,0,.02,0,.21,.025,{r2:.1,s:24}); };
@@ -173,7 +178,7 @@ function plan(P,R,L,HC,H,prof){
   for(const s of R()<.5?['l','r']:['r','l']){ let k=0; for(let v=.8;v+1.86<cv-1.4&&k<6;v+=.2) if(booth(s,v)){ v+=1.72; k++; } }
   const tb=(cu,c)=>{ if(!P.free(cu-1.0,c-.72,cu+1.0,c+.72,.32)) return false; tableTop(F.at(cu,c,0,0),.7,.72); for(const e of [-1,1]){ PIECE.chair(F.at(cu+e*.6,c,0,Math.atan2(-e,0)),chair,leg); seat(cu+e*.6,c,-e,0,cu,c,.75,.468); } mk(cu-1.0,c-.62,cu+1.0,c+.62,2); P.block(cu-.35,c-.36,cu+.35,c+.36); nt++; return true; };
   H.spread(P,1.1,cv-1.25,2.1,1.6,12,tb); if(nt<2) H.spread(P,.8,cv-1.2,2.05,1.45,4,tb);
-  if(kind!=='cinema') K.onWalls(P,F,cv,6,(p,k)=>{ p.box('gloss',BLK,0,1.72,0,.68,.84,.025,.004).pic(posterT(prof,k,acc),0,1.72,.014,.64,.8,false); });
+  if(kind!=='cinema'&&!P.nook) K.onWalls(P,F,cv,6,(p,k)=>{ p.box('gloss',BLK,0,1.72,0,.68,.84,.025,.004).pic(posterT(prof,k,acc),0,1.72,.014,.64,.8,false); });
   return P.shop=G; }
 /* the fourth board: the food in a row */
 const posterWide=(prof,col)=>tex('fwide|'+prof.id+'|'+col,768,440,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,css(col)); g.addColorStop(1,css(dim(col,.6))); x.fillStyle=g; x.fillRect(0,0,w,h); x.fillStyle='rgba(255,246,224,.92)'; x.beginPath(); x.ellipse(w/2,h*.55,w*.42,h*.34,0,0,TAU); x.fill(); x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#2a2422'; const L=[...new Set(prof.menu.filter(m=>!m.set).map(m=>m.i))].slice(0,3); x.font='150px system-ui, sans-serif'; L.forEach((e,i)=>x.fillText(e,w/2+(i-(L.length-1)/2)*185,h*.55)); });
