@@ -111,9 +111,14 @@ function pick(){ NM.at=[S.lng,S.lat]; NM.t=performance.now();
   for(const B of [...by.values()].sort((q,r)=>q.d-r.d)){ if(B.d>RANGE||n>=MAXN()) break; const w=B.w, R=B.rec, cx=w?w.cx:(R.bb[0]+R.bb[2])/2, cy=w?w.cy:(R.bb[1]+R.bb[3])/2, kx=w?w.kx:kx0, ky=w?w.ky:111320;
     B.biz.sort((q,r)=>q.name<r.name?-1:1);
     const biz=B.biz.map(q=>({name:q.name,type:q.type,x:(q.lng-cx)*kx,y:(q.lat-cy)*ky,ar:ratio(q.name)}));
-    const L=layout({p:w?w.p:R.r.map(q=>[(q[0]-cx)*kx,(q[1]-cy)*ky]),h:(w?w.h:R.h)||6,doors:w?w.doors:[],shut:(x,y)=>inAny(cx+x/kx,cy+y/ky,R)},biz);
+    /* A Meijer with its two towers carries one big name sign on the front wall between them (owner 2026-12-24: "put the sign in the middle of the store, but make it big"); plain letters like every other sign */
+    let L=null; try{ const mi=biz.findIndex(q=>/meijer/i.test(q.name)), sr=mi>=0&&window.STORES&&STORES.recs&&STORES.recs().find(r=>r.ents&&r.ents.length>1&&r.p&&inP(r.p,(B.biz[0].lng-r.cx)*r.kx,(B.biz[0].lat-r.cy)*r.ky));
+      if(sr){ const A=sr.ents[0], Z=sr.ents[sr.ents.length-1], pa=[A.E.a[0]+A.E.ux*A.sm,A.E.a[1]+A.E.uy*A.sm], pz=[Z.E.a[0]+Z.E.ux*Z.sm,Z.E.a[1]+Z.E.uy*Z.sm], gap=Math.hypot(pz[0]-pa[0],pz[1]-pa[1])-2*4.6-4;
+        if(gap>=12){ const F=fit(biz[mi].ar,gap,2.6), W=Math.min(F.W,gap), hh=Math.max(sr.h||8,7), mx2=(pa[0]+pz[0])/2, my2=(pa[1]+pz[1])/2;
+          L=[{i:mi,x:0,y:0,lng:sr.cx+mx2/sr.kx,lat:sr.cy+my2/sr.ky,n:[A.E.nx,A.E.ny],b:Math.max(3,hh-F.H-.8),W,H:F.H,two:F.two,row:F.row}]; } } }catch(e){}
+    if(!L) L=layout({p:w?w.p:R.r.map(q=>[(q[0]-cx)*kx,(q[1]-cy)*ky]),h:(w?w.h:R.h)||6,doors:w?w.doors:[],shut:(x,y)=>inAny(cx+x/kx,cy+y/ky,R)},biz);
     n+=biz.length; let mx=0, my=0; for(const q of R.r){ mx+=q[0]/R.r.length; my+=q[1]/R.r.length; }
-    for(const q of L) out.push(Object.assign(q,{name:biz[q.i].name,type:biz[q.i].type,lng:cx+q.x/kx,lat:cy+q.y/ky,wc:[mx,my]})); }
+    for(const q of L) out.push(Object.assign(q,{name:biz[q.i].name,type:biz[q.i].type,lng:q.lng!=null?q.lng:cx+q.x/kx,lat:q.lat!=null?q.lat:cy+q.y/ky,wc:[mx,my]})); }
   /* signs that are still right stay as they are (this runs every few seconds) */
   const live=new Map(); NM.o=[S.lng,S.lat];
   for(const o of out){ const k=[o.name,o.lng.toFixed(6),o.lat.toFixed(6),o.W.toFixed(2),o.H.toFixed(2),o.b.toFixed(2),o.n[0].toFixed(2)].join('|'); if(live.has(k)) continue; const was=NM.live.get(k); if(was){ o.g=was.g; o.el=was.el; } else { o.g=build(o); NM.group.add(o.g); } live.set(k,o);
