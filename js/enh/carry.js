@@ -112,7 +112,7 @@ const HOLDERS={ explorer:EXH, explorerxlt:EXH, explorerphoto:EPH, golfcart:EPH, 
 /* a clear spot on the passenger seat's cushion, [x, z], measured in every cabin (2026-12-23); its height and slope are felt for. Not here:
    vehicles with one seat, where you keep hold of your things */
 const SEAT={ explorer:[.5,-.33], explorerxlt:[.5,-.33], explorerphoto:[.38,-.08], raptor:[.46,-.5], escalade:[.44,-.25], navigator:[.38,-.03], navi19:[.46,-.14], navi23:[.47,-.08], aviator:[.42,-.31],
-  javelin3d2:[.38,.05], muscle70:[.38,.05], modely:[.37,.14], modelx:[.54,-.25], timemachine:[.4,.02], expedition:[.42,-.03], snowplow:[.42,-.03], garbage:[.74,-.17], garbage2:[.74,-.17], golfcart:[.38,.05] };
+  javelin3d2:[.38,.05], muscle70:[.38,.05], modely:[.37,.14], modelx:[.54,-.25], timemachine:[.4,.02], expedition:[.42,-.03], snowplow:[.42,-.03], garbage:[.74,-.17], garbage2:[.74,-.17], garbagetruck:[.74,-.17], golfcart:[.38,.05] };
 const meshes=G=>{ let n=0; G.traverse(o=>{ if(o.isMesh) n++; }); return n; }, mine=o=>{ for(;o;o=o.parent) if(o===H.car) return true; return false; };
 function clearCar(){ free(H.car); H.car=null; H.cab=null; }
 function inCar(){ hideFp(); for(const m of MESH.values()) m.visible=false; const K=window.COCKPIT, cab=K&&K.cab; if(!cab||!cab.G) return false; hookTap();
