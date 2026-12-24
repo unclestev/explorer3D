@@ -293,9 +293,11 @@ function drawDoors(){ const feats=[], DF=window.DOORFIT&&DOORFIT.state.ok, fits=
       put(cm-.05,cm+.05,.2,.3,0,.95,BK); }                                                               // black post between each pair's doors
     put(sm+.5,sm+.56,.1,1.9,0,1.05,BK); put(sm+2.3,sm+2.36,.1,1.9,0,1.05,BK);                            // the black gates in front of the exit doors
     put(sm+.56,sm+2.3,1.84,1.9,0,1.05,BK);
-    put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0'); for(const bx of [sm-2.6,sm-.5,sm+.5]) put(bx-.06,bx+.06,.25,.37,0,.95,BK);   /* the black bollards */
+    put(sm-2.85-sl,sm+2.85+sr,.06,.9,4.7,4.9,'#c9ccd0'); for(const bx of [sm-2.6,sm-.5,sm+.5]){ put(bx-.06,bx+.06,.25,.37,0,.95,BK); put(bx-.1,bx+.1,.22,.4,.3,.4,BK); put(bx-.1,bx+.1,.22,.4,.62,.72,BK); }   /* the black bollards, with their ring bands as in the owner's video */
       if(MEI&&en.TD){ const c=sm, hT=H0+2.4, W=en.TW, D=en.TD, BAND='#1b3f7a';   /* the Meijer tower, square, standing out from the front with the way in on its face (owner's photos 2026-12-24) */
-        if(!IN){ for(const [a0,a1] of [[c-W,c-2.65],[c+2.35,c+W]]){ P0(a0,a1,D-.12,D,0,hT,TAN); P0(a0,a1,D,D+.05,0,1.4,BRICK); } P0(c-2.65,c+2.35,D-.12,D,4.9,hT,TAN);
+        P0(c-W+.5,c+W-.5,.5,D-.4,0,.03,'#2b2e31'); for(let o=.55;o<D-.5;o+=.24) P0(c-W+.5,c+W-.5,o,o+.09,.03,.045,'#5b6066');   /* the dark ribbed mat in the doorway room */
+        if(!IN){ for(const [a0,a1] of [[c-W,c-2.65],[c+2.35,c+W]]){ P0(a0,a1,D-.12,D,0,hT,TAN); P0(a0,a1,D,D+.05,0,1.4,BRICK); } P0(c-2.65,c+2.35,D-.12,D,6.3,hT,TAN); P0(c-2.65,c+2.35,D-.1,D-.02,4.9,6.3,'#9db4c6',1); for(const [m0,m1] of [[c-2.65,c-2.5],[c-.55,c-.4],[c+.4,c+.55],[c+2.2,c+2.35]]) P0(m0,m1,D-.14,D+.04,4.9,6.3,'#b3b9be');   /* the tall glass over the doors, in steel bars */
+          for(const [m0,m1] of [[c-3.0,c-2.65],[c+2.35,c+2.7],[c-.6,c+.6]]) P0(m0,m1,D-.16,D+.14,0,4.9,'#a9afb4');   /* the wide brushed-steel posts */
           for(const z of [-W-.12,W]) P0(c+z,c+z+.12,0,D,0,hT,TAN);                                                   /* the two sides */
           P0(c-W-.12,c+W+.12,D,D+.2,hT-1.2,hT-.65,BAND); for(const z of [-W-.2,W]) P0(c+z,c+z+.2,-.1,D+.2,hT-1.2,hT-.65,BAND);   /* the blue band round it */
           for(let k=0;k<14;k++){ const w=W+.9-k*.4; if(w<.9) break; P0(c-w,c+w,D/2-(W+.9-k*.4)+0,D/2+w,hT+k*.2,hT+(k+1)*.2,BLUE); } }   /* the pyramid roof over the box */

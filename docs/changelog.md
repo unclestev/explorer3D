@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Meijer doorway like the owner's video (stores.js): ring bands on the black bollards, wide brushed-steel posts beside and between the door pairs, tall glass over the doors in steel bars, and a dark ribbed mat on the floor of each tower room. Syntax, pretend-page run and tests only; not seen in the game. Local only until "push".
+
 - 2026-12-24 — Meijer door leaves closer to the owner's video (doorfit.js, stores.js): cream aluminium frame, silver ribbed kick plate, a black lower rail with a silver top under the silver push bar. Checked for syntax and tests only. Local only until "push".
 
 - 2026-12-24 — Meijer doors follow the owner's video (doorfit.js, stores.js, walk.js): warm aluminium frame with wide stiles and a wide bottom rail, a silver push bar with black end caps, no black bars or dark panel; the way-out (left) door swings open straight, the way-in (right) door only partway (about 55 degrees) into the store. Checked in the pretend page only. Local only until "push".
