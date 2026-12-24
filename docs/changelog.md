@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-24 — Meijer towers spread over the whole front (stores.js, interiors.js): the owner's phone screenshot showed both towers bunched at the right end (the front is several wall pieces and only the longest was used). Now HOME stands about a quarter in from the left end and FRESH about three quarters in, each on whichever wall piece is there; FRESH on the right, HOME on the left; the food side follows FRESH. Checked only in the pretend-page harness on made-up outlines. Local only until "push".
+
 - 2026-12-24 — New versions load by themselves (js/update.js v6): the car standing still when a newer index.html is found now reloads straight away (position kept) instead of showing the "New version" button; checked again every 2 min and after 5 s away. While driving the button still appears. Local only until "push".
 
 
