@@ -700,7 +700,7 @@ function storeMat(k){ if(STX[k]) return STX[k]; const c=document.createElement('
   if(k==='ceil'){ c.width=c.height=256; x.fillStyle='#e9e7e1'; x.fillRect(0,0,256,256);                    // 2 tiles x 2 tiles = 1.22 m
     for(let i=0;i<900;i++){ x.fillStyle=Math.random()<.5?'rgba(150,145,135,.35)':'rgba(255,255,255,.7)'; x.fillRect(Math.random()*256,Math.random()*256,1.4,1.4); }
     x.fillStyle='#f7f6f2'; for(const v of [0,128]){ x.fillRect(v,0,5,256); x.fillRect(0,v,256,5); } x.fillStyle='rgba(0,0,0,.12)'; for(const v of [5,133]){ x.fillRect(v,0,1,256); x.fillRect(0,v,256,1); } }
-  else if(k==='deck'){ c.width=c.height=256; x.fillStyle='#74777b'; x.fillRect(0,0,256,256);                 /* painted steel deck: fine ribs every 5 cm */
+  else if(k==='deck'){ c.width=c.height=256; x.fillStyle='#5d6064'; x.fillRect(0,0,256,256);                 /* painted steel deck: fine ribs every 5 cm */
     for(let i=0;i<256;i+=8){ x.fillStyle='rgba(30,32,36,.28)'; x.fillRect(i,0,2,256); x.fillStyle='rgba(190,194,198,.2)'; x.fillRect(i+3,0,1,256); }
     for(let i=0;i<500;i++){ x.fillStyle=Math.random()<.5?'rgba(40,42,46,.18)':'rgba(170,174,178,.16)'; x.fillRect(Math.random()*256,Math.random()*256,2,1); } }
   else { c.width=c.height=256; x.fillStyle='#e4e1d8'; x.fillRect(0,0,256,256);                              // 12 in vinyl tile, 2 x 2
@@ -708,7 +708,7 @@ function storeMat(k){ if(STX[k]) return STX[k]; const c=document.createElement('
       for(let j=0;j<160;j++){ x.fillStyle='rgba(120,112,100,.18)'; x.fillRect(X+Math.random()*128,Y+Math.random()*128,2,1); } }
     x.fillStyle='rgba(0,0,0,.1)'; for(const v of [0,128]){ x.fillRect(v,0,1,256); x.fillRect(0,v,256,1); } }
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1/1.22,1/1.22); t.anisotropy=8;
-  const o={map:t,emissive:k==='ceil'?0x9a9890:k==='deck'?0x303236:0x55524c,emissiveMap:t,side:THREE.DoubleSide}; STX[k]=window.FINISH?FINISH.room(o,k==='ceil'?'stipple':k==='deck'?'deck':'vct'):new THREE.MeshLambertMaterial(o); return STX[k]; }
+  const o={map:t,emissive:k==='ceil'?0x9a9890:k==='deck'?0x1e2023:0x55524c,emissiveMap:t,side:THREE.DoubleSide}; STX[k]=window.FINISH?FINISH.room(o,k==='ceil'?'stipple':k==='deck'?'deck':'vct'):new THREE.MeshLambertMaterial(o); return STX[k]; }
 function trofferTex(){ if(STX.trof) return STX.trof;
   /* drawn after the owner's photo of a Meijer fixture: 3 columns x 10 rows of parabolic cells in a light metal trim, every
      cell the same bright white */
@@ -797,7 +797,7 @@ function troffers(g,p,HC,skip,rr){
    and a few night lights on neither, as troffers() does. */
 function storeTrusses(g,p,HC){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
-  const along=(x1-x0)>=(y1-y0), SP=5, PN=1.5, D=1.05, mat=rmat('truss2',0x9a9ea3,0x1c1d1f), box=new THREE.BoxGeometry(1,.1,.1), chords=[], diags=[];
+  const along=(x1-x0)>=(y1-y0), SP=5, PN=1.2, D=1.3, mat=rmat('truss2',0x9a9ea3,0x1c1d1f), box=new THREE.BoxGeometry(1,.14,.14), chords=[], diags=[];
   const lo=along?y0:x0, hi=along?y1:x1, a0=along?x0:y0, a1=along?x1:y1;   /* the trusses run across the room (the short way), standing every SP along it */
   for(let s=a0+SP/2;s<a1;s+=SP){ let run=null; for(let t=lo;t<=hi+PN;t+=PN){ const x=along?s:t, y=along?t:s, inn=t<=hi&&inP(p,x,y);
       if(inn&&run==null) run=t; if((!inn||t+PN>hi)&&run!=null){ const e=inn?t:t-PN; if(e-run>=PN*2){ chords.push([s,run,e]); for(let k=run,i=0;k+PN<=e+.01;k+=PN,i++) diags.push([s,k,k+PN,i%2]); } run=null; } } }
@@ -810,23 +810,23 @@ function storeTrusses(g,p,HC){
   diags.forEach(([s,a,b,f],i)=>put(dg,i,s,a,s,b,f?HC-.06:HC-.06-D,f?HC-.06-D:HC-.06));
   dg.count=diags.length; ch.frustumCulled=dg.frustumCulled=false; g.add(ch); g.add(dg); }
 function stripTex(){ if(STX.strip) return STX.strip; const c=document.createElement('canvas'); c.width=64; c.height=512; const x=c.getContext('2d');
-  x.fillStyle='#cfd2d5'; x.fillRect(0,0,64,512); x.fillStyle='#f6f9ff'; x.fillRect(5,10,22,492); x.fillRect(37,10,22,492);   /* two bright tubes side by side in a pale metal channel */
-  x.fillStyle='rgba(255,255,255,.9)'; x.fillRect(11,10,10,492); x.fillRect(43,10,10,492);
+  x.fillStyle='#b9bcc0'; x.fillRect(0,0,64,512); x.fillStyle='#f8fbff'; x.fillRect(3,4,18,504); x.fillRect(23,4,18,504); x.fillRect(43,4,18,504);   /* two bright tubes side by side in a pale metal channel */
+  x.fillStyle='#fff'; x.fillRect(8,4,8,504); x.fillRect(28,4,8,504); x.fillRect(48,4,8,504);
   const t=new THREE.CanvasTexture(c); t.anisotropy=8; STX.strip=t; return t; }
 function stripLights(g,p,HC,skip){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
-  const along=(x1-x0)>=(y1-y0), ROW=3.6, SEG=3.75, PER=4.0, pts=[[],[],[]], Y=HC-1.25;
+  const along=(x1-x0)>=(y1-y0), ROW=3.6, SEG=3.9, PER=4.0, pts=[[],[],[]], Y=HC-1.25;
   const lo=along?y0:x0, hi=along?y1:x1, a0=along?x0:y0, a1=along?x1:y1; let ri=0;
   for(let s=lo+ROW/2;s<hi;s+=ROW,ri++){ let si=0; for(let t=a0+PER/2;t<a1;t+=PER,si++){ const ok=[-1.9,0,1.9].every(d=>{ const x=along?t+d:s, y=along?s:t+d; return inP(p,x,y)&&!(skip&&inP(skip,x,y)); }); if(!ok) continue; const x=along?t:s, y=along?s:t;
       pts[ri%6===2&&si%4===0?2:ri%2].push([x,y]); } }
   ROOM.tro=[]; ROOM.glow=[]; ROOM.trp=[].concat(...pts).map(q=>[q[0],q[1],along]);
-  const geo=new THREE.PlaneGeometry(.34,SEG); geo.rotateX(Math.PI/2); if(along) geo.rotateY(Math.PI/2);
+  const geo=new THREE.PlaneGeometry(.5,SEG); geo.rotateX(Math.PI/2); if(along) geo.rotateY(Math.PI/2);
   const rod=new THREE.CylinderGeometry(.012,.012,1.25-.1,5), M=new THREE.Matrix4(), rmM=rmat('truss2',0x9a9ea3,0x1c1d1f);
   pts.forEach((P,k)=>{ if(!P.length) return;
     const mat=new THREE.MeshBasicMaterial({map:stripTex(),side:THREE.DoubleSide,toneMapped:false}), lens=new THREE.InstancedMesh(geo,mat,P.length), rods=new THREE.InstancedMesh(rod,rmM,P.length);
     P.forEach(([x,y],i)=>{ const [x3,z3]=to3(x,y); M.makeTranslation(x3,Y,z3); lens.setMatrixAt(i,M); M.makeTranslation(x3,HC-.65,z3); rods.setMatrixAt(i,M); });
     const hg=new THREE.PlaneGeometry(along?SEG+1:2.1,along?2.1:SEG+1); hg.rotateX(Math.PI/2);
-    const halo=new THREE.InstancedMesh(hg,new THREE.MeshBasicMaterial({map:glowTex('halo'),transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),P.length);
+    const halo=new THREE.InstancedMesh(hg,new THREE.MeshBasicMaterial({map:glowTex('halo'),transparent:true,opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),P.length);
     const fg=new THREE.PlaneGeometry(along?SEG+1.5:2.6,along?2.6:SEG+1.5); fg.rotateX(-Math.PI/2);
     const spot=new THREE.InstancedMesh(fg,new THREE.MeshBasicMaterial({map:glowTex('floor'),transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),P.length);
     P.forEach(([x,y],i)=>{ const [x3,z3]=to3(x,y); M.makeTranslation(x3,Y+.02,z3); halo.setMatrixAt(i,M); M.makeTranslation(x3,.02,z3); spot.setMatrixAt(i,M); });
