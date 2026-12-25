@@ -180,6 +180,10 @@ const own=r=>{ if(!r||!r.store||!r.key) return null; return ST.list.find(s=>s.ke
 /* ---------- the way in, when buildings.js gave the store none ---------- */
 function ownRec(s){ const kx=111320*Math.cos(s.cy*Math.PI/180), ky=111320;
   let p=s.ring.slice(0,-1).map(q=>[(q[0]-s.cx)*kx,(q[1]-s.cy)*ky]); let a=0; for(let i=0,j=p.length-1;i<p.length;j=i++) a+=(p[j][0]-p[i][0])*(p[j][1]+p[i][1]); if(a<0) p.reverse();   // counter-clockwise
+  /* A straight front (owner 2026-12-25, "all the Meijers": the towers on the front, the walls straight): the front of the outline is often stepped, several wall pieces a metre or two in and out. Every vertex of a front-facing piece is slid, along the wall's own normal, onto the line of the longest one (when it is within 8 m), so the towers stand on one straight front. */
+  { const E0=frontOf(s,p); if(E0&&s.brand==='Meijer'){ const fr=[]; for(let i=0;i<p.length;i++){ const a=p[i], b=p[(i+1)%p.length], ex=b[0]-a[0], ey=b[1]-a[1], L=Math.hypot(ex,ey); if(L<2.4) continue; const nx=ey/L, ny=-ex/L; if(nx*E0.nx+ny*E0.ny>.97) fr.push({i,L,nx,ny,a}); }
+      const B=fr.filter(f=>f.L>=8).sort((u,v)=>v.L-u.L)[0]; if(B&&fr.length>1){ const done=new Set(); for(const f of fr){ for(const k of [f.i,(f.i+1)%p.length]){ if(done.has(k)) continue; const q=p[k], off=(q[0]-B.a[0])*B.nx+(q[1]-B.a[1])*B.ny; if(Math.abs(off)<=8){ q[0]-=off*B.nx; q[1]-=off*B.ny; } done.add(k); } } }
+      for(let i=p.length-1;i>=0&&p.length>4;i--){ const q=p[i], w=p[(i+1)%p.length]; if(Math.hypot(q[0]-w[0],q[1]-w[1])<.05) p.splice(i,1); } } }
   const E=frontOf(s,p); if(!E) return null; const sm=E.L/2;
   // two pairs of glass doors either side of a tall pillar (owner's photo of the Oswego Meijer: entrance on the left, exit on the right)
   /* A Meijer has two entrances, each in a square tower that stands out from a wall facing the parking lot (owner 2026-12-24: "make the towers a square",
