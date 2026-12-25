@@ -622,7 +622,8 @@ function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand
     catOf=dept?u=>{ const m=bin.u+(noOf(u)+.5)*(w+aisle), k=Math.max(0,Math.min(.999,(left?m-P.u0:P.u1-m)/Math.max(1,P.u1-P.u0)));   /* owner 2026-12-24: all the food on the fresh side, all the home things on the other, every aisle filled: k = how far from the fresh end */
       return k<.5?FOODL[Math.floor(k*2*FOODL.length)]:HOMEL[Math.floor((k-.5)*2*HOMEL.length)]; }:u=>ORDER[(noOf(u)+off)%ORDER.length], FOOD=dept?/canned|breakfast|snacks|baking|drinks|wine/:/canned|breakfast|snacks|baking|drinks|wine|household/, FOODL=dept?dept.filter(q=>/canned|breakfast|snacks|baking|drinks|wine/.test(q)):[], HOMEL=dept?dept.filter(q=>!/canned|breakfast|snacks|baking|drinks|wine/.test(q)):[], wallAt=u=>dept?catOf(u):wallCat;
   const pal=food||prof&&prof.aisle?catOf:ty==='pharmacy'?'health':ty==='hardware'?'hardware':/^(electronics|video_games|mobile_phone|computer|music)$/.test(L.sub||'')?'media':/^(gift|toys|games|antiques)$/.test(L.sub||'')?'gifts':'books', wallCat=prof&&prof.wall?prof.wall:food?(small?'snacks':'household'):pal;
-  const hangSign=(u,v,c)=>{ const y=Math.min(HC-.45,2.9); K.sign(u,v,y,null,c); for(const s of [-.5,.5]) K.cyl(S.leg,u+s,v,(HC+y+.31)/2,.008,HC-y-.31); }; if(own) own.rk=0;
+  if(dept) K.signHex='#1c4b8c';   /* his photo (2026-12-25): blue aisle signs hung high under the roof */
+  const sy=dept?Math.min(HC-.8,4.6):Math.min(HC-.45,2.9), hangSign=(u,v,c)=>{ const y=sy; K.sign(u,v,y,null,c); for(const s of [-.5,.5]) K.cyl(S.leg,u+s,v,(HC+y+.31)/2,.008,HC-y-.31); }; if(own) own.rk=0;
   const ws=[], wallSign=(al,cat,nn)=>{ if(!dept||HC<3.2||ws.length>=30) return; const p=al(0,.35); if(ws.some(o=>o.c===cat&&Math.hypot(o.u-p[0],o.v-p[1])<9)) return; ws.push({c:cat,u:p[0],v:p[1]}); K.sign(p[0],p[1],Math.min(HC-.35,2.85),null,cat,Math.abs(nn.nu)>Math.abs(nn.nv)?Math.PI/2:0); };   /* the same sign over the shelves along the walls: what each stretch of wall sells */
   let front=small||own?1:checkouts(K,S,P,R,2.4,Math.max(2,Math.min(12,Math.floor((P.u1-P.u0)/6))));
   if((small||!front)&&!own) cashWrap(K,S,P,ty==='pharmacy'?2.4:2);
@@ -654,7 +655,10 @@ function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand
   if(ty==='hardware'){ S.shelf=S.rack; }
   let n=gondolas(K,S,P,R,vA,P.D-2.6,{h,pal,w,aisle,fit:!!own,at:e=>{ bin.u=P.u0+e-aisle-w/2; },   /* count the aisles from where they really are */
     put:own&&((u,w,a,b)=>{ for(const s of [-1,1]){ const x=u+w/2+s*w/2; own.put(catOf(x+s*aisle/2),[x,a],[x,b],[x+s*.6,(a+b)/2]); } }),edge:small?1.6:2.4,max:dept?380:A>4000?(ty==='hardware'?60:90):60,
-    sign:ty==='grocery'&&!small&&HC>3?(u,v)=>{ const y=Math.min(HC-.45,2.9); K.sign(u,v+.6,y,noOf(u)+1,catOf(u)); for(const s of [-.5,.5]) K.cyl(S.leg,u+s,v+.6,(HC+y+.31)/2,.008,HC-y-.31); }:null});
+    sign:ty==='grocery'&&!small&&HC>3?(u,v)=>{ const y=sy; K.sign(u,v+.6,y,noOf(u)+1,catOf(u)); for(const s of [-.5,.5]) K.cyl(S.leg,u+s,v+.6,(HC+y+.31)/2,.008,HC-y-.31); }:null});
+  /* concrete columns (his photo): square, pale grey, in the aisles on a grid; each is blocked off so nobody walks through one */
+  if(dept){ const cm=K.mat(0xc4c4bf,0x2c2c2a,'drywall'), cb=K.mat(0x8f918f,0x1c1c1c); let nc=0; for(let v=vA+7,vi=0;v<P.D-4&&nc<90;v+=14,vi++) for(let k=(vi%2)*2;k<nA&&nc<90;k+=4){ const u=bin.u+(k+.5)*(w+aisle); if(u<P.u0+2||u>P.u1-2||!P.free(u-.5,v-.5,u+.5,v+.5,.3)) continue;
+      K.box(cm,u,v,HC/2,.62,HC,.62); K.box(cb,u,v,.45,.7,.9,.7); P.mark(u-.4,v-.4,u+.4,v+.4,2); P.block(u-.33,v-.33,u+.33,v+.33); nc++; } }
   /* open floor left over: more of the same */
   if(ty==='grocery'&&!small) produce(P.u0+2,P.u1-2,P.D-3,14);
   if(ty==='books'){ for(let i=0,v=vA;i<3&&v<P.D-4;v+=P.c){ const u=-.6; if(P.free(u-.5,v-.5,u+1.7,v+1.4,.8)){ K.box(S.wood,u+.6,v+.45,.4,1.2,.8,.9); for(const e of [-1,1]) K.row(typeof pal==='function'?pal(0):pal,1,i*4+(e>0?2:0),u+.6,v+.45+e*.44,.8,0,e,1.16,.42); P.mark(u-.3,v-.3,u+1.5,v+1.2,2); P.block(u,v,u+1.2,v+.9); if(own) for(const [y,s] of [[v,-.6],[v+.9,.6]]) own.put(typeof pal==='function'?pal(0):pal,[u+.05,y],[u+1.15,y],[u+.6,y+s]); i++; v+=3; } } }
