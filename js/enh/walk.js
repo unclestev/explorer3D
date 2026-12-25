@@ -297,7 +297,7 @@ function roomLook(r,SH){
   const kind=roomKind(r,SH), R=prng(seedOf(r.key)), H=r.h||3, L={kind,trof:kind!=='house'};
   if(kind==='house'){ const f=pickOf(FLOORS_HOUSE,R); L.HC=Math.max(2.4,Math.min(2.7,H-.3));
     L.wallM=imat('drywall',pickOf(WALLS_HOUSE,R)); L.floorM=imat(f[0],f[1],0,0,.18); L.ceilM=imat('stipple','#f7f6f2'); }
-  else if(kind==='store'){ L.HC=Math.max(3.6,Math.min(5,H-1.4)); L.wallM=imat('drywall','#ddd5c0'); L.floorM=storeMat('floor'); L.ceilM=storeMat('ceil'); L.biz=window.INTERIOR&&INTERIOR.storeLook?INTERIOR.storeLook(SH.brand):null; }   /* a Meijer / Walmart is stocked as a grocery (owner 2026-12-12) */
+  else if(kind==='store'){ L.HC=Math.max(5.4,Math.min(6.8,H-.6)); L.strips=true; L.wallM=imat('drywall','#ddd5c0'); L.floorM=storeMat('floor'); L.ceilM=storeMat('deck');   /* owner 2026-12-24, his photo of a Meijer: a high grey ribbed ceiling, steel trusses, long strip lights in rows */ L.biz=window.INTERIOR&&INTERIOR.storeLook?INTERIOR.storeLook(SH.brand):null; }   /* a Meijer / Walmart is stocked as a grocery (owner 2026-12-12) */
   else if(kind==='school'){ const w=pickOf([['#efe7cf','#c8b58d'],['#e9eef0','#7f9db5'],['#efe9dd','#8aa58a']],R), chk=R()<.4; L.HC=Math.max(2.6,Math.min(3.6,H-.4));                  // the ground floor of a two-storey school
     L.wallM=imat('block','#ffffff',w[0],w[1]); L.floorM=imat('vct','#ffffff',chk?'chk':'spk',0,.18); L.ceilM=storeMat('ceil');
     if(r.gym){ L.trof=false; L.HC=Math.max(6,Math.min(13,H-.9)); L.floorM=imat('planks','#e0b070',0,0,.2); L.ceilM=imat('deck','#e4e4e4'); } }   // the gymnasium: a varnished wood floor under a high roof deck
@@ -570,7 +570,7 @@ function buildRoom(r){
   else if(LK.biz&&!r.thru&&window.INTERIOR&&INTERIOR.build) safe('furnish',()=>{ const b0=r.src||r, at=r.lvl?b0._at:(r.kx?[(S.lng-r.cx)*r.kx,(S.lat-r.cy)*r.ky]:null); if(!r.lvl) r._at=at; const res=INTERIOR.build(g,r,{look:LK.biz,HC,at,wallM});
     if(res&&res.mats.length) ROOM.gm=(ROOM.gm||[]).concat(res.mats); });
   if(r.gym) safe('students',()=>students(g,r,HC,LK));
-  if(LK.trof){ troffers(g,p,HC,GZ&&GZ.ring,r); safe('hall lights',()=>hallStrips(g,r,HC)); if(!r.gym&&((LK.kind==='school')||(LK.biz&&LK.biz.type==='schoolrooms'))) safe('students',()=>students(g,r,HC,LK)); if(!r.gym&&((LK.kind==='school')||(LK.biz&&LK.biz.type==='schoolrooms'))) safe('ceiling speakers',()=>ceilSpk(g,p,HC,GZ&&GZ.ring)); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
+  if(LK.trof){ if(LK.strips){ safe('store trusses',()=>storeTrusses(g,p,HC)); stripLights(g,p,HC,GZ&&GZ.ring); } else troffers(g,p,HC,GZ&&GZ.ring,r); safe('hall lights',()=>hallStrips(g,r,HC)); if(!r.gym&&((LK.kind==='school')||(LK.biz&&LK.biz.type==='schoolrooms'))) safe('students',()=>students(g,r,HC,LK)); if(!r.gym&&((LK.kind==='school')||(LK.biz&&LK.biz.type==='schoolrooms'))) safe('ceiling speakers',()=>ceilSpk(g,p,HC,GZ&&GZ.ring)); switches(g,r,HC,2); if(SH) greeterFig(g,r,SH); }
   else { let cx=0,cy=0; for(const q of p){ cx+=q[0]; cy+=q[1]; } cx/=p.length; cy/=p.length;       // a ceiling light in the middle of the room
     if(inP(p,cx,cy)&&!r.gym){ const [x3,z3]=to3(cx,cy);
       const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.03,24),trimM); base.position.set(x3,HC-.015,z3); g.add(base);
@@ -700,12 +700,15 @@ function storeMat(k){ if(STX[k]) return STX[k]; const c=document.createElement('
   if(k==='ceil'){ c.width=c.height=256; x.fillStyle='#e9e7e1'; x.fillRect(0,0,256,256);                    // 2 tiles x 2 tiles = 1.22 m
     for(let i=0;i<900;i++){ x.fillStyle=Math.random()<.5?'rgba(150,145,135,.35)':'rgba(255,255,255,.7)'; x.fillRect(Math.random()*256,Math.random()*256,1.4,1.4); }
     x.fillStyle='#f7f6f2'; for(const v of [0,128]){ x.fillRect(v,0,5,256); x.fillRect(0,v,256,5); } x.fillStyle='rgba(0,0,0,.12)'; for(const v of [5,133]){ x.fillRect(v,0,1,256); x.fillRect(0,v,256,1); } }
+  else if(k==='deck'){ c.width=c.height=256; x.fillStyle='#5d6064'; x.fillRect(0,0,256,256);                 /* painted steel deck: fine ribs every 5 cm */
+    for(let i=0;i<256;i+=8){ x.fillStyle='rgba(30,32,36,.28)'; x.fillRect(i,0,2,256); x.fillStyle='rgba(190,194,198,.2)'; x.fillRect(i+3,0,1,256); }
+    for(let i=0;i<500;i++){ x.fillStyle=Math.random()<.5?'rgba(40,42,46,.18)':'rgba(170,174,178,.16)'; x.fillRect(Math.random()*256,Math.random()*256,2,1); } }
   else { c.width=c.height=256; x.fillStyle='#e4e1d8'; x.fillRect(0,0,256,256);                              // 12 in vinyl tile, 2 x 2
     for(let i=0;i<4;i++){ const X=(i%2)*128, Y=(i>>1)*128; x.fillStyle=i===1||i===2?'#ddd9cf':'#e8e5dd'; x.fillRect(X,Y,128,128);
       for(let j=0;j<160;j++){ x.fillStyle='rgba(120,112,100,.18)'; x.fillRect(X+Math.random()*128,Y+Math.random()*128,2,1); } }
     x.fillStyle='rgba(0,0,0,.1)'; for(const v of [0,128]){ x.fillRect(v,0,1,256); x.fillRect(0,v,256,1); } }
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1/1.22,1/1.22); t.anisotropy=8;
-  const o={map:t,emissive:k==='ceil'?0x9a9890:0x55524c,emissiveMap:t,side:THREE.DoubleSide}; STX[k]=window.FINISH?FINISH.room(o,k==='ceil'?'stipple':'vct'):new THREE.MeshLambertMaterial(o); return STX[k]; }
+  const o={map:t,emissive:k==='ceil'?0x9a9890:k==='deck'?0x1e2023:0x55524c,emissiveMap:t,side:THREE.DoubleSide}; STX[k]=window.FINISH?FINISH.room(o,k==='ceil'?'stipple':k==='deck'?'deck':'vct'):new THREE.MeshLambertMaterial(o); return STX[k]; }
 function trofferTex(){ if(STX.trof) return STX.trof;
   /* drawn after the owner's photo of a Meijer fixture: 3 columns x 10 rows of parabolic cells in a light metal trim, every
      cell the same bright white */
@@ -788,6 +791,46 @@ function troffers(g,p,HC,skip,rr){
     P.forEach(([x,y],i)=>{ const [x3,z3]=to3(x,y); M.makeTranslation(x3,HC-.012,z3); halo.setMatrixAt(i,M); M.makeTranslation(x3,.02,z3); spot.setMatrixAt(i,M); });
     halo.renderOrder=1; spot.renderOrder=2; lens.renderOrder=3; g.add(lens); g.add(halo); g.add(spot); ROOM.tro[k]=mat; (ROOM.glow=ROOM.glow||[])[k]=[halo,spot]; });
 }
+
+/* a Meijer / Walmart roof (owner 2026-12-24, his photo): steel trusses across the room every 5 m under the grey deck, and long strip lights in rows
+   along the long side, hung just under it. Strips are 3.75 m dashes end to end with a small gap; rows every 3.6 m, two switches (every other row)
+   and a few night lights on neither, as troffers() does. */
+function storeTrusses(g,p,HC){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
+  const along=(x1-x0)>=(y1-y0), SP=5, PN=1.2, D=1.3, mat=rmat('truss2',0x9a9ea3,0x1c1d1f), box=new THREE.BoxGeometry(1,.14,.14), chords=[], diags=[];
+  const lo=along?y0:x0, hi=along?y1:x1, a0=along?x0:y0, a1=along?x1:y1;   /* the trusses run across the room (the short way), standing every SP along it */
+  for(let s=a0+SP/2;s<a1;s+=SP){ let run=null; for(let t=lo;t<=hi+PN;t+=PN){ const x=along?s:t, y=along?t:s, inn=t<=hi&&inP(p,x,y);
+      if(inn&&run==null) run=t; if((!inn||t+PN>hi)&&run!=null){ const e=inn?t:t-PN; if(e-run>=PN*2){ chords.push([s,run,e]); for(let k=run,i=0;k+PN<=e+.01;k+=PN,i++) diags.push([s,k,k+PN,i%2]); } run=null; } } }
+  if(!chords.length) return;
+  const Y=new THREE.Vector3(0,1,0), Z=new THREE.Vector3(0,0,1), M=new THREE.Matrix4(), Q=new THREE.Quaternion(), Q2=new THREE.Quaternion(), S=new THREE.Vector3(), P3=new THREE.Vector3();
+  const ch=new THREE.InstancedMesh(box,mat,chords.length*2), dg=new THREE.InstancedMesh(box,mat,Math.max(1,diags.length));
+  const put=(im,i,ax,ay,bx,by,ya,yb)=>{ const [X0,Z0]=to3(along?ax:ay,along?ay:ax), [X1,Z1]=to3(along?bx:by,along?by:bx), dx=X1-X0, dz=Z1-Z0, dy=yb-ya, L=Math.hypot(dx,dz,dy);
+    const dir=new THREE.Vector3(dx,dy,dz).normalize(); Q.setFromUnitVectors(new THREE.Vector3(1,0,0),dir); S.set(L,1,1); P3.set((X0+X1)/2,(ya+yb)/2,(Z0+Z1)/2); M.compose(P3,Q,S); im.setMatrixAt(i,M); };
+  chords.forEach(([s,a,b],i)=>{ put(ch,i*2,s,a,s,b,HC-.06,HC-.06); put(ch,i*2+1,s,a,s,b,HC-.06-D,HC-.06-D); });
+  diags.forEach(([s,a,b,f],i)=>put(dg,i,s,a,s,b,f?HC-.06:HC-.06-D,f?HC-.06-D:HC-.06));
+  dg.count=diags.length; ch.frustumCulled=dg.frustumCulled=false; g.add(ch); g.add(dg); }
+function stripTex(){ if(STX.strip) return STX.strip; const c=document.createElement('canvas'); c.width=64; c.height=512; const x=c.getContext('2d');
+  x.fillStyle='#b9bcc0'; x.fillRect(0,0,64,512); x.fillStyle='#f8fbff'; x.fillRect(3,4,18,504); x.fillRect(23,4,18,504); x.fillRect(43,4,18,504);   /* two bright tubes side by side in a pale metal channel */
+  x.fillStyle='#fff'; x.fillRect(8,4,8,504); x.fillRect(28,4,8,504); x.fillRect(48,4,8,504);
+  const t=new THREE.CanvasTexture(c); t.anisotropy=8; STX.strip=t; return t; }
+function stripLights(g,p,HC,skip){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
+  const along=(x1-x0)>=(y1-y0), ROW=3.6, SEG=3.9, PER=4.0, pts=[[],[],[]], Y=HC-1.25;
+  const lo=along?y0:x0, hi=along?y1:x1, a0=along?x0:y0, a1=along?x1:y1; let ri=0;
+  for(let s=lo+ROW/2;s<hi;s+=ROW,ri++){ let si=0; for(let t=a0+PER/2;t<a1;t+=PER,si++){ const ok=[-1.9,0,1.9].every(d=>{ const x=along?t+d:s, y=along?s:t+d; return inP(p,x,y)&&!(skip&&inP(skip,x,y)); }); if(!ok) continue; const x=along?t:s, y=along?s:t;
+      pts[ri%6===2&&si%4===0?2:ri%2].push([x,y]); } }
+  ROOM.tro=[]; ROOM.glow=[]; ROOM.trp=[].concat(...pts).map(q=>[q[0],q[1],along]);
+  const geo=new THREE.PlaneGeometry(.5,SEG); geo.rotateX(Math.PI/2); if(along) geo.rotateY(Math.PI/2);
+  const rod=new THREE.CylinderGeometry(.012,.012,1.25-.1,5), M=new THREE.Matrix4(), rmM=rmat('truss2',0x9a9ea3,0x1c1d1f);
+  pts.forEach((P,k)=>{ if(!P.length) return;
+    const mat=new THREE.MeshBasicMaterial({map:stripTex(),side:THREE.DoubleSide,toneMapped:false}), lens=new THREE.InstancedMesh(geo,mat,P.length), rods=new THREE.InstancedMesh(rod,rmM,P.length);
+    P.forEach(([x,y],i)=>{ const [x3,z3]=to3(x,y); M.makeTranslation(x3,Y,z3); lens.setMatrixAt(i,M); M.makeTranslation(x3,HC-.65,z3); rods.setMatrixAt(i,M); });
+    const hg=new THREE.PlaneGeometry(along?SEG+1:2.1,along?2.1:SEG+1); hg.rotateX(Math.PI/2);
+    const halo=new THREE.InstancedMesh(hg,new THREE.MeshBasicMaterial({map:glowTex('halo'),transparent:true,opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false}),P.length);
+    const fg=new THREE.PlaneGeometry(along?SEG+1.5:2.6,along?2.6:SEG+1.5); fg.rotateX(-Math.PI/2);
+    const spot=new THREE.InstancedMesh(fg,new THREE.MeshBasicMaterial({map:glowTex('floor'),transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),P.length);
+    P.forEach(([x,y],i)=>{ const [x3,z3]=to3(x,y); M.makeTranslation(x3,Y+.02,z3); halo.setMatrixAt(i,M); M.makeTranslation(x3,.02,z3); spot.setMatrixAt(i,M); });
+    for(const m of [lens,rods,halo,spot]) m.frustumCulled=false; halo.renderOrder=1; spot.renderOrder=2; lens.renderOrder=3; g.add(lens); g.add(rods); g.add(halo); g.add(spot); ROOM.tro[k]=mat; ROOM.glow[k]=[halo,spot]; }); }
 /* hall lights (owner 2026-12-20, his photo of Traughber's hall): a long white strip light along the top of the wall, on both sides of the hall,
    set into the ceiling right against the wall (owner: "in the ceiling on the side of the wall, touching"), with a soft glow and a wash down the block wall. Spots come from interiors.js schoolFloor (rec.hallLites). They share the room's
    two light switches (every other strip on each) and are kept in ROOM.trp so the ceiling speakers keep clear of them. */
