@@ -13,7 +13,7 @@ const LIST={
   hairStyle:[['curly','Curly'],['short','Short'],['crop','Cropped'],['buzz','Buzz cut'],['swept','Swept back'],['afro','Afro'],['long','Long'],['tied','Ponytail'],['bun','Bun'],['bald','Bald']],
   beard:[['none','None'],['stubble','Stubble'],['mustache','Mustache'],['goatee','Goatee'],['short','Short beard'],['full','Full beard']],
   hat:[['none','None'],['cap','Cap'],['capback','Cap, backwards'],['beanie','Beanie'],['bucket','Bucket hat'],['cowboy','Cowboy hat'],['band','Headband'],['helmet','Hockey helmet']],
-  topK:[['shirt','Shirt'],['hoodie','Hoodie']], legK:[['jeans','Jeans'],['sweats','Sweatpants'],['shorts','Shorts']],
+  topK:[['shirt','Shirt'],['hoodie','Hoodie']], patch:[['none','None'],['road','Road'],['bolt','Lightning'],['star','Star'],['yd','YD']], legK:[['jeans','Jeans'],['sweats','Sweatpants'],['shorts','Shorts']],
   glasses:[['none','None'],['square','Square'],['round','Round'],['sun','Sunglasses'],['aviator','Aviators']]
 };
 const COLORS={
@@ -271,7 +271,7 @@ const PARTS=[['Face',[['skin','Skin tone'],['glasses','Glasses'],['glassesC','Fr
   ['Hair',[['hairStyle','Style'],['hair','Color','','bald']]],
   ['Beard',[['beard','Facial hair'],['beardC','Color','beard']]],
   ['Headwear',[['hat','Headwear'],['hatC','Color','hat']]],
-  ['Clothes',[['outfit','Outfit'],['topK','Top'],['top','Top color'],['legK','Bottoms'],['pants','Bottoms color'],['shoes','Shoes']]],
+  ['Clothes',[['outfit','Outfit'],['topK','Top'],['top','Top color'],['patch','Hoodie badge'],['legK','Bottoms'],['pants','Bottoms color'],['shoes','Shoes']]],
   ['Body',[['height','Height'],['build','Build']]]];
 const NAMES={skin:'Model\u2019s own',hair:'Model\u2019s own',beardC:'Same as hair',top:'Red (as made)',pants:'Dark jeans (as made)',shoes:'Gray (as made)'}, OWN={skin:0xc5906e,hair:0x48352a,top:0xad3735,pants:0x1c2430,shoes:0x4a5058};
 let UI=null, part='Face';
@@ -296,7 +296,7 @@ function choose(o){ PEOPLE.set(o); if(UI&&UI.st) UI.st.dress(); rows(); }
 function rows(){ if(!UI) return; const L=PEOPLE.look(), box=UI.rows, top=box.scrollTop; box.textContent='';
   for(const b of UI.tabs.children){ const on=b.dataset.p===part; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); }
   for(const [key,label,needs,unless] of PARTS.find(p=>p[0]===part)[1]){
-    if(needs&&L[needs]==='none'||unless&&L.hairStyle===unless) continue;
+    if(key==='patch'&&L.topK!=='hoodie'||needs&&L[needs]==='none'||unless&&L.hairStyle===unless) continue;
     const r=el('div','plRow'); r.appendChild(el('div','plLab',label)); const w=el('div','plSet'); r.appendChild(w); box.appendChild(r);
     if(key==='outfit'){ if(!window.OUTFIT){ r.remove(); continue; } for(const [t,o] of OUTFIT.SETS){ const now=Object.keys(o).every(k=>L[k]===o[k]), b=el('button','plChip'+(now?' on':''),t); b.type='button'; b.setAttribute('aria-pressed',now?'true':'false'); b.onclick=()=>choose(o); w.appendChild(b); } }
     else if(LIST[key]) for(const [v,t] of LIST[key]){ const b=el('button','plChip'+(L[key]===v?' on':''),t); b.type='button'; b.setAttribute('aria-pressed',L[key]===v?'true':'false'); b.onclick=()=>choose({[key]:v}); w.appendChild(b); }

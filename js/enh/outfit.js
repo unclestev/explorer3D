@@ -1,4 +1,4 @@
-/* A hoodie, sweatpants and shorts for the player (jjcodesnow 2026-12-26: "make it so I can change my outfit"). Plain: no brand names or logos.
+/* A hoodie, sweatpants and shorts for the player (jjcodesnow 2026-12-26: "make it so I can change my outfit"). No brand names or logos; the badges for the chest are our own.
    The person model wears a long-sleeved shirt and jeans. Here that same body is let out a little (fleece hangs looser), gathered at the cuffs,
    the hem and the ankles, and painted again as fleece; the hood, its cords and the shorts' legs are pieces of their own. Bare legs under shorts
    are the jeans drawn in to a leg, painted as skin, with white socks. js/enh/player.js calls body() while it dresses the figure.
@@ -33,13 +33,13 @@ function shape(src,o,shorts){
   for(let i=0;i<n;i++){ const q=at.get(ks[i]), L=Math.hypot(...q.n)||1, nx=q.n[0]/L, ny=q.n[1]/L, nz=q.n[2]/L; let x=P.getX(i), y=P.getY(i), z=P.getZ(i), off=0; const leg=q.leg*2>q.c, ax=Math.abs(x), s=x>0?1:0;
     if(leg){
       const toward=(r,k)=>{ const c=axis(s,z), dx=x-c[0], dy=y-c[1], d=Math.hypot(dx,dy)||1e-5, w=mix(d,r,k)/d; x=c[0]+dx*w; y=c[1]+dy*w; };
-      if(shorts) off=.010*sm(.90,.80,z)+.020*sm(.80,.50,z);
+      if(shorts) off=.016*sm(.90,.80,z)+.030*sm(.80,.50,z);
       else if(o.legK==='shorts'){ if(z<.62){ const r=z<.10?.040:z<.34?mix(.040,.057,sm(.10,.30,z)):mix(.057,.066,sm(.34,.50,z)); toward(r,sm(.62,.50,z)*.92); if(z<.10) z=mix(z,.10,.8); } else off=-.004; }
-      else if(o.legK==='sweats'){ if(z<.13){ toward(z<.085?.050:mix(.050,.074,sm(.085,.13,z)),.9); z=Math.max(z,.062); } else off=.013*sm(.88,.70,z)+.006*sm(.34,.18,z); }
+      else if(o.legK==='sweats'){ if(z<.13){ toward(z<.085?.050:mix(.050,.074,sm(.085,.13,z)),.9); z=Math.max(z,.062); } else off=.026*sm(.88,.68,z)+.010*sm(.36,.18,z); }
       if(hood&&z>.84&&!shorts) off-=.004; }
     else if(hood&&z>.86&&ax<.53){
-      if(ax>.215){ off=.015+.006*sm(.34,.44,ax)*sm(.485,.455,ax)-.010*sm(.465,.488,ax); if(x<0&&ax>.31){ const me=slice(0,ax), you=slice(1,ax); if(me&&you){ const w=sm(.31,.35,ax)*sm(.512,.492,ax), dy=y-me[0], dz=z-me[1], d=Math.hypot(dy,dz)||1e-5, k=mix(1,(you[2]+off)/d,w); P.setXYZ(i,x+nx*off*(1-w),mix(y+ny*off,me[0]+dy*k,w),mix(z+nz*off,me[1]+dz*k,w)); continue; } } off*=sm(.515,.498,ax); }
-      else { off=.019+.008*sm(.92,.98,z)*sm(1.10,1.0,z)-.007*sm(.945,.915,z); off=mix(off,.004,Math.max(sm(1.46,1.53,z)*sm(.13,.08,ax),sm(1.42,1.45,z)*sm(.12,.09,ax)*sm(0,-.03,y)));
+      if(ax>.215){ off=.017+.012*sm(.22,.30,ax)+.007*sm(.34,.44,ax)*sm(.485,.455,ax)-.028*sm(.462,.490,ax); if(x<0&&ax>.31){ const me=slice(0,ax), you=slice(1,ax); if(me&&you){ const w=sm(.31,.35,ax)*sm(.512,.492,ax), dy=y-me[0], dz=z-me[1], d=Math.hypot(dy,dz)||1e-5, k=mix(1,(you[2]+off)/d,w); P.setXYZ(i,x+nx*off*(1-w),mix(y+ny*off,me[0]+dy*k,w),mix(z+nz*off,me[1]+dz*k,w)); continue; } } off*=sm(.515,.498,ax); }
+      else { off=.019+.017*sm(1.42,1.28,z)+.014*sm(.94,.99,z)*sm(1.14,1.02,z)-.022*sm(.965,.925,z); off=mix(off,.004,Math.max(sm(1.46,1.53,z)*sm(.13,.08,ax),sm(1.42,1.45,z)*sm(.12,.09,ax)*sm(0,-.03,y)));
         if(ax<.040&&y<-.02&&z>1.24&&z<1.52){ const c=chestAt(z); if(c!=null){ const w=sm(1.24,1.265,z)*sm(1.52,1.505,z)*sm(.040,.030,ax), u=c-ax*ax*1.6; y=mix(y,u,w)+.026*sm(1.415,1.445,z); const e=chestAt(z+.02), t=e==null?0:(e-c)/.02, l=Math.hypot(1,t); MM.setXYZ(i,mix(MM.getX(i),x*3.2,w),mix(MM.getY(i),-1/l,w),mix(MM.getZ(i),t/l,w)); P.setXYZ(i,x,y-off,z); continue; } } } }
     P.setXYZ(i,x+nx*off,y+ny*off,z+nz*off); }
   if(shorts){ const I=src.index, keep=[]; for(let f=0;f<I.count;f+=3){ const t=[I.getX(f),I.getX(f+1),I.getX(f+2)]; if(t.every(i=>isLeg(U.getX(i)*N,U.getY(i)*N))) keep.push(...t); } g.setIndex(keep); }
@@ -94,12 +94,21 @@ function hoodOf(o,geo,api,out){
   for(const s of [-1,1]){ const pts=[], z=[1.440,1.40,1.35,1.30,1.265].map(y=>chest(s*.034,y)); [1.440,1.40,1.35,1.30,1.265].forEach((y,i)=>{ const zz=(z[Math.max(0,i-1)]+z[i]+z[Math.min(4,i+1)])/3; pts.push([s*(.030+.005*i/4),y,zz-.010]); }); out.add(api.tube(pts,.0030,dark,28));
     const e=new THREE.Mesh(new THREE.SphereGeometry(.0052,8,6),dark); e.position.set(...pts[4]); e.scale.y=1.5; out.add(e); } }
 
+/* a badge on the hoodie's chest, our own designs: light on dark cloth, dark on light, with one bright color */
+function badge(x,kind,c){ const light=c[0]*.3+c[1]*.59+c[2]*.11>120, ink=light?'#1d2430':'#f2f1ec', gap=light?'#f2f1ec':'#1d2430'; x.save(); x.translate(578,604); x.scale(.88,.70); x.lineJoin=x.lineCap='round';
+  const disc=()=>{ x.fillStyle=ink; x.beginPath(); x.arc(0,0,29,0,7); x.fill(); x.strokeStyle=gap; x.lineWidth=1.8; x.beginPath(); x.arc(0,0,25,0,7); x.stroke(); };
+  if(kind==='road'){ disc(); x.save(); x.beginPath(); x.arc(0,0,23.5,0,7); x.clip(); x.fillStyle='#e8842c'; x.beginPath(); x.arc(0,-3,10,0,7); x.fill(); x.fillStyle='#4f8a5b'; x.fillRect(-26,-2,52,30); x.fillStyle=gap; x.beginPath(); x.moveTo(-3,-2); x.lineTo(3,-2); x.lineTo(17,26); x.lineTo(-17,26); x.fill(); x.fillStyle=ink; for(const [y,h,w] of [[2,3,.9],[8,5,1.5],[16,7,2.4]]) x.fillRect(-w,y,2*w,h); x.restore(); }
+  else if(kind==='bolt'){ disc(); x.fillStyle='#f2c230'; x.beginPath(); for(const [a,b] of [[5,-20],[-11,3],[-2,3],[-6,20],[11,-5],[1,-5]]) x.lineTo(a,b); x.closePath(); x.fill(); }
+  else if(kind==='star'){ disc(); x.fillStyle='#e04a3a'; x.beginPath(); for(let i=0;i<10;i++){ const r=i%2?7.5:18, a=-Math.PI/2+i*Math.PI/5; x.lineTo(r*Math.cos(a),r*Math.sin(a)); } x.closePath(); x.fill(); }
+  else if(kind==='yd'){ x.fillStyle=ink; x.font='900 italic 44px system-ui,sans-serif'; x.textAlign='center'; x.fillText('YD',0,12); x.fillStyle='#e8842c'; x.fillRect(-27,18,54,5); }
+  x.restore(); }
+
 /* ---------- onto the figure ---------- */
 function body(J,mesh,o,order,api){
-  const mt=mesh.material, src=mt.map, g0=mesh.geometry, K=['topK','legK','top','pants','shoes','skin'], fit=['topK','legK'];
+  const mt=mesh.material, src=mt.map, g0=mesh.geometry, K=['topK','legK','top','pants','shoes','skin','patch'], fit=['topK','legK'];
   const base=o.skin!=null||o.top!=null||o.pants!=null||o.shoes!=null?api.kept('body',api.js(o,['skin','top','pants','shoes']),()=>api.bodyPaint(src,o)):src;
   /* skin, shoes and whatever stays a shirt or jeans come from the usual repaint; fleece is read from the picture as made */
-  const make=shorts=>{ const own={image:src.image,flipY:src.flipY,wrapS:src.wrapS,wrapT:src.wrapT,anisotropy:src.anisotropy}, tx=paint(own,o,shorts,api); if(shorts||base===src) return tx; const c=tx.image, x=c.getContext('2d'), a=x.getImageData(0,0,N,N), b=api.pixels(base.image), q=api.pixels(src.image); for(let i=0;i<a.data.length;i+=4) if(a.data[i]===q.data[i]&&a.data[i+1]===q.data[i+1]&&a.data[i+2]===q.data[i+2]){ a.data[i]=b.data[i]; a.data[i+1]=b.data[i+1]; a.data[i+2]=b.data[i+2]; } x.putImageData(a,0,0); return tx; };
+  const make=shorts=>{ const own={image:src.image,flipY:src.flipY,wrapS:src.wrapS,wrapT:src.wrapT,anisotropy:src.anisotropy}, tx=paint(own,o,shorts,api); if(shorts) return tx; const c=tx.image, x=c.getContext('2d'), mark=()=>{ if(o.topK==='hoodie'&&o.patch&&o.patch!=='none') badge(x,o.patch,rgb(o.top==null?TOP:o.top)); return tx; }; if(base===src) return mark(); const a=x.getImageData(0,0,N,N), b=api.pixels(base.image), q=api.pixels(src.image); for(let i=0;i<a.data.length;i+=4) if(a.data[i]===q.data[i]&&a.data[i+1]===q.data[i+1]&&a.data[i+2]===q.data[i+2]){ a.data[i]=b.data[i]; a.data[i+1]=b.data[i+1]; a.data[i+2]=b.data[i+2]; } x.putImageData(a,0,0); return mark(); };
   mt.map=api.kept('fleece',api.js(o,K),()=>make(false));
   mesh.geometry=api.kept('fit',api.js(o,fit),()=>shape(g0,o,false));
   if(o.legK==='shorts'){ const m=mt.clone(); m.userData.own=1; m.side=THREE.DoubleSide; m.alphaTest=.5; m.map=api.kept('short',api.js(o,['pants']),()=>make(true)); const s=new THREE.SkinnedMesh(api.kept('shortG',api.js(o,fit),()=>shape(g0,o,true)),m); s.name='outfit_shorts'; s.frustumCulled=false; s.castShadow=false; s.renderOrder=mesh.renderOrder; s.position.copy(mesh.position); s.quaternion.copy(mesh.quaternion); s.scale.copy(mesh.scale); mesh.parent.add(s); s.bind(mesh.skeleton,mesh.bindMatrix); }
