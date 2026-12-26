@@ -95,7 +95,7 @@ function hoodOf(o,geo,api,out){
     const e=new THREE.Mesh(new THREE.SphereGeometry(.0052,8,6),dark); e.position.set(...pts[4]); e.scale.y=1.5; out.add(e); } }
 
 /* a badge on the hoodie's chest, our own designs: light on dark cloth, dark on light, with one bright color */
-function badge(x,kind,c){ const light=c[0]*.3+c[1]*.59+c[2]*.11>120, ink=light?'#1d2430':'#f2f1ec', gap=light?'#f2f1ec':'#1d2430'; x.save(); x.translate(578,604); x.scale(.88,.70); x.lineJoin=x.lineCap='round';
+function badge(x,kind,c){ const light=c[0]*.3+c[1]*.59+c[2]*.11>120, ink=light?'#1d2430':'#f2f1ec', gap=light?'#f2f1ec':'#1d2430'; x.save(); x.translate(566,588); x.scale(.76,.62); x.lineJoin=x.lineCap='round';
   const disc=()=>{ x.fillStyle=ink; x.beginPath(); x.arc(0,0,29,0,7); x.fill(); x.strokeStyle=gap; x.lineWidth=1.8; x.beginPath(); x.arc(0,0,25,0,7); x.stroke(); };
   if(kind==='road'){ disc(); x.save(); x.beginPath(); x.arc(0,0,23.5,0,7); x.clip(); x.fillStyle='#e8842c'; x.beginPath(); x.arc(0,-3,10,0,7); x.fill(); x.fillStyle='#4f8a5b'; x.fillRect(-26,-2,52,30); x.fillStyle=gap; x.beginPath(); x.moveTo(-3,-2); x.lineTo(3,-2); x.lineTo(17,26); x.lineTo(-17,26); x.fill(); x.fillStyle=ink; for(const [y,h,w] of [[2,3,.9],[8,5,1.5],[16,7,2.4]]) x.fillRect(-w,y,2*w,h); x.restore(); }
   else if(kind==='bolt'){ disc(); x.fillStyle='#f2c230'; x.beginPath(); for(const [a,b] of [[5,-20],[-11,3],[-2,3],[-6,20],[11,-5],[1,-5]]) x.lineTo(a,b); x.closePath(); x.fill(); }
