@@ -107,11 +107,11 @@ function onFoot(dt,mv){ const W=WALK.state, who=WALK.person, wet=W.medium==='swi
    measured from above; the height is found by feeling down. Most wells are only painted, so the cup is let down through the panel; the
    Model Y's and Raptor's are real. */
 const XPH=[[.056,-.2,.045],[-.056,-.2,.045]], EXH=[[0,-.464,.045],[0,-.364,.045]], EPH=[[.055,-.255,.045],[.055,-.17,.045]];
-const HOLDERS={ explorer:EXH, explorerxlt:EXH, explorerphoto:EPH, golfcart:EPH, raptor:[[.072,-.208,-.02],[-.078,-.208,-.02]], escalade:[[.092,-.5,.035],[.091,-.405,.035]],
+const HOLDERS={ explorer:EXH, explorerxlt:EXH, suv3:EXH, explorerphoto:EPH, golfcart:EPH, raptor:[[.072,-.208,-.02],[-.078,-.208,-.02]], escalade:[[.092,-.5,.035],[.091,-.405,.035]],
   navi23:[[.064,-.105,.045],[-.064,-.105,.045]], modely:[[.046,-.1,0],[-.046,-.1,0]], modelx:[[.07,-.235,.03],[-.07,-.225,.03]], expedition:XPH, snowplow:XPH };
 /* a clear spot on the passenger seat's cushion, [x, z], measured in every cabin (2026-12-23); its height and slope are felt for. Not here:
    vehicles with one seat, where you keep hold of your things */
-const SEAT={ explorer:[.5,-.33], explorerxlt:[.5,-.33], explorerphoto:[.38,-.08], raptor:[.46,-.5], escalade:[.44,-.25], navigator:[.38,-.03], navi19:[.46,-.14], navi23:[.47,-.08], aviator:[.42,-.31],
+const SEAT={ explorer:[.5,-.33], explorerxlt:[.5,-.33], suv3:[.5,-.33], explorerphoto:[.38,-.08], raptor:[.46,-.5], escalade:[.44,-.25], navigator:[.38,-.03], navi19:[.46,-.14], navi23:[.47,-.08], aviator:[.42,-.31],
   javelin3d2:[.38,.05], muscle70:[.38,.05], modely:[.37,.14], modelx:[.54,-.25], timemachine:[.4,.02], expedition:[.42,-.03], snowplow:[.42,-.03], garbage:[.74,-.17], garbage2:[.74,-.17], garbagetruck:[.74,-.17], golfcart:[.38,.05] };
 const meshes=G=>{ let n=0; G.traverse(o=>{ if(o.isMesh) n++; }); return n; }, mine=o=>{ for(;o;o=o.parent) if(o===H.car) return true; return false; };
 function clearCar(){ free(H.car); H.car=null; H.cab=null; }

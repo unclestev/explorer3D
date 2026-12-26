@@ -73,6 +73,7 @@ const CARN=[[/^(the )?(70'?s |seventies )?muscle( car)?$/,'muscle70','the 70\'s 
   [/^((2020|twenty twenty) )?(ford )?(explorer )?x ?l ?t$|^(2020|twenty twenty) (ford )?explorer$/,'explorerxlt','the Explorer XLT'],
   [/^(2024 )?(ford )?((f ?-? ?150|f one fifty) )?raptor( r)?$|^(ford )?f ?-? ?150$/,'raptor','the Raptor'],
   [/^((2021|twenty twenty one) )?(cadillac )?escalade$|^cadillac$/,'escalade','the Escalade'],
+  [/^(three|3)[ -]?row( suv)?$/,'suv3','the three-row SUV'],
   [/^(ford )?explorer( st)?$|^st$/,'explorer','the Explorer'],[/^(snow ?plow|plow truck|plow|snow truck)$/,'snowplow','the snow plow'],[/^tractor$/,'tractor','the tractor'],
   [/^((the )?green )(garbage|trash)( truck)?$/,'garbage2','the green garbage truck'],[/^(scooper|cream|big)( garbage| trash)?( truck)?$/,'garbagetruck','the Scooper garbage truck'],[/^(garbage|trash|refuse)( truck)?$/,'garbage','the garbage truck'],[/^(speed ?)?boat$/,'boat','the boat']];
 function carName(q){ for(const [re,k,n] of CARN) if(re.test(q)) return [k,n]; return null; }
