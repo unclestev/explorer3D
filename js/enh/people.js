@@ -11,9 +11,9 @@ const THIGH=.45, SHIN=.40, ANKLE=.08, HIP=ANKLE+THIGH+SHIN, HIPX=.10;
 const UARM=.30, FARM=.25, SPINE=.30, CHEST=.22, NECKL=.13, SHOX=.20, HEADR=.108;
 const SKIN0=0xc5906e, TOP0=0xad3735, PANTS0=0x1c2430, SHOES0=0x2a2c30, HAIR0=0x3a2a22;
 /* null = as the model comes */
-const DEFAULT={skin:null,hair:null,hairStyle:'curly',beard:'none',beardC:null,hat:'none',hatC:0x243044,glasses:'none',glassesC:0x17181b,top:null,pants:null,shoes:null,height:BASE,build:1};
+const DEFAULT={skin:null,hair:null,hairStyle:'curly',beard:'none',beardC:null,hat:'none',hatC:0x243044,glasses:'none',glassesC:0x17181b,topK:'shirt',legK:'jeans',top:null,pants:null,shoes:null,height:BASE,build:1};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const COLS=['skin','hair','beardC','hatC','glassesC','top','pants','shoes'], KINDS=['hairStyle','beard','hat','glasses'];
+const COLS=['skin','hair','beardC','hatC','glassesC','top','pants','shoes'], KINDS=['hairStyle','beard','hat','glasses','topK','legK'];
 function sanitize(o){
   o=o||{}; const d=Object.assign({},DEFAULT);
   for(const k of COLS){ const v=o[k]; if(v===null) d[k]=DEFAULT[k]; else if(Number.isInteger(v)&&v>=0&&v<=0xffffff) d[k]=v; }
