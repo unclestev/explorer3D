@@ -140,7 +140,7 @@ function makePool(C,ck){
 }
 /* a soft glow on each headlamp while the lights are on (chase view only: from the seat the lamps are out of sight), at
    the lamp's height on this car (LAMPY, m above the ground; anything else .8) */
-const LAMPY={timemachine:.56,explorer:.99,explorerphoto:.86,explorerxlt:1.0,raptor:1.15,escalade:1.13,navigator:.95,navi19:.93,aviator:.93,navi23:.95,javelin3d2:.62,muscle70:.62,modely:.90,modelx:.85,expedition:1.0,snowplow:1.3,garbagetruck:1.0,garbage:1.36,garbage2:1.41,tractor:1.91,snowmobile:.72};
+const LAMPY={timemachine:.56,explorer:.99,explorerphoto:.86,explorerxlt:1.0,suv3:.92,raptor:1.15,escalade:1.13,navigator:.95,navi19:.93,aviator:.93,navi23:.95,javelin3d2:.62,muscle70:.62,modely:.90,modelx:.85,expedition:1.0,snowplow:1.3,garbagetruck:1.0,garbage:1.36,garbage2:1.41,tractor:1.91,snowmobile:.72};
 let glowTex=null;
 function makeGlow(){
   const C=(typeof CARSPEC!=='undefined'&&CARSPEC)||{lamp:.68,front:2.4}, key=typeof CARKEY==='string'?CARKEY:'';
@@ -150,7 +150,7 @@ function makeGlow(){
   const grp=new THREE.Group(), mat=new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.8});
   const md=typeof MODELS==='object'&&MODELS[key], f=C.sig&&C.sig.front;
   if(f&&md&&md.g){                                                   // the car's measured headlights (CARS[key].sig.front), in the model's frame
-    for(const s of [-1,1]){ const sp=new THREE.Sprite(mat), n=f[5]; sp.position.set(s*(f[0]+.03*Math.sin(n)),f[1],f[2]+.03*Math.cos(n)); sp.scale.set(.5,.5,1); grp.add(sp); }
+    for(const s of [-1,1]){ const sp=new THREE.Sprite(mat), n=f[5]; sp.position.set(s*(f[0]+.03*Math.sin(n)),f[1],f[2]+.03*Math.cos(n)); const gz=(C.shine&&C.shine.glow)||.5; sp.scale.set(gz,gz,1); grp.add(sp); }
     grp.visible=false; grp.userData={key,onModel:true}; md.g.add(grp); return grp; }
   for(const s of [-1,1]){ const sp=new THREE.Sprite(mat); sp.position.set(s*C.lamp,LAMPY[key]||.8,-(C.front+.06)); sp.scale.set(.6,.6,1); grp.add(sp); }
   grp.visible=false; grp.userData={key,onModel:false}; car.add(grp); return grp;

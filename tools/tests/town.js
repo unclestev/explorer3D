@@ -3,6 +3,7 @@ const A=require('assert'), {page,load,loadFast,run}=require('./load');
 function town(o={}){ const lat0=o.lat||41.64, lng0=-88.44, kx=111320*Math.cos(lat0*Math.PI/180), LL=(x,y)=>[lng0+x/kx,lat0+y/111320], feats=[], N=2, D=140;
   const road=(cls,pts,extra)=>feats.push({properties:Object.assign({class:cls},extra),tile:{z:14,x:1,y:1},geometry:{type:'LineString',coordinates:pts.map(p=>LL(...p))}});
   for(let i=-N;i<=N;i++){ const a=[], b=[]; for(let j=-N;j<=N;j++){ a.push([i*D,j*D]); b.push([j*D,i*D]); } road(i?'minor':'secondary',a); road(i?'minor':'tertiary',b); }
+  for(const [cls,pts,extra] of o.roads||[]) road(cls,pts,extra);
   const obj=()=>({position:{set(){}},scale:{setScalar(){}},rotation:{set(){}},visible:false,add(){},remove(){},userData:{slow:1,wheels:[],fronts:[],r:.3,wb:2.8,len:4.8,wid:1.9,spin:0,steer:0}});
   let seed=o.seed||5; const M=Object.create(Math); for(const k of Object.getOwnPropertyNames(Math)) M[k]=Math[k]; M.random=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const c=page({Math:M,Date:Object.assign(function(){ return new Date(2026,5,3,8); },{now:()=>c.clock.t}),SPEEDUP:3,POWER:false,EXAG:1,terrainOn:false,mode:'car',bSrc:'b',styleReady:true,

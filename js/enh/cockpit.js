@@ -192,7 +192,7 @@ SPECS.garbage={style:'sport', glb:'models/garbage-cabin.glb?v=1', own:'gt', lamp
 const ckKey=()=>mode==='boat'?'boat':CARKEY;   /* the boat has its own seat, whatever car you left behind */
 /* where the Scooper's driver really sits, from the cab's own eye: 0.24 m right, 0.05 m down, 4.25 m forward (z runs backwards) */
 const SCOOPER_SEAT=[.241,-.05,-4.25];
-const specKey=k=>/^garbage2?$|^garbagetruck$/.test(k||'')?'garbage':k==='boat'?'boat':k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='navi23'?'navi23':k==='aviator'?'aviator':k==='raptor'?'raptor':k==='explorerxlt'?'explorerxlt':k==='escalade'?'escalade':k==='explorer'?'explorerst':k==='tractor'?'tractor':k==='timemachine'?'timemachine':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'||k==='garbagetruck'?'expedition':'explorer';
+const specKey=k=>/^garbage2?$|^garbagetruck$/.test(k||'')?'garbage':k==='boat'?'boat':k==='snowmobile'?'sled':/^javelin|^muscle70$/.test(k||'')?'javelin':k==='navigator'?'navigator':k==='navi19'?'navi19':k==='navi23'?'navi23':k==='aviator'?'aviator':k==='raptor'?'raptor':k==='explorerxlt'||k==='suv3'?'explorerxlt':k==='escalade'?'escalade':k==='explorer'?'explorerst':k==='tractor'?'tractor':k==='timemachine'?'timemachine':k==='modely'?'modely':k==='modelx'?'modelx':k==='expedition'||k==='snowplow'||k==='garbagetruck'?'expedition':'explorer';
 
 /* ---------- procedural textures ---------- */
 function cnv(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
@@ -717,7 +717,7 @@ function hazKey(g,x,y,z,w,h){ const t=mesh(new THREE.BoxGeometry(w+.006,h+.006,.
   const l=mesh(new THREE.PlaneGeometry(w,h),m,g,false,false); l.position.set(x,y,z+.0015); CK.hazLamps.push(m); }
 CK.powerKey=()=>{ const on=CK.screenOn(); CK.scrUser=!on; toast(!on?(powered()?'Screen on':'Screen on — car off'):'Screen off',1300); };
 CK.powerKeys=[]; CK.climKeys=[];
-const bcCar=()=>mode==='car'&&['explorer','navigator','navi19','navi23','aviator','explorerphoto','explorerxlt','escalade','raptor','modely','modelx','expedition','garbage','garbage2','garbagetruck'].includes(typeof CARKEY==='string'?CARKEY:'');
+const bcCar=()=>mode==='car'&&['explorer','navigator','navi19','navi23','aviator','explorerphoto','explorerxlt','suv3','escalade','raptor','modely','modelx','expedition','garbage','garbage2','garbagetruck'].includes(typeof CARKEY==='string'?CARKEY:'');
 // in reverse: the wheel's selector says R, or (keys / touch) the car is actually rolling backwards. Holding the brake at a stop
 // used to count too, so every stop brought the camera back up (owner 2026-11-21: "the backup camera is not switch to map ever")
 const reversing=()=>(mode==='car'||mode==='tractor')&&(S.sel==='R'||(!S.sel&&S.v<-.2));

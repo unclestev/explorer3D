@@ -55,7 +55,7 @@ const TIRES=(()=>{
   const caster=(o,u)=>o.on&&u>4?.75*clamp((u-4)/5,0,1)*clamp(Math.atan2(o.vy,u),-.6,.6):0;
   /* each car's driven wheels, first-gear punch (m/s^2, before the tyres have their say) and whether it was built without traction control */
   const SPEC={
-    explorer:{drv:'awd',punch:11.5},explorerxlt:{drv:'awd',punch:9.5},explorerphoto:{drv:'awd',punch:11.5},raptor:{drv:'awd',punch:15},
+    explorer:{drv:'awd',punch:11.5},explorerxlt:{drv:'awd',punch:9.5},suv3:{drv:'awd',punch:9.5},explorerphoto:{drv:'awd',punch:11.5},raptor:{drv:'awd',punch:15},
     escalade:{drv:'awd',punch:10.5},navigator:{drv:'awd',punch:11},navi19:{drv:'awd',punch:11.5},navi23:{drv:'awd',punch:11},
     aviator:{drv:'awd',punch:11.5},expedition:{drv:'awd',punch:11},modely:{drv:'awd',punch:10},modelx:{drv:'awd',punch:11},
     javelin3d2:{drv:'rwd',punch:10,old:true},muscle70:{drv:'rwd',punch:10,old:true},timemachine:{drv:'rwd',punch:6.4,old:true},

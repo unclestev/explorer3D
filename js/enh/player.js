@@ -13,12 +13,13 @@ const LIST={
   hairStyle:[['curly','Curly'],['short','Short'],['crop','Cropped'],['buzz','Buzz cut'],['swept','Swept back'],['afro','Afro'],['long','Long'],['tied','Ponytail'],['bun','Bun'],['bald','Bald']],
   beard:[['none','None'],['stubble','Stubble'],['mustache','Mustache'],['goatee','Goatee'],['short','Short beard'],['full','Full beard']],
   hat:[['none','None'],['cap','Cap'],['capback','Cap, backwards'],['beanie','Beanie'],['bucket','Bucket hat'],['cowboy','Cowboy hat'],['band','Headband'],['helmet','Hockey helmet']],
+  topK:[['shirt','Shirt'],['hoodie','Hoodie']], patch:[['none','None'],['road','Road'],['bolt','Lightning'],['star','Star'],['yd','YD']], legK:[['jeans','Jeans'],['sweats','Sweatpants'],['shorts','Shorts']],
   glasses:[['none','None'],['square','Square'],['round','Round'],['sun','Sunglasses'],['aviator','Aviators']]
 };
 const COLORS={
   skin:[0xecbd9b,0xe2b48f,0xc98f6a,0xa8714f,0x7d4e32,0x4e3123], hair:[0x15100d,0x3b2a1e,0x6b4428,0x9a4a22,0xb98a4e,0xdcc38a,0x8d8f92,0xe4e2dc],
   hatC:[0x1c1e22,0x243044,0x8e2f2f,0x2f6b4f,0xc9b48a,0x6a4a30,0xe7e2d8,0xc4552a], glassesC:[0x17181b,0x5a3a22,0xb9a06a,0xaeb4ba,0x1d4e89,0x8e2f2f],
-  top:[0x1c1e22,0x6f7780,0xe7e2d8,0x243044,0x1d4e89,0x2f6b4f,0x8e2f2f,0xc4552a,0xd0a53a,0x6b4a86], pants:[0x1e2430,0x2c3a52,0x4a6488,0x3e4a38,0x6a5640,0xcbb892,0x2a2a2a,0x8b8f94],
+  top:[0x1c1e22,0x6f7780,0xe7e2d8,0x243044,0x1d4e89,0x2f6b4f,0x8e2f2f,0xc4552a,0xd0a53a,0x6b4a86,0xd6d7d3,0xa9abb1,0xcbb397], pants:[0x1e2430,0x2c3a52,0x4a6488,0x3e4a38,0x6a5640,0xcbb892,0x2a2a2a,0x8b8f94,0xd6d7d3,0xa9abb1],
   shoes:[0x1c1e22,0xe8e6e1,0x6e3b2a,0x243e6e,0xb23a34,0x3f6b4a]
 };
 
@@ -230,7 +231,7 @@ function hairOf(style,col,hat,out){
 
 /* ---------- putting it on a figure ----------
    The pictures and head shapes are kept for the look in use (every figure of the player shares them) and dropped when it changes. */
-const KEEP={body:[],head:[],hair:[],geo:[],locks:[]};
+const KEEP={fleece:[],fit:[],short:[],shortG:[],body:[],head:[],hair:[],geo:[],locks:[]};
 /* the last two of each are kept: yours, and the other hockey player's */
 function kept(kind,key,make){ const K=KEEP[kind], i=K.findIndex(q=>q.key===key); if(i>=0){ const q=K.splice(i,1)[0]; K.push(q); return q.val; }
   const val=make(); K.push({key,val}); if(K.length>2){ const old=K.shift().val; if(old&&old.dispose&&!old.isSource&&!K.some(q=>q.val===old)) setTimeout(()=>old.dispose(),0); } return val; }
@@ -238,11 +239,12 @@ const js=(o,ks)=>JSON.stringify(ks.map(k=>o[k]));
 function norm(o){ const w=Object.assign({},o); for(const k in LIST) if(!LIST[k].some(a=>a[0]===w[k])) w[k]=LIST[k][0][0]; return w; }
 function dress(J,spec,order){
   const o=norm(spec); let hm=null; const hat=o.hat!=='none'&&o.hat!=='band', gone=[];
-  J.model.traverse(m=>{ if(!m.isSkinnedMesh) return; const mt=m.material, src=mt.map, nm=mt.name; if(!src||!src.image) return;
+  const all=[]; J.model.traverse(m=>{ if(m.isSkinnedMesh) all.push(m); }); all.forEach(m=>{ const mt=m.material, src=mt.map, nm=mt.name; if(!src||!src.image) return;
     if(/opacity/i.test(nm)){ if(o.hairStyle!=='curly'||o.hat!=='none') gone.push(m); else if(o.hair!=null){ mt.map=kept('hair',js(o,['hair']),()=>hairPaint(src,o)); m.geometry=kept('locks','1',((g)=>()=>locks(g))(m.geometry)); evenLight(mt); } }
     else if(/head/i.test(nm)){ hm=m; const plain=o.hairStyle==='curly'&&o.hat==='none'&&o.skin==null&&o.hair==null&&o.beard==='none'&&FLAT[o.hairStyle]==null&&!STRAIGHT[o.hairStyle];
       if(!plain) mt.map=kept('head',js(o,['skin','hair','beard','beardC'])+(FLAT[o.hairStyle]==null?STRAIGHT[o.hairStyle]?'straight':'':o.hairStyle),()=>headPaint(src,o));
       const g=m.geometry; m.geometry=kept('geo',js(o,['hairStyle','beard'])+(hat?1:o.hat==='band'?2:0),()=>{ const n=headGeo(g,o); if(n===g) n.isSource=true; return n; }); }
+    else if(window.OUTFIT&&OUTFIT.on(o)) OUTFIT.body(J,m,o,order,{kept,js,pixels,texture,bodyPaint,mat,sheet,tube});
     else if(o.skin!=null||o.top!=null||o.pants!=null||o.shoes!=null) mt.map=kept('body',js(o,['skin','top','pants','shoes']),()=>bodyPaint(src,o)); });
   for(const m of gone) m.parent.remove(m);
   if(hm) wear(J,hm,o,null,order);
@@ -269,7 +271,7 @@ const PARTS=[['Face',[['skin','Skin tone'],['glasses','Glasses'],['glassesC','Fr
   ['Hair',[['hairStyle','Style'],['hair','Color','','bald']]],
   ['Beard',[['beard','Facial hair'],['beardC','Color','beard']]],
   ['Headwear',[['hat','Headwear'],['hatC','Color','hat']]],
-  ['Clothes',[['top','Shirt'],['pants','Pants'],['shoes','Shoes']]],
+  ['Clothes',[['outfit','Outfit'],['topK','Top'],['top','Top color'],['patch','Badge'],['legK','Bottoms'],['pants','Bottoms color'],['shoes','Shoes']]],
   ['Body',[['height','Height'],['build','Build']]]];
 const NAMES={skin:'Model\u2019s own',hair:'Model\u2019s own',beardC:'Same as hair',top:'Red (as made)',pants:'Dark jeans (as made)',shoes:'Gray (as made)'}, OWN={skin:0xc5906e,hair:0x48352a,top:0xad3735,pants:0x1c2430,shoes:0x4a5058};
 let UI=null, part='Face';
@@ -294,9 +296,10 @@ function choose(o){ PEOPLE.set(o); if(UI&&UI.st) UI.st.dress(); rows(); }
 function rows(){ if(!UI) return; const L=PEOPLE.look(), box=UI.rows, top=box.scrollTop; box.textContent='';
   for(const b of UI.tabs.children){ const on=b.dataset.p===part; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); }
   for(const [key,label,needs,unless] of PARTS.find(p=>p[0]===part)[1]){
-    if(needs&&L[needs]==='none'||unless&&L.hairStyle===unless) continue;
+    if(key==='patch'&&!(window.OUTFIT&&OUTFIT.on(L))||needs&&L[needs]==='none'||unless&&L.hairStyle===unless) continue;
     const r=el('div','plRow'); r.appendChild(el('div','plLab',label)); const w=el('div','plSet'); r.appendChild(w); box.appendChild(r);
-    if(LIST[key]) for(const [v,t] of LIST[key]){ const b=el('button','plChip'+(L[key]===v?' on':''),t); b.type='button'; b.setAttribute('aria-pressed',L[key]===v?'true':'false'); b.onclick=()=>choose({[key]:v}); w.appendChild(b); }
+    if(key==='outfit'){ if(!window.OUTFIT){ r.remove(); continue; } for(const [t,o] of OUTFIT.SETS){ const now=Object.keys(o).every(k=>L[k]===o[k]), b=el('button','plChip'+(now?' on':''),t); b.type='button'; b.setAttribute('aria-pressed',now?'true':'false'); b.onclick=()=>choose(o); w.appendChild(b); } }
+    else if(LIST[key]) for(const [v,t] of LIST[key]){ const b=el('button','plChip'+(L[key]===v?' on':''),t); b.type='button'; b.setAttribute('aria-pressed',L[key]===v?'true':'false'); b.onclick=()=>choose({[key]:v}); w.appendChild(b); }
     else if(COLORS[key]){ const sw=(v,name)=>{ const on=L[key]===v, b=el('button','plSw'+(on?' on':'')); b.type='button'; b.style.background=css(v==null?key==='beardC'?(L.hair==null?OWN.hair:L.hair):OWN[key]:v); b.title=name; b.setAttribute('aria-label',label+': '+name); b.setAttribute('aria-pressed',on?'true':'false'); b.onclick=()=>choose({[key]:v}); if(v==null) b.classList.add('own'); w.appendChild(b); };
       if(NAMES[key]) sw(null,NAMES[key]); COLORS[key].forEach((c,i)=>sw(c,'color '+(i+1)));
       const mine=L[key]!=null&&!COLORS[key].includes(L[key]), pick=el('label','plSw plAny'+(mine?' on':'')), inp=el('input'); pick.title='Any color'; inp.type='color'; inp.setAttribute('aria-label',label+': any color'); inp.value=css(L[key]==null?OWN[key]||OWN.hair:L[key]); if(mine) pick.style.background=css(L[key]); inp.onchange=()=>choose({[key]:parseInt(inp.value.slice(1),16)}); pick.append(inp); w.appendChild(pick); }

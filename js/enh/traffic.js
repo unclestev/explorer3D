@@ -1,6 +1,7 @@
 /* Traffic: simple AI cars on the real road network around you.
    - Roads come from the map tiles already loaded (no extra downloads). One-way streets are respected.
-   - Drivers keep to the right: on two-way roads they drive in the right-hand half, in the middle of their lane.
+   - Drivers keep to the right: on two-way roads they drive in the right-hand half, in the middle of their lane. One-way roads
+     with a painted lane line have two lanes: a car picks one and stays in it, never on the line (laned() below).
    - They follow the road shape, choose turns at real intersections (mostly straight on), slow for turns, keep a gap
      to the car ahead (and to you), stop at stop signs, and stop for red lights (same light cycle the signs show).
    - Drawn in the car layer; a car is hidden while a building stands between it and the camera.
@@ -11,6 +12,7 @@ const {safe,onReady,onTick}=YD;
 
 const CLASS_SPEED={motorway:65,trunk:55,primary:45,secondary:40,tertiary:35,minor:30};   // mph: the same typical limits the speed sign shows when a road has none posted (signs.js)
 const CLASS_WIDTH={motorway:14,trunk:12,primary:12,secondary:10,tertiary:10,minor:8};    // metres, same as roads.js
+const TWO={motorway:1,trunk:1,primary:1,secondary:1};                                    // one-way roads of these kinds have a dashed line down the middle (roads.js mk-lane): two lanes
 const PAINT=[0xf1f3f5,0x1f2328,0xaab2bb,0x6b7280,0xb91c1c,0x1d4ed8,0x1e3a8a,0x14532d,0xd6c7a1,0x7c2d12,0x0f766e];
 const T={on:true,nodes:null,grid:null,segs:[],builtAt:null,builtT:0,tilesDirty:true,agents:[],group:null,parts:null,moved:false};
 try{ T.on=localStorage.getItem('ydTraffic')!=='0'; }catch(e){}
@@ -22,7 +24,7 @@ const DENS={light:.5,normal:1,busy:1.8};                           // ⚙️ Dri
 try{ T.lvl=localStorage.getItem('ydTrafLvl')||'normal'; }catch(e){} if(!DENS[T.lvl]) T.lvl='normal';
 const MAXCARS=()=>{ const now=performance.now(); if(now-busyT>5000){ busyT=now; busyF=busy(); } const n=[5,12,20][gfx('traf')]*(DENS[T.lvl]||1); return Math.max(2,Math.round(n*busyF)); };
 const mph2w=m=>m/2.237*SPEEDUP;                                   // mph on the speedo -> world metres per second
-const BB=()=>6*SPEEDUP, ACCF=()=>2.6*SPEEDUP;                     // planning braking / acceleration, world m/s^2 (SPEEDUP can change: cockpit real speed)
+const BB=()=>6*SPEEDUP, ACCF=()=>4.2*SPEEDUP;                     // planning braking / acceleration, world m/s^2 (SPEEDUP can change: cockpit real speed)
 
 /* ---------- road graph from the vector tiles ---------- */
 // vertices shared by two roads (intersections) or two tiles (tile seams) are merged when within 0.9 m
@@ -57,10 +59,10 @@ function* buildJob(){
           const key=prev.id<n.id?prev.id+'-'+n.id:n.id+'-'+prev.id;
           if(!seen.has(key)){ seen.add(key); prev.deg++; n.deg++;
             const add=(a,b)=>{ const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy); if(L<.3) return;
-              const s={a,b,len:L,ux:dx/L,uy:dy/L,off:ow?0:w/4,v:mph2w(mph),mph,est:mph,cls,stop:false,sig:null}; if(p.brunnel) s.lv=p.brunnel; a.out.push(s); segs.push(s); };
+              const s={a,b,len:L,ux:dx/L,uy:dy/L,off:ramp&&ow?0:cls==='minor'?w*.3:w/4,two:!!(ow&&!ramp&&TWO[cls]),v:mph2w(mph),mph,est:mph,cls,stop:false,sig:null}; if(p.brunnel) s.lv=p.brunnel; a.out.push(s); segs.push(s); };
             if(ow>=0) add(prev,n); if(ow<=0) add(n,prev); } }
         prev=n; } } }
-  yield; yield* joinCrossings(nodes,grid,segs); yield; yield* joinDeadEnds(nodes,grid,segs); yield;
+  yield; yield* joinCrossings(nodes,grid,segs); yield; yield* joinDeadEnds(nodes,grid,segs); yield; yield* tightHalves(segs); yield;
   T.nodes=nodes; T.grid=grid; T.segs=segs; T.builtAt=at; T.builtT=performance.now();
   markControls(); resnap(); return segs.length>0;
 }
@@ -91,7 +93,7 @@ function* joinCrossings(nodes,grid,segs){
   for(const e of E.values()){ if(!e.cuts.length) continue; e.cuts.sort((p,q)=>p[0]-q[0]);
     const ch=[e.s.a]; for(const [,m] of e.cuts) if(!ch.includes(m)&&m!==e.s.b) ch.push(m); ch.push(e.s.b);
     for(const o of e.all){ gone.add(o); o.a.out=o.a.out.filter(q=>q!==o); const c=o.a===e.s.a?ch:ch.slice().reverse();
-      for(let i=1;i<c.length;i++){ const a=c[i-1], b=c[i], hk=a.id+'>'+b.id; if(have.has(hk)) continue; have.add(hk); const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1e-6, s={a,b,len,ux:dx/len,uy:dy/len,off:o.off,v:o.v,mph:o.mph,est:o.est,cls:o.cls,stop:false,sig:null}; a.out.push(s); segs.push(s); } } }
+      for(let i=1;i<c.length;i++){ const a=c[i-1], b=c[i], hk=a.id+'>'+b.id; if(have.has(hk)) continue; have.add(hk); const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1e-6, s={a,b,len,ux:dx/len,uy:dy/len,off:o.off,two:o.two,v:o.v,mph:o.mph,est:o.est,cls:o.cls,stop:false,sig:null}; a.out.push(s); segs.push(s); } } }
   let w=0; for(const s of segs) if(!gone.has(s)) segs[w++]=s; segs.length=w;
   for(const m of nodes) m.deg=0; const und=new Set(); for(const s of segs){ const k=s.a.id<s.b.id?s.a.id+'-'+s.b.id:s.b.id+'-'+s.a.id; if(und.has(k)) continue; und.add(k); s.a.deg++; s.b.deg++; }
   return found; }
@@ -104,7 +106,7 @@ function* joinCrossings(nodes,grid,segs){
    them, in the directions the way allows. Real cul-de-sacs (nothing within 4 m) are left alone. */
 function* joinDeadEnds(nodes,grid,segs){
   const lenOf=(s)=>{ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, L=Math.hypot(dx,dy)||1e-6; s.len=L; s.ux=dx/L; s.uy=dy/L; };
-  const mk=(a,b,t)=>{ const s={a,b,len:0,ux:0,uy:0,off:t.off,v:t.v,mph:t.mph,est:t.est,cls:t.cls,stop:false,sig:null}; lenOf(s); a.out.push(s); segs.push(s); return s; };
+  const mk=(a,b,t)=>{ const s={a,b,len:0,ux:0,uy:0,off:t.off,two:t.two,v:t.v,mph:t.mph,est:t.est,cls:t.cls,stop:false,sig:null}; lenOf(s); a.out.push(s); segs.push(s); return s; };
   const drop=(s)=>{ const i=segs.indexOf(s); if(i>=0) segs.splice(i,1); const j=s.a.out.indexOf(s); if(j>=0) s.a.out.splice(j,1); };
   const nodeAt=(x,y)=>{ const n={x,y,out:[],deg:0,sig:null,stop:false,id:nodes.length}; nodes.push(n); const k=Math.floor(x)+','+Math.floor(y); let a=grid.get(k); if(!a) grid.set(k,a=[]); a.push(n); return n; };
   const ends=nodes.filter(n=>n.deg===1); let joined=0, ne=0;
@@ -132,6 +134,14 @@ function* joinDeadEnds(nodes,grid,segs){
       const tmpl=own; if(hasIn) mk(n,m,tmpl); if(hasOut) mk(m,n,tmpl); m.deg++; n.deg++; }
     joined++; }
   return joined; }
+/* a divided road whose halves run close together has no room for an inner lane: it lay in the middle of the whole road, 1 m from the oncoming
+   one (jjcodesnow 2026-12-26: "they are still in the middle"). There everybody keeps to the outer lane. */
+function* tightHalves(segs){ const C=80, cells=new Map(), one=segs.filter(s=>s.two); let n=0;
+  const box=(s,m,f)=>{ for(let i=Math.floor((Math.min(s.a.x,s.b.x)-m)/C);i<=Math.floor((Math.max(s.a.x,s.b.x)+m)/C);i++) for(let j=Math.floor((Math.min(s.a.y,s.b.y)-m)/C);j<=Math.floor((Math.max(s.a.y,s.b.y)+m)/C);j++) f(i+','+j); };
+  for(const s of one){ box(s,0,k=>{ const L=cells.get(k); if(L) L.push(s); else cells.set(k,[s]); }); if(++n%200===0) yield; }
+  for(const s of one){ if(++n%60===0) yield; const room=2*s.off+5, near=new Set(); box(s,room,k=>{ for(const o of cells.get(k)||[]) if(o.ux*s.ux+o.uy*s.uy<-.8) near.add(o); });
+    const N=Math.max(2,Math.ceil(s.len/25));
+    for(const o of near){ for(let i=0;i<=N&&s.two;i++){ const x=s.a.x+s.ux*s.len*i/N-o.a.x, y=s.a.y+s.uy*s.len*i/N-o.a.y, u=x*o.ux+y*o.uy; if(u>-2&&u<o.len+2&&Math.abs(x*o.uy-y*o.ux)<room) s.two=false; } if(!s.two) break; } } }
 /* after a rebuild every car carries on along the NEW roads (owner 2026-11-30): it kept the old pieces it was given and drove
    them out, and a piece from a rough tile (a long chord across a bend) took it beside the road for up to ~300 m, then ended
    where nothing joins it (it shrank away). Each car is moved onto the nearest new piece going its way (lane line within 20 m);
@@ -140,15 +150,16 @@ function* joinDeadEnds(nodes,grid,segs){
 function resnap(){ if(!T.agents.length||!T.segs.length) return;
   for(const a of T.agents){ if(!a.path||!a.path.length) continue;
     const hx=Math.sin(a.hd), hy=Math.cos(a.hd), sd=SIDE(); let best=null, bd=20, bt=0;
-    for(const s of T.segs){ if(s.ux*hx+s.uy*hy<.6) continue;
+    for(const g of T.segs) for(const s of g.two?[g,inner(g)]:[g]){ if(s.ux*hx+s.uy*hy<.6) continue;
       const mx=(s.a.x+s.b.x)/2, my=(s.a.y+s.b.y)/2; if(Math.abs(mx-a.px)>s.len/2+25||Math.abs(my-a.py)>s.len/2+25) continue;
       const o=s.off*sd, lx=s.a.x+s.uy*o, ly=s.a.y-s.ux*o, t=Math.max(0,Math.min(s.len,(a.px-lx)*s.ux+(a.py-ly)*s.uy)), d=Math.hypot(lx+s.ux*t-a.px,ly+s.uy*t-a.py);
       if(d<bd){ bd=d; best=s; bt=t; } }
-    if(best&&best!==a.path[0]){ a.path=[best]; a.s=bt; a.prev=null; a.stopDone=null; a.yN=null; a.inN=null; a.jn=null; a.jHeld=null; } } }
+    if(best&&best!==a.path[0]){ a.path=[best]; a.s=bt; a.prev=null; a.stopDone=null; a.yN=null; a.inN=null; a.jn=null; a.jHeld=null; a.nar=1e9; } } }
 /* the east-west scale changed (js/scale.js): the streets and cars stay where they are, in the new metres */
 function newScale(r){ if(YD.cancel('traffic roads')) T.tilesDirty=true; for(const k in HALFC) delete HALFC[k];
   const g=new Map(); for(const n of T.nodes||[]){ n.x*=r; const k=Math.floor(n.x)+','+Math.floor(n.y), a=g.get(k); if(a) a.push(n); else g.set(k,[n]); } if(T.nodes) T.grid=g;
-  for(const s of T.segs||[]){ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, L=Math.hypot(dx,dy)||1e-6; s.len=L; s.ux=dx/L; s.uy=dy/L; s._cn=s._jw=null; }
+  for(const q of T.agents){ const s=q.path&&q.path[0]; if(s) q.s*=(Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)||1e-6)/s.len; }   /* as far along its street as it was: one waiting at a corner stood in the crossing */
+  for(const s of T.segs||[]){ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, L=Math.hypot(dx,dy)||1e-6; s.len=L; s.ux=dx/L; s.uy=dy/L; s._cn=s._jw=null; if(s._in) s._in._cn=s._in._jw=null; }
   for(const c of T.controls||[]) c.x*=r; for(const a of T.agents){ if(a.px!=null) a.px*=r; a.pass=null; }
   if(OCC.o) OCC.o[0]*=r; OCC.job=null; OCC.dirty=true; }
 SCALE.on(newScale);
@@ -217,11 +228,18 @@ function postedLimits(OX){ const W=OX.speeds||[];
 function light(ph){ const t=(Date.now()/1000)%30, a=t<12?'g':t<15?'y':'r', b=t<15?'r':t<27?'g':'y'; return ph===0?a:b; }
 
 /* ---------- cars ---------- */
+/* the lane a car picks (owner's game, 2026-12-26: "make the cars be in the lane that they pick, don't make up in the middle"): one-way roads
+   had every car on the dashed line. A piece of a two-lane one-way road (s.two) is its outer lane; inner(s) is the same piece seen from the
+   inner lane: everything is read through to s (stop, light, limit), only `off` and what is remembered per lane are its own. A car's path
+   holds the piece of the lane it is in. It keeps that lane; coming in from a turn it takes the near one, from straight on its favourite. */
+const inner=s=>s._in||(s._in=Object.assign(Object.create(s),{off:-s.off,inr:true,_cn:null,_cs:0,_cc:null,_jw:null,_jws:0}));
+const turnOf=(p,s)=>Math.atan2(p.ux*s.uy-p.uy*s.ux,p.ux*s.ux+p.uy*s.uy)*SIDE();       // + = toward the inner side (left, where they keep right)
+const laned=(s,p,like)=>{ if(!s.two) return s; const t=p?turnOf(p,s):0; return (Math.abs(t)>.6?t>0:p&&p.two?p.inr:like)?inner(s):s; };
 // vehicle designs live in js/enh/vehicles.js
 function makeParts(){ return YD.VEH.mats(); }
 function carMesh(){ const g=YD.VEH.build(shadow.material); g.visible=false; T.group.add(g); return g; }
 let ids=0;
-function place(a,seg,s){ a.hold=0; a.path=[seg]; a.prev=null; a.s=s; a.v=seg.v; a.stopDone=null; a.waitT=0; a.yN=null; a.yT=0; a.lat=0; a.q=0; a.k=EASY; a.pass=null; a.stuck=0; a.arr=0; a.jT=0; a.jHeld=null; a.inN=null; a.jn=null; if(!a.id) a.id=++ids;
+function place(a,seg,s){ a.like=Math.random()<.45; seg=laned(seg,null,a.like); a.mg=false; a.nar=1e9; a.hold=0; a.path=[seg]; a.prev=null; a.s=s; a.v=seg.v; a.stopDone=null; a.waitT=0; a.yN=null; a.yT=0; a.lat=0; a.q=0; a.k=EASY; a.pass=null; a.stuck=0; a.arr=0; a.jT=0; a.jHeld=null; a.inN=null; a.jn=null; if(!a.id) a.id=++ids;
   const p=pos(a); a.px=p[0]; a.py=p[1]; a.hd=Math.atan2(p[2],p[3]); a.fade=0; }
 /* bends (owner 2026-11-23: "make the computer controlled vehicles adhere to the new curved roads so they turn smoothly
    around curves"): the road is drawn with every corner rounded (js/enh/smooth.js: a quadratic bend from d before the
@@ -294,7 +312,8 @@ function spawn(a,minD,maxD){
   return false;
 }
 const stub=o=>{ if(o._st!==undefined) return o._st; let L=o.len, c=o; for(let i=0;i<8&&L<35;i++){ const n=c.b.out.filter(q=>q.b!==c.a); if(c.b.deg>=3||n.length>1) return o._st=false; if(!n.length) return o._st=true; c=n[0]; L+=c.len; } return o._st=false; };   // runs dead within 35 m
-function nextSeg(seg){
+function nextSeg(seg,like){ const n=nextRoad(seg); return n&&laned(n,seg,like); }
+function nextRoad(seg){
   let n=seg.b; if(n.out===undefined||!T.nodes||T.nodes[n.id]!==n){ n=nearNode(seg.b.x,seg.b.y,1.2); if(!n) return null; }   // graph was rebuilt
   let outs=n.out.filter(o=>Math.hypot(o.b.x-seg.a.x,o.b.y-seg.a.y)>.9);                          // no U-turns...
   if(!outs.length) outs=bridge(n,seg);                                                            // a tile seam the merge missed: carry on along the road just across it
@@ -302,6 +321,8 @@ function nextSeg(seg){
     if(back) return back; }
   if(!outs.length) return null;                                                                   // ...a one-way dead end / edge of the loaded map ends the trip
   if(outs.length>1){ const real=outs.filter(o=>!stub(o)); if(real.length) outs=real; }   // not into a dead-end stub a few metres long: cars dived in and swung round into the one behind (2026-12-21)
+  if(seg.two&&outs.length>1){ const T=outs.map(o=>turnOf(seg,o)), s0=T.reduce((x,y)=>Math.abs(y)<Math.abs(x)?y:x), to=Math.abs(s0)>.7?(seg.inr?Math.max(...T):Math.min(...T)):s0;   // from the inner lane nobody turns off across the outer one, nor the other way round
+    const ok=outs.filter((o,i)=>seg.inr?T[i]>to-.05:T[i]<to+.05); if(ok.length) outs=ok; }
   const w=outs.map(o=>{ const c=o.ux*seg.ux+o.uy*seg.uy; return c>.87?5:c>-.2?1:.15; });         // mostly straight on
   let r=Math.random()*w.reduce((x,y)=>x+y,0); for(let i=0;i<outs.length;i++){ r-=w[i]; if(r<=0) return outs[i]; } return outs[0];
 }
@@ -309,7 +330,7 @@ function bridge(n,seg){ const out=[], cx=Math.floor(n.x), cy=Math.floor(n.y);
   for(let i=-4;i<=4;i++) for(let j=-4;j<=4;j++){ const a=T.grid&&T.grid.get((cx+i)+','+(cy+j)); if(a) for(const m of a){ if(m===n||Math.hypot(m.x-n.x,m.y-n.y)>4) continue;
     for(const o of m.out) if(o.ux*seg.ux+o.uy*seg.uy>.7) out.push(o); } }
   return out; }
-function turnCap(s1,s2){ const c=s1.ux*s2.ux+s1.uy*s2.uy; return c>.95?1e9:c>.7?mph2w(22):c>.2?mph2w(15):mph2w(10); }
+function turnCap(s1,s2){ const c=s1.ux*s2.ux+s1.uy*s2.uy; return c>.95?1e9:c>.7?mph2w(30):c>.2?mph2w(20):mph2w(13); }
 
 /* You on foot (owner 2026-12-21, code review: cars drove straight through you): a car stops short of you if you're in its lane, or
    will have walked into it by the time it arrives. Looks along the lane it will really take, bends and turns included.
@@ -357,7 +378,9 @@ function heldUp(a,j){                                                           
   const w=jWay(j.s,j.nx), B=BB(), far=j.d+13, tc=a.v<2?Math.sqrt(2*far/ACCF()):far/a.v;
   for(const o of T.agents){ if(o===a||!o.path) continue;
     const q=o.inN; if(q&&near16(q.n,j.n)&&other(q.s,j.s)&&cross(w,jWay(q.s,q.nx))&&!(o.v<.3&&a.jT>15)) return true;
-    if(!o.jn||a.jT>8+(a.id%5)) continue;
+    if(!o.jn) continue; const late=q=>q.jT>8+(q.id%5);
+    if(late(a)){ for(const k of o.jn) if(near16(k.n,j.n)&&other(k.s,j.s)&&!(k.s.sig&&light(k.s.sig.ph)==='r')&&cross(w,jWay(k.s,k.nx))&&      // tired of waiting, but not blind:
+        (o.v>2*SPEEDUP&&k.d/o.v<tc+.3||k.d<10&&a.jT<26&&late(o)&&o.id<a.id)) return true; continue; }                                         // someone is nearly there, or two set off at once
     for(const k of o.jn){ if(!near16(k.n,j.n)||!other(k.s,j.s)||!hasWay(o,k,a,j)||!cross(w,jWay(k.s,k.nx))) continue;
       if(stopAt(k)&&o.arr&&k===o.jn[0]) return true;                              // stopped before me: after you
       if(o.v<1&&k.d>9) continue;                                                  // standing in a queue further back
@@ -384,7 +407,7 @@ function parked(a,d){ if(mode==='walk'||window.IGN&&IGN.state==='off') return tr
 function standing(px,py,ph,pv){ const out=[], add=(x,y,h,mine)=>out.push({x,y,s:Math.sin(h),c:Math.cos(h),L:mode==='tractor'?2.7:2.5,W:1.05,mine});
   if(mode==='walk'){ const P=window.WALK&&WALK.parkedAt; if(P&&P.mode&&isFinite(P.lat)&&P.lat) add(P.lng*MLNG,P.lat*MLAT,rad(P.hdg),true); }
   else if((mode==='car'||mode==='tractor')&&Math.abs(pv)<.5) add(px,py,ph,true);
-  for(const o of T.agents) if(o.path&&Math.abs(o.lat||0)>.8){ const u=o.mesh.userData; out.push({x:o.px,y:o.py,s:Math.sin(o.hd),c:Math.cos(o.hd),L:(u.len||4.8)/2,W:(u.wid||1.8)/2,o}); }
+  for(const o of T.agents) if(o.path&&!o.mg&&Math.abs(o.lat||0)>.8){ const u=o.mesh.userData; out.push({x:o.px,y:o.py,s:Math.sin(o.hd),c:Math.cos(o.hd),L:(u.len||4.8)/2,W:(u.wid||1.8)/2,o}); }
   return out; }
 const boxAt=(b,x,y,r)=>{ const dx=x-b.x, dy=y-b.y; return Math.hypot(Math.max(0,Math.abs(dx*b.s+dy*b.c)-b.L),Math.max(0,Math.abs(dx*b.c-dy*b.s)-b.W))<r; };
 const offLane=(p,lat)=>{ const k=lat*SIDE(); return [p[0]-p[3]*k,p[1]+p[2]*k]; };
@@ -403,27 +426,30 @@ function forThings(a,dt,B,mine){ let best=1e9; const R=Math.min(80,a.v*a.v/(2*B)
 function goRound(a,b,p,d,mine){ const go=off=>{ a.pass={b,off}; a.stuck=0; a.k=bendFor(off-a.lat,d-1.4-mine); return true; };
   const nx=-p[3]*SIDE(), ny=p[2]*SIDE(); let lo=1e9, hi=-1e9;       // how much of the lane it takes, measured toward the middle of the road
   for(const f of [-b.L,b.L]) for(const w of [-b.W,b.W]){ const x=b.x+b.s*f+b.c*w-p[0], y=b.y+b.c*f-b.s*w-p[1], l=x*nx+y*ny; lo=Math.min(lo,l); hi=Math.max(hi,l); }
-  const inner=hi+1.6, outer=lo-1.6; if(outer>-1.3) return go(outer);   // just a little to the side
-  if(inner>4.6) return false;                                                            // right across the road: wait
+  const past=hi+1.6, outer=lo-1.6; if(outer>-1.3) return go(outer);   // just a little to the side
+  if(a.path[0].inr) return false;                                                        // no room on the far side of the inner lane
+  if(past>4.6) return false;                                                            // right across the road: wait
   const hx=Math.sin(a.hd), hy=Math.cos(a.hd), T1=(d+22)/Math.max(a.v,mph2w(10));     // how long it will be out there
   for(const o of T.agents){ if(o===a||!o.path) continue; const dx=o.px-a.px, dy=o.py-a.py, f=dx*hx+dy*hy, l=dx*nx+dy*ny;
-    if(f>-6&&f<d+22+Math.max(8,o.v*T1)&&l>inner-3.4&&l<inner+4&&Math.sin(o.hd)*hx+Math.cos(o.hd)*hy<.5) return false; }   // someone is coming
-  return go(inner); }
+    if(f>-6&&f<d+22+Math.max(8,o.v*T1)&&l>past-3.4&&l<past+4&&Math.sin(o.hd)*hx+Math.cos(o.hd)*hy<.5) return false;
+    if(a.path[0].two&&f>-22&&f<d+12&&l>1.6&&l<past+4) return false; }   // someone is coming
+  return go(past); }
 
 function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   // plan the road ahead far enough to brake for anything on it
   const LA=Math.max(60,a.v*a.v/(2*B)+40);
   let ahead=a.path[0].len-a.s; for(let i=1;i<a.path.length;i++) ahead+=a.path[i].len;
-  while(ahead<LA){ const n=nextSeg(a.path[a.path.length-1]); if(!n) break; a.path.push(n); ahead+=n.len; }
+  while(ahead<LA){ const n=nextSeg(a.path[a.path.length-1],a.like); if(!n) break; a.path.push(n); ahead+=n.len; }
   const seg=a.path[0]; let allow=seg.v*a.f; a.endIn=1e9;
   let dist=seg.len-a.s;
   if(a.prev){ const k=corner(a.prev,seg); if(k&&a.s<k.d) allow=Math.min(allow,k.cap); }     // still in the bend just taken
-  let held=false, stopAhead=false;
+  let held=false, stopAhead=false; a.nar=a.mg?0:1e9;
   for(let i=0;i<a.path.length;i++){
     const s=a.path[i], nx=a.path[i+1], end=s.b;
     if(nx){ const k=corner(s,nx), cap=Math.min(k?(k.turn?Math.min(k.cap,turnCap(s,nx)):k.cap):turnCap(s,nx),nx.v*a.f);
       allow=Math.min(allow,Math.sqrt(cap*cap+2*B*Math.max(0,dist-(k?k.d:3)))); }
-    else a.endIn=dist;                                               // road ends (edge of the loaded map, dead end): no stopping in the lane (owner 2026-11-21) — it drives on and fades away, then turns up elsewhere
+    if(nx&&a.nar>dist&&s.two&&!nx.two) a.nar=dist;                    // its two lanes become one here
+    else if(!nx) a.endIn=dist;                                               // road ends (edge of the loaded map, dead end): no stopping in the lane (owner 2026-11-21) — it drives on and fades away, then turns up elsewhere
     const stopSign=(s.stop||end.stop)&&a.stopDone!==end, sg=s.sig||end.sig;
     // give way to you at an intersection without lights, if it can still stop short of it
     if(!sg&&end.deg>=3&&!held&&dist<70){
@@ -448,12 +474,12 @@ function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   // keep a gap to anyone ahead in the same lane (other cars and you)
   const [x,y,hx,hy,mv]=pos(a);
   const long=b=>b&&b.mesh&&b.mesh.userData.len?(b.mesh.userData.len-4.8)/2:0, mine=long(a);   // trucks need the room their length takes
-  const gap=(ox,oy,ohx,ohy,ov,theirs)=>{ const dx=ox-x, dy=oy-y, fd=dx*hx+dy*hy, lat=Math.abs(dx*hy-dy*hx);
-    if(fd>0&&fd<70&&lat<3.2&&(ohx*hx+ohy*hy)>.5) allow=Math.min(allow,Math.sqrt(Math.max(0,ov*ov*.8+2*B*Math.max(0,fd-11-mine-(theirs||0))))); };
-  for(const o of T.agents) if(o!==a&&o.path) gap(o.px,o.py,Math.sin(o.hd),Math.cos(o.hd),o.v,long(o));
+  const gap=(ox,oy,ohx,ohy,ov,theirs,wide=3.2)=>{ const dx=ox-x, dy=oy-y, fd=dx*hx+dy*hy, lat=Math.abs(dx*hy-dy*hx);
+    if(fd>0&&fd<70&&lat<wide&&(ohx*hx+ohy*hy)>.5) allow=Math.min(allow,Math.sqrt(Math.max(0,ov*ov*.8+2*B*Math.max(0,fd-11-mine-(theirs||0))))); };
+  for(const o of T.agents) if(o!==a&&o.path) gap(o.px,o.py,Math.sin(o.hd),Math.cos(o.hd),o.v,long(o),a.nar<70&&o.nar<70?8:3.2);   // where two lanes become one, whoever is behind drops in behind
   let brk=1.6;
   const ob=forThings(a,dt,B,mine); if(ob<allow){ allow=ob; brk=2.2; }
-  if(a.pass||Math.abs(a.lat)>.4) allow=Math.min(allow,Math.max(a.v-.7*B*dt,Math.min(mph2w(20),SPEEDUP*Math.sqrt(2/(a.k||EASY)))));   // eases off to about 20 mph, slower in a tight squeeze
+  if(a.pass||!a.mg&&Math.abs(a.lat)>.4) allow=Math.min(allow,Math.max(a.v-.7*B*dt,Math.min(mph2w(20),SPEEDUP*Math.sqrt(2/(a.k||EASY)))));   // eases off to about 20 mph, slower in a tight squeeze
   if(mode==='walk'){ if(!(window.WALK&&WALK.inside&&WALK.inside.rec)){ const w=forWalker(a,px,py,pv,ph,B,mine); if(w<allow){ allow=w; brk=3; } } }   // brakes hard for a person
   else if(Math.abs(pv)>=.5&&(mode==='car'||mode==='tractor')){ gap(px,py,Math.sin(ph),Math.cos(ph),Math.max(0,pv));
     const par=Math.sin(ph)*hx+Math.cos(ph)*hy; if(par<.6){ const w=forWalker(a,px,py,pv,ph,B,mine,2.5,par<-.6?0:.5); if(w<allow){ allow=w; brk=3; } } }   // you pulling out in front of it, or coming at it in its lane
@@ -461,10 +487,13 @@ function drive(a,dt,px,py,pv,ph){ const B=BB(), ACC=ACCF();
   a.v=a.v<allow?Math.min(allow,a.v+ACC*dt):Math.max(allow,a.v-B*brk*dt); if(a.v<.05&&allow<.3) a.v=0;
   if(a.inN){ a.inN.d-=a.v*dt; if(a.inN.d<-(9+mine)) a.inN=null; }
   a.s+=a.v*dt/mv;                                                  // in a bend the lane is a little shorter/longer than the road it rounds
-  while(a.path.length&&a.s>a.path[0].len){ a.s-=a.path[0].len; a.prev=a.path.shift(); if(a.prev.b.deg>=3&&a.path[0]){ a.inN={n:a.prev.b,s:a.prev,nx:a.path[0],d:0}; a.arr=0; a.jT=0; a.jHeld=null; } }
+  while(a.path.length&&a.s>a.path[0].len){ a.s-=a.path[0].len; a.prev=a.path.shift(); const nw=a.path[0], od=a.prev;
+    if(nw&&!a.pass&&nw.off!==od.off&&nw.ux*od.ux+nw.uy*od.uy>.7&&!corner(od,nw)){ a.lat+=nw.off-od.off; if(Math.abs(a.lat)>.05) a.mg=true; }   // the lane lies elsewhere on this piece (two lanes to one, a wider road): drift over to it, no sideways hop
+    if(a.prev.b.deg>=3&&a.path[0]){ a.inN={n:a.prev.b,s:a.prev,nx:a.path[0],d:0}; a.arr=0; a.jT=0; a.jHeld=null; } }
   if(!a.path.length) return false;
   if(a.yN&&a.prev&&a.prev.b===a.yN){ a.yN=null; a.yT=0; }          // through the intersection it gave way at
-  if(!a.pass) a.k=EASY; if(a.pass||a.lat||a.q) shift(a,a.pass?a.pass.off:0,a.v*dt);          // back into its lane as gently as it left
+  if(a.pass) a.mg=false; else if(a.mg&&!a.lat&&!a.q) a.mg=false;
+  if(!a.pass) a.k=a.mg?Math.min(EASY,Math.max(.0012,1.5/Math.pow(Math.max(3,a.v/SPEEDUP),2))):EASY; if(a.pass||a.lat||a.q) shift(a,a.pass?a.pass.off:0,a.v*dt);          // back into its lane as gently as it left
   const p=pos(a), k=Math.min(1,dt*14); if(a.lat){ const q=offLane(p,a.lat); p[0]=q[0]; p[1]=q[1]; } a.px+=(p[0]-a.px)*k; a.py+=(p[1]-a.py)*k;          // the lane is continuous now; this only softens a corner too tight to round
   const th=Math.atan2(p[2],p[3])-Math.atan(a.q||0)*SIDE(); let dh=th-a.hd; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); a.hd+=dh*Math.min(1,dt*12);
   return true;
