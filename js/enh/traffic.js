@@ -59,10 +59,10 @@ function* buildJob(){
           const key=prev.id<n.id?prev.id+'-'+n.id:n.id+'-'+prev.id;
           if(!seen.has(key)){ seen.add(key); prev.deg++; n.deg++;
             const add=(a,b)=>{ const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy); if(L<.3) return;
-              const s={a,b,len:L,ux:dx/L,uy:dy/L,off:ramp&&ow?0:w/4,two:!!(ow&&!ramp&&TWO[cls]),v:mph2w(mph),mph,est:mph,cls,stop:false,sig:null}; if(p.brunnel) s.lv=p.brunnel; a.out.push(s); segs.push(s); };
+              const s={a,b,len:L,ux:dx/L,uy:dy/L,off:ramp&&ow?0:cls==='minor'?w*.3:w/4,two:!!(ow&&!ramp&&TWO[cls]),v:mph2w(mph),mph,est:mph,cls,stop:false,sig:null}; if(p.brunnel) s.lv=p.brunnel; a.out.push(s); segs.push(s); };
             if(ow>=0) add(prev,n); if(ow<=0) add(n,prev); } }
         prev=n; } } }
-  yield; yield* joinCrossings(nodes,grid,segs); yield; yield* joinDeadEnds(nodes,grid,segs); yield;
+  yield; yield* joinCrossings(nodes,grid,segs); yield; yield* joinDeadEnds(nodes,grid,segs); yield; yield* tightHalves(segs); yield;
   T.nodes=nodes; T.grid=grid; T.segs=segs; T.builtAt=at; T.builtT=performance.now();
   markControls(); resnap(); return segs.length>0;
 }
@@ -134,6 +134,14 @@ function* joinDeadEnds(nodes,grid,segs){
       const tmpl=own; if(hasIn) mk(n,m,tmpl); if(hasOut) mk(m,n,tmpl); m.deg++; n.deg++; }
     joined++; }
   return joined; }
+/* a divided road whose halves run close together has no room for an inner lane: it lay in the middle of the whole road, 1 m from the oncoming
+   one (jjcodesnow 2026-12-26: "they are still in the middle"). There everybody keeps to the outer lane. */
+function* tightHalves(segs){ const C=80, cells=new Map(), one=segs.filter(s=>s.two); let n=0;
+  const box=(s,m,f)=>{ for(let i=Math.floor((Math.min(s.a.x,s.b.x)-m)/C);i<=Math.floor((Math.max(s.a.x,s.b.x)+m)/C);i++) for(let j=Math.floor((Math.min(s.a.y,s.b.y)-m)/C);j<=Math.floor((Math.max(s.a.y,s.b.y)+m)/C);j++) f(i+','+j); };
+  for(const s of one){ box(s,0,k=>{ const L=cells.get(k); if(L) L.push(s); else cells.set(k,[s]); }); if(++n%200===0) yield; }
+  for(const s of one){ if(++n%60===0) yield; const room=2*s.off+5, near=new Set(); box(s,room,k=>{ for(const o of cells.get(k)||[]) if(o.ux*s.ux+o.uy*s.uy<-.8) near.add(o); });
+    const N=Math.max(2,Math.ceil(s.len/25));
+    for(const o of near){ for(let i=0;i<=N&&s.two;i++){ const x=s.a.x+s.ux*s.len*i/N-o.a.x, y=s.a.y+s.uy*s.len*i/N-o.a.y, u=x*o.ux+y*o.uy; if(u>-2&&u<o.len+2&&Math.abs(x*o.uy-y*o.ux)<room) s.two=false; } if(!s.two) break; } } }
 /* after a rebuild every car carries on along the NEW roads (owner 2026-11-30): it kept the old pieces it was given and drove
    them out, and a piece from a rough tile (a long chord across a bend) took it beside the road for up to ~300 m, then ended
    where nothing joins it (it shrank away). Each car is moved onto the nearest new piece going its way (lane line within 20 m);
@@ -150,6 +158,7 @@ function resnap(){ if(!T.agents.length||!T.segs.length) return;
 /* the east-west scale changed (js/scale.js): the streets and cars stay where they are, in the new metres */
 function newScale(r){ if(YD.cancel('traffic roads')) T.tilesDirty=true; for(const k in HALFC) delete HALFC[k];
   const g=new Map(); for(const n of T.nodes||[]){ n.x*=r; const k=Math.floor(n.x)+','+Math.floor(n.y), a=g.get(k); if(a) a.push(n); else g.set(k,[n]); } if(T.nodes) T.grid=g;
+  for(const q of T.agents){ const s=q.path&&q.path[0]; if(s) q.s*=(Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y)||1e-6)/s.len; }   /* as far along its street as it was: one waiting at a corner stood in the crossing */
   for(const s of T.segs||[]){ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, L=Math.hypot(dx,dy)||1e-6; s.len=L; s.ux=dx/L; s.uy=dy/L; s._cn=s._jw=null; if(s._in) s._in._cn=s._in._jw=null; }
   for(const c of T.controls||[]) c.x*=r; for(const a of T.agents){ if(a.px!=null) a.px*=r; a.pass=null; }
   if(OCC.o) OCC.o[0]*=r; OCC.job=null; OCC.dirty=true; }
@@ -369,7 +378,9 @@ function heldUp(a,j){                                                           
   const w=jWay(j.s,j.nx), B=BB(), far=j.d+13, tc=a.v<2?Math.sqrt(2*far/ACCF()):far/a.v;
   for(const o of T.agents){ if(o===a||!o.path) continue;
     const q=o.inN; if(q&&near16(q.n,j.n)&&other(q.s,j.s)&&cross(w,jWay(q.s,q.nx))&&!(o.v<.3&&a.jT>15)) return true;
-    if(!o.jn||a.jT>8+(a.id%5)) continue;
+    if(!o.jn) continue; const late=q=>q.jT>8+(q.id%5);
+    if(late(a)){ for(const k of o.jn) if(near16(k.n,j.n)&&other(k.s,j.s)&&!(k.s.sig&&light(k.s.sig.ph)==='r')&&cross(w,jWay(k.s,k.nx))&&      // tired of waiting, but not blind:
+        (o.v>2*SPEEDUP&&k.d/o.v<tc+.3||k.d<10&&a.jT<26&&late(o)&&o.id<a.id)) return true; continue; }                                         // someone is nearly there, or two set off at once
     for(const k of o.jn){ if(!near16(k.n,j.n)||!other(k.s,j.s)||!hasWay(o,k,a,j)||!cross(w,jWay(k.s,k.nx))) continue;
       if(stopAt(k)&&o.arr&&k===o.jn[0]) return true;                              // stopped before me: after you
       if(o.v<1&&k.d>9) continue;                                                  // standing in a queue further back

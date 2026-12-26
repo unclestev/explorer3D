@@ -20,3 +20,9 @@ for(const side of [1,-1]) test('one-way roads: in a lane, at the limit, '+(side>
   if(process.env.SHOW) console.log({mid,on,both,fast,free,hits,swap,hop,merges});
   A.ok(on>3000,'too little seen: '+on); A.strictEqual(mid,0,'in the middle'); A.strictEqual(swap,0,'changed lanes for no reason'); A.strictEqual(hits,0,'cars overlapped');
   A.ok(Math.min(...both)>on*.15,'only one lane used'); A.ok(fast>free*.9,'highway at the limit only '+(fast/free).toFixed(2)); A.ok(merges>0,'nobody merged'); A.ok(hop===0,'hopped sideways '+hop); });
+/* halves `gap` m apart: nobody within a car's width of the middle between them, whichever lane */
+test('a divided road with its halves close together: nobody drives down the middle of it',()=>{ const {run}=require('./town');
+  for(const [gap,lanes] of [[6,1],[8,1],[10,1],[14,2],[25,2]]){ const X=1000, c=town({seed:17,roads:[['primary',Y.map(y=>[X+gap/2,y]),{oneway:1}],['primary',Y.map(y=>[X-gap/2,y]).reverse(),{oneway:1}]]}), o=c.at(X,0);
+    run(c,'S').lng=o.x/run(c,'MLNG'); run(c,'S').lat=o.y/run(c,'MLAT'); c.TRAFFIC.buildGraph(); const seen=new Set(); let least=99;
+    drive(c,40,L=>L.forEach(a=>{ if(Math.abs(a.px-o.x)>40||a.lat) return; const x=(a.px-o.x)*Math.sign(Math.cos(a.hd)); least=Math.min(least,x); seen.add(x.toFixed(1)); }));
+    A.ok(least>=3.9,gap+' m apart: '+least.toFixed(1)+' m from the middle'); A.strictEqual(seen.size,lanes,gap+' m apart: '+[...seen]); } });
