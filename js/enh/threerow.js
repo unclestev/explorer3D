@@ -14,7 +14,7 @@ const CARS_={suv3:1.775, explorerxlt:1.5};
 const TRUNK_TIME=2.2, DOOR_TIME=.8;
 const NAMES={trunk:'Trunk',fl:'Driver door',fr:'Front passenger door',rl:'Left middle door',rr:'Right middle door'};
 const want={}, at={}, push={out:0,close:0,lock:0};
-let rig=null, was='', shown='';
+let rig=null, flash=0, was='', shown='';
 const here=()=>typeof CARKEY==='string'&&CARKEY in CARS_;
 const el=()=>document.getElementById('suvBtn');
 
@@ -54,6 +54,8 @@ function frame(dt){ if(was!==CARKEY) change(); if(!here()) return false; const R
   for(const k in NAMES){ const w=want[k]?1:0, a=at[k]||0; if(a===w) continue;
     at[k]=a+Math.sign(w-a)*Math.min(dt/(k==='trunk'?TRUNK_TIME:DOOR_TIME),Math.abs(w-a)); pose(R,k,at[k]); moved=true; }
   for(const b in push) if(push[b]>0){ push[b]=Math.max(0,push[b]-dt*3); if(R[b]) R[b].position.z=(b==='out'?1:-1)*.006*Math.sin(push[b]*Math.PI); moved=true; }
+  /* locked: the lamps flash twice (game.js placeModel reads `wink`) */
+  if(flash>0){ flash=Math.max(0,flash-dt); THREEROW.wink=flash>.75||flash>.25&&flash<=.5; moved=true; } else if(THREEROW.wink) THREEROW.wink=false;
   if(moved) dirty=true; return moved; }
 
 /* ---------- a tap on the car's own buttons ---------- */
@@ -64,9 +66,9 @@ function onScreen(b){ const R=getRig(); if(!R||!R[b]) return null; const v=mid(R
 function tap(e){ if(!e.target||e.target.tagName!=='CANVAS'||target()!=='trunk') return; if(mode==='car'&&window.COCKPIT&&COCKPIT.on) return;
   const open=!!want.trunk; if(open!==((at.trunk||0)>.5)) return; let best=null, d=44;
   for(const b of open?['close','lock']:['out']){ const p=onScreen(b); if(!p) continue; const q=Math.hypot(p[0]-e.clientX,p[1]-e.clientY); if(q<d){ d=q; best=b; } }
-  if(!best) return; flip('trunk',best); if(best==='lock'){ closeAll(); toast('Closing everything',1400); } }
+  if(!best) return; flip('trunk',best); if(best==='lock'){ closeAll(); flash=1; toast('Closing everything',1400); } }
 
 onReady(()=>{ const b=el(); if(b) b.onclick=()=>{ press(); b.blur(); }; FRAME_HOOKS.push(frame); addEventListener('click',e=>safe('suv tap',()=>tap(e)),true); });
 onTick(250,label);
-window.THREEROW={here,target,press,flip,is:k=>!!want[k],closeAll,frame,at,screen:onScreen};
+window.THREEROW={wink:false,lock:()=>{ closeAll(); flash=1; dirty=true; },here,target,press,flip,is:k=>!!want[k],closeAll,frame,at,screen:onScreen};
 })();

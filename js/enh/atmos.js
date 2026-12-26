@@ -150,7 +150,7 @@ function makeGlow(){
   const grp=new THREE.Group(), mat=new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.8});
   const md=typeof MODELS==='object'&&MODELS[key], f=C.sig&&C.sig.front;
   if(f&&md&&md.g){                                                   // the car's measured headlights (CARS[key].sig.front), in the model's frame
-    for(const s of [-1,1]){ const sp=new THREE.Sprite(mat), n=f[5]; sp.position.set(s*(f[0]+.03*Math.sin(n)),f[1],f[2]+.03*Math.cos(n)); sp.scale.set(.5,.5,1); grp.add(sp); }
+    for(const s of [-1,1]){ const sp=new THREE.Sprite(mat), n=f[5]; sp.position.set(s*(f[0]+.03*Math.sin(n)),f[1],f[2]+.03*Math.cos(n)); const gz=(C.shine&&C.shine.glow)||.5; sp.scale.set(gz,gz,1); grp.add(sp); }
     grp.visible=false; grp.userData={key,onModel:true}; md.g.add(grp); return grp; }
   for(const s of [-1,1]){ const sp=new THREE.Sprite(mat); sp.position.set(s*C.lamp,LAMPY[key]||.8,-(C.front+.06)); sp.scale.set(.6,.6,1); grp.add(sp); }
   grp.visible=false; grp.userData={key,onModel:false}; car.add(grp); return grp;

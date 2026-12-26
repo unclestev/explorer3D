@@ -431,6 +431,8 @@ const crest=(()=>{ const c=document.createElement('canvas'); c.width=128; c.heig
 //   fimg  optional front three-quarter photo (seen from the driver's side; mirrored for the passenger side) used instead of
 //         the 3D body from the front; fW its width in metres, fpiv [x, y] the car's centre on the ground as fractions (y from the bottom)
 //   sound engine in js/enh/sound.js; vmax top speed in m/s (speedometer units) — cars without one keep the old behaviour
+//   shine optional, brighter lamps on a model: head / tail / brake glow with the lights on, off = headlights when off, lamp their own brightness, lens the tail lamps' own red, cover how
+//         milky the clear covers are, glow the size of the shine round each headlight (m)
 //   model a .glb 3D model (metres, front +z, ground at y 0, wheels as nodes named Wheel_*) drawn instead of a photo
 const CARS={
   // The two Explorers and the Raptor are 3D models built by tools/make-fords.py (badges, lettering and plates left out).
@@ -438,7 +440,7 @@ const CARS={
   // XLT: "2020 Ford Explorer XLT" by blarg (CC BY 4.0). Both use the Explorer cabin (cockpit.js SPECS.explorer) and sounds.
   explorer:{name:'Ford Explorer ST',paint:0x3e4855,model:'models/explorer-st.glb?v=1',W:2.0,lamp:.74,front:2.45,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
     sig:{rear:[.73,1.05,-2.40,.11,.16,Math.PI], front:[.75,.99,2.34,.24,.05,.5], side:[1.09,1.24,.72,.11,.03,Math.PI/2]}},
-  explorerxlt:{name:'2020 Ford Explorer XLT',paint:0x57595c,model:'models/explorer-xlt.glb?v=3',W:2.0,lamp:.70,front:2.48,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},
+  explorerxlt:{name:'2020 Ford Explorer XLT',paint:0x57595c,model:'models/explorer-xlt.glb?v=3',shine:{head:3.2,off:.02,lamp:.3,tail:.7,brake:1.4,lens:[.2,.006,.005],cover:.05,glow:.85},W:2.0,lamp:.70,front:2.48,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},
     sig:{rear:[.77,1.09,-2.39,.14,.18,Math.PI], front:[.70,.99,2.42,.28,.06,.5], side:[1.11,1.24,.72,.11,.03,Math.PI/2]}},
   // Three-row SUV: an original design drawn in code (tools/three-row-suv.html, tools/make-three-row.py), no real car's shape.
   // Its trunk and doors open (js/enh/threerow.js). Seen from the seat it uses the Explorer XLT's cabin.
@@ -686,8 +688,9 @@ function loadModel(key){
         if(m.isMeshStandardMaterial){ m.envMap=env; m.envMapIntensity=1; }
         if(/paint/i.test(m.name||'')&&m.map){ m.map.dispose(); m.map=null; }       // its metal-flake texture streaks across the panels
         if(/glass|trim|stripe|photo/i.test(m.name||'')){ m.polygonOffset=true; m.polygonOffsetFactor=-2; m.polygonOffsetUnits=-4; }   // thin layers on the paint always win the depth test (no flicker)
-        if(/tail/i.test(m.name)){ tail=m; if(ph) tailPhoto=true; else { m.color.setRGB(.3,.025,.02); m.emissive.setRGB(1,.04,.02); m.emissiveIntensity=.05; } }   // dark red lens, lit below
-        if(/head/i.test(m.name)){ head=m; m.emissive.setRGB(1,.98,.88); m.emissiveIntensity=.35; }
+        if(/tail/i.test(m.name)){ tail=m; if(ph) tailPhoto=true; else { m.color.setRGB(...(c.shine?c.shine.lens:[.3,.025,.02])); m.emissive.setRGB(1,.04,.02); m.emissiveIntensity=.05; } }   // dark red lens, lit below
+        if(c.shine&&/lampcover/i.test(m.name||'')) m.opacity=c.shine.cover;
+        if(/head/i.test(m.name)){ head=m; if(c.shine) m.color.multiplyScalar(c.shine.lamp/.77); m.emissive.setRGB(...(c.shine?[1,1,.98]:[1,.98,.88])); m.emissiveIntensity=.35; }
         m.needsUpdate=true; }
     });
     for(const w of wheels){ const bb=new THREE.Box3().setFromObject(w.o); r=Math.max(.15,(bb.max.y-bb.min.y)/2); }
@@ -706,12 +709,12 @@ function placeModel(braking,show){
   body.visible=true;
   if(mode==='car') for(const w of md.wheels){ w.o.rotation.x=(S.dist+spun(w.front))/md.r; w.o.rotation.y=w.front?-S.steer:0; }
   const hemi=scene.children.find(o=>o&&o.isHemisphereLight), b=Math.max(.32,Math.min(1,(hemi?hemi.intensity:.85)/.85+.08));
-  const night=!carDark()&&tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b+(carDark()?4:0);   // only touch materials when something changed
+  const wink=!!(window.THREEROW&&THREEROW.wink), sh=CARSPEC.shine||{}, night=wink||!carDark()&&tailOff.color.r>.7, lit=(braking?2:0)+(night?1:0)+b+(carDark()?4:0)+(wink?8:0);   // wink: the lamps flash when it locks (threerow.js); only touch materials when something changed
   if(Math.abs(lit-md.lit)>.01){ md.lit=lit;
     for(const m of md.mats) if(m.isMeshStandardMaterial) m.envMapIntensity=b;
     if(md.tail&&md.tailPhoto){ const e=braking?[2.4,.42,.34]:night?[1,.16,.13]:[0,0,0]; md.tail.emissive.setRGB(e[0],e[1],e[2]); md.tail.emissiveIntensity=1; }   // the photo's own lamps glow red
-    else if(md.tail){ if(braking) md.tail.emissive.setRGB(1,.12,.08); else md.tail.emissive.setRGB(1,.04,.02); md.tail.emissiveIntensity=braking?2.2:night?.55:.05; }   /* braking: brighter and hotter than the night tail lights (owner 2026-12-13: brake lights didn't show) */
-    if(md.head) md.head.emissiveIntensity=carDark()?0:night?1.6:.35; }
+    else if(md.tail){ if(braking) md.tail.emissive.setRGB(1,.12,.08); else md.tail.emissive.setRGB(1,.04,.02); md.tail.emissiveIntensity=braking?sh.brake||2.2:night?sh.tail||.55:.05; }   /* braking: brighter and hotter than the night tail lights (owner 2026-12-13: brake lights didn't show) */
+    if(md.head) md.head.emissiveIntensity=wink?sh.head||1.6:carDark()?0:night?sh.head||1.6:sh.off||.35; }
 }
 loadPhoto(CARKEY); loadFront(CARKEY);
 // called every frame after the car transform is set: face the camera, lean with the car's heading and body roll
