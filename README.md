@@ -42,6 +42,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `teslaparts.js` — the two Teslas' opening doors (the Model X's falcon wings too), front and rear trunks, charge port and light show, worked from the phone's Tesla app
   - `sound.js`, `engine-worklet.js` — synthesized engine sounds per car (the Model Y's motor whine, regen and pedestrian-warning hum too)
   - `ambience.js` — rain, thunder, wet-road hiss, traffic passing on its own side, wall scrape (⚙️ A/V: Weather and traffic volume)
+  - `trafsound.js` — the nearest cars in traffic each sound like their own engine, run by how they drive (same volume setting)
   - `cockpit.js` — the cockpit view: each car's interior (the Model X: the cabin from its own licensed model, shipped encrypted, see `tools/pack-model.js`; the Model Y: centre screen instead of gauges, glass roof, ⚙️ seat colour)
   - `traffic.js` — AI cars on the real road network (lanes on the correct side, one-ways, curves, right of way between them, stop signs, red lights, driving round a parked car; Light / Normal / Busy); `OCC` depth-only building blockers hide what's behind buildings
   - `settings.js` — ⚙️ panel (tabs: Vehicle · Driving · Player · View · Comfort · Map · A/V · Weather · Places) and pinch-to-zoom
