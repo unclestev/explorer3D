@@ -37,7 +37,7 @@ const A=[
   {id:'engine',  g:'Car',     label:'Engine start / stop',  t:'press', run:()=>mode==='jet'?window.JET&&JET.engine():window.IGN&&IGN.button()},
   {id:'timecircuits', g:'Car', label:'Time circuits on / off (time machine)', t:'press', run:()=>window.TIMECAR&&TIMECAR.toggle()},
   {id:'doors',   g:'Car',     label:'Doors open / close (time machine)', t:'press', run:()=>window.TIMECAR&&TIMECAR.doors()},
-  {id:'suvOpen', g:'Car',     label:'Three-row SUV: open / close the trunk or the door you stand at', t:'press', run:()=>{ if(typeof CARKEY==='string'&&CARKEY==='suv3'&&window.THREEROW) THREEROW.press(); }, note:'Walk up to the trunk or a door, or stop the car for the trunk; the on-screen button and tapping the car\'s own trunk button do the same'},
+  {id:'suvOpen', g:'Car',     label:'Explorer XLT, three-row SUV: open / close the trunk or the door you stand at', t:'press', run:()=>{ if(window.THREEROW&&THREEROW.here()) THREEROW.press(); }, note:'Walk up to the trunk or a door, or stop the car for the trunk; the on-screen button and tapping the car\'s own trunk button do the same'},
   {id:'horn',    g:'Car',     label:'Horn',                 t:'hold'},
   {id:'wipers',  g:'Car',     label:'Wipers on / off',      t:'press', run:()=>window.COCKPIT&&COCKPIT.wiper&&COCKPIT.wiper(), note:'Automatic in the rain until switched'},
   {id:'washer',  g:'Car',     label:'Washer fluid',         t:'press', run:()=>window.COCKPIT&&COCKPIT.washer&&COCKPIT.washer()},

@@ -438,7 +438,7 @@ const CARS={
   // XLT: "2020 Ford Explorer XLT" by blarg (CC BY 4.0). Both use the Explorer cabin (cockpit.js SPECS.explorer) and sounds.
   explorer:{name:'Ford Explorer ST',paint:0x3e4855,model:'models/explorer-st.glb?v=1',W:2.0,lamp:.74,front:2.45,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
     sig:{rear:[.73,1.05,-2.40,.11,.16,Math.PI], front:[.75,.99,2.34,.24,.05,.5], side:[1.09,1.24,.72,.11,.03,Math.PI/2]}},
-  explorerxlt:{name:'2020 Ford Explorer XLT',paint:0x57595c,model:'models/explorer-xlt.glb?v=2',W:2.0,lamp:.70,front:2.48,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},
+  explorerxlt:{name:'2020 Ford Explorer XLT',paint:0x57595c,model:'models/explorer-xlt.glb?v=3',W:2.0,lamp:.70,front:2.48,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},
     sig:{rear:[.77,1.09,-2.39,.14,.18,Math.PI], front:[.70,.99,2.42,.28,.06,.5], side:[1.11,1.24,.72,.11,.03,Math.PI/2]}},
   // Three-row SUV: an original design drawn in code (tools/three-row-suv.html, tools/make-three-row.py), no real car's shape.
   // Its trunk and doors open (js/enh/threerow.js). Seen from the seat it uses the Explorer XLT's cabin.

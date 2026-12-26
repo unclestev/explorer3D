@@ -38,7 +38,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `search.js` — 🔍 destination search (address or place name)
   - `autopilot.js` — AUTO: drives the active route
   - `vehicles.js` — original low-poly traffic designs (luxury SUV, full-size SUV, off-road pickup, 1970s muscle coupe), wheels that spin and steer; the nearest few traffic cars use the real Expedition / Model Y / Javelin / muscle-car models
-  - `threerow.js` — the three-row SUV's trunk and doors: walk up and press (button, J, or a tap on the car's own trunk button); a button in the open lid closes it. The car is an original drawn in `tools/three-row-suv.html`, written to `models/three-row-suv.glb` by `tools/make-three-row.py`
+  - `threerow.js` — the trunk and doors of the Explorer XLT (`tools/make-xlt-doors.py`) and the three-row SUV: walk up and press (button, J, or a tap on the car's own trunk button); a button in the open lid closes it. The car is an original drawn in `tools/three-row-suv.html`, written to `models/three-row-suv.glb` by `tools/make-three-row.py`
   - `teslaparts.js` — the two Teslas' opening doors (the Model X's falcon wings too), front and rear trunks, charge port and light show, worked from the phone's Tesla app
   - `sound.js`, `engine-worklet.js` — synthesized engine sounds per car (the Model Y's motor whine, regen and pedestrian-warning hum too)
   - `ambience.js` — rain, thunder, wet-road hiss, traffic passing on its own side, wall scrape (⚙️ A/V: Weather and traffic volume)

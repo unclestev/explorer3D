@@ -1,18 +1,21 @@
-/* The three-row SUV's trunk and doors (jjcodesnow 2026-12-26: people should be able to open the trunk by pressing the button
-   on it, with a button inside the open lid to close it). The model is an original (tools/three-row-suv.html, written to
-   models/three-row-suv.glb by tools/make-three-row.py); its doors, lid and buttons are pieces of their own on hinges.
+/* The trunk and doors of the Explorer XLT and the three-row SUV (jjcodesnow 2026-12-26: people should be able to open the trunk by pressing the button
+   on it, with a button inside the open lid to close it). The three-row SUV is an original (tools/three-row-suv.html, written to
+   models/three-row-suv.glb by tools/make-three-row.py); the Explorer XLT's file gets its pieces from tools/make-xlt-doors.py. Doors,
+   lid and buttons are nodes of their own on hinges, with the same names in both; a new car needs them and a line in CARS_.
    - On foot: at the back, or beside a door, the button in the bar (or J) works the one you stand at. Tapping the car's own
      button does the same: the one above the plate opens, the one in the lid closes, the padlock closes everything.
    - In the car, standing still: the same button opens or closes the trunk.
-   Driving off shuts everything. window.THREEROW = { target(), press(), flip(part), is(part), closeAll() } */
+   Driving off shuts everything. window.THREEROW = { here(), target(), press(), flip(part), is(part), closeAll() } */
 (()=>{
 'use strict';
 const {safe,onReady,onTick}=YD;
-const KEY='suv3', TRUNK_TIME=2.2, DOOR_TIME=.8;
+/* the cars with these pieces, and how far the lid goes up (rad) */
+const CARS_={suv3:1.775, explorerxlt:1.5};
+const TRUNK_TIME=2.2, DOOR_TIME=.8;
 const NAMES={trunk:'Trunk',fl:'Driver door',fr:'Front passenger door',rl:'Left middle door',rr:'Right middle door'};
 const want={}, at={}, push={out:0,close:0,lock:0};
-let rig=null, shown='';
-const here=()=>typeof CARKEY==='string'&&CARKEY===KEY;
+let rig=null, was='', shown='';
+const here=()=>typeof CARKEY==='string'&&CARKEY in CARS_;
 const el=()=>document.getElementById('suvBtn');
 
 /* where you stand in the car's own metres: r = to its right, f = toward its front (null when not on foot beside it) */
@@ -41,10 +44,12 @@ function label(){ const b=el(); if(!b) return; const k=target(), s=k?k+(want[k]?
   b.title=(want[k]?'Close the ':'Open the ')+NAMES[k].toLowerCase()+' (J)'; b.setAttribute('aria-label',b.title); }
 
 /* ---------- the pieces on their hinges ---------- */
-function getRig(){ const md=typeof MODELS!=='undefined'&&MODELS[KEY]; if(!md) return null; if(rig&&rig.md===md) return rig;
+function getRig(){ const md=typeof MODELS!=='undefined'&&MODELS[CARKEY]; if(!md) return null; if(rig&&rig.md===md) return rig;
   const N=n=>md.g.getObjectByName(n); rig={md,gate:N('Gate'),out:N('Btn_out'),close:N('Btn_close'),lock:N('Btn_lock')}; for(const k of ['fl','fr','rl','rr']) rig[k]=N('Door_'+k); return rig; }
-function pose(R,k,t){ const e=t*t*(3-2*t); if(k==='trunk'){ if(R.gate) R.gate.rotation.x=1.775*e; } else if(R[k]) R[k].rotation.y=(k[1]==='l'?-1:1)*(k[0]==='r'?1.3:1.13)*e; }
-function frame(dt){ if(!here()) return false; const R=getRig(); if(!R) return false; let moved=false;
+function pose(R,k,t){ const e=t*t*(3-2*t); if(k==='trunk'){ if(R.gate) R.gate.rotation.x=(CARS_[was]||1.2)*e; } else if(R[k]) R[k].rotation.y=(k[1]==='l'?-1:1)*(k[0]==='r'?1.3:1.13)*e; }
+/* another car picked: the one you leave is shut, the new one starts shut */
+function change(){ if(rig&&was) for(const k in NAMES) pose(rig,k,0); for(const k in NAMES){ want[k]=false; at[k]=0; } rig=null; was=CARKEY; shown=''; }
+function frame(dt){ if(was!==CARKEY) change(); if(!here()) return false; const R=getRig(); if(!R) return false; let moved=false;
   if(mode==='car'&&Math.abs(S.v||0)>1.5) for(const k in NAMES) want[k]=false;
   for(const k in NAMES){ const w=want[k]?1:0, a=at[k]||0; if(a===w) continue;
     at[k]=a+Math.sign(w-a)*Math.min(dt/(k==='trunk'?TRUNK_TIME:DOOR_TIME),Math.abs(w-a)); pose(R,k,at[k]); moved=true; }
@@ -52,8 +57,9 @@ function frame(dt){ if(!here()) return false; const R=getRig(); if(!R) return fa
   if(moved) dirty=true; return moved; }
 
 /* ---------- a tap on the car's own buttons ---------- */
-const MID={out:[0,-.792,-.348],close:[-.413,-.915,-.195],lock:[-.485,-.915,-.195]};      /* from the lid's hinge */
-function onScreen(b){ const R=getRig(); if(!R||!R.gate) return null; const v=new THREE.Vector3(...MID[b]); R.gate.updateWorldMatrix(true,false); R.gate.localToWorld(v); v.project(camera);
+/* a button's middle, measured from its own shape once */
+const mid=o=>o.userData.mid||(o.updateWorldMatrix(true,true),o.userData.mid=o.worldToLocal(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3())));
+function onScreen(b){ const R=getRig(); if(!R||!R[b]) return null; const v=mid(R[b]).clone(); R[b].updateWorldMatrix(true,false); R[b].localToWorld(v); v.project(camera);
   return Math.abs(v.z)>1?null:[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }
 function tap(e){ if(!e.target||e.target.tagName!=='CANVAS'||target()!=='trunk') return; if(mode==='car'&&window.COCKPIT&&COCKPIT.on) return;
   const open=!!want.trunk; if(open!==((at.trunk||0)>.5)) return; let best=null, d=44;
@@ -62,5 +68,5 @@ function tap(e){ if(!e.target||e.target.tagName!=='CANVAS'||target()!=='trunk') 
 
 onReady(()=>{ const b=el(); if(b) b.onclick=()=>{ press(); b.blur(); }; FRAME_HOOKS.push(frame); addEventListener('click',e=>safe('suv tap',()=>tap(e)),true); });
 onTick(250,label);
-window.THREEROW={target,press,flip,is:k=>!!want[k],closeAll,frame,at,screen:onScreen};
+window.THREEROW={here,target,press,flip,is:k=>!!want[k],closeAll,frame,at,screen:onScreen};
 })();
