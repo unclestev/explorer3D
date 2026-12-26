@@ -32,7 +32,7 @@ function target(){ if(!here()) return null;
 
 function click(f,late,len){ safe('suv sound',()=>{ const A=window.SOUND&&SOUND.on&&SOUND.state&&SOUND.state.ctx; if(!A||A.state!=='running') return;
   const o=A.createOscillator(), g=A.createGain(), t=A.currentTime+(late||0); o.frequency.value=f; g.gain.setValueAtTime(.06,t); g.gain.exponentialRampToValueAtTime(.0005,t+len); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+len+.02); }); }
-function flip(k,by){ if(!NAMES[k]) return false; want[k]=!want[k];
+function flip(k,by){ if(!NAMES[k]) return false; if(was!==CARKEY) change(); want[k]=!want[k];
   if(k==='trunk'){ push[by||(want[k]?'out':'close')]=1; for(let i=0;i<3;i++) click(want[k]?880:660,i*.32,.1); } else click(want[k]?420:170,0,.08);
   toast(NAMES[k]+(want[k]?' opening':' closing'),1400); label(); dirty=true; return want[k]; }
 function closeAll(){ for(const k in NAMES) want[k]=false; label(); dirty=true; }
