@@ -547,8 +547,8 @@ function gondolas(K,S,P,R,vA,vB,o){ let n=0; const w=o.w||1.2, aisle=o.aisle||2;
 /* A round black trash can, as in his photo (2026-12-27): a plain drum, a domed lid with a round opening in the top, a rivet on the side. r .26 m, .9 m tall. */
 function trashCan(K,S,u,v){ const bm=K.mat(0x1b1c1e,0x050505), lm=K.mat(0x232427,0x060606), hole=K.mat(0x020202,0x000000), sc=K.mat(0x3a3b3e,0x0a0a0a);
   K.cyl(bm,u,v,.44,.27,.88); K.cyl(lm,u,v,.03,.28,.06); K.cyl(sc,u,v,.1,.272,.1);                            /* the drum, its base band and the scuffed foot */
-  K.cyl(lm,u,v,.88,.29,.06); K.cyl(lm,u,v,.93,.25,.05); K.cyl(lm,u,v,.965,.2,.03);                              /* the domed lid, stepped in */
-  K.box(hole,u,v+.15,.93,.26,.075,.2); K.box(K.mat(0xaeb1b5,0x202224),u,v+.262,.68,.02,.03,.03); }   /* the opening on the lid's front, a rivet on the side */
+  for(let k=0;k<12;k++){ const t=k/12, r=.29*Math.cos(t*1.3); K.cyl(lm,u,v,.88+k*.01,Math.max(.1,r),.012); }   /* the lid is a dome: twelve thin discs, each smaller than the one below */
+  K.box(hole,u,v+.14,.96,.24,.06,.16); K.box(K.mat(0xaeb1b5,0x202224),u,v+.262,.68,.02,.03,.03); }   /* the opening on the lid's front, a rivet on the side */
 /* A shopping cart: a blue frame, a wire basket (rails, no solid sides, so you see through it), a grey bumper at the front and a handle at the back, four small wheels. ax 0 = its length along u, 1 = along v; n of them nested in a row, each one 25 cm further in, as at a store door; only the first shows the whole basket. */
 function carts(K,P,u,v,ax,n){ const fm=K.mat(0x1d3d90,0x050a1c), gm=K.mat(0x7e8388,0x1c1e20), wm=K.mat(0x17181a,0x060606), L=.98, Wd=.58;
   const B=(x,z,y,sx,sy,sz,m)=>K.box(m||fm,ax?u+z:u+x,ax?v+x:v+z,y,ax?sz:sx,sy,ax?sx:sz);
@@ -560,7 +560,7 @@ function carts(K,P,u,v,ax,n){ const fm=K.mat(0x1d3d90,0x050a1c), gm=K.mat(0x7e83
     for(let k=0;k<5;k++) B(o+L*.47,-Wd/2+.06+k*(Wd-.12)/4,.73+y0,.012,.42,.012);
     for(const y of [.64,.78,.9]) B(o-L*.47,0,y+y0,.012,.012,Wd); for(let k=0;k<5;k++) B(o-L*.47,-Wd/2+.06+k*(Wd-.12)/4,.77+y0,.012,.34,.012);   /* the back, where the child seat folds */
     B(o-L*.53,0,1.06+y0,.03,.03,Wd+.02); for(const s of [-1,1]){ B(o-L*.5,s*(Wd/2-.01),1.0+y0,.03,.16,.03); }
-    for(const sx of [-1,1]) for(const sz of [-1,1]) B(o+sx*L*.47,sz*(Wd/2),.94+y0,.1,.07,.1,gm);   /* grey plastic corners on the rim */
+    for(const sx of [-1,1]) for(const sz of [-1,1]) B(o+sx*L*.47,sz*(Wd/2),.94+y0,.075,.06,.075,gm);   /* grey plastic corners on the rim */
     B(o+L*.52,0,.2+y0,.05,.08,Wd-.06,gm); B(o+L*.52,0,.86+y0,.05,.1,Wd-.1,gm);
     for(const sx of [-1,1]) for(const sz of [-1,1]) K.cyl(wm,ax?u+sz*(Wd/2-.06):u+o+sx*L*.42,ax?v+o+sx*L*.42:v+sz*(Wd/2-.06),.06+y0,.04,.08); }
   const a=L/2+.1, b=(n-1)*.26+L/2+.1, w=Wd/2+.1; P.mark(ax?u-w:u-a,ax?v-a:v-w,ax?u+w:u+b,ax?v+b:v+w,2); P.block(ax?u-w:u-a,ax?v-a:v-w,ax?u+w:u+b,ax?v+b:v+w); }
