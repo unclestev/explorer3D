@@ -705,7 +705,7 @@ function storeMat(k){ if(STX[k]) return STX[k]; const c=document.createElement('
     for(let i=0;i<500;i++){ x.fillStyle=Math.random()<.5?'rgba(40,42,46,.18)':'rgba(170,174,178,.16)'; x.fillRect(Math.random()*256,Math.random()*256,2,1); } }
   else { c.width=c.height=256; x.fillStyle='#e4e1d8'; x.fillRect(0,0,256,256);                              // 12 in vinyl tile, 2 x 2
     for(let i=0;i<4;i++){ const X=(i%2)*128, Y=(i>>1)*128; x.fillStyle=i===1||i===2?'#ddd9cf':'#e8e5dd'; x.fillRect(X,Y,128,128);
-      for(let j=0;j<160;j++){ x.fillStyle='rgba(120,112,100,.18)'; x.fillRect(X+Math.random()*128,Y+Math.random()*128,2,1); } }
+      for(let j=0;j<700;j++){ const r=Math.random(); x.fillStyle=r<.4?'rgba(95,90,84,.5)':r<.7?'rgba(160,140,112,.5)':r<.9?'rgba(255,255,255,.7)':'rgba(40,38,36,.55)'; x.fillRect(X+Math.random()*128,Y+Math.random()*128,2+Math.random()*2,2); } }   /* his photo: speckled glossy vinyl */
     x.fillStyle='rgba(0,0,0,.1)'; for(const v of [0,128]){ x.fillRect(v,0,1,256); x.fillRect(0,v,256,1); } }
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1/1.22,1/1.22); t.anisotropy=8;
   const o={map:t,emissive:k==='ceil'?0x9a9890:k==='deck'?0x1e2023:0x55524c,emissiveMap:t,side:THREE.DoubleSide}; STX[k]=window.FINISH?FINISH.room(o,k==='ceil'?'stipple':k==='deck'?'deck':'vct'):new THREE.MeshLambertMaterial(o); return STX[k]; }
