@@ -78,14 +78,19 @@ registerProcessor('amc401',AMC401);
 /* Ford Explorer ST: 3.0 L twin-turbo EcoBoost V6 (60°, firing order 1-4-2-5-3-6: the banks fire strictly in turn, an
    even note, three firings per crank revolution). The turbines smooth the exhaust, so it's a smoother drone than the
    V8, with a quiet turbo whistle and whoosh rising with boost and a soft flutter when you lift. (The Navigator's
-   3.5 L uses this voice through its own drivetrain.) */
+   3.5 L uses this voice through its own drivetrain.)
+   st (0..1, the Explorers): the growl of the ST's pipes under power, after jjcodesnow's recording of a real one pulling from 2,500 to
+   4,150 rpm (2026-12-26; only measured, none of it is in the game). There one bank is much louder than the other, so besides the firing
+   note (3 per turn) every step of 1.5 per turn between it is about as strong, level up to ~900 Hz and falling away above; letting off
+   leaves a hollow note at 6 per turn. Made here by a second, short pulse that comes mostly from one bank, through a ~900 Hz pipe. */
+const GROWL=3, PIPE=900;
 class EcoBoost30 extends AudioWorkletProcessor{
   static get parameterDescriptors(){ return [
     {name:'rpm',defaultValue:650,minValue:60,maxValue:7000,automationRate:'k-rate'},
     {name:'load',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
     {name:'boost',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
     {name:'gain',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}]; }
-  constructor(){ super(); this.ph=0; this.idx=0; this.cylAmp=[1,.97,1.02,.99,1.01,.96]; this.b=[bank(),bank()];
+  constructor(o){ super(); this.st=o&&o.processorOptions&&o.processorOptions.st||0; this.se=0; this.sa=0; this.sl=0; this.sb=0; this.sh=0; this.sd=0; this.ol=0; this.ph=0; this.idx=0; this.cylAmp=[1,.97,1.02,.99,1.01,.96]; this.b=[bank(),bank()];
     this.seed=987654; this.tph=0; this.wl=0; this.wb=0; this.prevBoost=0; this.bov=0; this.bl=0; this.bb=0; }
   rnd(){ this.seed=(this.seed*1664525+1013904223)>>>0; return this.seed/4294967296; }
   process(_in,outputs,P){
@@ -100,20 +105,26 @@ class EcoBoost30 extends AudioWorkletProcessor{
     const tf=2200+4200*boost, tw=2*Math.PI*tf/sr, wA=.006*boost*boost;
     const wf=2*Math.sin(Math.PI*Math.min(2200,600+700*boost)/sr), wAmp=.022*boost*(.3+.7*load);
     const bf=2*Math.sin(Math.PI*700/sr);
+    const st=this.st, rv=Math.max(0,Math.min(1,(rpm-1100)/1300)), gr=st*rv*(.05+.95*Math.pow(load,.8))*GROWL, base=1-st*.55*rv*load, over=st*rv*(1-Math.min(1,load*3))*.05, up=1+.6*st*rv*load;
+    const gD=Math.exp(-1/(.00022*sr)), gF=2*Math.sin(Math.PI*PIPE/sr), gH=1-Math.exp(-2*Math.PI*110/sr);
     for(let i=0;i<n;i++){
       this.ph+=rpm/60*3/sr;                                    // three firings per crank revolution
       if(this.ph>=1){ this.ph-=1; this.idx=(this.idx+1)%6;
-        const bk=this.b[this.idx&1]; bk.env=1; bk.amp=this.cylAmp[this.idx]*(.5+.55*load)*(1+(this.rnd()-.5)*.06); }
+        const bk=this.b[this.idx&1]; bk.env=1; bk.amp=this.cylAmp[this.idx]*(.5+.55*load)*(1+(this.rnd()-.5)*.06);
+        if(st) this.se+=(this.idx&1?.1:1)*(1+(this.rnd()-.5)*.3); }                              // each firing of the loud bank a little different: rough, not a buzz
       const nz=(this.rnd()-.5)*.1;
       const a0=runBank(this.b[0],c,nz), a1=runBank(this.b[1],c,-nz);
       const mixL=a0*.62+a1*.38, mixR=a1*.62+a0*.38;          // quad tips: wide but centred
       this.tph+=tw*(1+.004*Math.sin(this.tph*.0007)); if(this.tph>6.283185307) this.tph-=6.283185307;
       const nzz=this.rnd()-.5; this.wl+=wf*this.wb; const wh=nzz-this.wl-.6*this.wb; this.wb+=wf*wh;
       let s=Math.sin(this.tph)*wA+this.wb*wAmp;
+      if(st){ this.se*=gD; this.sa+=(gr-this.sa)*.002; this.ol+=(over-this.ol)*.0006; const e=this.se*(1+nzz*.5);
+        this.sl+=gF*this.sb; const gh=e-this.sl-.8*this.sb; this.sb+=gF*gh; this.sh+=gH*(this.sl-this.sh);
+        s+=Math.tanh((this.sl-this.sh)*this.sa*2.2)*.5+Math.sin(this.ph*2*6.283185307)*this.ol; }
       if(this.bov>0){ const flutter=.6+.4*Math.sin(i*2*Math.PI*24/sr+this.bov*40);
         this.bl+=bf*this.bb; const bh=(this.rnd()-.5)-this.bl-.8*this.bb; this.bb+=bf*bh;
         s+=this.bb*.06*this.bov*flutter; this.bov*=.99985; if(this.bov<.02) this.bov=0; }
-      L[i]=(Math.tanh(mixL*lvl*1.7)+s)*gain; if(R!==L) R[i]=(Math.tanh(mixR*lvl*1.7)+s)*gain;
+      L[i]=(Math.tanh(mixL*lvl*1.7)*base+s)*gain*up; if(R!==L) R[i]=(Math.tanh(mixR*lvl*1.7)*base+s)*gain*up;
     }
     return true;
   }

@@ -2653,7 +2653,7 @@ function applyShadows(){ const c=CK.cab; if(!c) return; const want=!!gfx('shd');
 /* ---------- instruments: data ---------- */
 function engineState(c,dt){ const A=window.SOUND&&SOUND.state;
   if(window.IGN&&IGN.state==='off') return {rpm:0,gear:0};                   // engine switched off (js/enh/ignition.js)
-  if(A&&A.ready&&A.key===c.P.eng&&mode==='car') return {rpm:A.rpm,gear:A.gear};
+  if(A&&A.ready&&(A.key===c.P.eng||(SOUND.ENG[A.key]||{}).like===c.P.eng)&&mode==='car') return {rpm:A.rpm,gear:A.gear};
   const E=window.SOUND&&SOUND.ENG&&SOUND.ENG[c.P.eng]; const v=Math.abs(S.v||0)+(S.ws||0), gas=Math.max(0,S.gas||0);
   if(E&&E.cvt){ const t=gas>.05?Math.min(E.redline,E.engage+(E.clutch-E.engage)*Math.min(1,gas*1.25)+Math.min(1,v/E.top)**2*500):E.idle+Math.min(900,v*22); c.rpm+=(t-c.rpm)*Math.min(1,dt*5); return {rpm:c.rpm,gear:0}; }   /* snowmobile CVT (sound off) */
   if(!E||!E.gears) return {rpm:700+v*45,gear:0};

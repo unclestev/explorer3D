@@ -5,7 +5,7 @@ function game(){ const c=page({FRAME_HOOKS:[],Q3:(l,m,h)=>h,SPEEDUP:3,mode:'car'
 /* pull away to 45 mph, hold it, brake to a stop, wait */
 function trip(c,k){ const E=c.SOUND.ENG[k], q={}, out=[]; let v=0; for(let i=0;i<30*22;i++){ const t=i/30; if(t>2&&t<9) v=Math.min(20.1,v+4.2/30); else if(t>14) v=Math.max(0,v-5/30); c.TRAFSOUND.engine(E,q,v,1/30); out.push({t,v,rpm:q.rpm,load:q.load,gear:q.gear}); } return out; }
 const at=(o,t)=>o[Math.round(t*30)];
-test('a car pulls, shifts, settles, goes quiet braking and idles',()=>{ const c=game(); for(const k of ['ecoboost30','amc401','sc52','l87','jd68']){ const o=trip(c,k), E=c.SOUND.ENG[k];
+test('a car pulls, shifts, settles, goes quiet braking and idles',()=>{ const c=game(); for(const k of ['explorerst','ecoboost30','amc401','sc52','l87','jd68']){ const o=trip(c,k), E=c.SOUND.ENG[k];
     A.ok(Math.abs(at(o,1.5).rpm-E.idle)<60,k+' idles'); A.ok(at(o,4).load>.6,k+' pulls: '+at(o,4).load); A.ok(at(o,4).rpm>E.idle*1.6,k+' revs'); A.ok(at(o,13).load<.35&&at(o,13).load>.05,k+' settles'); A.ok(at(o,15.5).load<.03,k+' lifts off to brake'); A.ok(at(o,21).rpm<E.idle*1.1,k+' idles again');
     for(const p of o) A.ok(p.rpm<=(E.redline||E.rated)+1&&p.rpm>=E.idle*.9,k+' '+p.rpm);
     if(E.gears){ let n=0, dn=0; for(let i=1;i<o.length;i++){ if(o[i].gear>o[i-1].gear) n++; if(o[i].gear<o[i-1].gear) dn++; } A.ok(n>=2,k+' changes up'); A.ok(n<=E.gears.length,k+' hunts: '+n); A.strictEqual(at(o,21).gear,0); } } });

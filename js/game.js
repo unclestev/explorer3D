@@ -438,9 +438,9 @@ const CARS={
   // The two Explorers and the Raptor are 3D models built by tools/make-fords.py (badges, lettering and plates left out).
   // Explorer ST: "Ford Explorer ST" by David_Holiday (Sketchfab, CC BY 4.0); it replaced the owner's flat photo 2026-12-18.
   // XLT: "2020 Ford Explorer XLT" by blarg (CC BY 4.0). Both use the Explorer cabin (cockpit.js SPECS.explorer) and sounds.
-  explorer:{name:'Ford Explorer ST',paint:0x3e4855,model:'models/explorer-st.glb?v=1',W:2.0,lamp:.74,front:2.45,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
+  explorer:{name:'Ford Explorer ST',paint:0x3e4855,model:'models/explorer-st.glb?v=1',W:2.0,lamp:.74,front:2.45,sound:'explorerst',perf:{t60:5.2,top:143,a0:7.8},
     sig:{rear:[.73,1.05,-2.40,.11,.16,Math.PI], front:[.75,.99,2.34,.24,.05,.5], side:[1.09,1.24,.72,.11,.03,Math.PI/2]}},
-  explorerxlt:{name:'2020 Ford Explorer XLT',paint:0x57595c,model:'models/explorer-xlt.glb?v=3',shine:{head:3.2,off:.02,lamp:.3,tail:.7,brake:1.4,lens:[.2,.006,.005],cover:.05,glow:.85},W:2.0,lamp:.70,front:2.48,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},
+  explorerxlt:{name:'2020 Ford Explorer XLT',paint:0x57595c,model:'models/explorer-xlt.glb?v=3',shine:{head:3.2,off:.02,lamp:.3,tail:.7,brake:1.4,lens:[.2,.006,.005],cover:.05,glow:.85},W:2.0,lamp:.70,front:2.48,sound:'explorerst',perf:{t60:6.2,top:130,a0:7.2},
     sig:{rear:[.77,1.09,-2.39,.14,.18,Math.PI], front:[.70,.99,2.42,.28,.06,.5], side:[1.11,1.24,.72,.11,.03,Math.PI/2]}},
   // Three-row SUV: an original design drawn in code (tools/three-row-suv.html, tools/make-three-row.py), no real car's shape.
   // Its trunk and doors open (js/enh/threerow.js). Seen from the seat it uses the Explorer XLT's cabin.
@@ -456,7 +456,7 @@ const CARS={
   escalade:{name:'2021 Cadillac Escalade',paint:0x2a2d36,model:'models/escalade.glb?v=1',W:2.1,lamp:.86,front:2.71,sound:'l87',perf:{t60:5.9,top:124,a0:7.3},
     redSig:true, sig:{rear:[.80,1.14,-2.52,.11,.24,Math.PI], front:[.74,1.13,2.54,.28,.05,.55], side:[1.15,1.45,.84,.12,.04,Math.PI/2]}},
   // the earlier Explorer, the owner's own photos (Garage → Graveyard, owner 2026-12-18; may be removed later)
-  explorerphoto:{name:'Ford Explorer ST (photo)',paint:0x3e4855,img:'img/explorer-rear.webp?v=2',W:2.35,piv:.38,glow:[[.088,.37],[.912,.37]],gw:.26,gh:.3,lamp:.68,front:2.4,sound:'ecoboost30',perf:{t60:5.2,top:143,a0:7.8},
+  explorerphoto:{name:'Ford Explorer ST (photo)',paint:0x3e4855,img:'img/explorer-rear.webp?v=2',W:2.35,piv:.38,glow:[[.088,.37],[.912,.37]],gw:.26,gh:.3,lamp:.68,front:2.4,sound:'explorerst',perf:{t60:5.2,top:143,a0:7.8},
     fimg:'img/explorer-front.webp?v=1',fW:4.4,fpiv:[.525,.141]},     // front: front-left three-quarter
   // 2026 Lincoln Navigator (the owner's photo, white, lit bar): the red full-width light bar and wrap-around corner lamps
   // glow from a mask cut from the photo's own red pixels (img/navigator-lights.webp), so the light covers all of that red
