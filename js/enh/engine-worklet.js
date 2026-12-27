@@ -82,15 +82,16 @@ registerProcessor('amc401',AMC401);
    st (0..1, the Explorers): the growl of the ST's pipes under power, after jjcodesnow's recording of a real one pulling from 2,500 to
    4,150 rpm (2026-12-26; only measured, none of it is in the game). There one bank is much louder than the other, so besides the firing
    note (3 per turn) every step of 1.5 per turn between it is about as strong, level up to ~900 Hz and falling away above; letting off
-   leaves a hollow note at 6 per turn. Made here by a second, short pulse that comes mostly from one bank, through a ~900 Hz pipe. */
-const GROWL=3, PIPE=900;
+   leaves a hollow note at 6 per turn. Made here by a second, short pulse that comes mostly from one bank, through a ~900 Hz pipe,
+   blurred by a few short echoes (the street), with a deep boom round 105 and 160 Hz and the rush of the exhaust (1-6 kHz) under gas. */
+const GROWL=4, PIPE=900, LIFT=.35, RUSH=.28, BOOM=4;
 class EcoBoost30 extends AudioWorkletProcessor{
   static get parameterDescriptors(){ return [
     {name:'rpm',defaultValue:650,minValue:60,maxValue:7000,automationRate:'k-rate'},
     {name:'load',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
     {name:'boost',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
     {name:'gain',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}]; }
-  constructor(o){ super(); this.st=o&&o.processorOptions&&o.processorOptions.st||0; this.se=0; this.sa=0; this.sl=0; this.sb=0; this.sh=0; this.sd=0; this.ol=0; this.ph=0; this.idx=0; this.cylAmp=[1,.97,1.02,.99,1.01,.96]; this.b=[bank(),bank()];
+  constructor(o){ super(); this.st=o&&o.processorOptions&&o.processorOptions.st||0; this.se=0; this.sa=0; this.sl=0; this.sb=0; this.sh=0; this.ol=0; this.nl=0; this.nh=0; this.na=0; this.r1=[0,0]; this.r2=[0,0]; this.ap=this.st?[311,523,877].map(n=>({b:new Float32Array(Math.round(n*sampleRate/44100)),i:0})):[]; this.ph=0; this.idx=0; this.cylAmp=[1,.97,1.02,.99,1.01,.96]; this.b=[bank(),bank()];
     this.seed=987654; this.tph=0; this.wl=0; this.wb=0; this.prevBoost=0; this.bov=0; this.bl=0; this.bb=0; }
   rnd(){ this.seed=(this.seed*1664525+1013904223)>>>0; return this.seed/4294967296; }
   process(_in,outputs,P){
@@ -105,7 +106,9 @@ class EcoBoost30 extends AudioWorkletProcessor{
     const tf=2200+4200*boost, tw=2*Math.PI*tf/sr, wA=.006*boost*boost;
     const wf=2*Math.sin(Math.PI*Math.min(2200,600+700*boost)/sr), wAmp=.022*boost*(.3+.7*load);
     const bf=2*Math.sin(Math.PI*700/sr);
-    const st=this.st, rv=Math.max(0,Math.min(1,(rpm-1100)/1300)), gr=st*rv*(.05+.95*Math.pow(load,.8))*GROWL, base=1-st*.55*rv*load, over=st*rv*(1-Math.min(1,load*3))*.05, up=1+.6*st*rv*load;
+    const st=this.st, rv=Math.max(0,Math.min(1,(rpm-1100)/1300)), gr=st*rv*(LIFT+(1-LIFT)*Math.pow(load,.8))*GROWL, base=1-st*.55*rv*load, over=st*rv*(1-Math.min(1,load*3))*.05, up=1+.1*st*rv*load;
+    const rush=st*rv*(.55+.45*load)*RUSH, nA=1-Math.exp(-2*Math.PI*4000/sr), nB=1-Math.exp(-2*Math.PI*1100/sr);
+    const res=f=>2*Math.sin(Math.PI*f/sr), b1=res(105), b2=res(160);
     const gD=Math.exp(-1/(.00022*sr)), gF=2*Math.sin(Math.PI*PIPE/sr), gH=1-Math.exp(-2*Math.PI*110/sr);
     for(let i=0;i<n;i++){
       this.ph+=rpm/60*3/sr;                                    // three firings per crank revolution
@@ -120,7 +123,11 @@ class EcoBoost30 extends AudioWorkletProcessor{
       let s=Math.sin(this.tph)*wA+this.wb*wAmp;
       if(st){ this.se*=gD; this.sa+=(gr-this.sa)*.002; this.ol+=(over-this.ol)*.0006; const e=this.se*(1+nzz*.5);
         this.sl+=gF*this.sb; const gh=e-this.sl-.8*this.sb; this.sb+=gF*gh; this.sh+=gH*(this.sl-this.sh);
-        s+=Math.tanh((this.sl-this.sh)*this.sa*2.2)*.5+Math.sin(this.ph*2*6.283185307)*this.ol; }
+        let g=Math.tanh((this.sl-this.sh)*this.sa*2.2)*.5;
+        for(const a of this.ap){ const d=a.b[a.i], v=g+d*.55; a.b[a.i]=v; g=d-v*.55; if(++a.i>=a.b.length) a.i=0; }                       // short echoes: the pulses run together
+        const bx=this.sh*this.sa*BOOM; this.r1[0]+=b1*this.r1[1]; this.r1[1]+=b1*(bx-this.r1[0]-.16*this.r1[1]); this.r2[0]+=b2*this.r2[1]; this.r2[1]+=b2*(bx*.6-this.r2[0]-.16*this.r2[1]);
+        this.na+=(rush-this.na)*.001; this.nl+=nA*(nzz-this.nl); this.nh+=nB*(this.nl-this.nh);
+        s+=g+Math.tanh(this.r1[1]+this.r2[1])*.3+(this.nl-this.nh)*this.na+Math.sin(this.ph*2*6.283185307)*this.ol; }
       if(this.bov>0){ const flutter=.6+.4*Math.sin(i*2*Math.PI*24/sr+this.bov*40);
         this.bl+=bf*this.bb; const bh=(this.rnd()-.5)-this.bl-.8*this.bb; this.bb+=bf*bh;
         s+=this.bb*.06*this.bov*flutter; this.bov*=.99985; if(this.bov<.02) this.bov=0; }
