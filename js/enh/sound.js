@@ -45,8 +45,9 @@ const ENG={
   sled:{cvt:true, idle:1700, engage:3800, clutch:7900, redline:8600, top:95/2.237, gain:.24}   // snowmobile: 4-stroke triple, CVT (engages ~3,800, pulls at ~7,900)
 };
 /* the Explorers (jjcodesnow 2026-12-26): the same V6 and gearbox with the ST's growl under power (engine-worklet.js, st). like = the engine the cockpit's gauges ask for.
-   Floored it climbs from ~2,500 to ~4,200 and changes up, over and over, like the one in the recording (it used to go to 5,800, too high a note) */
-ENG.explorerst=Object.assign({},ENG.ecoboost30,{proc:'ecoboost30',opt:{st:1},like:'ecoboost30',up:[1500,2750],down:[1050,1350],kick:3700,flare:[1850,2600]});
+   Floored it climbs from ~2,500 to ~4,200 and changes up, over and over, like the one in the recording (it used to go to 5,800, too high a note).
+   As loud as the recording at the default engine volume, so louder than the other cars; traf = how much of that the ones in traffic keep */
+ENG.explorerst=Object.assign({},ENG.ecoboost30,{proc:'ecoboost30',opt:{st:1},like:'ecoboost30',traf:.5,up:[1500,2750],down:[1050,1350],kick:3700,flare:[1850,2600]});
 /* engine volume (owner 2026-12-11: "a setting for the engine volume, 0 to 10, default where you think is appropriate"): a multiplier on every
    engine's own gain (ENG[..].gain), saved as ydEngVol. 10 is a little louder than the engines have been so far (1.4x), 6 the default
    (0.65x, about 4 dB quieter than before), 0 silent. It only scales the engine; the horn, tyres, wind and music keep their own levels. */

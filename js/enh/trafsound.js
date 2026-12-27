@@ -44,7 +44,7 @@ function voice(c,out){ const f=c.createBiquadFilter(), p=c.createStereoPanner?c.
 function quiet(o,t){ if(o.k) o.nodes[o.k].parameters.get('gain').setTargetAtTime(0,t,.12); o.a=o.k=null; }
 const vol=()=>window.AMBIENCE?AMBIENCE.vol/6:1, inside=()=>foot()&&!!(window.WALK&&WALK.inside&&WALK.inside.rec);
 let near=0;                                                                  // something to hear with your own engine off
-const loud=x=>LEVEL*x.E.gain*vol()*(x.E.ev?2.4:.45+.75*x.q.load)/(1+(x.d/10)*(x.d/10))*Math.min(1,(REACH-x.d)/12)*(inside()?.25:1);
+const loud=x=>LEVEL*x.E.gain*(x.E.traf||1)*vol()*(x.E.ev?2.4:.45+.75*x.q.load)/(1+(x.d/10)*(x.d/10))*Math.min(1,(REACH-x.d)/12)*(inside()?.25:1);
 FRAME_HOOKS.push(function trafficEngines(dt){ if(bad||!window.SOUND) return false; tN+=dt||.016; if(tN<.033) return false; const step=Math.min(.4,tN); tN=0;
   const A=SOUND.state, on=SOUND.on&&vol()>0&&!document.hidden&&(mode==='car'||mode==='tractor'||foot()), L=on?heard(step):[]; near=L.length?Math.max(...L.map(loud)):0;
   if(!A.ready||!A.ctx||A.ctx.state!=='running') return false;

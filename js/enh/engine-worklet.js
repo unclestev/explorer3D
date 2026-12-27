@@ -84,7 +84,7 @@ registerProcessor('amc401',AMC401);
    note (3 per turn) every step of 1.5 per turn between it is about as strong, level up to ~900 Hz and falling away above; letting off
    leaves a hollow note at 6 per turn. Made here by a second, short pulse that comes mostly from one bank, through a ~900 Hz pipe,
    blurred by a few short echoes (the street), with a deep boom round 105 and 160 Hz and the rush of the exhaust (1-6 kHz) under gas. */
-const GROWL=4, PIPE=900, LIFT=.35, RUSH=.28, BOOM=4;
+const GROWL=4, PIPE=900, LIFT=.5, RUSH=.45, BOOM=8, DEEP=.8, LOUD=.5;
 class EcoBoost30 extends AudioWorkletProcessor{
   static get parameterDescriptors(){ return [
     {name:'rpm',defaultValue:650,minValue:60,maxValue:7000,automationRate:'k-rate'},
@@ -106,7 +106,7 @@ class EcoBoost30 extends AudioWorkletProcessor{
     const tf=2200+4200*boost, tw=2*Math.PI*tf/sr, wA=.006*boost*boost;
     const wf=2*Math.sin(Math.PI*Math.min(2200,600+700*boost)/sr), wAmp=.022*boost*(.3+.7*load);
     const bf=2*Math.sin(Math.PI*700/sr);
-    const st=this.st, rv=Math.max(0,Math.min(1,(rpm-1100)/1300)), gr=st*rv*(LIFT+(1-LIFT)*Math.pow(load,.8))*GROWL, base=1-st*.55*rv*load, over=st*rv*(1-Math.min(1,load*3))*.05, up=1+.1*st*rv*load;
+    const st=this.st, rv=Math.max(0,Math.min(1,(rpm-900)/1200)), gr=st*rv*(LIFT+(1-LIFT)*Math.pow(load,.8))*GROWL, base=1-st*.55*rv*load, over=st*rv*(1-Math.min(1,load*3))*.05, up=1+LOUD*st*rv;
     const rush=st*rv*(.55+.45*load)*RUSH, nA=1-Math.exp(-2*Math.PI*4000/sr), nB=1-Math.exp(-2*Math.PI*1100/sr);
     const res=f=>2*Math.sin(Math.PI*f/sr), b1=res(105), b2=res(160);
     const gD=Math.exp(-1/(.00022*sr)), gF=2*Math.sin(Math.PI*PIPE/sr), gH=1-Math.exp(-2*Math.PI*110/sr);
@@ -127,11 +127,12 @@ class EcoBoost30 extends AudioWorkletProcessor{
         for(const a of this.ap){ const d=a.b[a.i], v=g+d*.55; a.b[a.i]=v; g=d-v*.55; if(++a.i>=a.b.length) a.i=0; }                       // short echoes: the pulses run together
         const bx=this.sh*this.sa*BOOM; this.r1[0]+=b1*this.r1[1]; this.r1[1]+=b1*(bx-this.r1[0]-.16*this.r1[1]); this.r2[0]+=b2*this.r2[1]; this.r2[1]+=b2*(bx*.6-this.r2[0]-.16*this.r2[1]);
         this.na+=(rush-this.na)*.001; this.nl+=nA*(nzz-this.nl); this.nh+=nB*(this.nl-this.nh);
-        s+=g+Math.tanh(this.r1[1]+this.r2[1])*.3+(this.nl-this.nh)*this.na+Math.sin(this.ph*2*6.283185307)*this.ol; }
+        s+=g+Math.tanh(this.r1[1]+this.r2[1])*DEEP+(this.nl-this.nh)*this.na+Math.sin(this.ph*2*6.283185307)*this.ol; }
       if(this.bov>0){ const flutter=.6+.4*Math.sin(i*2*Math.PI*24/sr+this.bov*40);
         this.bl+=bf*this.bb; const bh=(this.rnd()-.5)-this.bl-.8*this.bb; this.bb+=bf*bh;
         s+=this.bb*.06*this.bov*flutter; this.bov*=.99985; if(this.bov<.02) this.bov=0; }
-      L[i]=(Math.tanh(mixL*lvl*1.7)*base+s)*gain*up; if(R!==L) R[i]=(Math.tanh(mixR*lvl*1.7)*base+s)*gain*up;
+      const oL=(Math.tanh(mixL*lvl*1.7)*base+s)*gain*up, oR=(Math.tanh(mixR*lvl*1.7)*base+s)*gain*up;
+      L[i]=st?Math.tanh(oL):oL; if(R!==L) R[i]=st?Math.tanh(oR):oR;                          // loud, but it never crackles
     }
     return true;
   }
