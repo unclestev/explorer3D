@@ -545,10 +545,10 @@ function gondolas(K,S,P,R,vA,vB,o){ let n=0; const w=o.w||1.2, aisle=o.aisle||2;
     for(let v=vA;v<=vB;v+=P.c){ const ok=v+P.c<=vB&&P.free(u-.6,v,u+w+.6,v+P.c,.5); if(ok&&run==null) run=v; if(run!=null&&(!ok||v-run>=12)){ flush(v); if(ok) v+=2; } } flush(vB); }
   return n; }
 /* A round black trash can, as in his photo (2026-12-27): a plain drum, a domed lid with a round opening in the top, a rivet on the side. r .26 m, .9 m tall. */
-function trashCan(K,S,u,v){ const bm=K.mat(0x1b1c1e,0x050505), lm=K.mat(0x232427,0x060606), hole=K.mat(0x020202,0x000000), sc=K.mat(0x3a3b3e,0x0a0a0a);
-  K.cyl(bm,u,v,.44,.27,.88); K.cyl(lm,u,v,.03,.28,.06); K.cyl(sc,u,v,.1,.272,.1);                            /* the drum, its base band and the scuffed foot */
-  for(let k=0;k<12;k++){ const t=k/12, r=.29*Math.cos(t*1.3); K.cyl(lm,u,v,.88+k*.01,Math.max(.1,r),.012); }   /* the lid is a dome: twelve thin discs, each smaller than the one below */
-  K.box(hole,u,v+.14,.96,.24,.06,.16); K.box(K.mat(0xaeb1b5,0x202224),u,v+.262,.68,.02,.03,.03); }   /* the opening on the lid's front, a rivet on the side */
+function trashCan(K,S,u,v){ const bm=K.mat(0x17181a,0x040404), lm=K.mat(0x1d1e20,0x050505), hole=K.mat(0x020202,0x000000), sc=K.mat(0x34353a,0x080808);
+  K.cyl(bm,u,v,.46,.3,.92); K.cyl(lm,u,v,.025,.305,.05); K.cyl(sc,u,v,.1,.302,.08); K.cyl(lm,u,v,.905,.322,.07);   /* his photo: matte black drum, a lower band, scuffs low down, a thick rim ring round the top */
+  for(let k=0;k<12;k++){ const t=k/12, r=.31*Math.cos(t*1.3); K.cyl(lm,u,v,.94+k*.011,Math.max(.1,r),.012); }   /* the lid is a dome: twelve thin discs, each smaller than the one below */
+  K.box(hole,u,v+.15,1.03,.26,.06,.17); K.box(K.mat(0xaeb1b5,0x202224),u,v+.302,.82,.022,.03,.03); K.box(K.mat(0x2b2c30,0x070708),u,v+.299,.5,.012,.8,.012); }   /* the opening on the lid, a rivet below the rim, the faint seam */
 /* A shopping cart: a blue frame, a wire basket (rails, no solid sides, so you see through it), a grey bumper at the front and a handle at the back, four small wheels. ax 0 = its length along u, 1 = along v; n of them nested in a row, each one 25 cm further in, as at a store door; only the first shows the whole basket. */
 function carts(K,P,u,v,ax,n){ const fm=K.mat(0x1d3d90,0x050a1c), gm=K.mat(0x7e8388,0x1c1e20), wm=K.mat(0x17181a,0x060606), L=.98, Wd=.58;
   const B=(x,z,y,sx,sy,sz,m)=>K.box(m||fm,ax?u+z:u+x,ax?v+x:v+z,y,ax?sz:sx,sy,ax?sx:sz);
