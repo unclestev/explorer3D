@@ -114,7 +114,7 @@ const PIECE={
 
 /* ---------- the plan ---------- null = no room for a register: the plain layout stands. big = a supermarket or a store its size: checkout
    lanes across the front instead of a register at the wall (G.big says whether they fitted) */
-function plan(P,R,L,HC,prof,big){ if(P.u1-P.u0<4.4||P.D<5.5) return null; const F=KT.start(), mk=(a0,b0,a1,b1,s)=>P.mark(Math.max(P.u0,a0),Math.max(P.v0,b0),Math.min(P.u1,a1),Math.min(P.v1,b1),s), BR=L.brand||null;
+function plan(P,R,L,HC,prof,big,K0){ if(P.u1-P.u0<4.4||P.D<5.5) return null; const F=KT.start(), mk=(a0,b0,a1,b1,s)=>P.mark(Math.max(P.u0,a0),Math.max(P.v0,b0),Math.min(P.u1,a1),Math.min(P.v1,b1),s), BR=L.brand||null;
   const acc=BR?BR.main:KT.pick([0xb8322a,0x2a5a9a,0x2f7a4a,0xd8782a],R), col=KT.pick([0xe8e4da,0x6a6e74,0xb08a62],R), top=KT.pick([0x35332f,0xe8e3d8,0x8f8a82],R), wood=KT.pick([0x8a5a38,0xa9754a,0x6b452b,0xc49a6a],R), wide=P.u1-P.u0, gas=prof.id==='gas';
   const has=k=>prof.menu.filter(m=>m.at===k), candy=has('candy').length>0;
   const G={prof,pal:BR?[BR.main,BR.acc]:null,apron:prof.noApron?null:acc,hat:null,cv:1e9,a:0,b:0,F,seats:[],st:{},takes:[],staff:[],solo:true,lineMax:3,acc,shirt:acc,wood}, none=()=>{};
@@ -140,8 +140,8 @@ function plan(P,R,L,HC,prof,big){ if(P.u1-P.u0<4.4||P.D<5.5) return null; const 
   if(gas){ stand('coffee',2.6,.66,m,p=>PIECE.coffee(p,2.56,col,top,acc))||stand('coffee',1.9,.66,m,p=>PIECE.coffee(p,1.86,col,top,acc));
     if(FP) stand('fountain',1.36,.66,m+1,p=>FP.fountain(p,acc,top)); stand('grill',1.2,.66,m-1,p=>PIECE.grill(p,1.16,col,top)); stand('slush',1.1,.64,m+2,p=>PIECE.slush(p,1.06,col,top)); stand('bakery',1.0,.76,m,p=>A.pastry(p,.96,0xa57a50)); }
   const D=has('case'); if(D.length){ const n=G.big?3:P.D>9?2:1; let k=0; for(let i=0;i<n;i++){ const pv=3+i*(G.big?6:2.6), f=l=>p=>PIECE.display(p,l,D.slice(i%D.length).concat(D.slice(0,i%D.length)),wood,acc,{glass:prof.glass}); if(stand('case',1.9,.48,pv,f(1.86))||stand('case',1.3,.48,pv,f(1.26))) k++; } G.cases=k; }
-  if(G.big){ const l=loc(q,-(w/2+.42),.6); A.bin(F.at(l[0],l[1],0,q.turn+Math.PI),0x6a6e74); P.block(l[0]-.23,l[1]-.23,l[0]+.23,l[1]+.23); const s=loc(q,-(w/2+.42),1.4); G.bin=[s[0],s[1],l[0],l[1]]; }
-  else { const s=wallStand(P,F,P.D+.6,mk,.5,.5,1.2,p=>A.bin(p,0x6a6e74)); if(s) G.bin=[s.u+(s.s==='l'?.62:-.62),s.v,s.u,s.v]; }
+  if(G.big){ const l=loc(q,-(w/2+.42),.6); if(K0&&K0.dyn&&window.BINCAN) K0.dyn(l[0],l[1],gr=>BINCAN.make(gr,K0,l[0],l[1])); else A.bin(F.at(l[0],l[1],0,q.turn+Math.PI),0x6a6e74); P.block(l[0]-.23,l[1]-.23,l[0]+.23,l[1]+.23); const s=loc(q,-(w/2+.42),1.4); G.bin=[s[0],s[1],l[0],l[1]]; }
+  else { const cn=!!(K0&&K0.dyn&&window.BINCAN), s=wallStand(P,F,P.D+.6,mk,.5,.5,1.2,p=>{ if(!cn) A.bin(p,0x6a6e74); }); if(s&&cn) K0.dyn(s.u,s.v,gr=>BINCAN.make(gr,K0,s.u,s.v)); if(s) G.bin=[s.u+(s.s==='l'?.62:-.62),s.v,s.u,s.v]; }
   P.snug=P.c>.4?.4:.27;   /* the coolers and shelves that follow may stand against a wall that runs a little askew */
   P.shop=G; return G; }
 

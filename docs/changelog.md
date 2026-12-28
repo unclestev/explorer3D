@@ -4,6 +4,9 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-28 — The new domed can now stands in every shop that has a bin: cafés and ice cream (shopfit.js), fast food (shopfast.js), and the big stores and shops that sell from shelves (shopshelf.js, via interiors.js `sells`), instead of the old box-shaped bins. Falls back to the old box if bincan.js did not load. Local only until "push".
+
+
 - 2026-12-28 — Trash can (his new photo): the dome's door now rests swung in, so the dome shows a tall arched opening with the dark inside, as in the photo; the ridge round it is thinner. bincan.js v55 (steel rivet, shelf at the foot of the opening; door in the same matte plastic as the dome; the opening is a real hole cut in the dome with solid cheeks, a moulded lip and a recessed flat door, bigger like his product picture; the opening is narrower so solid dome "cheeks" stand on both sides of it like his marked photo; the ring has a broader shelf round the dome; rounder dome, ring only 4% wider than the body like the photo, smaller door; from his Rubbermaid product pictures: real size (about 39 cm across, 0.95 m tall, straight body), fuller dome, thinner ring, a wider flat door with side rails; door is back, shut at rest, swings in toward the inside of the can when you use it; body tapers narrower at the bottom like the photo; round arch, lighter plastic, pale liner floor). Local only until "push".
 
 
