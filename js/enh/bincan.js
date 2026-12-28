@@ -6,8 +6,8 @@ const LIST=[]; let on=false;
 const arch=(w,h,k,s)=>{ k=k==null?.04:k; s=s==null?.045:s; const S=new THREE.Shape(), x=w/2, t=h-s; S.moveTo(-x,0); S.lineTo(x,0); S.lineTo(x,t-k); S.quadraticCurveTo(x,t,x-k,t+s*.25); S.quadraticCurveTo(0,t+s*1.75,-x+k,t+s*.25); S.quadraticCurveTo(-x,t,-x,t-k); S.lineTo(-x,0); return S; };
 const grain=()=>{ if(grain.t) return grain.t; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.fillStyle='#8c8d8f'; x.fillRect(0,0,128,128); for(let i=0;i<1400;i++){ x.fillStyle=Math.random()<.5?'rgba(255,255,255,.16)':'rgba(0,0,0,.2)'; x.fillRect(Math.random()*128,Math.random()*128,1.5,1.5); } const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(4,4); return grain.t=t; };
 function make(g,K,u,v){
-  const tex=grain(), pl=(hex,emi)=>{ const m=new THREE.MeshLambertMaterial({color:hex,map:tex,emissive:emi}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
-  const body=pl(0x3c3d40,0x121213), dome=pl(0x505155,0x1a1a1c), rim=pl(0x4a4b4f,0x18181a), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
+  const tex=grain(), pl=(hex,emi)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:tex,emissive:emi,specular:0x2a2a2c,shininess:22}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
+  const fr=pl(0x56575c,0x1c1d1f), body=pl(0x3c3d40,0x121213), dome=pl(0x505155,0x1a1a1c), rim=pl(0x4a4b4f,0x18181a), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
   const R=.265, H=.9;
   g.add(M(new THREE.CylinderGeometry(R,R*1.01,H,32),body,0,H/2,0)); g.add(M(new THREE.CylinderGeometry(R*1.03,R*1.03,.03,32),rim,0,.015,0));
@@ -16,17 +16,29 @@ function make(g,K,u,v){
   g.add(M(new THREE.CylinderGeometry(.011,.011,.012,10),red,0,H+.002,R-.03));   /* the red button where the strap fixes at the rim */
   const lid=new THREE.Group(); lid.position.set(0,H,R-.01); g.add(lid);   /* hinge: the back top of the drum */
   const L=new THREE.Group(); L.position.set(0,0,-(R-.01)); lid.add(L);
-  const BH=.085, RR=R*1.045; L.add(M(new THREE.CylinderGeometry(RR*.985,RR,BH,40),rim,0,BH/2,0)); L.add(M(new THREE.CylinderGeometry(RR*1.005,RR*1.005,.012,40),rim,0,BH-.006,0)); L.add(M(new THREE.CylinderGeometry(RR*.97,RR*.97,.012,40),rim,0,.004,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
-  const DR=R*1.035, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,.95,1); L.add(M(sp,dome,0,BH,0));
-  /* the flap: a wide arched frame, the dark opening, and the door hinged at its top edge; faces the front (-z) */
-  const th=.7, top=.8, W=new THREE.Group(); W.position.set(0,BH+DR*.95*Math.sin(top)+.012,-DR*Math.cos(top)*1.0); W.rotation.y=Math.PI; L.add(W);
-  const T=new THREE.Group(); T.rotation.x=-th; T.position.set(0,.045,.025); W.add(T);
-  const bend=(geo,yc)=>{ const q=geo.attributes.position; for(let i=0;i<q.count;i++){ const x=q.getX(i), y=q.getY(i)+yc; q.setZ(i,q.getZ(i)-(x*x+y*y*.3)/(2*DR)); } geo.computeVertexNormals(); return geo; };   /* wrap the flat pieces round the dome, across and up; yc = where the piece's own y = 0 sits, from the middle of the frame */   /* wrap the flat pieces round the dome */
-  const fw=.37, fh=.27, as=arch(fw,fh,.05,.05); { } const hp=arch(.335,.23,.04,.045).getPoints(10).map(q=>new THREE.Vector2(q.x,q.y+.022)); as.holes.push(new THREE.Path(hp));
-  T.add(M(bend(new THREE.ExtrudeGeometry(as,{depth:.032,bevelEnabled:true,bevelThickness:.006,bevelSize:.005,bevelSegments:2}),-fh/2),rim,0,-fh,-.02));
-  T.add(M(bend(new THREE.ExtrudeGeometry(arch(.335,.23,.04,.045),{depth:.004,bevelEnabled:false}),-fh/2+.022),dark,0,-fh+.022,-.012));
-  const dm=dome.clone(); K.mats.push(dm); const P=new THREE.Group(); P.position.set(0,-.05,.004); T.add(P);   /* the hinge, near the top of the opening */
-  { const dmesh=M(bend(new THREE.ExtrudeGeometry(arch(.31,.218,.04,.045),{depth:.014,bevelEnabled:false}),-fh/2+.155),dm,0,-.2,.004); dmesh.renderOrder=6; P.add(dmesh); }   /* drawn last while it swings in, so it shows inside the opening */
+  const BH=.085, RR=R*1.045; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*.985,.008],[RR*1.002,.03],[RR*1.005,.055],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
+  const DR=R*1.035, DY=.95, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,DY,1); { const sm=M(sp,dome,0,BH,0); sm.visible=!window.NODOME; L.add(sm); }
+  /* flat pieces drawn as if on a wall, then laid onto the dome: x across, y up the surface from the band, z out of it (his photo: they follow the dome) */
+  const dm=dome.clone(); K.mats.push(dm);
+  /* cut every triangle into small ones first, or the flat faces would stay flat chords through the curved dome */
+  const fine=(geo,L)=>{ geo=geo.index?geo.toNonIndexed():geo; const P=geo.attributes.position.array, U=geo.attributes.uv?geo.attributes.uv.array:null, op=[], ou=[]; const V=(a,i)=>[a[i*3],a[i*3+1],a[i*3+2]];
+    const go=(p0,p1,p2,u0,u1,u2,dep)=>{ const e=[Math.hypot(p0[0]-p1[0],p0[1]-p1[1],p0[2]-p1[2]),Math.hypot(p1[0]-p2[0],p1[1]-p2[1],p1[2]-p2[2]),Math.hypot(p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2])]; if(dep>5||Math.max(e[0],e[1],e[2])<=L){ op.push(...p0,...p1,...p2); ou.push(...u0,...u1,...u2); return; }
+      const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2], mu=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2], a=m(p0,p1), b=m(p1,p2), d=m(p2,p0), au=mu(u0,u1), bu=mu(u1,u2), du=mu(u2,u0);
+      go(p0,a,d,u0,au,du,dep+1); go(a,p1,b,au,u1,bu,dep+1); go(d,b,p2,du,bu,u2,dep+1); go(a,b,d,au,bu,du,dep+1); };
+    for(let i=0;i+2<P.length/3;i+=3) go(V(P,i),V(P,i+1),V(P,i+2),U?[U[i*2],U[i*2+1]]:[0,0],U?[U[i*2+2],U[i*2+3]]:[0,0],U?[U[i*2+4],U[i*2+5]]:[0,0],0);
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(op,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(ou,2)); return g; };
+  const smoothN=geo=>{ const q=geo.attributes.position, n=new Float32Array(q.count*3), key=i=>Math.round(q.getX(i)*1e4)+','+Math.round(q.getY(i)*1e4)+','+Math.round(q.getZ(i)*1e4), acc=new Map(), A=new THREE.Vector3(), B=new THREE.Vector3(), N=new THREE.Vector3();
+    for(let i=0;i+2<q.count;i+=3){ A.set(q.getX(i+1)-q.getX(i),q.getY(i+1)-q.getY(i),q.getZ(i+1)-q.getZ(i)); B.set(q.getX(i+2)-q.getX(i),q.getY(i+2)-q.getY(i),q.getZ(i+2)-q.getZ(i)); N.crossVectors(A,B); for(let k=0;k<3;k++){ const kk=key(i+k); let s=acc.get(kk); if(!s) acc.set(kk,s=new THREE.Vector3()); s.add(N); } }
+    for(let i=0;i<q.count;i++){ const s=acc.get(key(i)).clone().normalize(); n[i*3]=s.x; n[i*3+1]=s.y; n[i*3+2]=s.z; } geo.setAttribute('normal',new THREE.BufferAttribute(n,3)); return geo; };   /* soft shading across the small triangles */
+  const wrap=(geo,z0,s0,smooth)=>{ geo=fine(geo,.025); geo.translate(0,0,z0); const q=geo.attributes.position; for(let i=0;i<q.count;i++){ const x=q.getX(i), s=q.getY(i)+(s0||0), d=q.getZ(i), e=Math.min(1.4,s/DR), rr=Math.sqrt(Math.max(0,DR*DR-x*x)); q.setXYZ(i,x,BH+DR*DY*Math.sin(e)+Math.sin(e)*d*DY,-(rr*Math.cos(e)+Math.cos(e)*d)); } for(let i=0;i+2<q.count;i+=3){ const x1=q.getX(i+1),y1=q.getY(i+1),z1=q.getZ(i+1); q.setXYZ(i+1,q.getX(i+2),q.getY(i+2),q.getZ(i+2)); q.setXYZ(i+2,x1,y1,z1); }   /* laying it on the dome mirrors it, so turn the triangles back */
+    geo.computeVertexNormals(); return smooth?smoothN(geo):geo; };
+  const fw=.35, fh=.27, hw=.305, hh=.235, gp=.012;
+  const as=arch(fw,fh,.06,.045), hp=arch(hw,hh,.05,.04).getPoints(10).map(q=>new THREE.Vector2(q.x,q.y+.016)); as.holes.push(new THREE.Path(hp));
+  L.add(M(wrap(new THREE.ExtrudeGeometry(as,{depth:.03,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2}),.004),fr,0,0,0));   /* the ridge round the door */
+  L.add(M(wrap(new THREE.ExtrudeGeometry(arch(hw,hh,.05,.04),{depth:.002,bevelEnabled:false}),.006,.016,1),dark,0,0,0));   /* the groove: dark behind the door */
+  const dw=hw-gp*2, dh=hh-gp*2, s0=.016+gp, P=new THREE.Group(), tt=Math.min(1.4,(s0+dh)/DR), pv=[BH+DR*DY*Math.sin(tt),-(DR*Math.cos(tt))];
+  const dgeo=wrap(new THREE.ExtrudeGeometry(arch(dw,dh,.045,.04),{depth:.012,bevelEnabled:false}),.01,s0,1); dgeo.translate(0,-pv[0],-pv[1]);   /* the door, hinged at its top edge */
+  P.position.set(0,pv[0],pv[1]); const dmesh=M(dgeo,dm,0,0,0); dmesh.renderOrder=6; dmesh.visible=!window.NODOOR; P.add(dmesh); L.add(P);   /* drawn last while it swings in, so it shows inside the opening */
   const e={g,lid,P,dm,u,v,a:0,b:0}; LIST.push(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
