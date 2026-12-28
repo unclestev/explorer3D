@@ -45,6 +45,10 @@ function make(g,K,u,v){
   const dw=hw-gp*2, dh=hh-gp*2, s0=.016+gp, P=new THREE.Group(), tt=Math.min(1.4,(s0+dh)/DR), pv=[BH+DR*DY*Math.sin(tt),-(DR*Math.cos(tt))*G(BH+DR*DY*Math.sin(tt))];
   const dgeo=wrap(new THREE.ExtrudeGeometry(arch(dw,dh,.045,.04),{depth:.012,bevelEnabled:false}),-.016,s0,1); dgeo.translate(0,-pv[0],-pv[1]);   /* the door, hinged at its top edge */
   P.position.set(0,pv[0],pv[1]); const dmesh=M(dgeo,dm,0,0,0); dmesh.renderOrder=6; dmesh.visible=!window.NODOOR; P.add(dmesh); L.add(P);   /* drawn last while it swings in, so it shows inside the opening */
+  /* more details from his product pictures: the seam groove under the ring, the little steel rivet below it on the right, and the shelf at the foot of the opening */
+  { const gr=M(new THREE.TorusGeometry(R*.998,.0016,6,60),dark,0,H-.036,0); gr.rotation.x=Math.PI/2; g.add(gr);
+    const rv=M(new THREE.CylinderGeometry(.0045,.0045,.004,12),K.mat(0xb8bcc0,0x303234),Math.sin(.62)*(R+.001),H-.043,-Math.cos(.62)*(R+.001)); rv.rotation.x=Math.PI/2; rv.rotation.z=0; rv.lookAt(rv.position.x*2,rv.position.y,rv.position.z*2); rv.rotateX(Math.PI/2); lid.visible=lid.visible; g.add(rv);
+    const sh=M(new THREE.BoxGeometry(HW-.1,.008,.06),dome,0,BH+.013,-(DR*.94-.01)); sh.rotation.x=.14; L.add(sh); }
   const lr=M(new THREE.CylinderGeometry(.027,.027,.024,16),red,0,.16,R-.07); L.add(lr);
   { const liner=K.mat(0x040405,0x000000); liner.side=THREE.DoubleSide; const ls=new THREE.SphereGeometry(DR*.982,32,14,0,Math.PI*2,0,Math.PI/2); ls.scale(1,DY,1); GS(ls,BH+.002); L.add(M(ls,liner,0,BH+.002,0));   /* matte black inside, like his reference */
     const lg=K.mat(0x121213,0x020202); lg.side=THREE.DoubleSide; const fl2=K.mat(0x5d6063,0x181a1b); const bagf=M(new THREE.CircleGeometry(R*.9,36),fl2,0,.05,0); bagf.rotation.x=-Math.PI/2; L.add(bagf); const led=M(new THREE.RingGeometry(R*.87,R*.965,40),lg,0,.034,0); led.rotation.x=-Math.PI/2; L.add(led);   /* the ledge round the inside of the lid */
