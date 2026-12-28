@@ -42,15 +42,15 @@ function make(g,K,u,v){
   const dw=hw-gp*2, dh=hh-gp*2, s0=.016+gp, P=new THREE.Group(), tt=Math.min(1.4,(s0+dh)/DR), pv=[BH+DR*DY*Math.sin(tt),-(DR*Math.cos(tt))];
   const dgeo=wrap(new THREE.ExtrudeGeometry(arch(dw,dh,.045,.04),{depth:.012,bevelEnabled:false}),.01,s0,1); dgeo.translate(0,-pv[0],-pv[1]);   /* the door, hinged at its top edge */
   P.position.set(0,pv[0],pv[1]); const dmesh=M(dgeo,dm,0,0,0); dmesh.renderOrder=6; dmesh.visible=!window.NODOOR; P.add(dmesh); L.add(P);   /* drawn last while it swings in, so it shows inside the opening */
-  const lr=M(new THREE.CylinderGeometry(.027,.027,.024,16),red,0,.2,R-.07); L.add(lr);
+  const lr=M(new THREE.CylinderGeometry(.027,.027,.024,16),red,0,.16,R-.07); L.add(lr);
   { const liner=K.mat(0x040405,0x000000); liner.side=THREE.DoubleSide; const ls=new THREE.SphereGeometry(DR*.982,32,14,0,Math.PI*2,0,Math.PI/2); ls.scale(1,DY,1); L.add(M(ls,liner,0,BH+.002,0));   /* matte black inside, like his reference */
     const lg=K.mat(0x121213,0x020202); lg.side=THREE.DoubleSide; const led=M(new THREE.RingGeometry(R*.87,R*.965,40),lg,0,.034,0); led.rotation.x=-Math.PI/2; L.add(led);   /* the ledge round the inside of the lid */
     for(let i=0;i<16;i++){ const th=(i-7.5)*.34+Math.PI*.0, rr=R*.9; const bb=M(new THREE.BoxGeometry(.008,.05,.03),lg,Math.sin(th)*rr,.06,Math.cos(th)*rr); bb.rotation.y=th; if(Math.abs(th)<2.6) L.add(bb); } }   /* short ribs standing on the ledge */
   /* the pocket behind the door, seen from under the lid: dark walls and a shelf, as in his reference */
   { const dk=K.mat(0x070708,0x000000), sh=K.mat(0x0c0c0d,0x020202); dk.side=sh.side=THREE.DoubleSide; const bx=(w,h,d,m,x,y,z)=>L.add(M(new THREE.BoxGeometry(w,h,d),m,x,y,z));
-    bx(.27,.13,.008,dk,0,.145,-.12); bx(.008,.13,.08,dk,-.135,.145,-.16); bx(.008,.13,.08,dk,.135,.145,-.16); bx(.27,.008,.08,dk,0,.205,-.16); bx(.27,.012,.09,sh,0,.078,-.17);
+    bx(.26,.1,.008,dk,0,.13,-.12); bx(.008,.1,.08,dk,-.13,.13,-.16); bx(.008,.1,.08,dk,.13,.13,-.16); bx(.26,.008,.08,dk,0,.18,-.16); bx(.26,.012,.09,sh,0,.078,-.17);
     const fl=M(new THREE.RingGeometry(R*.9,R*.99,36),dark,0,.004,0); fl.rotation.x=Math.PI/2; L.add(fl); }   /* and the inner step round the lid's mouth */   /* the red point under the lid, where the strap fixes */
-  const st=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st); const st2=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st2); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.2,-.06);
+  const st=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st); const st2=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st2); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.16,-.06);
   const e={g,lid,P,dm,u,v,a:0,b:0,off:0,st,st2,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
