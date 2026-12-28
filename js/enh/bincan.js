@@ -12,7 +12,7 @@ function make(g,K,u,v){
   const tex=grain(), ft=fineT(), pl=(hex,emi,smooth)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:smooth?ft:tex,emissive:emi,specular:smooth?0x141415:0x2a2a2c,shininess:smooth?24:22,side:THREE.DoubleSide}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
   const fr=pl(0x3c3d3c,0x161716), body=pl(0x2e2f2e,0x0f100f,1), dome=pl(0x333433,0x111211,1), rim=pl(0x333433,0x121312,1), dark=K.mat(0x050506,0x000000), red=K.mat(0xd22a2a,0x300808), strapm=K.mat(0x0b0b0c,0x020202); dark.side=THREE.DoubleSide;
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
-  const R=.25, H=.665;
+  const R=.25, H=.695;
   { const pf=[[.86,0],[.97,.008],[1,.024],[.998,.07],[.99,H*.3],[.98,H*.62],[.965,H]]; g.add(M(new THREE.LatheGeometry(pf.map(q=>new THREE.Vector2(q[0]*R,q[1])),40),body,0,0,0)); }   /* body outline traced from his photo: tapers toward a rounded base */
   { const tr=M(new THREE.TorusGeometry(R-.004,.014,8,40),rim,0,H,0); tr.rotation.x=Math.PI/2; g.add(tr); }   /* the open drum's smooth rim */
   g.add(M(new THREE.CylinderGeometry(.027,.027,.024,16),red,0,H+.005,R-.03));   /* the red button where the strap fixes at the rim */
@@ -20,7 +20,7 @@ function make(g,K,u,v){
   const lid=new THREE.Group(); lid.position.set(0,H,R-.01); g.add(lid);   /* hinge: the back top of the drum */
   const L=new THREE.Group(); L.position.set(0,0,-(R-.01)); lid.add(L);
   const BH=.09, RR=R*1.03; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*1.06,.005],[RR*1.07,.027],[RR*1.03,.049],[RR*1.015,.078],[RR*.99,.105],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
-  const DR=R*1.035, DY=1.12, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,DY,1); { const sm=M(sp,dome,0,BH,0); sm.visible=!window.NODOME; L.add(sm); }
+  const DR=R*1.035, DY=1.22, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,DY,1); { const sm=M(sp,dome,0,BH,0); sm.visible=!window.NODOME; L.add(sm); }
   /* flat pieces drawn as if on a wall, then laid onto the dome: x across, y up the surface from the band, z out of it (his photo: they follow the dome) */
   const dm=pl(0x3a3b3a,0x151615); 
   /* cut every triangle into small ones first, or the flat faces would stay flat chords through the curved dome */
