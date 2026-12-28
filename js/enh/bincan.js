@@ -19,7 +19,7 @@ function make(g,K,u,v){
   { const dv=M(new THREE.BoxGeometry(.012,.34,.03),dark,0,H-.18,R-.03); g.add(dv); }   /* the rib down the inside of the drum */
   const lid=new THREE.Group(); lid.position.set(0,H,R-.01); g.add(lid);   /* hinge: the back top of the drum */
   const L=new THREE.Group(); L.position.set(0,0,-(R-.01)); lid.add(L);
-  const BH=.066, RR=R*1.03; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*1.06,.004],[RR*1.07,.02],[RR*1.03,.036],[RR*1.015,.058],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
+  const BH=.09, RR=R*1.03; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*1.06,.005],[RR*1.07,.027],[RR*1.03,.049],[RR*1.015,.078],[RR*.99,.105],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
   const DR=R*1.035, DY=1.12, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,DY,1); { const sm=M(sp,dome,0,BH,0); sm.visible=!window.NODOME; L.add(sm); }
   /* flat pieces drawn as if on a wall, then laid onto the dome: x across, y up the surface from the band, z out of it (his photo: they follow the dome) */
   const dm=pl(0x3a3b3a,0x151615); 
