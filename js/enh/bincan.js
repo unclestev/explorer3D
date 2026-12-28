@@ -46,7 +46,7 @@ function start(){ if(on) return; on=true; let last=performance.now();
 function shown(o){ while(o){ if(o.visible===false) return false; if(o.isScene) return true; o=o.parent; } return false; }
 function tick(dt){ if(window.BINCAN&&BINCAN.hold) return; const C=window.CARRY, SS=window.SHOPSEAT, st=C&&C.state, put=st&&st.put>0, tray=put&&C&&C.tray&&C.tray();
   for(const e of LIST){ if(!shown(e.g)){ continue; } const near=put&&SS&&SS.near&&SS.near(e.u,e.v,1.7);
-    const ta=near&&!tray?.6:0, tb=near&&tray?1.95:0;
+    const ta=near&&!tray?.38:0, tb=near&&tray?1.95:0;
     e.a=smooth(e.a,ta,dt,near?14:6); e.b=smooth(e.b,tb,dt,near?6:3); e.P.rotation.x=e.a; e.lid.rotation.x=e.b; e.dm.depthTest=e.a<.05; } }
 window.BINCAN={make,list:LIST,open:(i,a,b)=>{ const e=LIST[i]; if(e){ e.a=a; e.b=b; e.P.rotation.x=a; e.lid.rotation.x=b; e.dm.depthTest=a<.05; } }};
 })();
