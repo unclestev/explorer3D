@@ -7,10 +7,10 @@ const arch=(w,h,k,s)=>{ k=k==null?.04:k; s=s==null?.045:s; const S=new THREE.Sha
 const grain=()=>{ if(grain.t) return grain.t; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.fillStyle='#8c8d8f'; x.fillRect(0,0,128,128); for(let i=0;i<2600;i++){ x.fillStyle=Math.random()<.5?"rgba(255,255,255,.3)":"rgba(0,0,0,.34)"; x.fillRect(Math.random()*128,Math.random()*128,2,2); } const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(4,4); return grain.t=t; };
 function make(g,K,u,v){
   const tex=grain(), pl=(hex,emi,smooth)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:smooth?null:tex,emissive:emi,specular:0x2a2a2c,shininess:22}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
-  const fr=pl(0x3a3b3e,0x131415), body=pl(0x2c2d2f,0x0c0c0d,1), dome=pl(0x35363a,0x101112,1), rim=pl(0x36373a,0x111112,1), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
+  const fr=pl(0x363736,0x121312), body=pl(0x2b2c2b,0x0b0c0b,1), dome=pl(0x323332,0x0f100f,1), rim=pl(0x343534,0x101110,1), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
   const R=.265, H=.9;
-  g.add(M(new THREE.CylinderGeometry(R,R*1.01,H,32),body,0,H/2,0)); g.add(M(new THREE.CylinderGeometry(R*1.03,R*1.03,.03,32),rim,0,.015,0));
+  g.add(M(new THREE.CylinderGeometry(R,R*1.01,H,32),body,0,H/2,0));
   g.add(M(new THREE.CylinderGeometry(R-.012,R-.012,.02,32),dark,0,H-.01,0));   /* the dark inside, seen with the lid up */
   const cuff=M(new THREE.TorusGeometry(R-.03,.012,6,32),bagm,0,H-.03,0); cuff.rotation.x=Math.PI/2; g.add(cuff);
   g.add(M(new THREE.CylinderGeometry(.011,.011,.012,10),red,0,H+.002,R-.03));   /* the red button where the strap fixes at the rim */
@@ -19,7 +19,7 @@ function make(g,K,u,v){
   const BH=.085, RR=R*1.045; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*.985,.008],[RR*1.002,.03],[RR*1.005,.055],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
   const DR=R*1.035, DY=1.06, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,DY,1); { const sm=M(sp,dome,0,BH,0); sm.visible=!window.NODOME; L.add(sm); }
   /* flat pieces drawn as if on a wall, then laid onto the dome: x across, y up the surface from the band, z out of it (his photo: they follow the dome) */
-  const dm=pl(0x35363a,0x101112); 
+  const dm=pl(0x323332,0x0f100f); 
   /* cut every triangle into small ones first, or the flat faces would stay flat chords through the curved dome */
   const fine=(geo,L)=>{ geo=geo.index?geo.toNonIndexed():geo; const P=geo.attributes.position.array, U=geo.attributes.uv?geo.attributes.uv.array:null, op=[], ou=[]; const V=(a,i)=>[a[i*3],a[i*3+1],a[i*3+2]];
     const go=(p0,p1,p2,u0,u1,u2,dep)=>{ const e=[Math.hypot(p0[0]-p1[0],p0[1]-p1[1],p0[2]-p1[2]),Math.hypot(p1[0]-p2[0],p1[1]-p2[1],p1[2]-p2[2]),Math.hypot(p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2])]; if(dep>5||Math.max(e[0],e[1],e[2])<=L){ op.push(...p0,...p1,...p2); ou.push(...u0,...u1,...u2); return; }
