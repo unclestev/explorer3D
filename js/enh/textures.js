@@ -52,8 +52,8 @@ function makeTextures(){
     speckle(x,s,r,w,520,['#55595e','#70747a','#4a4e53','#7c8085'],.4,1.2,.6);
     speckle(x,s,r,w,3,['#3d4046'],4,9,.22);                                                    // oil stains
   });
-  tex('tx-lot',128,22,(x,s,r,w)=>{ x.fillStyle='#434548'; x.fillRect(0,0,s,s);              // paved lots when ⚙️ Asphalt roads is on: the service-road colour + the road grain, so a lot reads as the same surface as the street
-    speckle(x,s,r,w,520,['#5a5d62','#7d8085','#4c4f54','#8a8d91'],.4,1,.2); speckle(x,s,r,w,3,['#50535a'],4,9,.08); });
+  tex('tx-lot',128,22,(x,s,r,w)=>{ x.fillStyle='#6a6c6f'; x.fillRect(0,0,s,s);              // paved lots when ⚙️ Asphalt roads is on: the service-road colour + the road grain, so a lot reads as the same surface as the street
+    speckle(x,s,r,w,520,['#5a5d62','#8d8f93','#4c4f54','#a6a8ab'],.6,1.5,.6); speckle(x,s,r,w,3,['#50535a'],4,9,.08); });
   tex('tx-pitch',128,17,(x,s,r,w)=>{ for(let i=0;i<4;i++){ x.fillStyle=i%2?'#62a53f':'#82c25a'; x.fillRect(0,i*s/4,s,s/4); }
     blades(x,s,r,w,200,['#5f9c3d','#95cb6d'],3); });
   tex('tx-cemetery',128,18,(x,s,r,w)=>{ x.fillStyle='#93bd66'; x.fillRect(0,0,s,s); blades(x,s,r,w,220,['#7fac55','#a8cf7c'],3.5);
@@ -160,7 +160,8 @@ function colourBuildings(){
   for(const id of ['building-3d','rebuilt-3d']) safe('bcolour',()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-extrusion-color',col); });
 }
 
-function setVisible(saver){ for(const id of TXLAYERS) if(HEAVY(id)) safe('tx-vis',()=>{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',saver?'none':'visible'); }); }
+const STONY=/^tx-asph-road_(minor|secondary_tertiary|trunk_primary)$/;   /* the streets keep their stones on Graphics Low too, or a phone never shows them (owner 2026-12-28) */
+function setVisible(saver){ for(const id of TXLAYERS) if(HEAVY(id)) safe('tx-vis',()=>{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',saver&&!STONY.test(id)?'none':'visible'); }); }
 const prev=window.onPowerChange;
 window.onPowerChange=(on)=>{ if(prev) prev(on); setVisible(on); };
 
@@ -169,7 +170,7 @@ window.TXLOT={name:lotImg, apply(){ const img=lotImg();
   safe('lot-landuse',()=>{ if(map.getLayer('tx-landuse')) map.setPaintProperty('tx-landuse','fill-pattern',LANDUSE()); });
   for(const id of ['pk-stalls','pk-padtx']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-pattern',img); });
   const on=img!=='tx-parking';
-  for(const id of ['pk-base','pk-pad']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-color',on?'#434548':'#5f6368'); });
+  for(const id of ['pk-base','pk-pad']) safe('lot-'+id,()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'fill-color',on?'#6a6c6f':'#5f6368'); });
   const lane=map.getLayer('road_service_track_casing')&&map.getPaintProperty('road_service_track_casing','line-color'), c=on?'#a8a79f':typeof lane==='string'?lane:'#b9bcc0';   /* as a lane's own curb: they run on into each other */
   for(const id of ['pk-curb','pk-gcurb']) safe('lot-curb',()=>{ if(map.getLayer(id)) map.setPaintProperty(id,'line-color',c); }); }};
 

@@ -52,3 +52,7 @@ test('curbs are a real width, and the gutter fits inside them',()=>{ const src=r
   for(const [id,edge] of [['road_minor_casing',.45],['road_secondary_tertiary_casing',.45],['road_service_track_casing',.15],['road_link_casing',.15],['road_motorway_casing',.7],['bridge_street_casing',.7]]) A.strictEqual(w.EDGE_W(id)/2,edge,id);
   const wide=id=>w.ROAD_W.find(([re])=>re.test(id))[1], g=layers.find(l=>l.id==='rw-gutter').paint['line-width'];      // ['match',class,[..],w,[..],w,w]
   for(const [id,at] of [['road_secondary_tertiary',3],['road_trunk_primary',5],['road_minor',6]]) A.ok(Math.abs(g[at]-wide(id)-.6)<1e-9,id); });
+
+test('gray roads with stones: streets, lots and corners share one gray, and phones on Graphics Low see the stones too (2026-12-28)',()=>{ const gray='#6a6c6f', rgb=[1,3,5].map(i=>parseInt(gray.substr(i,2),16));
+  for(const f of ['roadside','textures','corners']) A.ok(read('js/enh/'+f+'.js').includes("'"+gray+"'"),f); const w=read('js/enh/roadwear.js'); rgb.forEach((v,i)=>A.ok(w.includes(['o[j]=','o[j+1]=','o[j+2]='][i]+v+'*(1-a)'),'lotPic '+v));
+  A.ok(/STONY=.*road_\(minor\|secondary_tertiary\|trunk_primary\)/.test(read('js/enh/textures.js'))); });
