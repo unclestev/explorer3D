@@ -21,11 +21,11 @@ function make(g,K,u,v){
   const th=.7, top=.8, W=new THREE.Group(); W.position.set(0,.07+DR*.92*Math.sin(top)+.012,-DR*Math.cos(top)*1.0); W.rotation.y=Math.PI; L.add(W);
   const T=new THREE.Group(); T.rotation.x=-th; T.position.set(0,.025,.03); W.add(T);
   const bend=geo=>{ const q=geo.attributes.position; for(let i=0;i<q.count;i++){ const x=q.getX(i); q.setZ(i,q.getZ(i)-x*x/(2*DR*1.0)); } geo.computeVertexNormals(); return geo; };   /* wrap the flat pieces round the dome */
-  const fw=.37, fh=.27, as=arch(fw,fh,.15), ho=new THREE.Path(); { const w=.28,h=.2,x=w/2,y0=.035; ho.moveTo(-x,y0); ho.lineTo(x,y0); ho.lineTo(x,y0+h-.12); ho.bezierCurveTo(x,y0+h-.02,x-.05,y0+h,x-.12,y0+h); ho.lineTo(-x+.12,y0+h); ho.bezierCurveTo(-x+.05,y0+h,-x,y0+h-.02,-x,y0+h-.12); ho.lineTo(-x,y0); } as.holes.push(ho);
-  T.add(M(bend(new THREE.ExtrudeGeometry(as,{depth:.05,bevelEnabled:true,bevelThickness:.01,bevelSize:.008,bevelSegments:3})),rim,0,-fh,-.02));
-  T.add(M(bend(new THREE.ExtrudeGeometry(arch(.28,.2,.12),{depth:.004,bevelEnabled:false})),dark,0,-fh+.035,-.012));
-  const P=new THREE.Group(); P.position.set(0,-.075,.004); T.add(P);   /* the hinge, near the top of the opening */
-  P.add(M(bend(new THREE.ExtrudeGeometry(arch(.27,.19,.115),{depth:.014,bevelEnabled:false})),dome,0,-.185,.004));
+  const fw=.37, fh=.27, as=arch(fw,fh,.15), ho=new THREE.Path(); { const w=.335,h=.23,x=w/2,y0=.022; ho.moveTo(-x,y0); ho.lineTo(x,y0); ho.lineTo(x,y0+h-.12); ho.bezierCurveTo(x,y0+h-.02,x-.05,y0+h,x-.12,y0+h); ho.lineTo(-x+.12,y0+h); ho.bezierCurveTo(-x+.05,y0+h,-x,y0+h-.02,-x,y0+h-.12); ho.lineTo(-x,y0); } as.holes.push(ho);
+  T.add(M(bend(new THREE.ExtrudeGeometry(as,{depth:.032,bevelEnabled:true,bevelThickness:.006,bevelSize:.005,bevelSegments:2})),rim,0,-fh,-.02));
+  T.add(M(bend(new THREE.ExtrudeGeometry(arch(.335,.23,.13),{depth:.004,bevelEnabled:false})),dark,0,-fh+.022,-.012));
+  const P=new THREE.Group(); P.position.set(0,-.05,.004); T.add(P);   /* the hinge, near the top of the opening */
+  P.add(M(bend(new THREE.ExtrudeGeometry(arch(.325,.222,.125),{depth:.014,bevelEnabled:false})),dome,0,-.2,.004));
   const e={g,lid,P,u,v,a:0,b:0}; LIST.push(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
