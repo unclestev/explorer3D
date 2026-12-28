@@ -39,5 +39,5 @@ const act=()=>sitting()?X.mw.k<1?true:next()?eat():up()||true:X.me&&(binOf(X)?CA
 function left(){ if(X&&CARRY.tray()){ CARRY.tray(false); CARRY.litter(true); toast(CARRY.list.length?'You left the tray. Your food comes along.':'You left the tray.',2200); } }
 function close(){ if(!X) return; const w=X.mw, W=WALK.state; if(w.seat){ w.seat.by=null; w.seat=null; W.sitY=0; W.sit=null; W.posed=true; } CARRY.table(false); CARRY.at(null); CARRY.tray(false); kill(w.table); B.use(null); X=G=null; }
 K.flows.seat={open,sitting,mine,near,act,left,close};
-window.SHOPSEAT={sitting,bin:binOf,where,sit:()=>!!X&&sit(),eat:it=>eat(it),up:()=>sitting()&&up()};
+window.SHOPSEAT={sitting,bin:binOf,near:(u,v,r)=>!!(X&&X.me&&hyp(X.me.u-u,X.me.v-v)<r),where,sit:()=>!!X&&sit(),eat:it=>eat(it),up:()=>sitting()&&up()};
 })();

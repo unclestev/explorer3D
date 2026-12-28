@@ -276,6 +276,7 @@ function Kit(P,R){
   K.garm=(m,u,v,y,su,sy,sv,turn,col)=>add('garm',m,u,v,y,su,sy,sv,turn,col);   /* a garment on a hanger, facing v */
   /* a bucket's bunch at (u, v), its middle at y */ K.posy=(m,u,v,y,r,h,col)=>{ add('posy',m,u,v,y,r*2,h,r*2,(u*7+v*3)%6,col); add('cyl',m,u,v,y-h*.42,r*1.3,h*.35,r*1.3,0,0x4f7a3c); };
   K.cyl=(m,u,v,y,r,h,col)=>add('cyl',m,u,v,y,r*2,h,r*2,0,col);
+  const dyn=[]; K.dyn=(u,v,fn)=>dyn.push({u,v,fn});   /* a piece with parts that move: it gets its own group, placed and turned like the instanced ones */
   /* a piece of wall in the room's own wall material (its texture runs in metres, like the outer walls, so a wainscot lines up):
      both faces of a wall t thick along v = const from u0 to u1, y0 to y1, and the end caps */
   const WP=[], WU=[];
@@ -296,6 +297,7 @@ function Kit(P,R){
       L.a.forEach((e,i)=>{ const xy=P.xy(e[0],e[1]); Pv.set(xy[0],e[2],-xy[1]); S.set(e[3],e[4],e[5]); Q.copy(q0); if(e[6]) Q.multiply(new THREE.Quaternion().setFromAxisAngle(Y,e[6])); if(e[8]) Q.multiply(new THREE.Quaternion().setFromAxisAngle(XA,e[8])); M.compose(Pv,Q,S); im.setMatrixAt(i,M);
         if(hasC){ Cc.setHex(e[7]==null?0xffffff:e[7]); im.setColorAt(i,Cc); } });
       im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.frustumCulled=false; im.renderOrder=1; g.add(im); K.ims.push(im); n++; }
+    for(const d of dyn){ const xy=P.xy(d.u,d.v), gr=new THREE.Group(); gr.position.set(xy[0],0,-xy[1]); gr.rotation.y=yaw; g.add(gr); try{ d.fn(gr); }catch(e){} }
     if(window.GOODS){ const at=o=>{ const xy=P.xy(o.u,o.v); return Object.assign({},o,{x:xy[0],z:-xy[1],t:yaw+(o.t||0)}); }; K.shared=GOODS.mesh(g,bays.map(at)); if(hang.length){ const nos=[...new Set(hang.map(o=>o.no))].filter(n=>n!=null).sort((x,y)=>x-y); for(const o of hang) if(o.no!=null) o.no=nos.indexOf(o.no)+1; const m=GOODS.signs(g,hang.map(at),K.signHex||'#2f5a4a'); if(m) K.mats.push(m); } }
     if(window.FINISH&&FINISH.rich()&&!K.noShade){ const im=FINISH.shadows(P.obs.filter(o=>o.h[0]>.12&&o.h[1]>.03).map(o=>{ const xy=P.xy(o.c[0],o.c[1]); return new THREE.Matrix4().compose(new THREE.Vector3(xy[0],.026,-xy[1]),new THREE.Quaternion().setFromAxisAngle(Y,yaw+o.a),new THREE.Vector3(o.h[0]*2+.44,1,o.h[1]*2+.44)); })); if(im){ g.add(im); K.ims.push(im); } }
     return n; };
@@ -544,6 +546,27 @@ function gondolas(K,S,P,R,vA,vB,o){ let n=0; const w=o.w||1.2, aisle=o.aisle||2;
     let run=null, hung=false; const flush=v1=>{ if(run!=null&&v1-run>=2.4){ gondola(K,S,R,u+w/2,run,v1,o.h,o.pal,w,aisle); if(o.put) o.put(u,w,run,v1); if(o.sign&&!hung){ hung=true; o.sign(u+w+aisle/2,run); } P.mark(u,run-.3,u+w,v1+.3,2); P.block(u,run-.3,u+w,v1+.3); n++; } run=null; };
     for(let v=vA;v<=vB;v+=P.c){ const ok=v+P.c<=vB&&P.free(u-.6,v,u+w+.6,v+P.c,.5); if(ok&&run==null) run=v; if(run!=null&&(!ok||v-run>=12)){ flush(v); if(ok) v+=2; } } flush(vB); }
   return n; }
+/* A round black trash can, as in his photo (2026-12-27): a plain drum, a domed lid with a round opening in the top, a rivet on the side. r .26 m, .9 m tall. */
+function trashCan(K,S,u,v){ if(window.BINCAN&&K.dyn){ K.dyn(u,v,gr=>BINCAN.make(gr,K,u,v)); return; }   /* the domed push-door can with its moving flap and lid: js/enh/bincan.js */
+   const bm=K.mat(0x17181a,0x040404), lm=K.mat(0x1d1e20,0x050505), hole=K.mat(0x020202,0x000000), sc=K.mat(0x34353a,0x080808);
+  K.cyl(bm,u,v,.46,.3,.92); K.cyl(lm,u,v,.025,.305,.05); K.cyl(sc,u,v,.1,.302,.08); K.cyl(lm,u,v,.905,.322,.07);   /* his photo: matte black drum, a lower band, scuffs low down, a thick rim ring round the top */
+  for(let k=0;k<12;k++){ const t=k/12, r=.31*Math.cos(t*1.3); K.cyl(lm,u,v,.94+k*.011,Math.max(.1,r),.012); }   /* the lid is a dome: twelve thin discs, each smaller than the one below */
+  K.box(hole,u,v+.15,1.03,.26,.06,.17); K.box(K.mat(0xaeb1b5,0x202224),u,v+.302,.82,.022,.03,.03); K.box(K.mat(0x2b2c30,0x070708),u,v+.299,.5,.012,.8,.012); }   /* the opening on the lid, a rivet below the rim, the faint seam */
+/* A shopping cart: a blue frame, a wire basket (rails, no solid sides, so you see through it), a grey bumper at the front and a handle at the back, four small wheels. ax 0 = its length along u, 1 = along v; n of them nested in a row, each one 25 cm further in, as at a store door; only the first shows the whole basket. */
+function carts(K,P,u,v,ax,n){ const fm=K.mat(0x1d3d90,0x050a1c), gm=K.mat(0x7e8388,0x1c1e20), wm=K.mat(0x17181a,0x060606), L=.98, Wd=.58;
+  const B=(x,z,y,sx,sy,sz,m)=>K.box(m||fm,ax?u+z:u+x,ax?v+x:v+z,y,ax?sz:sx,sy,ax?sx:sz);
+  for(let i=0;i<n;i++){ const o=i*.26, y0=i*.012;
+    for(const s of [-1,1]){ B(o,s*Wd/2,.2+y0,L*1.1,.014,.014); for(const y of [.52,.62,.72,.82]) B(o,s*(Wd/2),y+y0,L*.94,.012,.012); B(o,s*(Wd/2),.94+y0,L*.96,.02,.02); for(let k=0;k<7;k++) B(o-L*.45+k*.15,s*(Wd/2),.73+y0,.012,.42,.012); }
+    for(let k=0;k<7;k++) B(o-L*.5+k*.17,0,.2+y0,.014,.014,Wd);   /* the lower tray */
+    for(let k=0;k<5;k++) B(o-L*.4+k*.2,0,.52+y0,.012,.012,Wd);                     /* the basket floor */
+    for(const y of [.62,.72,.82]) B(o+L*.47,0,y+y0,.012,.012,Wd); B(o+L*.47,0,.94+y0,.02,.02,Wd);
+    for(let k=0;k<5;k++) B(o+L*.47,-Wd/2+.06+k*(Wd-.12)/4,.73+y0,.012,.42,.012);
+    for(const y of [.64,.78,.9]) B(o-L*.47,0,y+y0,.012,.012,Wd); for(let k=0;k<5;k++) B(o-L*.47,-Wd/2+.06+k*(Wd-.12)/4,.77+y0,.012,.34,.012);   /* the back, where the child seat folds */
+    B(o-L*.53,0,1.06+y0,.03,.03,Wd+.02); for(const s of [-1,1]){ B(o-L*.5,s*(Wd/2-.01),1.0+y0,.03,.16,.03); }
+    for(const sx of [-1,1]) for(const sz of [-1,1]) B(o+sx*L*.47,sz*(Wd/2),.94+y0,.075,.06,.075,gm);   /* grey plastic corners on the rim */
+    B(o+L*.52,0,.2+y0,.05,.08,Wd-.06,gm); B(o+L*.52,0,.86+y0,.05,.1,Wd-.1,gm);
+    for(const sx of [-1,1]) for(const sz of [-1,1]) K.cyl(wm,ax?u+sz*(Wd/2-.06):u+o+sx*L*.42,ax?v+o+sx*L*.42:v+sz*(Wd/2-.06),.06+y0,.04,.08); }
+  const a=L/2+.1, b=(n-1)*.26+L/2+.1, w=Wd/2+.1; P.mark(ax?u-w:u-a,ax?v-a:v-w,ax?u+w:u+b,ax?v+b:v+w,2); P.block(ax?u-w:u-a,ax?v-a:v-w,ax?u+w:u+b,ax?v+b:v+w); }
 /* checkout lanes across the front: belt counter, register, a lane light */
 function checkouts(K,S,P,R,v,max){ let n=0;
   for(let u=P.u0+1;u+2.2<=P.u1-1&&n<max;u+=P.c){ if(!P.free(u,v,u+2.2,v+2.2)) continue;
@@ -656,6 +679,9 @@ function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand
   let n=gondolas(K,S,P,R,vA,P.D-2.6,{h,pal,w,aisle,fit:!!own,at:e=>{ bin.u=P.u0+e-aisle-w/2; },   /* count the aisles from where they really are */
     put:own&&((u,w,a,b)=>{ for(const s of [-1,1]){ const x=u+w/2+s*w/2; own.put(catOf(x+s*aisle/2),[x,a],[x,b],[x+s*.6,(a+b)/2]); } }),edge:small?1.6:2.4,max:dept?380:A>4000?(ty==='hardware'?60:90):60,
     sign:ty==='grocery'&&!small&&HC>3?(u,v)=>{ const y=sy; K.sign(u,v+.6,y,noOf(u)+1,catOf(u)); for(const s of [-.5,.5]) K.cyl(S.leg,u+s,v+.6,(HC+y+.31)/2,.008,HC-y-.31); }:null});
+  /* what he photographed at the front of a Meijer (2026-12-27): rows of blue carts nested at the doors' sides, and round black trash cans beside the self-checkouts */
+  if(dept){ let nc=0; for(let u=P.u0+8;u<P.u1-6&&nc<6;u+=17){ const v=vA-1.0; if(P.free(u-.7,v-.5,u+2.0,v+.5,.3)){ carts(K,P,u+.5,v,0,4); nc++; } }
+    let nt=0; for(let u=P.u0+3;u<P.u1-2&&nt<14;u+=22) for(let d=0;d<8;d++){ const uu=u+(d%2?1:-1)*(d>>1)*.9; if(P.free(uu-.4,vA-1.6,uu+.4,vA-.8,.3)){ trashCan(K,S,uu,vA-1.2); P.mark(uu-.33,vA-1.53,uu+.33,vA-.87,2); P.block(uu-.3,vA-1.5,uu+.3,vA-.9); nt++; break; } } }
   /* concrete columns (his photo): square, pale grey, in the aisles on a grid; each is blocked off so nobody walks through one */
   if(dept){ const cm=K.mat(0xc4c4bf,0x2c2c2a,'drywall'), cb=K.mat(0x8f918f,0x1c1c1c); let nc=0; for(let v=vA+7,vi=0;v<P.D-4&&nc<90;v+=14,vi++) for(let k=(vi%2)*2;k<nA&&nc<90;k+=4){ const u=bin.u+(k+.5)*(w+aisle); if(u<P.u0+2||u>P.u1-2||!P.free(u-.5,v-.5,u+.5,v+.5,.3)) continue;
       K.box(cm,u,v,HC/2,.62,HC,.62); K.box(cb,u,v,.45,.7,.9,.7); P.mark(u-.4,v-.4,u+.4,v+.4,2); P.block(u-.33,v-.33,u+.33,v+.33); nc++; } }
@@ -993,9 +1019,9 @@ function serve(K,S,P,L){ const V=P.sv, prof=window.SHOPCORE&&window.SHOPFIT&&SHO
   /* the clerk at the desk does the work where nobody else can */
   if(V.desk&&!V.posts.some(p=>!/^(wash|dry|run|bike|bench|mat|pew|read|look)$/.test(p.k))){ V.posts.push(Object.assign({k:'window',spot:V.desk.reg},V.desk)); V.desk=null; } else if(V.desk&&V.both){ V.posts.unshift(Object.assign({k:'window',spot:V.desk.reg},V.desk)); V.desk=null; } else if(!prof.desk) V.desk=null;
   const d=V.desk; const clear=(u,v)=>P.obs.every(o=>{ const x=u-o.c[0], y=v-o.c[1], c=Math.cos(o.a||0), s=Math.sin(o.a||0); return Math.abs(x*c+y*s)>o.h[0]+.5||Math.abs(y*c-x*s)>o.h[1]+.5; });   /* room to stand in front of it */
-  let bin=[]; for(const w of ['sides','all']) if(!bin.length) alongWalls(P,.5,.5,w,(cu,cv,a,al)=>{ const c=al(0,.26), s=al(0,1.0); K.cyl(S.dark,c[0],c[1],.35,.19,.7); K.cyl(S.steelD,c[0],c[1],.71,.195,.03); bin.push(s[0],s[1],c[0],c[1]); },1,null,(cu,cv)=>cv>1&&cv<Math.max(5,P.D*.4)&&(Math.min(cu-P.u0,P.u1-cu)<Math.min(cv,P.D-cv)?clear(cu-Math.sign(cu)*.75,cv):clear(cu,cv<P.D/2?cv+.75:cv-.75)));
+  let bin=[]; for(const w of ['sides','all']) if(!bin.length) alongWalls(P,.5,.5,w,(cu,cv,a,al)=>{ const c=al(0,.3), s=al(0,1.0); trashCan(K,S,c[0],c[1]); bin.push(s[0],s[1],c[0],c[1]); },1,null,(cu,cv)=>cv>1&&cv<Math.max(5,P.D*.4)&&(Math.min(cu-P.u0,P.u1-cu)<Math.min(cv,P.D-cv)?clear(cu-Math.sign(cu)*.75,cv):clear(cu,cv<P.D/2?cv+.75:cv-.75)));
   /* a wide room: it stands free, not far from the door */
-  for(let k=0;k<200&&(!bin.length||Math.abs(bin[2])>9);k++){ const u=(k%2?-1:1)*(1.5+(k>>1)%10*.4), v=.9+Math.floor(k/20)*.3; if(P.free(u-.3,v-.3,u+.3,v+.3,.5)){ K.cyl(S.dark,u,v,.35,.19,.7); K.cyl(S.steelD,u,v,.71,.195,.03); P.mark(u-.25,v-.25,u+.25,v+.25,2); P.block(u-.19,v-.19,u+.19,v+.19); bin=[u-Math.sign(u)*.75,v,u,v]; } }
+  for(let k=0;k<200&&(!bin.length||Math.abs(bin[2])>9);k++){ const u=(k%2?-1:1)*(1.5+(k>>1)%10*.4), v=.9+Math.floor(k/20)*.3; if(P.free(u-.35,v-.35,u+.35,v+.35,.5)){ trashCan(K,S,u,v); P.mark(u-.31,v-.31,u+.31,v+.31,2); P.block(u-.27,v-.27,u+.27,v+.27); bin=[u-Math.sign(u)*.75,v,u,v]; } }
   const b=L.brand, lit=b&&prof.apron==null&&!prof.front, q=d?[0,1,2,3].map(i=>[d.reg[0]-d.side*.85*i,d.reg[1]-(i?.05:0)]):V.q?[0,1,2,3].map(i=>[V.q[0],V.q[1]-.8*i]):null;
   P.shop={prof,F:SHOPFIT.Fit(),cv:1e9,a:0,b:0,reg:d?d.reg:q?q[0]:[0,2],desk:d,queue:q,posts:V.posts,wait:V.wait,type:V.type,lifts:V.lifts,deep:!!V.deep,bin:bin.length?bin:null,shirt:lit?b.main:prof.wear,acc:b?b.acc:null,pal:b?[b.main,b.acc]:null}; }
 

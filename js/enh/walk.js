@@ -703,9 +703,9 @@ function storeMat(k){ if(STX[k]) return STX[k]; const c=document.createElement('
   else if(k==='deck'){ c.width=c.height=256; x.fillStyle='#5d6064'; x.fillRect(0,0,256,256);                 /* painted steel deck: fine ribs every 5 cm */
     for(let i=0;i<256;i+=8){ x.fillStyle='rgba(30,32,36,.28)'; x.fillRect(i,0,2,256); x.fillStyle='rgba(190,194,198,.2)'; x.fillRect(i+3,0,1,256); }
     for(let i=0;i<500;i++){ x.fillStyle=Math.random()<.5?'rgba(40,42,46,.18)':'rgba(170,174,178,.16)'; x.fillRect(Math.random()*256,Math.random()*256,2,1); } }
-  else { c.width=c.height=256; x.fillStyle='#e4e1d8'; x.fillRect(0,0,256,256);                              // 12 in vinyl tile, 2 x 2
-    for(let i=0;i<4;i++){ const X=(i%2)*128, Y=(i>>1)*128; x.fillStyle=i===1||i===2?'#ddd9cf':'#e8e5dd'; x.fillRect(X,Y,128,128);
-      for(let j=0;j<160;j++){ x.fillStyle='rgba(120,112,100,.18)'; x.fillRect(X+Math.random()*128,Y+Math.random()*128,2,1); } }
+  else { c.width=c.height=256; x.fillStyle='#ece9e2'; x.fillRect(0,0,256,256);                              // 12 in vinyl tile, 2 x 2
+    for(let i=0;i<4;i++){ const X=(i%2)*128, Y=(i>>1)*128; x.fillStyle=i===1||i===2?'#e6e3dc':'#efece6'; x.fillRect(X,Y,128,128);
+      for(let j=0;j<70;j++){ const r=Math.random(); x.fillStyle=r<.5?'rgba(105,118,140,.6)':r<.8?'rgba(120,120,122,.5)':'rgba(70,74,84,.5)'; x.save(); x.translate(X+Math.random()*128,Y+Math.random()*128); x.rotate(Math.random()*3); x.fillRect(0,0,3+Math.random()*3,1.6); x.restore(); } }   /* his photo: speckled glossy vinyl */
     x.fillStyle='rgba(0,0,0,.1)'; for(const v of [0,128]){ x.fillRect(v,0,1,256); x.fillRect(0,v,256,1); } }
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1/1.22,1/1.22); t.anisotropy=8;
   const o={map:t,emissive:k==='ceil'?0x9a9890:k==='deck'?0x1e2023:0x55524c,emissiveMap:t,side:THREE.DoubleSide}; STX[k]=window.FINISH?FINISH.room(o,k==='ceil'?'stipple':k==='deck'?'deck':'vct'):new THREE.MeshLambertMaterial(o); return STX[k]; }
