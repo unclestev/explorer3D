@@ -9,14 +9,14 @@ function make(g,K,u,v){
   const tex=grain(), pl=(hex,emi,smooth)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:smooth?null:tex,emissive:emi,specular:smooth?0x6a6a6a:0x2a2a2c,shininess:smooth?48:22}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
   const fr=pl(0x363736,0x121312), body=pl(0x2a2b2a,0x090909,1), dome=pl(0x303130,0x0c0c0c,1), rim=pl(0x323332,0x0d0d0d,1), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
-  const R=.245, H=.95;
+  const R=.25, H=.95;
   g.add(M(new THREE.CylinderGeometry(R,R*1.01,H,32),body,0,H/2,0));
   g.add(M(new THREE.CylinderGeometry(R-.012,R-.012,.02,32),dark,0,H-.01,0));   /* the dark inside, seen with the lid up */
   const cuff=M(new THREE.TorusGeometry(R-.03,.012,6,32),bagm,0,H-.03,0); cuff.rotation.x=Math.PI/2; g.add(cuff);
   g.add(M(new THREE.CylinderGeometry(.011,.011,.012,10),red,0,H+.002,R-.03));   /* the red button where the strap fixes at the rim */
   const lid=new THREE.Group(); lid.position.set(0,H,R-.01); g.add(lid);   /* hinge: the back top of the drum */
   const L=new THREE.Group(); L.position.set(0,0,-(R-.01)); lid.add(L);
-  const BH=.052, RR=R*1.026; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*.985,.008],[RR*1.002,.03],[RR*1.005,.055],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
+  const BH=.066, RR=R*1.03; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*.985,.008],[RR*1.002,.03],[RR*1.005,.055],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
   const DR=R*1.035, DY=1.06, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,DY,1); { const sm=M(sp,dome,0,BH,0); sm.visible=!window.NODOME; L.add(sm); }
   /* flat pieces drawn as if on a wall, then laid onto the dome: x across, y up the surface from the band, z out of it (his photo: they follow the dome) */
   const dm=pl(0x323332,0x0f100f); 
@@ -32,7 +32,7 @@ function make(g,K,u,v){
     for(let i=0;i<q.count;i++){ const s=acc.get(key(i)).clone().normalize(); n[i*3]=s.x; n[i*3+1]=s.y; n[i*3+2]=s.z; } geo.setAttribute('normal',new THREE.BufferAttribute(n,3)); return geo; };   /* soft shading across the small triangles */
   const wrap=(geo,z0,s0,smooth)=>{ geo=fine(geo,.025); geo.translate(0,0,z0); const q=geo.attributes.position; for(let i=0;i<q.count;i++){ const x=q.getX(i), s=q.getY(i)+(s0||0), d=q.getZ(i), e=Math.min(1.4,s/DR), rr=Math.sqrt(Math.max(0,DR*DR-x*x)); q.setXYZ(i,x,BH+DR*DY*Math.sin(e)+Math.sin(e)*d*DY,-(rr*Math.cos(e)+Math.cos(e)*d)); } for(let i=0;i+2<q.count;i+=3){ const x1=q.getX(i+1),y1=q.getY(i+1),z1=q.getZ(i+1); q.setXYZ(i+1,q.getX(i+2),q.getY(i+2),q.getZ(i+2)); q.setXYZ(i+2,x1,y1,z1); }   /* laying it on the dome mirrors it, so turn the triangles back */
     geo.computeVertexNormals(); return smooth?smoothN(geo):geo; };
-  const fw=.305, fh=.24, hw=.282, hh=.22, gp=.009;
+  const fw=.335, fh=.24, hw=.31, hh=.218, gp=.009;
   const as=arch(fw,fh,.06,.045), hp=arch(hw,hh,.05,.04).getPoints(10).map(q=>new THREE.Vector2(q.x,q.y+.016)); as.holes.push(new THREE.Path(hp));
   L.add(M(wrap(new THREE.ExtrudeGeometry(as,{depth:.03,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2}),.004),fr,0,0,0));   /* the ridge round the door */
   L.add(M(wrap(new THREE.ExtrudeGeometry(arch(hw,hh,.05,.04),{depth:.002,bevelEnabled:false}),.006,.016,1),dark,0,0,0));   /* the groove: dark behind the door */
