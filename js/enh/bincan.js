@@ -37,7 +37,7 @@ function make(g,K,u,v){
     for(let i=0;i<q.count;i++){ const s=acc.get(key(i)).clone().normalize(); n[i*3]=s.x; n[i*3+1]=s.y; n[i*3+2]=s.z; } geo.setAttribute('normal',new THREE.BufferAttribute(n,3)); return geo; };   /* soft shading across the small triangles */
   const wrap=(geo,z0,s0,smooth)=>{ geo=fine(geo,.025); geo.translate(0,0,z0); const q=geo.attributes.position; for(let i=0;i<q.count;i++){ const x=q.getX(i), s=q.getY(i)+(s0||0), d=q.getZ(i), e=Math.min(1.4,s/DR), rr=Math.sqrt(Math.max(0,DR*DR-x*x)); const yy=BH+DR*DY*Math.sin(e)+Math.sin(e)*d*DY, g=G(yy); q.setXYZ(i,x*g,yy,-(rr*Math.cos(e)+Math.cos(e)*d)*g); } for(let i=0;i+2<q.count;i+=3){ const x1=q.getX(i+1),y1=q.getY(i+1),z1=q.getZ(i+1); q.setXYZ(i+1,q.getX(i+2),q.getY(i+2),q.getZ(i+2)); q.setXYZ(i+2,x1,y1,z1); }   /* laying it on the dome mirrors it, so turn the triangles back */
     geo.computeVertexNormals(); return smooth?smoothN(geo):geo; };
-  const fw=.345, fh=.232, hw=.30, hh=.2, gp=.011;
+  const fw=.272, fh=.318, hw=.25, hh=.295, gp=.011;
   const as=arch(fw,fh,.06,.045), hp=arch(hw,hh,.05,.04).getPoints(10).map(q=>new THREE.Vector2(q.x,q.y+.016)); as.holes.push(new THREE.Path(hp));
   L.add(M(wrap(new THREE.ExtrudeGeometry(as,{depth:.034,bevelEnabled:true,bevelThickness:.006,bevelSize:.005,bevelSegments:3}),.004),fr,0,0,0));   /* the ridge round the door */
   L.add(M(wrap(new THREE.ExtrudeGeometry(arch(hw,hh,.05,.04),{depth:.002,bevelEnabled:false}),.006,.016,1),dark,0,0,0));   /* the groove: dark behind the door */
@@ -53,21 +53,21 @@ function make(g,K,u,v){
     bx(.26,.1,.008,dk,0,.13,-.12); bx(.008,.1,.08,dk,-.13,.13,-.16); bx(.008,.1,.08,dk,.13,.13,-.16); bx(.26,.008,.08,dk,0,.18,-.16); bx(.26,.012,.09,sh,0,.078,-.17);
     const fl=M(new THREE.RingGeometry(R*.9,R*.99,36),dark,0,.004,0); fl.rotation.x=Math.PI/2; L.add(fl); }   /* and the inner step round the lid's mouth */   /* the red point under the lid, where the strap fixes */
   const st=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st); const st2=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st2); const st3=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st3); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.16,-.06);
-  const e={g,lid,P,dm,u,v,a:0,b:0,off:0,st,st2,st3,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
+  const e={g,lid,P,dm,u,v,a:-1.3,b:0,off:0,st,st2,st3,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
   const loop=now=>{ const dt=Math.min(.1,(now-last)/1000); last=now; try{ tick(dt); }catch(e){} requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
 function shown(o){ while(o){ if(o.visible===false) return false; if(o.isScene) return true; o=o.parent; } return false; }
 const _p=new THREE.Vector3(), _d=new THREE.Vector3(), _q=new THREE.Quaternion(), _z=new THREE.Vector3(0,0,1);
 /* one place for the pose: the door tilt, the lid hinged on its strap or lifted clean off, and the strap between the two red points */
-function place(e){ const R=e.R, H=e.H, f=e.off||0; e.P.rotation.x=e.a; e.dm.depthTest=e.a<.05;
+function place(e){ const R=e.R, H=e.H, f=e.off||0; e.P.rotation.x=e.a; e.dm.depthTest=true;
   e.lid.rotation.x=e.b*(1-f); e.lid.position.set(R*2.35*f,H*(1-f),R-.01);
   e.lid.updateMatrix(); const hide=f>.5; e.st.visible=e.st2.visible=e.st3.visible=!hide;
   if(!hide){ _p.copy(e.Bp).applyMatrix4(e.lid.matrix); _d.copy(_p).sub(e.A); const len=_d.length()||.01, up=Math.min(.06,len*.45); const m1=e.A.clone().addScaledVector(_d,.33), m2=e.A.clone().addScaledVector(_d,.66); m1.z+=up*.9; m1.y+=up*.25; m2.z-=up*.5; m2.y+=up*.1;   /* an S-bend, like his strap */
     const seg=(m,a,b)=>{ const d=b.clone().sub(a), l=d.length()||.01; m.position.copy(a).addScaledVector(d,.5); m.scale.set(1,1,l); m.quaternion.setFromUnitVectors(_z,d.normalize()); }; seg(e.st,e.A,m1); seg(e.st2,m1,m2); seg(e.st3,m2,_p); } }
 function tick(dt){ if(window.BINCAN&&BINCAN.hold) return; const C=window.CARRY, SS=window.SHOPSEAT, st=C&&C.state, put=st&&st.put>0, tray=put&&C&&C.tray&&C.tray();
   for(const e of LIST){ if(!shown(e.g)){ continue; } const near=put&&SS&&SS.near&&SS.near(e.u,e.v,1.7);
-    const ta=near&&!tray?.38:0, tb=near&&tray?1.95:0;
+    const ta=-1.3, tb=near&&tray?1.95:0;
     e.a=smooth(e.a,ta,dt,near?14:6); e.b=smooth(e.b,tb,dt,near?6:3); e.off=smooth(e.off,e.want?1:0,dt,5); place(e); } }
 window.BINCAN={make,list:LIST,open:(i,a,b,off)=>{ const e=LIST[i]; if(e){ e.a=a; e.b=b; e.off=off||0; e.want=!!off; place(e); } },act:()=>{ const SS=window.SHOPSEAT; if(!SS||!SS.near) return false; for(const e of LIST){ if(SS.near(e.u,e.v,1.3)&&shown(e.g)){ e.want=!e.want; return true; } } return false; },lidOff:(i,on)=>{ const e=LIST[i]; if(e) e.want=!!on; }};
 })();
