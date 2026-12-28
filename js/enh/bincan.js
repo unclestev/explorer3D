@@ -21,13 +21,13 @@ function make(g,K,u,v){
   /* the flap: a wide arched frame, the dark opening, and the door hinged at its top edge; faces the front (-z) */
   const th=.7, top=.8, W=new THREE.Group(); W.position.set(0,BH+DR*.95*Math.sin(top)+.012,-DR*Math.cos(top)*1.0); W.rotation.y=Math.PI; L.add(W);
   const T=new THREE.Group(); T.rotation.x=-th; T.position.set(0,.045,.025); W.add(T);
-  const bend=geo=>{ const q=geo.attributes.position; for(let i=0;i<q.count;i++){ const x=q.getX(i); q.setZ(i,q.getZ(i)-x*x/(2*DR*1.0)); } geo.computeVertexNormals(); return geo; };   /* wrap the flat pieces round the dome */
+  const bend=(geo,yc)=>{ const q=geo.attributes.position; for(let i=0;i<q.count;i++){ const x=q.getX(i), y=q.getY(i)+yc; q.setZ(i,q.getZ(i)-(x*x+y*y*.3)/(2*DR)); } geo.computeVertexNormals(); return geo; };   /* wrap the flat pieces round the dome, across and up; yc = where the piece's own y = 0 sits, from the middle of the frame */   /* wrap the flat pieces round the dome */
   const fw=.37, fh=.27, as=arch(fw,fh,.05,.05); { } const hp=arch(.335,.23,.04,.045).getPoints(10).map(q=>new THREE.Vector2(q.x,q.y+.022)); as.holes.push(new THREE.Path(hp));
-  T.add(M(bend(new THREE.ExtrudeGeometry(as,{depth:.032,bevelEnabled:true,bevelThickness:.006,bevelSize:.005,bevelSegments:2})),rim,0,-fh,-.02));
-  T.add(M(bend(new THREE.ExtrudeGeometry(arch(.335,.23,.04,.045),{depth:.004,bevelEnabled:false})),dark,0,-fh+.022,-.012));
-  const P=new THREE.Group(); P.position.set(0,-.05,.004); T.add(P);   /* the hinge, near the top of the opening */
-  P.add(M(bend(new THREE.ExtrudeGeometry(arch(.31,.218,.04,.045),{depth:.014,bevelEnabled:false})),dome,0,-.2,.004));
-  const e={g,lid,P,u,v,a:0,b:0}; LIST.push(e); start(); return e; }
+  T.add(M(bend(new THREE.ExtrudeGeometry(as,{depth:.032,bevelEnabled:true,bevelThickness:.006,bevelSize:.005,bevelSegments:2}),-fh/2),rim,0,-fh,-.02));
+  T.add(M(bend(new THREE.ExtrudeGeometry(arch(.335,.23,.04,.045),{depth:.004,bevelEnabled:false}),-fh/2+.022),dark,0,-fh+.022,-.012));
+  const dm=dome.clone(); K.mats.push(dm); const P=new THREE.Group(); P.position.set(0,-.05,.004); T.add(P);   /* the hinge, near the top of the opening */
+  { const dmesh=M(bend(new THREE.ExtrudeGeometry(arch(.31,.218,.04,.045),{depth:.014,bevelEnabled:false}),-fh/2+.155),dm,0,-.2,.004); dmesh.renderOrder=6; P.add(dmesh); }   /* drawn last while it swings in, so it shows inside the opening */
+  const e={g,lid,P,dm,u,v,a:0,b:0}; LIST.push(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
   const loop=now=>{ const dt=Math.min(.1,(now-last)/1000); last=now; try{ tick(dt); }catch(e){} requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
@@ -35,6 +35,6 @@ function shown(o){ while(o){ if(o.visible===false) return false; if(o.isScene) r
 function tick(dt){ if(window.BINCAN&&BINCAN.hold) return; const C=window.CARRY, SS=window.SHOPSEAT, st=C&&C.state, put=st&&st.put>0, tray=put&&C&&C.tray&&C.tray();
   for(const e of LIST){ if(!shown(e.g)){ continue; } const near=put&&SS&&SS.near&&SS.near(e.u,e.v,1.7);
     const ta=near&&!tray?.6:0, tb=near&&tray?1.95:0;
-    e.a=smooth(e.a,ta,dt,near?14:6); e.b=smooth(e.b,tb,dt,near?6:3); e.P.rotation.x=e.a; e.lid.rotation.x=e.b; } }
-window.BINCAN={make,list:LIST,open:(i,a,b)=>{ const e=LIST[i]; if(e){ e.a=a; e.b=b; e.P.rotation.x=a; e.lid.rotation.x=b; } }};
+    e.a=smooth(e.a,ta,dt,near?14:6); e.b=smooth(e.b,tb,dt,near?6:3); e.P.rotation.x=e.a; e.lid.rotation.x=e.b; e.dm.depthTest=e.a<.05; } }
+window.BINCAN={make,list:LIST,open:(i,a,b)=>{ const e=LIST[i]; if(e){ e.a=a; e.b=b; e.P.rotation.x=a; e.lid.rotation.x=b; e.dm.depthTest=a<.05; } }};
 })();
