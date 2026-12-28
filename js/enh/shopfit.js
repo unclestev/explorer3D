@@ -294,7 +294,8 @@ function plan(P,R,L,HC,H){
 
   /* ---- along the walls ---- */
   const stand=(len,dep,pv,f)=>wallStand(P,F,cv,mk,len,dep,pv,f);
-  const bin=stand(.5,.5,2.2,p=>PIECE.bin(p,wood)); if(bin) G.bin=[bin.u+(bin.s==='l'?.62:-.62),bin.v,bin.u,bin.v];
+  const can=!!(window.BINCAN&&H&&H.K&&H.K.dyn);   /* the domed can of js/enh/bincan.js wherever the room can hold one, else the old box */
+  const bin=stand(.5,.5,2.2,p=>{ if(!can) PIECE.bin(p,wood); }); if(bin&&can) H.K.dyn(bin.u,bin.v,gr=>BINCAN.make(gr,H.K,bin.u,bin.v)); if(bin) G.bin=[bin.u+(bin.s==='l'?.62:-.62),bin.v,bin.u,bin.v];
   if(!ice){ stand(1.2,.55,cv-2.4,p=>PIECE.condiments(p,wood,top)); if(cv>5.5) stand(1.1,.62,cv-3.4,p=>PIECE.cooler(p,1.05)); }
   stand(.5,.5,cv-1.6,p=>PIECE.plant(p,1.0,ice?0xffffff:0xb5623c)); if(cv>6) stand(.5,.5,1.4,p=>PIECE.plant(p,.8,ice?acc:0x3a3c3f));
   if(ice&&cv>4.6) stand(.62,.62,1.6,p=>{ /* the big cone by the door */ p.cyl('gloss',acc,0,.05,0,.27,.1).cyl('waffle',0xffffff,0,.56,0,.05,.94,{r2:.24,s:26}); [[0,1.1,0],[2,1.42,1],[9,1.7,2]].forEach(([f,y,k])=>p.geo('gloss',FL[f].c,scoopG(.27-.035*k,k),0,y,0)); p.sph('gloss',0xc4263a,0,1.95,0,.05); });
