@@ -10,7 +10,7 @@ const tileT=(k,rep)=>{ const t=new THREE.Texture(); const im=new Image(); im.onl
 const grain=()=>grain.t||(grain.t=tileT("door",3.6)), fineT=()=>fineT.t||(fineT.t=tileT("body",5));
 function make(g,K,u,v){
   const tex=grain(), ft=fineT(), pl=(hex,emi,smooth)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:smooth?ft:tex,emissive:emi,specular:smooth?0x141415:0x2a2a2c,shininess:smooth?24:22,side:THREE.DoubleSide}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
-  const fr=pl(0x3c3d3c,0x121312), body=pl(0x2a2b2a,0x080808,1), dome=pl(0x323332,0x0b0b0b,1), rim=pl(0x2d2e2d,0x090909,1), dark=K.mat(0x050506,0x000000), red=K.mat(0xd22a2a,0x300808), strapm=K.mat(0x0b0b0c,0x020202); dark.side=THREE.DoubleSide;
+  const fr=pl(0x4a4b4a,0x232423), body=pl(0x383938,0x181918,1), dome=pl(0x3e3f3e,0x1c1d1c,1), rim=pl(0x3c3d3c,0x1a1b1a,1), dark=K.mat(0x050506,0x000000), red=K.mat(0xd22a2a,0x300808), strapm=K.mat(0x0b0b0c,0x020202); dark.side=THREE.DoubleSide;
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
   const R=.25, H=.78;
   { const pf=[[.158,0],[.572,.018],[.756,.036],[.875,.054],[.925,.072],[.934,.09],[.962,H*.3],[.98,H*.62],[1,H]]; g.add(M(new THREE.LatheGeometry(pf.map(q=>new THREE.Vector2(q[0]*R,q[1])),40),body,0,0,0)); }   /* body outline traced from his photo: tapers toward a rounded base */
@@ -22,7 +22,7 @@ function make(g,K,u,v){
   const BH=.066, RR=R*1.03; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*1.06,.004],[RR*1.07,.02],[RR*1.03,.036],[RR*1.015,.058],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
   const DR=R*1.035, DY=1.12, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,DY,1); { const sm=M(sp,dome,0,BH,0); sm.visible=!window.NODOME; L.add(sm); }
   /* flat pieces drawn as if on a wall, then laid onto the dome: x across, y up the surface from the band, z out of it (his photo: they follow the dome) */
-  const dm=pl(0x3a3b3a,0x101110); 
+  const dm=pl(0x484948,0x1f201f); 
   /* cut every triangle into small ones first, or the flat faces would stay flat chords through the curved dome */
   const fine=(geo,L)=>{ geo=geo.index?geo.toNonIndexed():geo; const P=geo.attributes.position.array, U=geo.attributes.uv?geo.attributes.uv.array:null, op=[], ou=[]; const V=(a,i)=>[a[i*3],a[i*3+1],a[i*3+2]];
     const go=(p0,p1,p2,u0,u1,u2,dep)=>{ const e=[Math.hypot(p0[0]-p1[0],p0[1]-p1[1],p0[2]-p1[2]),Math.hypot(p1[0]-p2[0],p1[1]-p2[1],p1[2]-p2[2]),Math.hypot(p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2])]; if(dep>5||Math.max(e[0],e[1],e[2])<=L){ op.push(...p0,...p1,...p2); ou.push(...u0,...u1,...u2); return; }
