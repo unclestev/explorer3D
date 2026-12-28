@@ -376,5 +376,8 @@ function path(g,a,b){ const s=nearest(g,a), e=nearest(g,b); if(s<0||e<0) return 
 function reach(g,p){ const s=nearest(g,p), W=g.w, r=new Uint8Array(W*g.h), q=[s]; if(s<0) return r; r[s]=1; while(q.length){ const k=q.pop(), i=k%W; for(const n of [i?k-1:-1,i<W-1?k+1:-1,k-W,k+W]) if(n>=0&&n<r.length&&g.ok[n]&&!r[n]){ r[n]=1; q.push(n); } } return r; }
 const reaches=(g,r,p)=>{ const k=nearest(g,p); return k>=0&&!!r[k]; };
 
-window.SHOPCORE={FLAVORS,MENU,PROFILES,profileOf,quick,SIZES,make,order,meal,roomFor,freeze,thaw,label,say,fits,things,room,tidy,spend,empty,inCar,recipe,jobs,random,newLine,grid,carve,path,reach,reaches};
+/* where a big store's checkouts fit: slots `pit` m wide, side by side along the front, at the first depth b that has nearly as many as any. tower = the way in is a tower standing out from the front (a Meijer), so the front is not at the door but further in. free(u0,v0,u1,v1) = nothing there */
+function front(free,u0,u1,D,c,pit,tower){ const at=b=>{ const o=[]; for(let u=u0+.8;u+pit<=u1-.8;){ if(free(u,b+2.1,u+pit,b+6)){ o.push(u); u+=pit; } else u+=c; } return o; };
+  if(!tower) return {b:0,S:at(0)}; const all=[]; for(let b=0;b<D*.45;b+=c) all.push({b,S:at(b)}); const most=Math.max(...all.map(e=>e.S.length)); return all.find(e=>e.S.length>=most*.75)||{b:0,S:[]}; }
+window.SHOPCORE={front,FLAVORS,MENU,PROFILES,profileOf,quick,SIZES,make,order,meal,roomFor,freeze,thaw,label,say,fits,things,room,tidy,spend,empty,inCar,recipe,jobs,random,newLine,grid,carve,path,reach,reaches};
 })();
