@@ -9,13 +9,13 @@ const TILE={ door:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBA
 const tileT=(k,rep)=>{ const t=new THREE.Texture(); const im=new Image(); im.onload=()=>{ t.image=im; t.needsUpdate=true; }; im.src=TILE[k]; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rep,rep); return t; };
 const grain=()=>grain.t||(grain.t=tileT('door',5)), fineT=()=>fineT.t||(fineT.t=tileT('body',9));
 function make(g,K,u,v){
-  const tex=grain(), ft=fineT(), pl=(hex,emi,smooth)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:smooth?ft:tex,emissive:emi,specular:smooth?0x6a6a6a:0x2a2a2c,shininess:smooth?48:22,side:THREE.DoubleSide}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
+  const tex=grain(), ft=fineT(), pl=(hex,emi,smooth)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:smooth?ft:tex,emissive:emi,specular:smooth?0x303032:0x2a2a2c,shininess:smooth?30:22,side:THREE.DoubleSide}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
   const fr=pl(0x303130,0x0c0d0c), body=pl(0x242524,0x060606,1), dome=pl(0x2a2b2a,0x080808,1), rim=pl(0x2d2e2d,0x090909,1), dark=K.mat(0x050506,0x000000), red=K.mat(0xd22a2a,0x300808), strapm=K.mat(0x0b0b0c,0x020202); dark.side=THREE.DoubleSide;
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
   const R=.25, H=.78;
   { const pf=[[.158,0],[.572,.018],[.756,.036],[.875,.054],[.925,.072],[.934,.09],[.962,H*.3],[.98,H*.62],[1,H]]; g.add(M(new THREE.LatheGeometry(pf.map(q=>new THREE.Vector2(q[0]*R,q[1])),40),body,0,0,0)); }   /* body outline traced from his photo: tapers toward a rounded base */
   { const tr=M(new THREE.TorusGeometry(R-.004,.014,8,40),rim,0,H,0); tr.rotation.x=Math.PI/2; g.add(tr); }   /* the open drum's smooth rim */
-  g.add(M(new THREE.CylinderGeometry(.011,.011,.012,10),red,0,H+.002,R-.03));   /* the red button where the strap fixes at the rim */
+  g.add(M(new THREE.CylinderGeometry(.02,.02,.022,14),red,0,H+.004,R-.03));   /* the red button where the strap fixes at the rim */
   const lid=new THREE.Group(); lid.position.set(0,H,R-.01); g.add(lid);   /* hinge: the back top of the drum */
   const L=new THREE.Group(); L.position.set(0,0,-(R-.01)); lid.add(L);
   const BH=.066, RR=R*1.03; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*.985,.008],[RR*1.002,.03],[RR*1.005,.055],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
@@ -41,8 +41,12 @@ function make(g,K,u,v){
   const dw=hw-gp*2, dh=hh-gp*2, s0=.016+gp, P=new THREE.Group(), tt=Math.min(1.4,(s0+dh)/DR), pv=[BH+DR*DY*Math.sin(tt),-(DR*Math.cos(tt))];
   const dgeo=wrap(new THREE.ExtrudeGeometry(arch(dw,dh,.045,.04),{depth:.012,bevelEnabled:false}),.01,s0,1); dgeo.translate(0,-pv[0],-pv[1]);   /* the door, hinged at its top edge */
   P.position.set(0,pv[0],pv[1]); const dmesh=M(dgeo,dm,0,0,0); dmesh.renderOrder=6; dmesh.visible=!window.NODOOR; P.add(dmesh); L.add(P);   /* drawn last while it swings in, so it shows inside the opening */
-  const lr=M(new THREE.CylinderGeometry(.012,.012,.012,10),red,0,.245,R-.06); L.add(lr);   /* the red point under the lid, where the strap fixes */
-  const st=M(new THREE.BoxGeometry(.022,.006,1),strapm,0,0,0); g.add(st); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.245,-.05);
+  const lr=M(new THREE.CylinderGeometry(.02,.02,.022,14),red,0,.243,R-.06); L.add(lr);
+  /* the pocket behind the door, seen from under the lid: dark walls and a shelf, as in his reference */
+  { const dk=K.mat(0x070708,0x000000), sh=K.mat(0x1d1e1e,0x050505); dk.side=sh.side=THREE.DoubleSide; const bx=(w,h,d,m,x,y,z)=>L.add(M(new THREE.BoxGeometry(w,h,d),m,x,y,z));
+    bx(.27,.13,.008,dk,0,.145,-.12); bx(.008,.13,.08,dk,-.135,.145,-.16); bx(.008,.13,.08,dk,.135,.145,-.16); bx(.27,.008,.08,dk,0,.205,-.16); bx(.27,.012,.09,sh,0,.078,-.17);
+    const fl=M(new THREE.RingGeometry(R*.9,R*.99,36),dark,0,.004,0); fl.rotation.x=Math.PI/2; L.add(fl); }   /* and the inner step round the lid's mouth */   /* the red point under the lid, where the strap fixes */
+  const st=M(new THREE.BoxGeometry(.04,.007,1),strapm,0,0,0); g.add(st); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.245,-.05);
   const e={g,lid,P,dm,u,v,a:0,b:0,off:0,st,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
