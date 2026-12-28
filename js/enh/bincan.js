@@ -53,7 +53,7 @@ function make(g,K,u,v){
     bx(.26,.1,.008,dk,0,.13,-.12); bx(.008,.1,.08,dk,-.13,.13,-.16); bx(.008,.1,.08,dk,.13,.13,-.16); bx(.26,.008,.08,dk,0,.18,-.16); bx(.26,.012,.09,sh,0,.078,-.17);
     const fl=M(new THREE.RingGeometry(R*.9,R*.99,36),dark,0,.004,0); fl.rotation.x=Math.PI/2; L.add(fl); }   /* and the inner step round the lid's mouth */   /* the red point under the lid, where the strap fixes */
   const st=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st); const st2=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st2); const st3=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st3); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.16,-.06);
-  const e={g,lid,P,dm,u,v,a:-1.3,b:0,off:0,st,st2,st3,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
+  const e={g,lid,P,dm,u,v,a:0,b:0,off:0,st,st2,st3,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
   const loop=now=>{ const dt=Math.min(.1,(now-last)/1000); last=now; try{ tick(dt); }catch(e){} requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
@@ -67,7 +67,7 @@ function place(e){ const R=e.R, H=e.H, f=e.off||0; e.P.rotation.x=e.a; e.dm.dept
     const seg=(m,a,b)=>{ const d=b.clone().sub(a), l=d.length()||.01; m.position.copy(a).addScaledVector(d,.5); m.scale.set(1,1,l); m.quaternion.setFromUnitVectors(_z,d.normalize()); }; seg(e.st,e.A,m1); seg(e.st2,m1,m2); seg(e.st3,m2,_p); } }
 function tick(dt){ if(window.BINCAN&&BINCAN.hold) return; const C=window.CARRY, SS=window.SHOPSEAT, st=C&&C.state, put=st&&st.put>0, tray=put&&C&&C.tray&&C.tray();
   for(const e of LIST){ if(!shown(e.g)){ continue; } const near=put&&SS&&SS.near&&SS.near(e.u,e.v,1.7);
-    const ta=-1.3, tb=near&&tray?1.95:0;
+    const ta=near&&!tray?-.55:0, tb=near&&tray?1.95:0;
     e.a=smooth(e.a,ta,dt,near?14:6); e.b=smooth(e.b,tb,dt,near?6:3); e.off=smooth(e.off,e.want?1:0,dt,5); place(e); } }
 window.BINCAN={make,list:LIST,open:(i,a,b,off)=>{ const e=LIST[i]; if(e){ e.a=a; e.b=b; e.off=off||0; e.want=!!off; place(e); } },act:()=>{ const SS=window.SHOPSEAT; if(!SS||!SS.near) return false; for(const e of LIST){ if(SS.near(e.u,e.v,1.3)&&shown(e.g)){ e.want=!e.want; return true; } } return false; },lidOff:(i,on)=>{ const e=LIST[i]; if(e) e.want=!!on; }};
 })();
