@@ -8,23 +8,24 @@ function make(g,K,u,v){
   const tex=grain(), pl=(hex,emi)=>{ const m=new THREE.MeshLambertMaterial({color:hex,map:tex,emissive:emi}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
   const body=pl(0x3c3d40,0x121213), dome=pl(0x45464a,0x161617), rim=pl(0x424347,0x141415), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
-  const R=.26, H=.98;
+  const R=.265, H=.9;
   g.add(M(new THREE.CylinderGeometry(R,R*1.01,H,32),body,0,H/2,0)); g.add(M(new THREE.CylinderGeometry(R*1.03,R*1.03,.03,32),rim,0,.015,0));
   g.add(M(new THREE.CylinderGeometry(R-.012,R-.012,.02,32),dark,0,H-.01,0));   /* the dark inside, seen with the lid up */
-  const cuff=M(new THREE.TorusGeometry(R-.006,.012,6,32),bagm,0,H-.004,0); cuff.rotation.x=Math.PI/2; g.add(cuff);
+  const cuff=M(new THREE.TorusGeometry(R-.03,.012,6,32),bagm,0,H-.03,0); cuff.rotation.x=Math.PI/2; g.add(cuff);
   g.add(M(new THREE.CylinderGeometry(.011,.011,.012,10),red,0,H+.002,R-.03));   /* the red button where the strap fixes at the rim */
   const lid=new THREE.Group(); lid.position.set(0,H,R-.01); g.add(lid);   /* hinge: the back top of the drum */
   const L=new THREE.Group(); L.position.set(0,0,-(R-.01)); lid.add(L);
   const RR=R*1.1; L.add(M(new THREE.CylinderGeometry(RR,RR*.99,.07,32),rim,0,.035,0)); L.add(M(new THREE.CylinderGeometry(RR*1.025,RR*1.025,.014,32),rim,0,.045,0)); L.add(M(new THREE.CylinderGeometry(RR*1.01,RR*1.01,.012,32),rim,0,.01,0)); L.add(M(new THREE.CylinderGeometry(RR*1.01,RR*1.01,.01,32),rim,0,.065,0));   /* the thick ribbed band the dome sits on */
-  const DR=R*1.02, sp=new THREE.SphereGeometry(DR,32,16,0,Math.PI*2,0,Math.PI/2); sp.scale(1,1.12,1); L.add(M(sp,dome,0,.07,0));
+  const DR=R*1.02, sp=new THREE.SphereGeometry(DR,32,16,0,Math.PI*2,0,Math.PI/2); sp.scale(1,.92,1); L.add(M(sp,dome,0,.07,0));
   /* the flap: a wide arched frame, the dark opening, and the door hinged at its top edge; faces the front (-z) */
-  const th=.5, top=.95, W=new THREE.Group(); W.position.set(0,.07+DR*1.12*Math.sin(top)+.012,-DR*Math.cos(top)*1.0); W.rotation.y=Math.PI; L.add(W);
-  const T=new THREE.Group(); T.rotation.x=-th; W.add(T);
+  const th=.62, top=.88, W=new THREE.Group(); W.position.set(0,.07+DR*.92*Math.sin(top)+.012,-DR*Math.cos(top)*1.0); W.rotation.y=Math.PI; L.add(W);
+  const T=new THREE.Group(); T.rotation.x=-th; T.position.z=.03; W.add(T);
+  const bend=geo=>{ const q=geo.attributes.position; for(let i=0;i<q.count;i++){ const x=q.getX(i); q.setZ(i,q.getZ(i)-x*x/(2*DR*1.0)); } geo.computeVertexNormals(); return geo; };   /* wrap the flat pieces round the dome */
   const fw=.36, fh=.27, as=arch(fw,fh,.08), ho=new THREE.Path(); { const w=.29,h=.2,x=w/2,y0=.035; ho.moveTo(-x,y0); ho.lineTo(x,y0); ho.lineTo(x,y0+h-.06); ho.quadraticCurveTo(x,y0+h,x-.08,y0+h); ho.lineTo(-x+.08,y0+h); ho.quadraticCurveTo(-x,y0+h,-x,y0+h-.06); ho.lineTo(-x,y0); } as.holes.push(ho);
-  T.add(M(new THREE.ExtrudeGeometry(as,{depth:.035,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1}),rim,0,-fh,-.02));
-  T.add(M(new THREE.ExtrudeGeometry(arch(.29,.2,.07),{depth:.004,bevelEnabled:false}),dark,0,-fh+.035,-.012));
+  T.add(M(bend(new THREE.ExtrudeGeometry(as,{depth:.05,bevelEnabled:true,bevelThickness:.01,bevelSize:.008,bevelSegments:2})),rim,0,-fh,-.02));
+  T.add(M(bend(new THREE.ExtrudeGeometry(arch(.29,.2,.07),{depth:.004,bevelEnabled:false})),dark,0,-fh+.035,-.012));
   const P=new THREE.Group(); P.position.set(0,-.07,.004); T.add(P);   /* the hinge, near the top of the opening */
-  P.add(M(new THREE.ExtrudeGeometry(arch(.285,.195,.065),{depth:.012,bevelEnabled:false}),dome,0,-.175,.006));
+  P.add(M(bend(new THREE.ExtrudeGeometry(arch(.285,.195,.065),{depth:.012,bevelEnabled:false})),dome,0,-.175,0));
   const e={g,lid,P,u,v,a:0,b:0}; LIST.push(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
