@@ -6,8 +6,8 @@ const LIST=[]; let on=false;
 const arch=(w,h,k,s)=>{ k=k==null?.04:k; s=s==null?.045:s; const S=new THREE.Shape(), x=w/2, t=h-s; S.moveTo(-x,0); S.lineTo(x,0); S.lineTo(x,t-k); S.quadraticCurveTo(x,t,x-k,t+s*.25); S.quadraticCurveTo(0,t+s*1.75,-x+k,t+s*.25); S.quadraticCurveTo(-x,t,-x,t-k); S.lineTo(-x,0); return S; };
 const grain=()=>{ if(grain.t) return grain.t; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.fillStyle='#8c8d8f'; x.fillRect(0,0,128,128); for(let i=0;i<2600;i++){ x.fillStyle=Math.random()<.5?"rgba(255,255,255,.3)":"rgba(0,0,0,.34)"; x.fillRect(Math.random()*128,Math.random()*128,2,2); } const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(4,4); return grain.t=t; };
 function make(g,K,u,v){
-  const tex=grain(), pl=(hex,emi,smooth)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:smooth?null:tex,emissive:emi,specular:0x2a2a2c,shininess:22}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
-  const fr=pl(0x363736,0x121312), body=pl(0x2b2c2b,0x0b0c0b,1), dome=pl(0x323332,0x0f100f,1), rim=pl(0x343534,0x101110,1), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
+  const tex=grain(), pl=(hex,emi,smooth)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:smooth?null:tex,emissive:emi,specular:smooth?0x6a6a6a:0x2a2a2c,shininess:smooth?48:22}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
+  const fr=pl(0x363736,0x121312), body=pl(0x232423,0x060606,1), dome=pl(0x292a29,0x090909,1), rim=pl(0x2b2c2b,0x0a0a0a,1), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
   const R=.265, H=.9;
   g.add(M(new THREE.CylinderGeometry(R,R*1.01,H,32),body,0,H/2,0));
