@@ -3,10 +3,10 @@
 if(!window.THREE) return;
 const LIST=[]; let on=false;
 const arch=(w,h,r)=>{ const s=new THREE.Shape(), x=w/2; s.moveTo(-x,0); s.lineTo(x,0); s.lineTo(x,h-r); s.quadraticCurveTo(x,h,x-r*1.2,h); s.lineTo(-x+r*1.2,h); s.quadraticCurveTo(-x,h,-x,h-r); s.lineTo(-x,0); return s; };
-const grain=()=>{ if(grain.t) return grain.t; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.fillStyle='#232427'; x.fillRect(0,0,128,128); for(let i=0;i<1400;i++){ x.fillStyle=Math.random()<.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.28)'; x.fillRect(Math.random()*128,Math.random()*128,1.5,1.5); } const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,3); return grain.t=t; };
+const grain=()=>{ if(grain.t) return grain.t; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.fillStyle='#8c8d8f'; x.fillRect(0,0,128,128); for(let i=0;i<1400;i++){ x.fillStyle=Math.random()<.5?'rgba(255,255,255,.08)':'rgba(0,0,0,.12)'; x.fillRect(Math.random()*128,Math.random()*128,1.5,1.5); } const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,3); return grain.t=t; };
 function make(g,K,u,v){
   const tex=grain(), pl=(hex,emi)=>{ const m=new THREE.MeshLambertMaterial({color:hex,map:tex,emissive:emi}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
-  const body=pl(0x303134,0x0e0e10), dome=pl(0x3a3b40,0x121214), rim=pl(0x2c2d30,0x0b0b0c), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
+  const body=pl(0x3c3d40,0x121213), dome=pl(0x45464a,0x161617), rim=pl(0x424347,0x141415), dark=K.mat(0x050506,0x000000), bagm=K.mat(0xeeeae0,0x403f3a), red=K.mat(0xd22a2a,0x300808), seam=K.mat(0x2b2c30,0x070708);
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
   const R=.26, H=.98;
   g.add(M(new THREE.CylinderGeometry(R,R*1.01,H,32),body,0,H/2,0)); g.add(M(new THREE.CylinderGeometry(R*1.03,R*1.03,.03,32),rim,0,.015,0));
