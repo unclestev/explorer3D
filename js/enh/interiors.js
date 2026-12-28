@@ -276,6 +276,7 @@ function Kit(P,R){
   K.garm=(m,u,v,y,su,sy,sv,turn,col)=>add('garm',m,u,v,y,su,sy,sv,turn,col);   /* a garment on a hanger, facing v */
   /* a bucket's bunch at (u, v), its middle at y */ K.posy=(m,u,v,y,r,h,col)=>{ add('posy',m,u,v,y,r*2,h,r*2,(u*7+v*3)%6,col); add('cyl',m,u,v,y-h*.42,r*1.3,h*.35,r*1.3,0,0x4f7a3c); };
   K.cyl=(m,u,v,y,r,h,col)=>add('cyl',m,u,v,y,r*2,h,r*2,0,col);
+  const dyn=[]; K.dyn=(u,v,fn)=>dyn.push({u,v,fn});   /* a piece with parts that move: it gets its own group, placed and turned like the instanced ones */
   /* a piece of wall in the room's own wall material (its texture runs in metres, like the outer walls, so a wainscot lines up):
      both faces of a wall t thick along v = const from u0 to u1, y0 to y1, and the end caps */
   const WP=[], WU=[];
@@ -296,6 +297,7 @@ function Kit(P,R){
       L.a.forEach((e,i)=>{ const xy=P.xy(e[0],e[1]); Pv.set(xy[0],e[2],-xy[1]); S.set(e[3],e[4],e[5]); Q.copy(q0); if(e[6]) Q.multiply(new THREE.Quaternion().setFromAxisAngle(Y,e[6])); if(e[8]) Q.multiply(new THREE.Quaternion().setFromAxisAngle(XA,e[8])); M.compose(Pv,Q,S); im.setMatrixAt(i,M);
         if(hasC){ Cc.setHex(e[7]==null?0xffffff:e[7]); im.setColorAt(i,Cc); } });
       im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.frustumCulled=false; im.renderOrder=1; g.add(im); K.ims.push(im); n++; }
+    for(const d of dyn){ const xy=P.xy(d.u,d.v), gr=new THREE.Group(); gr.position.set(xy[0],0,-xy[1]); gr.rotation.y=yaw; g.add(gr); try{ d.fn(gr); }catch(e){} }
     if(window.GOODS){ const at=o=>{ const xy=P.xy(o.u,o.v); return Object.assign({},o,{x:xy[0],z:-xy[1],t:yaw+(o.t||0)}); }; K.shared=GOODS.mesh(g,bays.map(at)); if(hang.length){ const nos=[...new Set(hang.map(o=>o.no))].filter(n=>n!=null).sort((x,y)=>x-y); for(const o of hang) if(o.no!=null) o.no=nos.indexOf(o.no)+1; const m=GOODS.signs(g,hang.map(at),K.signHex||'#2f5a4a'); if(m) K.mats.push(m); } }
     if(window.FINISH&&FINISH.rich()&&!K.noShade){ const im=FINISH.shadows(P.obs.filter(o=>o.h[0]>.12&&o.h[1]>.03).map(o=>{ const xy=P.xy(o.c[0],o.c[1]); return new THREE.Matrix4().compose(new THREE.Vector3(xy[0],.026,-xy[1]),new THREE.Quaternion().setFromAxisAngle(Y,yaw+o.a),new THREE.Vector3(o.h[0]*2+.44,1,o.h[1]*2+.44)); })); if(im){ g.add(im); K.ims.push(im); } }
     return n; };
@@ -545,7 +547,8 @@ function gondolas(K,S,P,R,vA,vB,o){ let n=0; const w=o.w||1.2, aisle=o.aisle||2;
     for(let v=vA;v<=vB;v+=P.c){ const ok=v+P.c<=vB&&P.free(u-.6,v,u+w+.6,v+P.c,.5); if(ok&&run==null) run=v; if(run!=null&&(!ok||v-run>=12)){ flush(v); if(ok) v+=2; } } flush(vB); }
   return n; }
 /* A round black trash can, as in his photo (2026-12-27): a plain drum, a domed lid with a round opening in the top, a rivet on the side. r .26 m, .9 m tall. */
-function trashCan(K,S,u,v){ const bm=K.mat(0x17181a,0x040404), lm=K.mat(0x1d1e20,0x050505), hole=K.mat(0x020202,0x000000), sc=K.mat(0x34353a,0x080808);
+function trashCan(K,S,u,v){ if(window.BINCAN&&K.dyn){ K.dyn(u,v,gr=>BINCAN.make(gr,K,u,v)); return; }   /* the domed push-door can with its moving flap and lid: js/enh/bincan.js */
+   const bm=K.mat(0x17181a,0x040404), lm=K.mat(0x1d1e20,0x050505), hole=K.mat(0x020202,0x000000), sc=K.mat(0x34353a,0x080808);
   K.cyl(bm,u,v,.46,.3,.92); K.cyl(lm,u,v,.025,.305,.05); K.cyl(sc,u,v,.1,.302,.08); K.cyl(lm,u,v,.905,.322,.07);   /* his photo: matte black drum, a lower band, scuffs low down, a thick rim ring round the top */
   for(let k=0;k<12;k++){ const t=k/12, r=.31*Math.cos(t*1.3); K.cyl(lm,u,v,.94+k*.011,Math.max(.1,r),.012); }   /* the lid is a dome: twelve thin discs, each smaller than the one below */
   K.box(hole,u,v+.15,1.03,.26,.06,.17); K.box(K.mat(0xaeb1b5,0x202224),u,v+.302,.82,.022,.03,.03); K.box(K.mat(0x2b2c30,0x070708),u,v+.299,.5,.012,.8,.012); }   /* the opening on the lid, a rivet below the rim, the faint seam */
