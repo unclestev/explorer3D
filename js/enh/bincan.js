@@ -13,7 +13,7 @@ function make(g,K,u,v){
   const fr=pl(0x3c3d3c,0x161716), body=pl(0x3a3b3d,0x151616,1), dome=pl(0x3d3e40,0x171818,1), rim=pl(0x3d3e40,0x171818,1), dark=K.mat(0x050506,0x000000), red=K.mat(0xd22a2a,0x300808), strapm=K.mat(0x0b0b0c,0x020202); dark.side=THREE.DoubleSide;
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
   const R=.25, H=.695;
-  { const pf=[[.86,0],[.97,.008],[1,.024],[.998,.07],[.99,H*.3],[.98,H*.62],[.965,H]]; g.add(M(new THREE.LatheGeometry(pf.map(q=>new THREE.Vector2(q[0]*R,q[1])),40),body,0,0,0)); }   /* body outline traced from his photo: tapers toward a rounded base */
+  { const pf=[[.78,0],[.86,.008],[.885,.024],[.89,.07],[.925,H*.3],[.96,H*.62],[1,H]]; g.add(M(new THREE.LatheGeometry(pf.map(q=>new THREE.Vector2(q[0]*R,q[1])),40),body,0,0,0)); }   /* body outline traced from his photo: tapers toward a rounded base */
   { const tr=M(new THREE.TorusGeometry(R-.004,.014,8,40),rim,0,H,0); tr.rotation.x=Math.PI/2; g.add(tr); }   /* the open drum's smooth rim */
   g.add(M(new THREE.CylinderGeometry(.027,.027,.024,16),red,0,H+.005,R-.03));   /* the red button where the strap fixes at the rim */
   { const dv=M(new THREE.BoxGeometry(.012,.34,.03),dark,0,H-.18,R-.03); g.add(dv); }   /* the rib down the inside of the drum */
