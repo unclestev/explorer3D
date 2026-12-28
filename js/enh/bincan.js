@@ -10,7 +10,7 @@ const tileT=(k,rep)=>{ const t=new THREE.Texture(); const im=new Image(); im.onl
 const grain=()=>grain.t||(grain.t=tileT("door",3.6)), fineT=()=>fineT.t||(fineT.t=tileT("body",5));
 function make(g,K,u,v){
   const tex=grain(), ft=fineT(), pl=(hex,emi,smooth)=>{ const m=new THREE.MeshPhongMaterial({color:hex,map:smooth?ft:tex,emissive:emi,specular:smooth?0x141415:0x2a2a2c,shininess:smooth?24:22,side:THREE.DoubleSide}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
-  const fr=pl(0x303130,0x0c0d0c), body=pl(0x242524,0x060606,1), dome=pl(0x2a2b2a,0x080808,1), rim=pl(0x2d2e2d,0x090909,1), dark=K.mat(0x050506,0x000000), red=K.mat(0xd22a2a,0x300808), strapm=K.mat(0x0b0b0c,0x020202); dark.side=THREE.DoubleSide;
+  const fr=pl(0x3c3d3c,0x121312), body=pl(0x2a2b2a,0x080808,1), dome=pl(0x323332,0x0b0b0b,1), rim=pl(0x2d2e2d,0x090909,1), dark=K.mat(0x050506,0x000000), red=K.mat(0xd22a2a,0x300808), strapm=K.mat(0x0b0b0c,0x020202); dark.side=THREE.DoubleSide;
   const M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.frustumCulled=false; return o; };
   const R=.25, H=.78;
   { const pf=[[.158,0],[.572,.018],[.756,.036],[.875,.054],[.925,.072],[.934,.09],[.962,H*.3],[.98,H*.62],[1,H]]; g.add(M(new THREE.LatheGeometry(pf.map(q=>new THREE.Vector2(q[0]*R,q[1])),40),body,0,0,0)); }   /* body outline traced from his photo: tapers toward a rounded base */
@@ -22,7 +22,7 @@ function make(g,K,u,v){
   const BH=.066, RR=R*1.03; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*1.045,.004],[RR*1.05,.018],[RR*1.012,.034],[RR*1.005,.055],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
   const DR=R*1.035, DY=1.12, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,DY,1); { const sm=M(sp,dome,0,BH,0); sm.visible=!window.NODOME; L.add(sm); }
   /* flat pieces drawn as if on a wall, then laid onto the dome: x across, y up the surface from the band, z out of it (his photo: they follow the dome) */
-  const dm=pl(0x2e2f2e,0x0a0a0a); 
+  const dm=pl(0x3a3b3a,0x101110); 
   /* cut every triangle into small ones first, or the flat faces would stay flat chords through the curved dome */
   const fine=(geo,L)=>{ geo=geo.index?geo.toNonIndexed():geo; const P=geo.attributes.position.array, U=geo.attributes.uv?geo.attributes.uv.array:null, op=[], ou=[]; const V=(a,i)=>[a[i*3],a[i*3+1],a[i*3+2]];
     const go=(p0,p1,p2,u0,u1,u2,dep)=>{ const e=[Math.hypot(p0[0]-p1[0],p0[1]-p1[1],p0[2]-p1[2]),Math.hypot(p1[0]-p2[0],p1[1]-p2[1],p1[2]-p2[2]),Math.hypot(p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2])]; if(dep>5||Math.max(e[0],e[1],e[2])<=L){ op.push(...p0,...p1,...p2); ou.push(...u0,...u1,...u2); return; }
@@ -37,7 +37,7 @@ function make(g,K,u,v){
     geo.computeVertexNormals(); return smooth?smoothN(geo):geo; };
   const fw=.345, fh=.232, hw=.30, hh=.2, gp=.011;
   const as=arch(fw,fh,.06,.045), hp=arch(hw,hh,.05,.04).getPoints(10).map(q=>new THREE.Vector2(q.x,q.y+.016)); as.holes.push(new THREE.Path(hp));
-  L.add(M(wrap(new THREE.ExtrudeGeometry(as,{depth:.018,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2}),.004),fr,0,0,0));   /* the ridge round the door */
+  L.add(M(wrap(new THREE.ExtrudeGeometry(as,{depth:.034,bevelEnabled:true,bevelThickness:.006,bevelSize:.005,bevelSegments:3}),.004),fr,0,0,0));   /* the ridge round the door */
   L.add(M(wrap(new THREE.ExtrudeGeometry(arch(hw,hh,.05,.04),{depth:.002,bevelEnabled:false}),.006,.016,1),dark,0,0,0));   /* the groove: dark behind the door */
   const dw=hw-gp*2, dh=hh-gp*2, s0=.016+gp, P=new THREE.Group(), tt=Math.min(1.4,(s0+dh)/DR), pv=[BH+DR*DY*Math.sin(tt),-(DR*Math.cos(tt))];
   const dgeo=wrap(new THREE.ExtrudeGeometry(arch(dw,dh,.045,.04),{depth:.012,bevelEnabled:false}),.01,s0,1); dgeo.translate(0,-pv[0],-pv[1]);   /* the door, hinged at its top edge */
