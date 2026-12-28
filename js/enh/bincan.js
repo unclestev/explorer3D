@@ -50,8 +50,8 @@ function make(g,K,u,v){
   { const dk=K.mat(0x070708,0x000000), sh=K.mat(0x0c0c0d,0x020202); dk.side=sh.side=THREE.DoubleSide; const bx=(w,h,d,m,x,y,z)=>L.add(M(new THREE.BoxGeometry(w,h,d),m,x,y,z));
     bx(.26,.1,.008,dk,0,.13,-.12); bx(.008,.1,.08,dk,-.13,.13,-.16); bx(.008,.1,.08,dk,.13,.13,-.16); bx(.26,.008,.08,dk,0,.18,-.16); bx(.26,.012,.09,sh,0,.078,-.17);
     const fl=M(new THREE.RingGeometry(R*.9,R*.99,36),dark,0,.004,0); fl.rotation.x=Math.PI/2; L.add(fl); }   /* and the inner step round the lid's mouth */   /* the red point under the lid, where the strap fixes */
-  const st=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st); const st2=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st2); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.16,-.06);
-  const e={g,lid,P,dm,u,v,a:0,b:0,off:0,st,st2,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
+  const st=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st); const st2=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st2); const st3=M(new THREE.BoxGeometry(.065,.007,1),strapm,0,0,0); g.add(st3); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.16,-.06);
+  const e={g,lid,P,dm,u,v,a:0,b:0,off:0,st,st2,st3,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
   const loop=now=>{ const dt=Math.min(.1,(now-last)/1000); last=now; try{ tick(dt); }catch(e){} requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
@@ -60,9 +60,9 @@ const _p=new THREE.Vector3(), _d=new THREE.Vector3(), _q=new THREE.Quaternion(),
 /* one place for the pose: the door tilt, the lid hinged on its strap or lifted clean off, and the strap between the two red points */
 function place(e){ const R=e.R, H=e.H, f=e.off||0; e.P.rotation.x=e.a; e.dm.depthTest=e.a<.05;
   e.lid.rotation.x=e.b*(1-f); e.lid.position.set(R*2.35*f,H*(1-f),R-.01);
-  e.lid.updateMatrix(); const hide=f>.5; e.st.visible=e.st2.visible=!hide;
-  if(!hide){ _p.copy(e.Bp).applyMatrix4(e.lid.matrix); _d.copy(_p).sub(e.A); const len=_d.length()||.01, up=Math.min(.06,len*.45); const mid=e.A.clone().addScaledVector(_d,.5); mid.y+=up*.4; mid.z+=up;   /* a bend in the middle, like his strap */
-    const seg=(m,a,b)=>{ _q.copy(_q); const d=b.clone().sub(a), l=d.length()||.01; m.position.copy(a).addScaledVector(d,.5); m.scale.set(1,1,l); m.quaternion.setFromUnitVectors(_z,d.normalize()); }; seg(e.st,e.A,mid); seg(e.st2,mid,_p); } }
+  e.lid.updateMatrix(); const hide=f>.5; e.st.visible=e.st2.visible=e.st3.visible=!hide;
+  if(!hide){ _p.copy(e.Bp).applyMatrix4(e.lid.matrix); _d.copy(_p).sub(e.A); const len=_d.length()||.01, up=Math.min(.06,len*.45); const m1=e.A.clone().addScaledVector(_d,.33), m2=e.A.clone().addScaledVector(_d,.66); m1.z+=up*.9; m1.y+=up*.25; m2.z-=up*.5; m2.y+=up*.1;   /* an S-bend, like his strap */
+    const seg=(m,a,b)=>{ const d=b.clone().sub(a), l=d.length()||.01; m.position.copy(a).addScaledVector(d,.5); m.scale.set(1,1,l); m.quaternion.setFromUnitVectors(_z,d.normalize()); }; seg(e.st,e.A,m1); seg(e.st2,m1,m2); seg(e.st3,m2,_p); } }
 function tick(dt){ if(window.BINCAN&&BINCAN.hold) return; const C=window.CARRY, SS=window.SHOPSEAT, st=C&&C.state, put=st&&st.put>0, tray=put&&C&&C.tray&&C.tray();
   for(const e of LIST){ if(!shown(e.g)){ continue; } const near=put&&SS&&SS.near&&SS.near(e.u,e.v,1.7);
     const ta=near&&!tray?.38:0, tb=near&&tray?1.95:0;
