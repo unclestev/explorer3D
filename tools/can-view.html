@@ -5,5 +5,5 @@ const Q=new URLSearchParams(location.search), n=(k,d)=>Q.has(k)?+Q.get(k):d;
  const r=new THREE.WebGLRenderer({antialias:true}); r.setSize(innerWidth,innerHeight); document.body.appendChild(r.domElement); const sc=new THREE.Scene(); sc.background=new THREE.Color(0xf2f2f2);
  sc.add(new THREE.HemisphereLight(0xffffff,0x888888,.9)); const sun=new THREE.DirectionalLight(0xffffff,.7); sun.position.set(-2,4,-3); sc.add(sun);
  const g=new THREE.Group(); sc.add(g); const K={mats:[],mat:(h,e)=>new THREE.MeshLambertMaterial({color:h,emissive:e})}; BINCAN.make(g,K,0,0); BINCAN.hold=1; const [a,b,o]=(Q.get('bin')||'0,0,0').split(',').map(Number); BINCAN.open(0,a,b,o);
- const C=new THREE.PerspectiveCamera(n('f',30),innerWidth/innerHeight,.05,50), A=n('a',0)*Math.PI/180, D=n('d',4); C.position.set(Math.sin(A)*D,n('y',.8),-Math.cos(A)*D); C.lookAt(0,n('ty',.7),0); r.render(sc,C); document.title='ready'; })();
+ const C=new THREE.PerspectiveCamera(n('f',30),innerWidth/innerHeight,.05,50), A=n('a',0)*Math.PI/180, D=n('d',4); C.position.set(Math.sin(A)*D,n('y',.8),-Math.cos(A)*D); C.lookAt(0,n('ty',.7),0); const loop=()=>{ r.render(sc,C); requestAnimationFrame(loop); }; loop(); document.title='ready'; })();
 </script>
