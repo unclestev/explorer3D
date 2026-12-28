@@ -100,8 +100,8 @@ function Fit(){
     tor:(k,c,x,y,z,R,r,rx,ry,rz,arc)=>{ F.put(k,c,torG(R,r,20,arc),B,x,y,z,rx,ry,rz); return p; },
     geo:(k,c,g,x,y,z,rx,ry,rz,sc)=>{ F.put(k,c,g,B,x,y,z,rx,ry,rz,sc); return p; },
     /* a flat picture facing the front */
-    pic:(t,x,y,z,w,h,glow,rx,uv)=>{ const g=new THREE.PlaneGeometry(w,h); if(uv){ const a=g.attributes.uv.array; for(let i=0;i<4;i++) a[i*2+1]=uv[0]+(uv[1]-uv[0])*a[i*2+1]; }
-      E.set(rx||0,0,0,'YXZ'); T.compose(V.set(x,y,z),Q.setFromEuler(E),ONE); g.applyMatrix4(M.multiplyMatrices(B,T)); F.extra.push([g,t,glow]); return p; } }; return p; };
+    pic:(t,x,y,z,w,h,glow,rx,uv,ry)=>{ const g=new THREE.PlaneGeometry(w,h); if(uv){ const a=g.attributes.uv.array; for(let i=0;i<4;i++) a[i*2+1]=uv[0]+(uv[1]-uv[0])*a[i*2+1]; }
+      E.set(rx||0,ry||0,0,'YXZ'); T.compose(V.set(x,y,z),Q.setFromEuler(E),ONE); g.applyMatrix4(M.multiplyMatrices(B,T)); F.extra.push([g,t,glow]); return p; } }; return p; };
   F.build=root=>{ for(const [k,l] of L){ const g=new THREE.BufferGeometry(); for(const [n,a,s] of [['position',l.p,3],['normal',l.n,3],['color',l.c,3],['uv',l.u,2]]) g.setAttribute(n,new THREE.Float32BufferAttribute(a,s));
       g.setIndex(l.p.length/3>65535?new THREE.Uint32BufferAttribute(l.i,1):new THREE.Uint16BufferAttribute(l.i,1)); F.tris+=l.i.length/3;
       const m=finish(k), me=new THREE.Mesh(g,m); me.frustumCulled=false; me.renderOrder=k==='glass'||k==='clear'?7:1; me.name='shop-'+k; root.add(me); F.mats.push(m); }
@@ -294,7 +294,8 @@ function plan(P,R,L,HC,H){
 
   /* ---- along the walls ---- */
   const stand=(len,dep,pv,f)=>wallStand(P,F,cv,mk,len,dep,pv,f);
-  const bin=stand(.5,.5,2.2,p=>PIECE.bin(p,wood)); if(bin) G.bin=[bin.u+(bin.s==='l'?.62:-.62),bin.v,bin.u,bin.v];
+  const can=!!(window.BINCAN&&H&&H.K&&H.K.dyn);   /* the domed can of js/enh/bincan.js wherever the room can hold one, else the old box */
+  const bin=stand(.5,.5,2.2,p=>{ if(!can) PIECE.bin(p,wood); }); if(bin&&can) H.K.dyn(bin.u,bin.v,gr=>BINCAN.make(gr,H.K,bin.u,bin.v)); if(bin) G.bin=[bin.u+(bin.s==='l'?.62:-.62),bin.v,bin.u,bin.v];
   if(!ice){ stand(1.2,.55,cv-2.4,p=>PIECE.condiments(p,wood,top)); if(cv>5.5) stand(1.1,.62,cv-3.4,p=>PIECE.cooler(p,1.05)); }
   stand(.5,.5,cv-1.6,p=>PIECE.plant(p,1.0,ice?0xffffff:0xb5623c)); if(cv>6) stand(.5,.5,1.4,p=>PIECE.plant(p,.8,ice?acc:0x3a3c3f));
   if(ice&&cv>4.6) stand(.62,.62,1.6,p=>{ /* the big cone by the door */ p.cyl('gloss',acc,0,.05,0,.27,.1).cyl('waffle',0xffffff,0,.56,0,.05,.94,{r2:.24,s:26}); [[0,1.1,0],[2,1.42,1],[9,1.7,2]].forEach(([f,y,k])=>p.geo('gloss',FL[f].c,scoopG(.27-.035*k,k),0,y,0)); p.sph('gloss',0xc4263a,0,1.95,0,.05); });

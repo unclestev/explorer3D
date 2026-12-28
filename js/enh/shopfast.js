@@ -169,7 +169,8 @@ function plan(P,R,L,HC,H,prof){
   /* ---- the dining room ---- */
   const stand=(len,dep,pv,f)=>K.wallStand(P,F,cv,mk,len,dep,pv,f), leg=0x3a3c40;
   if(cv>4&&!P.nook) stand(1.35,.62,cv-1.9,p=>PIECE.fountain(p,acc,top));
-  const bin=stand(.62,.56,2.0,p=>{ p.box('gloss',acc,0,.55,0,.6,1.1,.54,.014).box('gloss',BLK,0,.86,.272,.4,.2,.008,.006).box('gloss',WH,0,.7,.274,.4,.05,.006); for(let i=0;i<6;i++) p.box('gloss',dim(acc,.58),0,1.106+i*.011,0,.42,.009,.31,.003); }); if(bin) G.bin=[bin.u+(bin.s==='l'?.66:-.66),bin.v,bin.u,bin.v];
+  const can=!!(window.BINCAN&&H&&H.K&&H.K.dyn);
+  const bin=stand(.62,.56,2.0,p=>{ if(can) return; p.box('gloss',acc,0,.55,0,.6,1.1,.54,.014).box('gloss',BLK,0,.86,.272,.4,.2,.008,.006).box('gloss',WH,0,.7,.274,.4,.05,.006); for(let i=0;i<6;i++) p.box('gloss',dim(acc,.58),0,1.106+i*.011,0,.42,.009,.31,.003); }); if(bin&&can) H.K.dyn(bin.u,bin.v,gr=>BINCAN.make(gr,H.K,bin.u,bin.v)); if(bin) G.bin=[bin.u+(bin.s==='l'?.66:-.66),bin.v,bin.u,bin.v];
   const seat=(u,v,du,dv,tu,tv,ty,h)=>G.seats.push({u,v,d:[du,dv],t:[tu,tv,ty],h,by:null}), chair=pk([acc,acc2,0x3a3a3c]), pad=acc;
   let nt=0; const tableTop=(p,w,d)=>{ p.box('gloss',top,0,.735,0,w,.03,d,.01).box('gloss',acc,0,.733,0,w+.006,.016,d+.006,.006).cyl('steel',leg,0,.36,0,.035,.7,{s:14}).cyl('steel',leg,0,.02,0,.21,.025,{r2:.1,s:24}); };
   /* booths along the side walls: two benches facing each other across a table */

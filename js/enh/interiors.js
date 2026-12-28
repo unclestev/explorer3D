@@ -630,14 +630,14 @@ function gasBar(K,S,P,R){
       for(let y=.55;y<1.9;y+=.38) for(let t=-.82;t<.85;t+=.2){ const d=al(t,.45); K.box(S.goods,d[0],d[1],y,.17,.3,.03,a,pc(R,[0xd8283a,0xf0f0f0,0x2a5aa8,0xe8c030,0x3a3a3a,0x3ab04a])); } },1,null,(cu,cv)=>cv>2.6);
 }
 /* a store you can buy from (js/enh/shopshelf.js): its register, staff places and displays, or null. Meijer and Walmart have their own room (stores.js) */
-function sells(P,R,L,HC,A){ if(!window.SHOPSHELF||!window.SHOPCORE) return null; const f=SHOPCORE.profileOf(L.type,L.name,L.sub); return f&&f.flow==='shelf'?SHOPSHELF.plan(P,R,L,HC,f,A>=900):null; }
+function sells(P,R,L,HC,A,K){ if(!window.SHOPSHELF||!window.SHOPCORE) return null; const f=SHOPCORE.profileOf(L.type,L.name,L.sub); return f&&f.flow==='shelf'?SHOPSHELF.plan(P,R,L,HC,f,A>=900,K):null; }
 /* one clothes rack centred at u, v, if there is room for it */
 function rack(K,S,P,R,own,u,v,round){ const su=round?1.2:1.8, sv=round?1.2:.9; if(!P.free(u-su/2-.5,v-sv/2-.5,u+su/2+.5,v+sv/2+.5,.6)) return false;
   if(round) roundRack(K,S,R,u,v,CLOTH); else straightRack(K,S,R,u,v,CLOTH); P.mark(u-su/2-.3,v-sv/2-.3,u+su/2+.3,v+sv/2+.3,2); P.block(u-su/2,v-sv/2,u+su/2,v+sv/2);
   if(own) for(const [y,s] of [[v-sv/2,-.6],[v+sv/2,.6]]) own.put('racks',[u-su/2+.1,y],[u+su/2-.1,y],[u,y+s]); return true; }
 function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand,'front'), A=P.rec.area||((P.u1-P.u0)*P.D);
   /* a shop you can buy from: its register, coffee bar and so on come from js/enh/shopshelf.js, which also keeps where everything is (own.put) */
-  const own=sells(P,R,L,HC,A), prof=own&&own.prof, big=!!own&&own.big, small=A<450||!!own&&!big, gas=!!prof&&prof.id==='gas';
+  const own=sells(P,R,L,HC,A,K), prof=own&&own.prof, big=!!own&&own.big, small=A<450||!!own&&!big, gas=!!prof&&prof.id==='gas';
   const w=ty==='hardware'?1.4:1.2, aisle=ty==='hardware'?2.6:small?1.5:2.1, food=prof?!!prof.cold||gas:ty==='grocery'||ty==='gas';
   /* what each aisle sells: both sides of an aisle hold the same kind of thing, and the sign over it says which */
   const ORDER=prof&&(prof.aisle||!big&&prof.few)?prof.aisle||prof.few:own&&!big?['snacks','canned','snacks','household','drinks','breakfast']:small?['snacks','canned','drinks','household','breakfast']:['breakfast','canned','snacks','baking','drinks','household','pets','health'], off=K.seed%ORDER.length;
@@ -715,7 +715,7 @@ function bike(K,S,R,cu,cv,col){ for(const du of [-.53,.53]){ K.disc(S.tyre,cu+du
 
 function showroom(K,P,R,L,HC,g){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand,'front'), A=P.rec.area||((P.u1-P.u0)*P.D);
   if(ty==='car') return dealer(K,S,P,R,HC,g,L);
-  const own=sells(P,R,L,HC,A), put=(k,a,b,at)=>{ if(own) own.put(k,a,b,at); }, vF=own&&own.big?own.front:0, round4=(k,u0,v0,u1,v1)=>{ const m=(u0+u1)/2; put(k,[u0+.1,v0],[u1-.1,v0],[m,v0-.6]); put(k,[u0+.1,v1],[u1-.1,v1],[m,v1+.6]); };   /* from in front and from behind */
+  const own=sells(P,R,L,HC,A,K), put=(k,a,b,at)=>{ if(own) own.put(k,a,b,at); }, vF=own&&own.big?own.front:0, round4=(k,u0,v0,u1,v1)=>{ const m=(u0+u1)/2; put(k,[u0+.1,v0],[u1-.1,v0],[m,v0-.6]); put(k,[u0+.1,v1],[u1-.1,v1],[m,v1+.6]); };   /* from in front and from behind */
   if(!own) cashWrap(K,S,P,ty==='jewelry'?1.8:2.4);
   let n=0;
   if(ty==='clothing'){
