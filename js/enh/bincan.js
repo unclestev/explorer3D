@@ -2,7 +2,8 @@
 (function(){ 'use strict';
 if(!window.THREE) return;
 const LIST=[]; let on=false;
-const arch=(w,h,r)=>{ const s=new THREE.Shape(), x=w/2; s.moveTo(-x,0); s.lineTo(x,0); s.lineTo(x,h-r); s.bezierCurveTo(x,h-r*.15,x-r*.4,h,x-r*1.1,h); s.lineTo(-x+r*1.1,h); s.bezierCurveTo(-x+r*.4,h,-x,h-r*.15,-x,h-r); s.lineTo(-x,0); return s; };
+/* the door's outline in his photo: straight sides, small top corners, a shallow arched top */
+const arch=(w,h,k,s)=>{ k=k==null?.04:k; s=s==null?.045:s; const S=new THREE.Shape(), x=w/2, t=h-s; S.moveTo(-x,0); S.lineTo(x,0); S.lineTo(x,t-k); S.quadraticCurveTo(x,t,x-k,t+s*.25); S.quadraticCurveTo(0,t+s*1.75,-x+k,t+s*.25); S.quadraticCurveTo(-x,t,-x,t-k); S.lineTo(-x,0); return S; };
 const grain=()=>{ if(grain.t) return grain.t; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.fillStyle='#8c8d8f'; x.fillRect(0,0,128,128); for(let i=0;i<1400;i++){ x.fillStyle=Math.random()<.5?'rgba(255,255,255,.16)':'rgba(0,0,0,.2)'; x.fillRect(Math.random()*128,Math.random()*128,1.5,1.5); } const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(4,4); return grain.t=t; };
 function make(g,K,u,v){
   const tex=grain(), pl=(hex,emi)=>{ const m=new THREE.MeshLambertMaterial({color:hex,map:tex,emissive:emi}); K.mats.push(m); return m; };   /* his photo: fine pebbled matte plastic */
@@ -15,17 +16,17 @@ function make(g,K,u,v){
   g.add(M(new THREE.CylinderGeometry(.011,.011,.012,10),red,0,H+.002,R-.03));   /* the red button where the strap fixes at the rim */
   const lid=new THREE.Group(); lid.position.set(0,H,R-.01); g.add(lid);   /* hinge: the back top of the drum */
   const L=new THREE.Group(); L.position.set(0,0,-(R-.01)); lid.add(L);
-  const RR=R*1.1; L.add(M(new THREE.CylinderGeometry(RR,RR*.99,.07,32),rim,0,.035,0)); L.add(M(new THREE.CylinderGeometry(RR*1.025,RR*1.025,.014,32),rim,0,.045,0)); L.add(M(new THREE.CylinderGeometry(RR*1.01,RR*1.01,.012,32),rim,0,.01,0)); L.add(M(new THREE.CylinderGeometry(RR*1.01,RR*1.01,.01,32),rim,0,.065,0));   /* the thick ribbed band the dome sits on */
-  const DR=R*1.02, sp=new THREE.SphereGeometry(DR,32,16,0,Math.PI*2,0,Math.PI/2); sp.scale(1,.92,1); L.add(M(sp,dome,0,.07,0));
+  const BH=.085, RR=R*1.045; L.add(M(new THREE.CylinderGeometry(RR*.985,RR,BH,40),rim,0,BH/2,0)); L.add(M(new THREE.CylinderGeometry(RR*1.005,RR*1.005,.012,40),rim,0,BH-.006,0)); L.add(M(new THREE.CylinderGeometry(RR*.97,RR*.97,.012,40),rim,0,.004,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
+  const DR=R*1.035, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,.95,1); L.add(M(sp,dome,0,BH,0));
   /* the flap: a wide arched frame, the dark opening, and the door hinged at its top edge; faces the front (-z) */
-  const th=.7, top=.8, W=new THREE.Group(); W.position.set(0,.07+DR*.92*Math.sin(top)+.012,-DR*Math.cos(top)*1.0); W.rotation.y=Math.PI; L.add(W);
-  const T=new THREE.Group(); T.rotation.x=-th; T.position.set(0,.025,.03); W.add(T);
+  const th=.7, top=.8, W=new THREE.Group(); W.position.set(0,BH+DR*.95*Math.sin(top)+.012,-DR*Math.cos(top)*1.0); W.rotation.y=Math.PI; L.add(W);
+  const T=new THREE.Group(); T.rotation.x=-th; T.position.set(0,.045,.025); W.add(T);
   const bend=geo=>{ const q=geo.attributes.position; for(let i=0;i<q.count;i++){ const x=q.getX(i); q.setZ(i,q.getZ(i)-x*x/(2*DR*1.0)); } geo.computeVertexNormals(); return geo; };   /* wrap the flat pieces round the dome */
-  const fw=.37, fh=.27, as=arch(fw,fh,.15), ho=new THREE.Path(); { const w=.335,h=.23,x=w/2,y0=.022; ho.moveTo(-x,y0); ho.lineTo(x,y0); ho.lineTo(x,y0+h-.12); ho.bezierCurveTo(x,y0+h-.02,x-.05,y0+h,x-.12,y0+h); ho.lineTo(-x+.12,y0+h); ho.bezierCurveTo(-x+.05,y0+h,-x,y0+h-.02,-x,y0+h-.12); ho.lineTo(-x,y0); } as.holes.push(ho);
+  const fw=.37, fh=.27, as=arch(fw,fh,.05,.05); { } const hp=arch(.335,.23,.04,.045).getPoints(10).map(q=>new THREE.Vector2(q.x,q.y+.022)); as.holes.push(new THREE.Path(hp));
   T.add(M(bend(new THREE.ExtrudeGeometry(as,{depth:.032,bevelEnabled:true,bevelThickness:.006,bevelSize:.005,bevelSegments:2})),rim,0,-fh,-.02));
-  T.add(M(bend(new THREE.ExtrudeGeometry(arch(.335,.23,.13),{depth:.004,bevelEnabled:false})),dark,0,-fh+.022,-.012));
+  T.add(M(bend(new THREE.ExtrudeGeometry(arch(.335,.23,.04,.045),{depth:.004,bevelEnabled:false})),dark,0,-fh+.022,-.012));
   const P=new THREE.Group(); P.position.set(0,-.05,.004); T.add(P);   /* the hinge, near the top of the opening */
-  P.add(M(bend(new THREE.ExtrudeGeometry(arch(.325,.222,.125),{depth:.014,bevelEnabled:false})),dome,0,-.2,.004));
+  P.add(M(bend(new THREE.ExtrudeGeometry(arch(.31,.218,.04,.045),{depth:.014,bevelEnabled:false})),dome,0,-.2,.004));
   const e={g,lid,P,u,v,a:0,b:0}; LIST.push(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
@@ -33,7 +34,7 @@ function start(){ if(on) return; on=true; let last=performance.now();
 function shown(o){ while(o){ if(o.visible===false) return false; if(o.isScene) return true; o=o.parent; } return false; }
 function tick(dt){ if(window.BINCAN&&BINCAN.hold) return; const C=window.CARRY, SS=window.SHOPSEAT, st=C&&C.state, put=st&&st.put>0, tray=put&&C&&C.tray&&C.tray();
   for(const e of LIST){ if(!shown(e.g)){ continue; } const near=put&&SS&&SS.near&&SS.near(e.u,e.v,1.7);
-    const ta=near&&!tray?.85:0, tb=near&&tray?1.95:0;
+    const ta=near&&!tray?.6:0, tb=near&&tray?1.95:0;
     e.a=smooth(e.a,ta,dt,near?14:6); e.b=smooth(e.b,tb,dt,near?6:3); e.P.rotation.x=e.a; e.lid.rotation.x=e.b; } }
 window.BINCAN={make,list:LIST,open:(i,a,b)=>{ const e=LIST[i]; if(e){ e.a=a; e.b=b; e.P.rotation.x=a; e.lid.rotation.x=b; } }};
 })();
