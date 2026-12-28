@@ -16,9 +16,10 @@ function make(g,K,u,v){
   { const pf=[[.158,0],[.572,.018],[.756,.036],[.875,.054],[.925,.072],[.934,.09],[.962,H*.3],[.98,H*.62],[1,H]]; g.add(M(new THREE.LatheGeometry(pf.map(q=>new THREE.Vector2(q[0]*R,q[1])),40),body,0,0,0)); }   /* body outline traced from his photo: tapers toward a rounded base */
   { const tr=M(new THREE.TorusGeometry(R-.004,.014,8,40),rim,0,H,0); tr.rotation.x=Math.PI/2; g.add(tr); }   /* the open drum's smooth rim */
   g.add(M(new THREE.CylinderGeometry(.02,.02,.022,14),red,0,H+.004,R-.03));   /* the red button where the strap fixes at the rim */
+  { const dv=M(new THREE.BoxGeometry(.012,.34,.03),dark,0,H-.18,R-.03); g.add(dv); }   /* the rib down the inside of the drum */
   const lid=new THREE.Group(); lid.position.set(0,H,R-.01); g.add(lid);   /* hinge: the back top of the drum */
   const L=new THREE.Group(); L.position.set(0,0,-(R-.01)); lid.add(L);
-  const BH=.066, RR=R*1.03; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*.985,.008],[RR*1.002,.03],[RR*1.005,.055],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
+  const BH=.066, RR=R*1.03; L.add(M(new THREE.LatheGeometry([[RR*.955,0],[RR*1.045,.004],[RR*1.05,.018],[RR*1.012,.034],[RR*1.005,.055],[RR*.99,.078],[RR*.955,BH]].map(q=>new THREE.Vector2(q[0],q[1])),40),rim,0,0,0));   /* his photo: one thick band with a soft lip */   /* the thick ribbed band the dome sits on */
   const DR=R*1.035, DY=.92, sp=new THREE.SphereGeometry(DR,40,20,0,Math.PI*2,0,Math.PI/2); sp.scale(1,DY,1); { const sm=M(sp,dome,0,BH,0); sm.visible=!window.NODOME; L.add(sm); }
   /* flat pieces drawn as if on a wall, then laid onto the dome: x across, y up the surface from the band, z out of it (his photo: they follow the dome) */
   const dm=pl(0x2e2f2e,0x0a0a0a); 
@@ -41,13 +42,14 @@ function make(g,K,u,v){
   const dw=hw-gp*2, dh=hh-gp*2, s0=.016+gp, P=new THREE.Group(), tt=Math.min(1.4,(s0+dh)/DR), pv=[BH+DR*DY*Math.sin(tt),-(DR*Math.cos(tt))];
   const dgeo=wrap(new THREE.ExtrudeGeometry(arch(dw,dh,.045,.04),{depth:.012,bevelEnabled:false}),.01,s0,1); dgeo.translate(0,-pv[0],-pv[1]);   /* the door, hinged at its top edge */
   P.position.set(0,pv[0],pv[1]); const dmesh=M(dgeo,dm,0,0,0); dmesh.renderOrder=6; dmesh.visible=!window.NODOOR; P.add(dmesh); L.add(P);   /* drawn last while it swings in, so it shows inside the opening */
-  const lr=M(new THREE.CylinderGeometry(.02,.02,.022,14),red,0,.243,R-.06); L.add(lr);
+  const lr=M(new THREE.CylinderGeometry(.02,.02,.022,14),red,0,.2,R-.07); L.add(lr);
+  { const rb=K.mat(0x111112,0x020202); rb.side=THREE.DoubleSide; for(const th of [.9,2.2,-.9,-2.2]){ const m=M(new THREE.TorusGeometry(DR*.975,.0045,5,18,Math.PI/2),rb,0,BH,0); m.rotation.y=th; m.scale.y=DY; L.add(m); } }   /* the ribs under the dome, as in his reference */
   /* the pocket behind the door, seen from under the lid: dark walls and a shelf, as in his reference */
   { const dk=K.mat(0x070708,0x000000), sh=K.mat(0x1d1e1e,0x050505); dk.side=sh.side=THREE.DoubleSide; const bx=(w,h,d,m,x,y,z)=>L.add(M(new THREE.BoxGeometry(w,h,d),m,x,y,z));
     bx(.27,.13,.008,dk,0,.145,-.12); bx(.008,.13,.08,dk,-.135,.145,-.16); bx(.008,.13,.08,dk,.135,.145,-.16); bx(.27,.008,.08,dk,0,.205,-.16); bx(.27,.012,.09,sh,0,.078,-.17);
     const fl=M(new THREE.RingGeometry(R*.9,R*.99,36),dark,0,.004,0); fl.rotation.x=Math.PI/2; L.add(fl); }   /* and the inner step round the lid's mouth */   /* the red point under the lid, where the strap fixes */
-  const st=M(new THREE.BoxGeometry(.04,.007,1),strapm,0,0,0); g.add(st); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.245,-.05);
-  const e={g,lid,P,dm,u,v,a:0,b:0,off:0,st,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
+  const st=M(new THREE.BoxGeometry(.04,.007,1),strapm,0,0,0); g.add(st); const st2=M(new THREE.BoxGeometry(.04,.007,1),strapm,0,0,0); g.add(st2); const A=new THREE.Vector3(0,H+.002,R-.03), Bp=new THREE.Vector3(0,.2,-.06);
+  const e={g,lid,P,dm,u,v,a:0,b:0,off:0,st,st2,A,Bp,R,H}; LIST.push(e); place(e); start(); return e; }
 const smooth=(c,t,dt,k)=>c+(t-c)*Math.min(1,dt*k);
 function start(){ if(on) return; on=true; let last=performance.now();
   const loop=now=>{ const dt=Math.min(.1,(now-last)/1000); last=now; try{ tick(dt); }catch(e){} requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
@@ -56,8 +58,9 @@ const _p=new THREE.Vector3(), _d=new THREE.Vector3(), _q=new THREE.Quaternion(),
 /* one place for the pose: the door tilt, the lid hinged on its strap or lifted clean off, and the strap between the two red points */
 function place(e){ const R=e.R, H=e.H, f=e.off||0; e.P.rotation.x=e.a; e.dm.depthTest=e.a<.05;
   e.lid.rotation.x=e.b*(1-f); e.lid.position.set(R*2.35*f,H*(1-f),R-.01);
-  e.lid.updateMatrix(); const hide=f>.5; e.st.visible=!hide;
-  if(!hide){ _p.copy(e.Bp).applyMatrix4(e.lid.matrix); _d.copy(_p).sub(e.A); const len=_d.length()||.01; e.st.position.copy(e.A).addScaledVector(_d,.5); e.st.scale.set(1,1,len); _q.setFromUnitVectors(_z,_d.normalize()); e.st.quaternion.copy(_q); } }
+  e.lid.updateMatrix(); const hide=f>.5; e.st.visible=e.st2.visible=!hide;
+  if(!hide){ _p.copy(e.Bp).applyMatrix4(e.lid.matrix); _d.copy(_p).sub(e.A); const len=_d.length()||.01, up=Math.min(.06,len*.45); const mid=e.A.clone().addScaledVector(_d,.5); mid.y+=up*.4; mid.z+=up;   /* a bend in the middle, like his strap */
+    const seg=(m,a,b)=>{ _q.copy(_q); const d=b.clone().sub(a), l=d.length()||.01; m.position.copy(a).addScaledVector(d,.5); m.scale.set(1,1,l); m.quaternion.setFromUnitVectors(_z,d.normalize()); }; seg(e.st,e.A,mid); seg(e.st2,mid,_p); } }
 function tick(dt){ if(window.BINCAN&&BINCAN.hold) return; const C=window.CARRY, SS=window.SHOPSEAT, st=C&&C.state, put=st&&st.put>0, tray=put&&C&&C.tray&&C.tray();
   for(const e of LIST){ if(!shown(e.g)){ continue; } const near=put&&SS&&SS.near&&SS.near(e.u,e.v,1.7);
     const ta=near&&!tray?.38:0, tb=near&&tray?1.95:0;
