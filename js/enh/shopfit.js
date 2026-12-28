@@ -100,8 +100,8 @@ function Fit(){
     tor:(k,c,x,y,z,R,r,rx,ry,rz,arc)=>{ F.put(k,c,torG(R,r,20,arc),B,x,y,z,rx,ry,rz); return p; },
     geo:(k,c,g,x,y,z,rx,ry,rz,sc)=>{ F.put(k,c,g,B,x,y,z,rx,ry,rz,sc); return p; },
     /* a flat picture facing the front */
-    pic:(t,x,y,z,w,h,glow,rx,uv)=>{ const g=new THREE.PlaneGeometry(w,h); if(uv){ const a=g.attributes.uv.array; for(let i=0;i<4;i++) a[i*2+1]=uv[0]+(uv[1]-uv[0])*a[i*2+1]; }
-      E.set(rx||0,0,0,'YXZ'); T.compose(V.set(x,y,z),Q.setFromEuler(E),ONE); g.applyMatrix4(M.multiplyMatrices(B,T)); F.extra.push([g,t,glow]); return p; } }; return p; };
+    pic:(t,x,y,z,w,h,glow,rx,uv,ry)=>{ const g=new THREE.PlaneGeometry(w,h); if(uv){ const a=g.attributes.uv.array; for(let i=0;i<4;i++) a[i*2+1]=uv[0]+(uv[1]-uv[0])*a[i*2+1]; }
+      E.set(rx||0,ry||0,0,'YXZ'); T.compose(V.set(x,y,z),Q.setFromEuler(E),ONE); g.applyMatrix4(M.multiplyMatrices(B,T)); F.extra.push([g,t,glow]); return p; } }; return p; };
   F.build=root=>{ for(const [k,l] of L){ const g=new THREE.BufferGeometry(); for(const [n,a,s] of [['position',l.p,3],['normal',l.n,3],['color',l.c,3],['uv',l.u,2]]) g.setAttribute(n,new THREE.Float32BufferAttribute(a,s));
       g.setIndex(l.p.length/3>65535?new THREE.Uint32BufferAttribute(l.i,1):new THREE.Uint16BufferAttribute(l.i,1)); F.tris+=l.i.length/3;
       const m=finish(k), me=new THREE.Mesh(g,m); me.frustumCulled=false; me.renderOrder=k==='glass'||k==='clear'?7:1; me.name='shop-'+k; root.add(me); F.mats.push(m); }
