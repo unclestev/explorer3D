@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Opening the trunk no longer makes a sound (the three clicks are gone; closing keeps the chime), and the lid takes 3.3 s both up and down (was 2.2), the same speed as the slow close in his test video (threerow.js `TRUNK_TIME`). Local only until "push".
+
 - 2026-12-29 — A tap anywhere on a side door's panel opens it, not only on the handle (threerow.js `PANEL`; the handle still wins when you hit it). Headless test with the Explorer ST: front and rear left doors opened from a tap mid-panel. Not tried in the real game or on a phone. Local only until "push".
 
 - 2026-12-29 — Tap a door handle on the car and that door opens (tap again, it shuts): `HANDLE` points on the outside of each door of the Fords with doors (threerow.js `tap`), found from the Explorer ST render. Worked in a headless test with the real model; not tried on a phone or in the real game, and other Fords' handles are the same guess. Local only until "push".
