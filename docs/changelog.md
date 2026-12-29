@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: a clear glossy coat over the whole red lens (the lens materials are MeshPhysicalMaterial with a clearcoat), like the shine in his photo; the reverse and signal chambers are untouched. The lit C is drawn in front of it (polygon offset). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the side part is darker and shows the ribbed inside seen in his photo (dark ribs with thin red lines, a smooth darker top band), drawn per pixel from height (fordparts.js `tailLens` side material). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the side part is one deep dark red all over, the dark red of the ribbed area in his photo (109/21/31), no lighter band or bright tip (fordparts.js `tailLens`). Test renders only. Local only until "push".
