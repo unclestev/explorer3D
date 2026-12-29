@@ -341,11 +341,13 @@ function brakeC(md){ const g=md.g; if(md.fpFx&&md.fpFx.c) return; g.updateMatrix
       for(let i=G.start;i<G.start+G.count;i++){ v.fromBufferAttribute(P,I.getX(i)).applyMatrix4(M); if(v.x<.66||v.y<.95||v.y>1.22) continue; const k=Math.round(v.x*100); bins[k]=Math.min(bins[k]===undefined?9:bins[k],v.z); any=1; } } });
   if(!any) return;
   const zAt=x=>{ const k=Math.round(x*100); let a=bins[k]; for(let d=1;a===undefined&&d<8;d++) a=bins[k-d]!==undefined?bins[k-d]:bins[k+d]; return (a===undefined?-2.34:a)-.004; };
-  const X0=.66, W=.215, Y0=.93, H=.30, cv=document.createElement('canvas'); cv.width=cv.height=512; const cx=cv.getContext('2d'); cx.lineCap='round'; cx.lineJoin='miter'; cx.miterLimit=4;   /* square corner, then a small flat cut on the top outer corner, as in his photo */
-  cx.setTransform(-1.4027,0,0,1.140,783.5,-133.1);
-  const gy=(a,b,c)=>{ const q=cx.createLinearGradient(268,0,600,0); q.addColorStop(0,a); q.addColorStop(.5,b); q.addColorStop(1,c); return q; };   /* his photo: yellow along the side, turning orange towards the far end of the top bar */
-  const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(512,190); cx.lineTo(340,190); cx.arcTo(284,190,284,246,44); cx.lineTo(284,455); cx.arcTo(284,495,324,495,24); cx.lineTo(520,495); cx.stroke(); };
-  band(112,'#8a0f08',.6); band(104,'#e0200e',.6); band(94,'#f0500a',.8); band(84,gy('#fba812','#fb9c10','#f46a0c'),1); band(64,gy('#ffd42c','#ffc61e','#ff9a14'),2); cx.filter='none';
+  const X0=.66, W=.235, Y0=.93, H=.30, cv=document.createElement('canvas'); cv.width=cv.height=512; const cx=cv.getContext('2d'); cx.lineCap='round'; cx.lineJoin='miter'; cx.miterLimit=4;   /* square corner, then a small flat cut on the top outer corner, as in his photo */
+  cx.setTransform(-1.2833,0,0,1.140,716.8,-133.1);
+  const gy=(a,b,c)=>{ const q=cx.createLinearGradient(272,0,600,0); q.addColorStop(0,a); q.addColorStop(.5,b); q.addColorStop(1,c); return q; };   /* his photo: yellow along the side, turning orange towards the far end of the top bar */
+  const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineCap='round'; cx.lineWidth=w; cx.beginPath(); cx.moveTo(272,190+.14*w); cx.lineTo(272,495-.11*w); cx.stroke();   /* the side bar; its round ends make the outer corners */
+    cx.lineWidth=w*.72; cx.beginPath(); cx.moveTo(512,190); cx.lineTo(272,190); cx.stroke();   /* the top bar is thinner than the side bar in his photo */
+    cx.lineWidth=w*.78; cx.beginPath(); cx.moveTo(272,495); cx.lineTo(520,495); cx.stroke(); };
+  band(158,'#8a0f08',.6); band(148,'#e0200e',.6); band(132,'#f0500a',.8); band(114,gy('#fba812','#fb9c10','#f46a0c'),1); band(82,gy('#ffd42c','#ffc61e','#ff9a14'),2); cx.filter='none';
   cx.globalCompositeOperation='destination-out'; cx.beginPath(); cx.moveTo(220,126); cx.lineTo(262,126); cx.lineTo(220,168); cx.closePath(); cx.fill(); cx.beginPath(); cx.moveTo(338,452); cx.lineTo(505,562); cx.lineTo(700,562); cx.lineTo(700,430); cx.lineTo(338,430); cx.closePath(); cx.fill(); cx.beginPath(); cx.moveTo(150,230); cx.lineTo(222,230); cx.lineTo(318,120); cx.lineTo(318,50); cx.lineTo(150,50); cx.closePath(); cx.fill(); cx.globalCompositeOperation='source-over';   /* the top outer corner is a flat diagonal cut, not round, as in his photo */   /* the lower bar narrows to a point: its upper edge slopes down along the corner of the clear part, as in his photo */
   cx.setTransform(1,0,0,1,0,0);
   const tex=new THREE.CanvasTexture(cv), N=28, pos=[], uvs=[], idx=[];
