@@ -41,15 +41,17 @@ const css=document.createElement('style'); css.textContent=`
 #fob.on{display:block}
 #fob .cap{position:absolute;left:.35em;right:.35em;bottom:.2em;height:.85em;border-radius:.2em .2em .9em .9em;background:linear-gradient(180deg,#d9dbdf,#8f9298 55%,#c5c7cb);box-shadow:0 .1em .2em rgba(0,0,0,.6)}
 #fob button{display:flex;align-items:center;justify-content:center;border:.1em solid #050506;color:#0c0c0e;font:inherit;padding:0;margin:0 auto .5em;cursor:pointer;touch-action:manipulation;
-  background:linear-gradient(180deg,#bfc2c6,#96999e 55%,#7f8287);box-shadow:0 .1em 0 #e4e6e9 inset,0 .12em .25em rgba(0,0,0,.55)}
+  background:linear-gradient(180deg,#a9acb1,#85888d 50%,#686b70);box-shadow:0 .08em 0 #c9cbcf inset,0 .12em .25em rgba(0,0,0,.55)}
+#fob button svg *{stroke-width:1.7}
+#fob .s{background:radial-gradient(circle at 50% 70%,#9a9da2 0,#85888d 38%,#6c6f74 100%)}
 #fob button:active,#fob button.hit{filter:brightness(1.25);transform:translateY(.08em)}
 #fob button svg{display:block;width:100%;height:100%}
-#fob .u{height:4.6em;width:92%;border-radius:2.2em 2.2em .5em .5em;padding:.5em 1.4em 1.6em}
+#fob .u{height:4.6em;width:94%;border-radius:2.6em 2.6em .3em .3em;clip-path:polygon(0 18%,6% 6%,16% 0,84% 0,94% 6%,100% 18%,100% 100%,0 100%);padding:.5em 1.4em 1.6em}
 #fob .l{position:relative;z-index:2;width:6.4em;height:6.4em;border-radius:50%;margin:-.9em auto -1.9em;padding:1.35em;border:.62em solid #060607;background:linear-gradient(180deg,#85888d,#64676c);color:#0a0a0b;box-shadow:0 0 0 .1em #2b2d31,0 .1em 0 #a2a5aa inset}
 #fob .s{height:5.4em;width:94%;border-radius:.5em;padding:1.9em 2.4em .3em;margin-bottom:.4em}
-#fob .g{height:3.1em;width:94%;border-radius:.45em;padding:.35em .6em;margin-bottom:.45em}
-#fob .p{height:2.5em;width:94%;border-radius:.45em;padding:.3em .6em;margin-bottom:0}
-#fob .x{position:absolute;top:.5em;right:.2em;width:2.3em;height:2.3em;margin:0;border-radius:50%;background:rgba(0,0,0,.45);color:#cfd2d6;font-size:1.1em;box-shadow:none;border:0;display:flex;align-items:center;justify-content:center}
+#fob .g{height:3.1em;width:94%;clip-path:polygon(2% 0,100% 0,98% 100%,0 100%);border-radius:.45em;padding:.35em .6em;margin-bottom:.45em}
+#fob .p{height:2.5em;width:94%;clip-path:polygon(1% 0,100% 0,99% 100%,0 100%);border-radius:.45em;padding:.3em .6em;margin-bottom:0}
+#fob .x{position:absolute;top:-1em;right:-1em;width:2.3em;height:2.3em;margin:0;border-radius:50%;background:rgba(0,0,0,.45);color:#cfd2d6;font-size:1.1em;box-shadow:none;border:0;display:flex;align-items:center;justify-content:center}
 `;
 function build(){ if(box) return box; document.head.appendChild(css); box=document.createElement('div'); box.id='fob'; box.setAttribute('role','group'); box.setAttribute('aria-label','Key fob');
   const mk=(c,t,n,h)=>{ const b=document.createElement('button'); b.type='button'; b.className=c; b.title=t; b.setAttribute('aria-label',t); b.innerHTML=h; b.addEventListener('click',e=>{ e.stopPropagation(); b.classList.add('hit'); setTimeout(()=>b.classList.remove('hit'),140); safe('key fob',()=>press(n)); }); box.appendChild(b); return b; };
