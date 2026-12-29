@@ -345,10 +345,15 @@ function brakeC(md){ const g=md.g; if(md.fpFx&&md.fpFx.c) return; g.updateMatrix
   cx.setTransform(-1.2833,0,0,1.140,716.8,-133.1);
   /* the lit C, traced from his photo: the outlines of its red edge, orange and yellow (photo pixels; the clear part sits at x 365-545, y 235-545), cut off where the lamp ends */
   const SP=[498.4, 177.2, 31.0, 493.5, 176.7, 31.0, 487.1, 176.4, 31.0, 479.8, 176.2, 31.0, 471.9, 176.4, 31.0, 464.0, 176.9, 31.0, 456.0, 177.6, 31.0, 448.0, 178.4, 31.0, 440.0, 179.2, 31.0, 432.0, 180.0, 31.0, 424.0, 180.8, 31.0, 416.0, 181.6, 31.0, 408.0, 182.5, 31.0, 400.0, 183.4, 31.0, 392.0, 184.3, 31.0, 384.0, 185.1, 31.0, 376.0, 186.0, 31.0, 368.0, 186.8, 31.0, 360.0, 187.6, 31.0, 352.0, 188.5, 31.0, 344.0, 189.4, 31.0, 336.0, 190.5, 31.0, 328.0, 191.7, 31.0, 320.1, 193.3, 31.1, 312.4, 195.8, 31.3, 305.0, 199.4, 32.0, 298.2, 204.5, 33.5, 292.1, 211.0, 36.3, 286.7, 218.3, 40.4, 282.1, 226.1, 45.3, 278.4, 234.0, 50.1, 275.4, 242.0, 53.8, 273.0, 250.0, 56.1, 271.0, 258.0, 57.3, 269.3, 266.0, 57.8, 267.8, 274.0, 57.9, 266.5, 282.0, 58.0, 265.6, 290.0, 58.0, 265.1, 298.0, 58.0, 265.2, 306.0, 58.0, 265.7, 314.0, 58.0, 266.4, 322.0, 58.0, 267.1, 330.0, 58.0, 267.9, 338.0, 58.0, 268.7, 346.0, 58.0, 269.5, 354.0, 58.0, 270.2, 362.0, 58.0, 270.9, 370.0, 58.0, 271.6, 378.0, 58.0, 272.2, 386.0, 58.0, 272.7, 394.0, 58.0, 273.4, 402.0, 58.0, 274.3, 410.0, 57.9, 275.7, 417.9, 57.7, 278.0, 425.8, 57.3, 281.1, 433.7, 56.8, 284.8, 441.4, 55.9, 288.9, 449.2, 54.9, 293.0, 457.1, 53.6, 297.1, 465.0, 52.0, 301.4, 472.9, 49.9, 306.0, 480.6, 47.4, 311.4, 488.1, 44.4, 317.6, 495.0, 41.1, 324.6, 501.3, 37.6, 332.2, 506.6, 34.1, 340.0, 510.7, 30.5, 348.0, 513.8, 26.9, 355.9, 516.0, 23.4, 363.5, 517.5, 19.9, 370.5, 518.5, 16.7, 376.2, 519.2, 13.9, 378.4, 519.5, 11.8];   /* x, y, half-width of its orange and yellow, every 5th point of the centre line found in the photo */
-  const stamp=(dr,col)=>{ cx.fillStyle=col; for(let k=0;k<SP.length;k+=3){ const a=SP[k],b=k+3<SP.length?SP[k+1+2]:null; const x0=SP[k],y0=SP[k+1],r0=SP[k+2]+dr; const nx=k+3<SP.length?SP[k+3]:x0, ny=k+3<SP.length?SP[k+4]:y0, nr=k+3<SP.length?SP[k+5]+dr:r0; for(let t=0;t<1;t+=.1){ const r=Math.max(.5,r0+(nr-r0)*t); cx.beginPath(); cx.arc(x0+(nx-x0)*t,y0+(ny-y0)*t,r,0,6.2832); cx.fill(); } } };
-  cx.save(); cx.beginPath(); cx.rect(0,0,490,700); cx.clip(); cx.filter='blur(2px)';
-  stamp(7,'#7a2018'); stamp(5,'#be3326'); stamp(0,'#db7832');   /* colours measured in his photo: red line 190/51/38, orange 219/120/50, yellow 237/220/74 */
-  const gy=cx.createLinearGradient(230,0,500,0); gy.addColorStop(0,'#eddc4a'); gy.addColorStop(.5,'#eddc4a'); gy.addColorStop(.75,'#e8c443'); gy.addColorStop(1,'#e6b13e'); stamp(-9,gy);
+  /* the C as a plain shape with flat sides and cut corners, drawn from the outline in his photo (points are measured on a 600 px wide crop of it) */
+  const C=[[122,195],[195,70],[500,62],[545,100],[548,150],[258,160],[252,200],[256,478],[330,480],[432,582],[400,592],[190,578],[122,470]];
+  const path=()=>{ cx.beginPath(); C.forEach((q,i)=>{ const X=130+q[0]*.745, Y=100+q[1]*.745; i?cx.lineTo(X,Y):cx.moveTo(X,Y); }); cx.closePath(); };
+  cx.save(); cx.beginPath(); cx.rect(0,0,490,700); cx.clip(); cx.filter='blur(2px)'; cx.lineJoin='round';
+  cx.filter='blur(3px)'; path(); cx.lineWidth=30; cx.strokeStyle='#8a2219'; cx.stroke();
+  path(); cx.lineWidth=24; cx.strokeStyle='#c53a27'; cx.stroke();
+  path(); cx.lineWidth=17; cx.strokeStyle='#e0782f'; cx.stroke(); cx.filter='blur(2px)';
+  const gy=cx.createLinearGradient(230,0,500,0); gy.addColorStop(0,'#eddc4a'); gy.addColorStop(.5,'#eddc4a'); gy.addColorStop(.75,'#e8c443'); gy.addColorStop(1,'#e6b13e');
+  path(); cx.fillStyle=gy; cx.fill(); cx.lineWidth=3; cx.strokeStyle=gy; cx.stroke();
   cx.restore(); cx.filter='none';
   cx.setTransform(1,0,0,1,0,0);
   const tex=new THREE.CanvasTexture(cv), N=28, pos=[], uvs=[], idx=[];
