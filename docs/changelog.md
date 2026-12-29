@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the lit bar carries on all the way down into the bottom corner along the clear part's slanted edge, yellow going orange then red, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: the glow runs on past the end of the C's bottom bar as a thinning orange and red line along the clear part's slanted lower edge, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the lit C is traced from his photo (outlines of its yellow core found with OpenCV and drawn as plain shapes, orange and red edge stroked round them), shown over the lamp while braking; the lamp's own lens brightens plain red underneath (fordparts.js `brakeC`, called again). Test renders only. Local only until "push".
