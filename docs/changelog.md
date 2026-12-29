@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the traced shape smoothed (fewer points, curves through them, thin red edge) so it no longer looks lumpy (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: the lit C is now traced from his photo instead of drawn from strokes (fordparts.js `brakeC`: the outlines of its orange and yellow found in the photo, simplified to about 30-50 points each, drawn as vector shapes; the photo's pixels are not used). Cut off where the lamp ends. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: top outer corner of the C flatter (tighter round, each layer rounded on its own), and the C moved closer to the clear part so less dark red shows between them (fordparts.js `brakeC`). Test renders only. Local only until "push".
