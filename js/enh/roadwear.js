@@ -3,7 +3,7 @@
    1. A picture of a strip of road for each kind of street, laid over its colour by the tx-asph-* layers (textures.js). The map stretches a
       line pattern across the whole width of a road and repeats it along the road at the same scale, so one picture holds the grain, the two
       smooth tracks the tyres wear in each lane and the oil strip between them. Nothing in it may stand out, or you would see it come round
-      again every 32 m or so, and nothing may mark the road's edge, or it draws a line across every junction.
+      again every few metres, and nothing may mark the road's edge, or it draws a line across every junction.
    2. The things that do stand out, placed one by one near you: tar-sealed cracks, patches, manhole covers, dirt along the edges (it stops at junctions), and white edge lines on the bigger
       roads (source `road-wear`, layers rw-*). Where they lie comes from the ground position alone, so a crack is always in the same place.
       Side streets have the most, highways the least. The map doesn't know where real ones are.
@@ -12,7 +12,7 @@
       rw-lot, textures.js TXLOT). A lane through a lot is a service road with curbs of its own: `rw-skin` lays the lot's own asphalt over
       it (the same fill pattern, so its stones run on without a seam), and over its curb on each side where the lot goes on beside it. Sidewalks and curbs get concrete pictures whose edges are ragged, so grass creeps over
       them, and a soft strip of soil (rw-soil-*) lies under them where they meet the grass.
-   Not on Graphics Low (but for the lanes in lots), nor with ⚙️ Asphalt roads off. Off with localStorage ydRoadWear=0. window.ROADWEAR = {on, look, n, ms, apply(asphalt)} */
+   Not on Graphics Low (but for the lanes in lots and the stones on the streets, textures.js setVisible), nor with ⚙️ Asphalt roads off. Off with localStorage ydRoadWear=0. window.ROADWEAR = {on, look, n, ms, apply(asphalt)} */
 (()=>{
 'use strict';
 const {onReady,onTick,safe,mz,job}=YD, SRC='road-wear';
@@ -29,13 +29,23 @@ const KINDS={
   main:{w:12,tracks:[1.95,3.65],oil:[2.8],wear:.6,seam:0}, motor:{w:14,tracks:[2.25,3.95],oil:[3.1],wear:.45,seam:0},
   link:{w:6,tracks:[.85],oil:[0],wear:.6,seam:0}, service:{w:4.5,tracks:[],oil:[],wear:.9,seam:0}};
 const kindOf=id=>/service/.test(id)?'service':/link/.test(id)?'link':/motorway/.test(id)?'motor':/trunk|primary/.test(id)?'main':/secondary|tertiary/.test(id)?'second':'minor';
-const LONG=512, TALL=128;                                         // each map tile keeps its own copy: twice this size took 77 MB
+const LONG=256, FINE=512, PLAIN=256;                               // each map tile keeps its own copy: 1024 x 256 for all took 77 MB. So a strip is short (it comes round again every half road's width, every whole one on narrow roads) and fine across, 1.5 to 3 cm a pixel, for tiny stones that are still sharp: nothing in it may differ along the road
 /* smooth noise in a W x H picture that meets itself at the edges: n cells along, m across */
-const noiseIn=(W,H,n,m,s)=>(x,y)=>{ const u=x/W*n, v=y/H*m, i=Math.floor(u), j=Math.floor(v), a=u-i, b=v-j, f=a*a*(3-2*a), g=b*b*(3-2*b), h=(p,q)=>hash(p%n,q%m,s); return (h(i,j)*(1-f)+h(i+1,j)*f)*(1-g)+(h(i,j+1)*(1-f)+h(i+1,j+1)*f)*g-.5; };
+const noiseIn=(W,H,n,m,s)=>{ const T=new Float64Array(n*m); for(let q=0;q<m;q++) for(let p=0;p<n;p++) T[q*n+p]=hash(p,q,s);   /* the corners once, not four times a pixel */
+  return (x,y)=>{ const u=x/W*n, v=y/H*m, i=Math.floor(u), j=Math.floor(v), a=u-i, b=v-j, f=a*a*(3-2*a), g=b*b*(3-2*b), i0=i%n, i1=(i+1)%n, j0=j%m*n, j1=(j+1)%m*n; return (T[j0+i0]*(1-f)+T[j0+i1]*f)*(1-g)+(T[j1+i0]*(1-f)+T[j1+i1]*f)*g-.5; }; };
+/* the stones (owner 2026-12-28: "make the roads have rocks on it and make it gray", then "make the rocks not blurry"): chips pressed into the tar, as on a tar-and-chip road. One a cell of `cell` pixels at most, `r0` to `r1` pixels round, broken shapes with a hard edge, a lit side and a dark line of shadow on the other: tiny ones ("make the rocks really tiny"), so the pictures are as fine as the memory allows: under 2 or 3 pixels across a stone is a smear. Most light, some dark, all much alike, so that none is seen coming round again. As light (+) and dark (-); `in` = 1 inside a stone, where the grain under it must not show. It meets itself at the edges */
+function stones(W,H,cell,r0,r1,seed){ const D=new Float32Array(W*H), IN=new Float32Array(W*H), F=new Float64Array(15), nx=Math.round(W/cell), ny=Math.round(H/cell);
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ if(hash(i,j,seed)>.86) continue; const h=k=>hash(i,j,seed+k), cx=(i+1.3*h(1))*W/nx, cy=(j+1.3*h(2))*H/ny, r=r0+(r1-r0)*h(3)*h(3), t=h(5), v=t<.66?.2+.22*h(6):t<.9?-.14-.16*h(6):.5, n=Math.ceil(r*1.45+1.6), g=h(7)*6.283; for(let k=0;k<5;k++){ const w=g+k*1.2566+h(8+k)*.5; F[k*3]=Math.cos(w); F[k*3+1]=Math.sin(w); F[k*3+2]=r*(.78+.4*h(13+k)); }   /* five broken faces */
+    const far=(r*1.6+2.2)**2, X=Math.floor(cx), Y=Math.floor(cy);
+    for(let q=-n;q<=n;q++) for(let p=-n;p<=n;p++){ const dx=X+p+.5-cx, dy=Y+q+.5-cy; if(dx*dx+dy*dy>far) continue; let e=-9, z=-9; for(let k=0;k<15;k+=3){ const c=dx*F[k]+dy*F[k+1]-F[k+2], w=c-.9*(F[k]+F[k+1]); if(c>e) e=c; if(w>z) z=w; }   /* how far outside the stone, and outside its shadow */
+      const a=Math.max(0,Math.min(1,.5-e*1.6)), sh=Math.max(0,Math.min(1,.5-z*1.6)), o=((Y+q+H)%H)*W+(X+p+W)%W; if(a>0){ D[o]=D[o]*(1-a)+a*(v-.07*(dx+dy)/r); IN[o]=Math.max(IN[o],a); } else if(sh>0&&!IN[o]) D[o]=Math.min(D[o],-.3*sh); } }
+  D.in=IN; return D; }
 /* lots: the service road's stones and blotches at the same size (~3 cm a pixel), as a square that repeats both ways, on the asphalt colour */
-function lotPic(){ const N=256, im=new ImageData(N,N), o=im.data, big=noiseIn(N,N,5,5,81), mid=noiseIn(N,N,20,20,82), fine=noiseIn(N,N,128,128,83);
-  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const d=plain(big(x,y),mid(x,y),fine(x,y),hash(x,y,84)), a=Math.min(.6,Math.abs(d)), v=d>0?196:8, j=(y*N+x)*4; o[j]=67*(1-a)+v*a; o[j+1]=69*(1-a)+v*a; o[j+2]=72*(1-a)+(v-4)*a; o[j+3]=255; } return im; }
+function lotPic(){ const N=384, im=new ImageData(N,N), o=im.data, big=noiseIn(N,N,5,5,81), mid=noiseIn(N,N,20,20,82), fine=noiseIn(N,N,128,128,83), st=stones(N,N,3,.68,1.32,85);
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const q=y*N+x, d=big(x,y)*.09+mid(x,y)*.08+.045+(fine(x,y)*.10+(hash(x,y,84)-.5)*.12)*(1-.7*st.in[q])+st[q], a=Math.min(.75,Math.abs(d)), v=d>0?214:8, j=(y*N+x)*4; o[j]=106*(1-a)+v*a; o[j+1]=108*(1-a)+v*a; o[j+2]=111*(1-a)+(v-4)*a; o[j+3]=255; } return im; }
 const plain=(b,m,f,h)=>b*.09+m*.08+f*.12+(h-.5)*.16+.045;
+/* the same stones with nothing under them, for the rounded street corners (js/enh/corners.js), which have the street's colour already */
+function cornerPic(){ const N=256, im=new ImageData(N,N), o=im.data, st=stones(N,N,3.3,.75,1.45,87); for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const d=st[y*N+x]+(hash(x,y,88)-.5)*.12+.045, j=(y*N+x)*4; o[j]=o[j+1]=d>0?214:8; o[j+2]=d>0?210:4; o[j+3]=255*Math.min(.75,Math.abs(d)); } return im; }
 /* concrete, w metres wide: grain, stains, joints every `joint` metres, and edges the grass has crept over */
 /* sh: how dark the very edge is, over `rag` metres or so */
 function concrete(rgb,W,H,w,joint,rag,seed,sh=.16){ const im=new ImageData(W,H), o=im.data, pm=H/w, big=noiseIn(W,H,8,2,seed), mid=noiseIn(W,H,Math.round(W/12),Math.max(2,Math.round(H/12)),seed+1), e1=noiseIn(W,1,Math.round(W/7),1,seed+2), e2=noiseIn(W,1,Math.round(W/22),1,seed+3), n=joint?Math.round(W/pm/joint):0;
@@ -46,20 +56,21 @@ function concrete(rgb,W,H,w,joint,rag,seed,sh=.16){ const im=new ImageData(W,H),
 function grain(c,seed){ const N=128, im=new ImageData(N,N), o=im.data, big=noiseIn(N,N,3,3,seed), mid=noiseIn(N,N,10,10,seed+1), fine=noiseIn(N,N,64,64,seed+2);
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const h=hash(x,y,seed+3), d=c?big(x,y)*.14+mid(x,y)*.10+(h-.5)*.12:plain(big(x,y),mid(x,y),fine(x,y),h), j=(y*N+x)*4; o[j]=o[j+1]=o[j+2]=d>0?(c?255:196):8; o[j+3]=255*Math.min(.6,Math.abs(d)); } return im; }
 function strip(k,seed){
-  const pm=TALL/k.w, D=new Float32Array(LONG*TALL);   // lighter (+) or darker (-)
+  const TALL=k.w>7?FINE:PLAIN, pm=TALL/k.w, D=new Float32Array(LONG*TALL);   // lighter (+) or darker (-)
   const noise=(n,m,s)=>noiseIn(LONG,TALL,n,m,s);
-  const big=noise(9,3,seed), mid=noise(40,11,seed+1), fine=noise(256,64,seed+2), wob=noise(7,1,seed+3), drip=noise(60,20,seed+5);
-  const bell=(d,s)=>Math.exp(-d*d/(2*s*s));
+  const z=4*TALL/LONG, big=noise(Math.max(1,Math.round(9/z)),3,seed), mid=noise(Math.round(40/z),11,seed+1), fine=noise(LONG/2,TALL/2,seed+2), wob=noise(1,1,seed+3), drip=noise(Math.round(60/z),20,seed+5);
+  const st=stones(LONG,TALL,3,.68,1.32,seed+7);
+  const bell=(d,s)=>d>3.5*s||d<-3.5*s?0:Math.exp(-d*d/(2*s*s));
   for(let x=0;x<LONG;x++){ const wander=wob(x,0)*.35;
     for(let y=0;y<TALL;y++){ const i=y*LONG+x, m=(y+.5)/pm-k.w/2, am=Math.abs(m);
-      let d=k.tracks.length||k.seam?big(x,y)*.13*k.wear+mid(x,y)*.10+fine(x,y)*.13+(hash(x,y,seed+6)-.5)*.17:plain(big(x,y),mid(x,y),fine(x,y),hash(x,y,seed+6))-.045;   // blotches, then stones
-      for(const t of k.tracks) d-=.11*bell(am-t+wander*Math.sign(m),.24);           // polished and rubbered
-      for(const o of k.oil) d-=.10*bell(am-o+wander*Math.sign(m),.3)*(.75+1.6*Math.max(-.4,drip(x,y)));
+      let d=k.tracks.length||k.seam?big(x,y)*.13*k.wear+mid(x,y)*.03+(fine(x,y)*.10+(hash(x,y,seed+6)-.5)*.12)*(1-.7*st.in[i]):plain(big(x,y),mid(x,y),fine(x,y),hash(x,y,seed+6))-.045;   // blotches, then stones
+      let rub=0; for(const t of k.tracks) rub+=bell(am-t+wander*Math.sign(m),.24); d+=st[i]*(1-.45*Math.min(1,rub))-.08*rub;   // the stones; polished and rubbered where tyres run
+      for(const o of k.oil) d-=.10*bell(am-o+wander*Math.sign(m),.3)*(.75+.25*drip(x,y));
       if(k.tracks.length) d+=.05*k.wear*bell(am,.45);                                // the untouched crown
       if(k.seam){ const q=Math.abs(m+wob(x,0)*.05); if(q<.045) d-=.13*(drip(x,y)>-.2?1:.3); }
       D[i]=d; } }
   const c=document.createElement('canvas'); c.width=LONG; c.height=TALL; const g=c.getContext('2d'), im=g.createImageData(LONG,TALL), o=im.data;
-  for(let i=0;i<D.length;i++){ const d=D[i]+.045, j=i*4, v=d>0?196:8; o[j]=o[j+1]=v; o[j+2]=v-4; o[j+3]=255*Math.min(.6,Math.abs(d)); }   // +.045: sun-bleached a little, as the old grain did
+  for(let i=0;i<D.length;i++){ const d=D[i]+.045, j=i*4, v=d>0?214:8; o[j]=o[j+1]=v; o[j+2]=v-4; o[j+3]=255*Math.min(.75,Math.abs(d)); }   // +.045: sun-bleached a little, as the old grain did
   return im;
 }
 /* painted lines: chipped and scuffed */
@@ -130,7 +141,7 @@ function* build(){
 function layers(){
   const IM={minor:0,second:0,main:0,motor:0,link:0,service:0}; let s=300;
   for(const k in IM) map.addImage('rw-'+k,strip(KINDS[k],s+=10),{pixelRatio:1});
-  map.addImage('rw-lot',lotPic(),{pixelRatio:1});
+  map.addImage('rw-lot',lotPic(),{pixelRatio:1.5}); map.addImage('rw-corner',cornerPic(),{pixelRatio:2});   /* finer than the map's own pixels, for sharp stones */
   map.addImage('rw-walk',concrete([180,179,172],512,64,1.6,0,.035,91),{pixelRatio:1}); map.addImage('rw-curb',concrete([168,167,159],512,128,8.9,3,.02,95),{pixelRatio:1}); map.addImage('rw-slab',concrete([180,179,172],128,128,3.6,0,.0001,99),{pixelRatio:1});
   map.addImage('rw-lcurb',concrete([168,167,159],512,8,.15,1.6,.002,95),{pixelRatio:1});            // a lot's curb: the outer edge of rw-curb, a lane's
   map.addImage('rw-gut',concrete([128,127,121],512,128,8.6,3,.05,103,.55),{pixelRatio:1});          // its dark rim is the curb's shadow
@@ -162,7 +173,7 @@ function layers(){
   map.addLayer({id:'rw-gutter',type:'line',source:'roads-smooth',minzoom:15,filter:['all',['match',['get','class'],['minor','tertiary','secondary','primary','trunk'],true,false],['!',['has','brunnel']],['!=',['coalesce',['get','ramp'],0],1]],
     layout:{'line-join':'round'},paint:{'line-color':'#807f79','line-width':YD.mzE(['match',['get','class'],['tertiary','secondary'],10.6,['primary','trunk'],12.6,8.6])}},ov);
   /* grain over paving that brings its own colour: driveways, gas stations */
-  const DARK=['match',['get','c'],['#62656a','#3b3e43','#4b4e53','#4c4e51','#434548','#3f4144'],'rw-pada','rw-padc'];
+  const DARK=['match',['get','c'],['#62656a','#3b3e43','#4b4e53','#4c4e51','#434548','#3f4144','#6a6c6f'],'rw-pada','rw-padc'];
   RW.pads=()=>{ const l=map.getStyle().layers.map(q=>q.id), after=i=>l[l.indexOf(i)+1], put=(id,src,f,b)=>{ if(!map.getLayer(id)) map.addLayer({id,type:'fill',source:src,minzoom:16,filter:f,paint:{'fill-pattern':DARK,'fill-antialias':false}},b); };
     if(map.getLayer('drive-pads')) put('rw-pad-drive','drive-pads',['has','pad'],map.getLayer('rc-walk')?'rc-walk':map.getLayer('road_link')?'road_link':'road_minor');
     if(map.getLayer('gas-pad')) put('rw-pad-gas','gas-ext',map.getFilter('gas-pad'),after('gas-pad')); };

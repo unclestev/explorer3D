@@ -78,14 +78,14 @@ function segD(x,y,ax,ay,bx,by){ const dx=bx-ax, dy=by-ay, L=dx*dx+dy*dy, t=L?Mat
 /* the roads' own colours (asphalt or the map's), grain on or off with theirs */
 const plain=(v,d)=>typeof v==='string'?v:Array.isArray(v)?[...v].reverse().find(x=>typeof x==='string'&&/^(#|rgb|hsl)/.test(x))||d:d;
 function paint(){ if(!map.getLayer('rc-curb')) return; const col=(suf,d)=>['match',['get','k'],'s',plain(map.getPaintProperty(LAY.s+suf,'line-color'),d),'p',plain(map.getPaintProperty(LAY.p+suf,'line-color'),d),plain(map.getPaintProperty(LAY.m+suf,'line-color'),d)];
-  safe('corner colours',()=>{ map.setLayoutProperty('rc-gut','visibility',!window.ROADSIDE||ROADSIDE.state.asphalt?'visible':'none'); map.setPaintProperty('rc-asph','fill-color',col('','#434548')); map.setPaintProperty('rc-curb','fill-color',col('_casing','#9a9a94')); });
+  safe('corner colours',()=>{ map.setLayoutProperty('rc-gut','visibility',!window.ROADSIDE||ROADSIDE.state.asphalt?'visible':'none'); map.setPaintProperty('rc-asph','fill-color',col('','#6a6c6f')); map.setPaintProperty('rc-curb','fill-color',col('_casing','#9a9a94')); });
   if(map.getLayer('rs-walk')) safe('corner walks',()=>map.setPaintProperty('rc-walk','fill-color',map.getPaintProperty('rs-walk','line-color')));
-  const g='tx-asph-road_minor'; if(map.getLayer('rc-grain')&&map.getLayer(g)) safe('corner grain',()=>{ map.setPaintProperty('rc-grain','fill-opacity',map.getPaintProperty(g,'line-opacity')*(window.ROADWEAR&&ROADWEAR.on&&ROADWEAR.look?.22:1)); map.setLayoutProperty('rc-grain','visibility',map.getLayoutProperty(g,'visibility')||'visible'); }); }
+  const g='tx-asph-road_minor'; if(map.getLayer('rc-grain')&&map.getLayer(g)) safe('corner grain',()=>{ const w=window.ROADWEAR&&ROADWEAR.on&&ROADWEAR.look; map.setPaintProperty('rc-grain','fill-pattern',w?'rw-corner':'tx-asphalt'); map.setPaintProperty('rc-grain','fill-opacity',map.getPaintProperty(g,'line-opacity')); map.setLayoutProperty('rc-grain','visibility',map.getLayoutProperty(g,'visibility')||'visible'); }); }
 C.paint=paint;
 SCALE.on(()=>{ YD.cancel('street corners'); C.at=null; });          // the roads are resized (js/scale.js)
 function layers(){ if(!map.getLayer('road_minor')||map.getSource(SRC)) return !!map.getSource(SRC); map.addSource(SRC,{type:'geojson',data:YD.EMPTY,maxzoom:19,tolerance:.05});
   const before=map.getLayer('road_link')?'road_link':'road_minor', add=(id,t,p)=>map.addLayer({id,type:'fill',source:SRC,minzoom:15,filter:['==',['get','t'],t],paint:Object.assign({'fill-antialias':false},p)},before);
-  add('rc-walk',2,{'fill-color':'#b4b3ac'}); add('rc-curb',0,{'fill-color':'#9a9a94'}); add('rc-gut',3,{'fill-color':'#807f79'}); add('rc-asph',1,{'fill-color':'#434548'}); if(map.hasImage('tx-asphalt')) add('rc-grain',1,{'fill-pattern':'tx-asphalt','fill-opacity':.22}); paint(); return true; }
+  add('rc-walk',2,{'fill-color':'#b4b3ac'}); add('rc-curb',0,{'fill-color':'#9a9a94'}); add('rc-gut',3,{'fill-color':'#807f79'}); add('rc-asph',1,{'fill-color':'#6a6c6f'}); if(map.hasImage('tx-asphalt')) add('rc-grain',1,{'fill-pattern':'tx-asphalt','fill-opacity':.22}); paint(); return true; }
 /* over the sidewalks (buildings.js lifts those after us), under the streets */
 function order(){ const L=map.getStyle().layers.map(l=>l.id), top=Math.max(...['rs-walk','rs-wjoint','rs-mwj','rs-fwj','road_path_pedestrian'].map(i=>L.indexOf(i))), me=L.indexOf('rc-walk'), b=L.indexOf('road_link')>=0?'road_link':'road_minor';
   if(me<top||me>L.indexOf(b)) for(const i of IDS) if(map.getLayer(i)) map.moveLayer(i,b); }
