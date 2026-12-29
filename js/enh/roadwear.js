@@ -41,11 +41,11 @@ function stones(W,H,cell,r0,r1,seed){ const D=new Float32Array(W*H), IN=new Floa
       const a=Math.max(0,Math.min(1,.5-e*1.6)), sh=Math.max(0,Math.min(1,.5-z*1.6)), o=((Y+q+H)%H)*W+(X+p+W)%W; if(a>0){ D[o]=D[o]*(1-a)+a*(v-.07*(dx+dy)/r); IN[o]=Math.max(IN[o],a); } else if(sh>0&&!IN[o]) D[o]=Math.min(D[o],-.3*sh); } }
   D.in=IN; return D; }
 /* lots: the service road's stones and blotches at the same size (~3 cm a pixel), as a square that repeats both ways, on the asphalt colour */
-function lotPic(){ const N=384, im=new ImageData(N,N), o=im.data, big=noiseIn(N,N,5,5,81), mid=noiseIn(N,N,20,20,82), fine=noiseIn(N,N,128,128,83), st=stones(N,N,3.6,.8,1.65,85);
+function lotPic(){ const N=384, im=new ImageData(N,N), o=im.data, big=noiseIn(N,N,5,5,81), mid=noiseIn(N,N,20,20,82), fine=noiseIn(N,N,128,128,83), st=stones(N,N,3,.68,1.32,85);
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const q=y*N+x, d=big(x,y)*.09+mid(x,y)*.08+.045+(fine(x,y)*.10+(hash(x,y,84)-.5)*.12)*(1-.7*st.in[q])+st[q], a=Math.min(.75,Math.abs(d)), v=d>0?214:8, j=(y*N+x)*4; o[j]=106*(1-a)+v*a; o[j+1]=108*(1-a)+v*a; o[j+2]=111*(1-a)+(v-4)*a; o[j+3]=255; } return im; }
 const plain=(b,m,f,h)=>b*.09+m*.08+f*.12+(h-.5)*.16+.045;
 /* the same stones with nothing under them, for the rounded street corners (js/enh/corners.js), which have the street's colour already */
-function cornerPic(){ const N=256, im=new ImageData(N,N), o=im.data, st=stones(N,N,4,.9,1.8,87); for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const d=st[y*N+x]+(hash(x,y,88)-.5)*.12+.045, j=(y*N+x)*4; o[j]=o[j+1]=d>0?214:8; o[j+2]=d>0?210:4; o[j+3]=255*Math.min(.75,Math.abs(d)); } return im; }
+function cornerPic(){ const N=256, im=new ImageData(N,N), o=im.data, st=stones(N,N,3.3,.75,1.45,87); for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const d=st[y*N+x]+(hash(x,y,88)-.5)*.12+.045, j=(y*N+x)*4; o[j]=o[j+1]=d>0?214:8; o[j+2]=d>0?210:4; o[j+3]=255*Math.min(.75,Math.abs(d)); } return im; }
 /* concrete, w metres wide: grain, stains, joints every `joint` metres, and edges the grass has crept over */
 /* sh: how dark the very edge is, over `rag` metres or so */
 function concrete(rgb,W,H,w,joint,rag,seed,sh=.16){ const im=new ImageData(W,H), o=im.data, pm=H/w, big=noiseIn(W,H,8,2,seed), mid=noiseIn(W,H,Math.round(W/12),Math.max(2,Math.round(H/12)),seed+1), e1=noiseIn(W,1,Math.round(W/7),1,seed+2), e2=noiseIn(W,1,Math.round(W/22),1,seed+3), n=joint?Math.round(W/pm/joint):0;
@@ -59,7 +59,7 @@ function strip(k,seed){
   const TALL=k.w>7?FINE:PLAIN, pm=TALL/k.w, D=new Float32Array(LONG*TALL);   // lighter (+) or darker (-)
   const noise=(n,m,s)=>noiseIn(LONG,TALL,n,m,s);
   const z=4*TALL/LONG, big=noise(Math.max(1,Math.round(9/z)),3,seed), mid=noise(Math.round(40/z),11,seed+1), fine=noise(LONG/2,TALL/2,seed+2), wob=noise(1,1,seed+3), drip=noise(Math.round(60/z),20,seed+5);
-  const st=stones(LONG,TALL,3.6,.8,1.65,seed+7);
+  const st=stones(LONG,TALL,3,.68,1.32,seed+7);
   const bell=(d,s)=>d>3.5*s||d<-3.5*s?0:Math.exp(-d*d/(2*s*s));
   for(let x=0;x<LONG;x++){ const wander=wob(x,0)*.35;
     for(let y=0;y<TALL;y++){ const i=y*LONG+x, m=(y+.5)/pm-k.w/2, am=Math.abs(m);
