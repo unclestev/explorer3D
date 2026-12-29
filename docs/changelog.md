@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: the whole lens is dark red (also while braking); only the C opening lights up, its red rim is now dark red too. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the brake light no longer sticks out past the lens's outer edge (the C is cut per pixel along the lamp's slanted top corner). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the part of the lens that stuck out round the side of the car (beyond the lit C) is cut off. Test renders only. Local only until "push".
