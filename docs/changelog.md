@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the bottom corner is now the same light carried on from the end of the yellow along the same line, thinning and going orange then red, instead of a separate wedge (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: the bottom corner tapers thinner toward the window's lower tip, like his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the bottom corner piece now overlaps the C's bottom bar, so the two halves of the light join with no seam (fordparts.js `brakeC`). Test renders only. Local only until "push".
