@@ -19,11 +19,13 @@ function lampPic(inner){ return tex(256,400,(x,W,H)=>{   /* traced from the phot
   const l=x.createLinearGradient(0,P(0,270)[1],0,P(0,716)[1]); l.addColorStop(0,'#f6f2f1'); l.addColorStop(.5,'#e4e6ea'); l.addColorStop(1,'#bfc6ce'); x.fillStyle=l; x.fill(); x.strokeStyle='#f4f6f8'; x.lineWidth=5; x.stroke(); x.clip();
   x.strokeStyle='rgba(110,118,128,.45)'; x.lineWidth=1.6; for(let y=290;y<720;y+=14){ x.beginPath(); x.moveTo(...P(150,y)); x.lineTo(...P(430,y)); x.stroke(); }
   x.fillStyle='rgba(232,168,158,.6)'; x.beginPath(); x.ellipse(...P(262,350),30,38,0,0,7); x.fill(); x.fillStyle='rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(...P(300,520),26,50,.2,0,7); x.fill(); x.restore(); }); }
-function barPic(){ return tex(1024,112,(x,W,H)=>{
-  const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#f1f3f5'); g.addColorStop(.45,'#b8bcc2'); g.addColorStop(.55,'#8d9299'); g.addColorStop(1,'#d6d9dd'); x.fillStyle=g; rr(x,2,2,W-4,H-4,H*.42); x.fill();
-  x.strokeStyle='rgba(40,42,46,.55)'; x.lineWidth=3; rr(x,2,2,W-4,H-4,H*.42); x.stroke();
-  const K=2.1; x.save(); x.scale(K,1); x.font='700 62px Arial,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; const t='EXPLORE', sp=7; let w=0; for(const ch of t) w+=x.measureText(ch).width+sp; let u=(W/K-w+sp)/2;   /* wide letters across most of the bar, like the photo */
-  for(const ch of t){ const cw=x.measureText(ch).width; x.fillStyle='rgba(255,255,255,.75)'; x.fillText(ch,u+cw/2+1,H/2+4); x.fillStyle='#55585d'; x.fillText(ch,u+cw/2,H/2+2); u+=cw+sp; } x.restore(); }); }
+function barPic(){ return tex(1024,112,(x,W,H)=>{   /* the ST's gloss-black bar (jjcodesnow's photo of the ST's back), our own word pressed into it in dark gray */
+  const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#2a2b2e'); g.addColorStop(.45,'#101012'); g.addColorStop(1,'#050506'); x.fillStyle=g; rr(x,2,2,W-4,H-4,H*.42); x.fill();
+  x.strokeStyle='rgba(120,124,130,.35)'; x.lineWidth=3; rr(x,2,2,W-4,H-4,H*.42); x.stroke();
+  const K=2.1; x.save(); x.scale(K,1); x.font='700 62px Arial,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; const t='EXPLORE', sp=7; let w=0; for(const ch of t) w+=x.measureText(ch).width+sp; let u=(W/K-w+sp)/2;
+  for(const ch of t){ const cw=x.measureText(ch).width; x.fillStyle='rgba(150,154,160,.45)'; x.fillText(ch,u+cw/2+1,H/2+3); x.fillStyle='#2f3033'; x.fillText(ch,u+cw/2,H/2+2); u+=cw+sp; } x.restore(); }); }
+function stPic(){ return tex(256,128,(x,W,H)=>{   /* a small red "ST" in plain letters, outlined like a sport badge, our own lettering */
+  x.font='700 96px Arial,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.lineWidth=7; x.strokeStyle='#c6252b'; x.strokeText('ST',W/2,H/2+4); x.fillStyle='rgba(120,20,24,.55)'; x.fillText('ST',W/2,H/2+4); }); }
 function badgePic(){ return tex(256,160,(x,W,H)=>{
   const r=x.createLinearGradient(0,0,0,H); r.addColorStop(0,'#f2f4f7'); r.addColorStop(.5,'#9aa0a8'); r.addColorStop(1,'#d9dce0'); x.fillStyle=r; x.beginPath(); x.ellipse(W/2,H/2,W/2-2,H/2-2,0,0,7); x.fill();
   const g=x.createRadialGradient(W/2,H*.4,8,W/2,H*.55,W*.5); g.addColorStop(0,'#2a62c4'); g.addColorStop(1,'#0b2252'); x.fillStyle=g; x.beginPath(); x.ellipse(W/2,H/2,W/2-16,H/2-14,0,0,7); x.fill();
@@ -52,10 +54,19 @@ function lamps(R,re){ const out={l:null,r:null}; R.updateMatrixWorld(true); cons
     for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); if(d!==1) v.divideScalar(d); v.applyMatrix4(M); const k=v.x>0?'l':'r', b=out[k]||(out[k]={x0:9,x1:-9,y0:9,y1:-9,z:9}); b.x0=Math.min(b.x0,v.x); b.x1=Math.max(b.x1,v.x); b.y0=Math.min(b.y0,v.y); b.y1=Math.max(b.y1,v.y); b.z=Math.min(b.z,v.z); } });
   return out; }
 function apply(md,key){ const S=SPEC[key]; if(!S||md.rearLook||!md.g) return false; const R=md.g.children[0]&&md.g.children.find(c=>!c.isMesh)||md.g, G=new THREE.Group(); G.name='RearLook';
-  const b=plane(S.bar.w,S.bar.h,barPic(),{roughness:.3,metalness:.6}); b.position.set(0,S.bar.y,S.bar.z); G.add(b);
+  const b=plane(S.bar.w,S.bar.h,barPic(),{roughness:.25,metalness:.2}); b.position.set(0,S.bar.y,S.bar.z); G.add(b);
   const q=plane(S.badge.w,S.badge.h,badgePic(),{roughness:.85,metalness:0,color:0xb8b8b8}); q.position.set(0,S.badge.y,S.badge.z); q.rotation.x=S.badge.tilt||0; G.add(q);
-  const L=lamps(R,S.lamp); for(const k of ['l','r']){ const a=L[k]; if(!a||a.x1<a.x0) continue; const W=.19, H=.29, sg=k==='l'?1:-1, cx=k==='l'?a.x1-W/2+.025:a.x0+W/2-.025, zin=-2.468, zout=a.z-.003, ph=Math.atan((zout-zin)/W), m=lamp3(W,H,sg); m.position.set(cx,a.y1+.05-H/2,(zin+zout)/2); m.rotation.y=Math.PI-sg*ph; G.add(m); }   /* the lid stands further back than the lamp's own face, so the lamp is tilted to run from in front of the lid on the inside to the lamp's corner on the outside */
+  const L=lamps(R,S.lamp); for(const k of ['l','r']){ const a=L[k]; if(!a||a.x1<a.x0) continue; const W=.19, H=.29, sg=k==='l'?1:-1, cx=k==='l'?a.x1-W/2+.025:a.x0+W/2-.025, zin=-2.468, zout=a.z-.003, ph=Math.atan((zout-zin)/W), m=lamp3(W,H,sg); m.position.set(cx,a.y1+.05-H/2,(zin+zout)/2+.02); m.rotation.y=Math.PI-sg*ph; G.add(m); }   /* the lid stands further back than the lamp's own face, so the lamp is tilted to run from in front of the lid on the inside to the lamp's corner on the outside */
+  { const st=plane(.085,.043,stPic(),{roughness:.5,metalness:0}); st.position.set(-.62,.80,-2.47); G.add(st); }
+  /* side(R,G,L): a red strip on the side was tried and looked like a flap, left out */
   R.add(G); md.rearLook=G; return true; }
+/* each lamp wraps round onto the side of the car as a slim tapered red strip (jjcodesnow's side photo), laid on the body at the height of the lamp */
+function side(R,G,L){ R.updateMatrixWorld(true); const meshes=[]; R.traverse(o=>{ if(o.isMesh&&!o.userData.added) meshes.push(o); }); const ray=new THREE.Raycaster(), hit=(sg,y,z)=>{ ray.set(new THREE.Vector3(sg*2.2,y,z),new THREE.Vector3(-sg,0,0)); const h=ray.intersectObjects(meshes,false)[0]; return h?Math.abs(h.point.x):null; };
+  const mat=new THREE.MeshPhysicalMaterial({color:0x7d202b,roughness:.35,clearcoat:.7,clearcoatRoughness:.15,side:THREE.DoubleSide});
+  for(const k of ['l','r']){ const a=L[k]; if(!a) continue; const sg=k==='l'?1:-1, z0=a.z-.02, yt=a.y1+.045, yb=a.y0-.065, pts=[[0,yt],[.135,yt-.03],[.105,yb+.09],[.018,yb]];   /* (forward from the rear edge, height) */
+    const sh=new THREE.Shape(); pts.forEach((q,i)=>i?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1])); const g=new THREE.ShapeGeometry(sh), P=g.attributes.position;
+    for(let i=0;i<P.count;i++){ const u=P.getX(i), v=P.getY(i), x=hit(sg,v,z0+u); P.setXYZ(i,(x==null?.99:x)*sg+sg*.004,v,z0+u); }   /* each corner dropped onto the body */
+    g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.userData.added=true; G.add(m); } }
 function tick(){ const k=window.CARKEY, S=SPEC[k]; if(!S) return; const md=typeof MODELS!=='undefined'&&MODELS[k]; if(!md||!md.g) return; if(!md.rearLook) safe('rear look',()=>apply(md,k)); const G=md.rearLook; if(!G) return; const W=md.fpSwap; G.visible=!W||W.shut||!md.fpOpen; }
 YD.onReady(()=>{ onTick(400,tick); });
 window.REARLOOK={spec:SPEC,apply};
