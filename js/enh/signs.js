@@ -33,6 +33,8 @@ async function loadExtras(){
     if(!OX.sigs.length&&!OX.stops.length){ try{ const c=JSON.parse(localStorage.getItem(sigKey(cx,cy))||'null'); if(c&&c.length) takeNodes(c.map(r=>({type:'node',id:r[1],lon:r[2],lat:r[3],tags:r[0]==='s'?{highway:'stop'}:r[0]==='g'?{highway:'traffic_signals'}:{railway:'level_crossing'}})),cx,cy,false); }catch(e){} }
     try{ jn=await ovFetch(qn,true); }catch(e){ jn=null; }              // game.js: three mirrors, 40 s each
     if(jn) takeNodes(jn.elements,cx,cy,true);
+    /* say what came back, once per load: when the lights are missing this shows whether the map server did not answer or has none here (jjcodesnow 2026-12-29: "still don't see it") */
+    if(typeof toast==='function') toast(jn?'Map data: '+OX.sigs.length+' traffic lights, '+OX.stops.length+' stop signs nearby':'Map server did not answer: traffic lights missing, trying again soon',5000);
     try{ jw=await ovFetch(qw); }catch(e){ jw=null; }
     const speeds=[];
     for(const el of (jw&&jw.elements)||[]){ const t=el.tags||{}; if(el.type!=='way'||!el.geometry) continue; const mph=parseMph(t.maxspeed); if(!mph) continue;
