@@ -318,6 +318,7 @@ function xltPanel(md){ md.fpXlt=true; const G=md.g.getObjectByName('Gate'), R=ro
   const t=new THREE.Group(); t.position.copy(G.position).negate(); G.add(t); tray(t,-.375,.975,skin,R,carMat(md)); dirty=true; }
 /* the ST's wheels like the photo jjcodesnow sent (2026-12-29: "make the Ford Explorer ST the same exact look as this"): silver rims, dark brake calipers, and no maker's oval on the hub */
 function wheels(md){ const R=md.g; let n=0; R.traverse(m=>{ if(m.isMesh&&m.material&&m.material.name==='Paint'&&!m.material.userData.gray){ m.material.userData.gray=1; m.material.color.setRGB(.046,.048,.054); n++; } });   /* the paint: the photo's neutral black-grey, not blue */
+  R.traverse(m=>{ if(m.isMesh&&m.material&&m.material.name==='Taillight'&&!m.material.userData.pale){ m.material.userData.pale=1; m.material.color.setRGB(.62,.58,.58); n++; } });   /* the clear inner part of the tail lamp, pale over the red */
   R.traverse(m=>{ if(m.isMesh&&m.material&&m.material.name==='LampCover'&&!m.material.userData.clear){ m.material=m.material.clone(); m.material.userData.clear=1; m.material.transparent=true; m.material.opacity=.32; m.material.depthWrite=false; m.material.color.setRGB(.7,.74,.8); n++; } });   /* the headlamp's cover is clear glass over the silver lamp */ R.traverse(o=>{ if(!/^Wheel_/.test(o.name)) return; o.traverse(m=>{ if(!m.isMesh||!m.material||m.userData.silver) return; m.userData.silver=1;
   const set=(c,met,rou)=>{ const x=m.material.clone(); x.color.set(c); x.map=null; if('metalness' in x){ x.metalness=met; x.roughness=rou; } m.material=x; n++; }, k=m.material.name||'';
   if(k==='Logos_wire_155000000') set(0xc4c7cc,.3,.38);      /* the rim */
@@ -329,7 +330,7 @@ function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new TH
     const geo=m.geometry, P=geo.attributes.position, I=geo.index; if(!I) return; const M=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld), a=[], b=[];
     for(let i=0;i<I.count;i+=3){ let x=0,y=0,z=0; for(let k=0;k<3;k++){ v.fromBufferAttribute(P,I.getX(i+k)).applyMatrix4(M); x+=v.x; y+=v.y; z+=v.z; } x/=3; y/=3; z/=3;
       ((Math.abs(x)>.70&&z<-1.95&&y<1.3&&y>.7)?b:a).push(I.getX(i),I.getX(i+1),I.getX(i+2)); }
-    if(!b.length) return; const lens=m.material.clone(); lens.name='TailLens'; lens.color.setRGB(.42,.015,.015); lens.transparent=false; lens.opacity=1; if('metalness' in lens){ lens.metalness=0; lens.roughness=.25; }
+    if(!b.length) return; const lens=m.material.clone(); lens.name='TailLens'; lens.color.setRGB(.46,.008,.014); if(lens.emissive) lens.emissive.setRGB(.05,0,0);   /* the photo's bright lamp red */ lens.transparent=false; lens.opacity=1; if('metalness' in lens){ lens.metalness=0; lens.roughness=.25; }
     const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); m.material=[m.material,lens]; done++; });
   if(done) dirty=true; }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */

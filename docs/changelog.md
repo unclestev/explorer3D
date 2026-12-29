@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp colours like his photo: deeper lamp red on the whole lens, and the inner part clear grey-white (it is the file's `Taillight` piece, which the brake glow still uses). Test render only. Local only until "push".
+
 - 2026-12-29 — Explorer ST lamps closer to his photos: the tail lamp's red lens now covers the whole housing round the corner (cut by position, not ragged), and the headlamp cover is clear glass over the silver lamp (fordparts.js `tailLens`, `wheels`). Still not matched: the tail lamp's clear inner section, the grille bars. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST toward his three photos of the plain Explorer (fordparts.js `wheels`, `tailLens`): silver rims, dark brake calipers, no maker's oval on the hub cap, neutral black paint (was navy), red tail-lamp lenses (the lamp housings are triangles of the file's tinted-glass mesh, so the low back-corner ones get a red material of their own). Left out on purpose: the Ford oval on the grille and the rear name lettering (no brand marks). Not done yet: grille bars, headlamp bezel, the tail lamp's clear inner section. Test renders only. Local only until "push".
