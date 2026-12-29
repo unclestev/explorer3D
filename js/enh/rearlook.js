@@ -53,7 +53,7 @@ function lamps(R,re){ const out={l:null,r:null}; R.updateMatrixWorld(true); cons
   return out; }
 function apply(md,key){ const S=SPEC[key]; if(!S||md.rearLook||!md.g) return false; const R=md.g.children[0]&&md.g.children.find(c=>!c.isMesh)||md.g, G=new THREE.Group(); G.name='RearLook';
   const b=plane(S.bar.w,S.bar.h,barPic(),{roughness:.3,metalness:.6}); b.position.set(0,S.bar.y,S.bar.z); G.add(b);
-  const q=plane(S.badge.w,S.badge.h,badgePic(),{roughness:.3,metalness:.3}); q.position.set(0,S.badge.y,S.badge.z); q.rotation.x=S.badge.tilt||0; G.add(q);
+  const q=plane(S.badge.w,S.badge.h,badgePic(),{roughness:.85,metalness:0,color:0xb8b8b8}); q.position.set(0,S.badge.y,S.badge.z); q.rotation.x=S.badge.tilt||0; G.add(q);
   const L=lamps(R,S.lamp); for(const k of ['l','r']){ const a=L[k]; if(!a||a.x1<a.x0) continue; const W=.19, H=.29, sg=k==='l'?1:-1, cx=k==='l'?a.x1-W/2+.025:a.x0+W/2-.025, zin=-2.468, zout=a.z-.003, ph=Math.atan((zout-zin)/W), m=lamp3(W,H,sg); m.position.set(cx,a.y1+.05-H/2,(zin+zout)/2); m.rotation.y=Math.PI-sg*ph; G.add(m); }   /* the lid stands further back than the lamp's own face, so the lamp is tilted to run from in front of the lid on the inside to the lamp's corner on the outside */
   R.add(G); md.rearLook=G; return true; }
 function tick(){ const k=window.CARKEY, S=SPEC[k]; if(!S) return; const md=typeof MODELS!=='undefined'&&MODELS[k]; if(!md||!md.g) return; if(!md.rearLook) safe('rear look',()=>apply(md,k)); const G=md.rearLook; if(!G) return; const W=md.fpSwap; G.visible=!W||W.shut||!md.fpOpen; }
