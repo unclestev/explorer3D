@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the lamp's own lens now glows yellow in the middle with an orange then red edge, like his photo, instead of all red (fordparts.js: a `bt` value per vertex across the band, read by the lens shader). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the top outer corner is a flatter straight slant like his photo; the lamp and its outline pieces are held inside one slanted line (fordparts.js `tailLens`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the top corner by the tailgate had holes (the lamp's own dark edge pieces `edge_body_9` showed through); they now take the lens red and light with it, and the lens is drawn in front of the paint edge (fordparts.js `tailLens`). Test renders only. Local only until "push".
