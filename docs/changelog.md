@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp's clear part refined after a side-by-side with his photo: thinner silver frame and bars, lighter grey chambers, bigger glint at the slanted corner, no dark band across the top (fordparts.js `tailInner`). Drawn by hand, not his photo copied. Test render only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp's clear part: the round bulb is gone (his ask), the lower chamber has the reflector's facet lines fanning up from the bottom like his photo, the socket is cleaner (fordparts.js `tailInner`). Test render only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp's clear part redrawn again from an enlarged crop of his photo: dark smoky inside, thin silver frame, silver bar across the middle, rounded-square socket, round bulb, bright glint at the corner (fordparts.js `tailInner`). Drawn by hand, not his photo pasted in. Test render only. Local only until "push".
