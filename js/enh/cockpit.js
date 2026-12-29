@@ -2995,7 +2995,7 @@ function xlMat(n,trim){ const T=textures(), lea=(k)=>({normalMap:rep(T.leather,1
     XlMetal:{color:0xaeb3b9,roughness:.32,metalness:.85,env:1},XlCarpet:{color:0x141416,roughness:1,...cloth(.8)},XlWheel:{color:0x1b1b1e,roughness:.5,...lea(.35)},
     XlWood:{color:0xffffff,map:rep(n23Wood(),1,1),roughness:.3,env:.6},XlScreen:{color:0x050506,roughness:.12,metalness:.2}}[n];
   const ST={XlLeather:{color:0x1c1c20,roughness:.5,...lea(.4)},XlSaddle:{color:0x1c1c20,roughness:.5,...lea(.4)},   /* one black: the gray stitching marks the inserts */
-    XlHead:{color:0x7d7b78,roughness:.95,...cloth(.5)},   /* the light gray lining and pillars of the owner's photo (2026-12-28) */
+    XlHead:{color:0x8a8885,roughness:.95,...cloth(.5)},   /* the light gray lining and pillars of the owner's photo (2026-12-28) */
     XlWood:{color:0x1a1b1e,roughness:.3,metalness:.4,env:.8,...cloth(1)},XlMetal:{color:0x9ca1a8,roughness:.34,metalness:.85,env:1}};
   const look=trim==='st'&&ST[n]||L;
   return look?M(look):null; }
@@ -3134,7 +3134,11 @@ function stSeats(g){ if(!window.FORDPARTS) return false; const box=[[.0,.80,.40,
       if(x>.60&&x<.90&&y>.38&&y<1.172&&(z>-.055&&z<.93||z>-1.10&&z<-.15)) continue;
       if(ST&&(x<.86&&y>.34&&y<1.30&&z>.60&&z<1.50&&!(x>.70&&z<.93)||x<.24&&y>.45&&y<1.0&&z>-.36&&z<1.0)) continue;   /* the file's dash and console */ keep.push(ix[t],ix[t+1],ix[t+2]); }
     if(keep.length<ix.length) o.geometry.setIndex(keep); });
-  const made={}, L=FORDPARTS.LOOK, fin={leather:'XlLeather',soft:'XlSoft',hard:'XlDoor',carpet:'XlCarpet',satin:'XlMetal',gloss:'XlPiano'}, mat=n=>{ if(made[n]) return made[n]; let m=fin[n]?xlMat(fin[n],'st'):M({color:n==='thread'?0x74767b:L[n].color,roughness:L[n].roughness,metalness:L[n].metalness||0,env:L[n].metalness?1:.4}); if(m.normalScale) m.normalScale.multiplyScalar(.35); if(n==='leather') m.color.set(0x29292c); if(n==='soft') m.color.set(0x1d1d20); if(n==='hard') m.color.set(0x18181a); m.side=THREE.DoubleSide; return made[n]=m; };
+  /* the rear pillars and the frame round the back window: light gray like the lining (his photo), not black */
+  { const add=[]; g.traverse(o=>{ const f=o.isMesh&&o.geometry.index&&o.userData.fin; if(!/^Xl(Door|Soft)$/.test(f||'')) return; const q=o.geometry.attributes.position, ix=o.geometry.index.array, keep=[], up=[]; const P=new Float32Array(q.count*3); for(let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); P[i*3]=v.x; P[i*3+1]=v.y; P[i*3+2]=v.z; }
+      for(let t=0;t<ix.length;t+=3){ const a=ix[t]*3, b=ix[t+1]*3, d=ix[t+2]*3, y=(P[a+1]+P[b+1]+P[d+1])/3, z=(P[a+2]+P[b+2]+P[d+2])/3; (y>1.285&&z<-.20?up:keep).push(ix[t],ix[t+1],ix[t+2]); } if(up.length){ o.geometry.setIndex(keep); add.push([o,up]); } });
+    const m=xlMat('XlHead','st'); for(const [o,up] of add){ const n=new THREE.Mesh(o.geometry.clone(),m); n.geometry.setIndex(up); n.userData.fin='XlHead'; n.position.copy(o.position); n.quaternion.copy(o.quaternion); n.scale.copy(o.scale); o.parent.add(n); } }
+  const made={}, L=FORDPARTS.LOOK, fin={leather:'XlLeather',soft:'XlSoft',hard:'XlDoor',carpet:'XlCarpet',satin:'XlMetal',gloss:'XlPiano'}, mat=n=>{ if(made[n]) return made[n]; let m=fin[n]?xlMat(fin[n],'st'):M({color:n==='thread'?0x74767b:L[n].color,roughness:L[n].roughness,metalness:L[n].metalness||0,env:L[n].metalness?1:.4}); if(m.normalScale) m.normalScale.multiplyScalar(.35); if(n==='leather') m.color.set(0x262627); if(n==='soft') m.color.set(0x1d1d20); if(n==='hard') m.color.set(0x18181a); m.side=THREE.DoubleSide; return made[n]=m; };
   made.satin=M({color:0x92969b,roughness:.42,metalness:.3,env:.7}); made.satin.side=THREE.DoubleSide; made.wood=M({map:rep(FORDPARTS.kit.tex().wood,.5,1),color:0xb9aea4,roughness:.42,env:.5}); made.wood.side=THREE.DoubleSide; made.glass=new THREE.MeshBasicMaterial({map:FORDPARTS.kit.tex().pane,transparent:true,depthWrite:false,side:THREE.DoubleSide}); CK.stMat=mat;
   const s=FORDPARTS.seats(mat,{driver:false}), wall=(x,y,z,w,h,d,n,door)=>{ for(const k of [-1,1]){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(n)); m.position.set(k*x,y,z); if(door) m.name='Part_'+(k>0?'fl':'fr'); s.add(m); } };
   wall(.872,.77,-.66,.02,.82,1.22,'hard'); wall(.872,.77,.485,.02,.82,1.07,'hard',true); wall(.80,.405,-.12,.14,.07,2.10,'hard'); wall(.795,1.185,-.155,.11,.13,.24,'hard'); wall(.838,1.176,.435,.10,.026,1.02,'soft',true); wall(.838,1.176,-.635,.10,.026,.98,'soft');   /* what stood behind the file's own panels, and a ledge under the windows */
@@ -3501,7 +3505,7 @@ function cabinX(G,P,parts){
       if(parts.wheel){ parts.wheel.traverse(o=>{ if(o.isMesh) o.visible=false; }); const w=STDASH.wheel(mat); parts.wheel.add(w); const T=canvasTex(256,160), y=T.x; y.font='italic 900 120px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.fillStyle='#b9bec5'; y.fillText('ST',128,86); mesh(new THREE.PlaneGeometry(.050,.031),new THREE.MeshBasicMaterial({map:T.t,transparent:true,opacity:.8,depthWrite:false}),w,false,false).position.set(0,.004,.0215); }
       { const grp=new THREE.Group(); grp.position.set(...W.c); grp.rotation.x=-W.tilt*DEG; G.add(grp); const colM=M({color:0x0f0f10,roughness:.7}); const sh=mesh(rbox(.12,.09,.22,.02,.035),colM,grp,false,false); sh.position.set(0,-.012,-.155); stalksEx(grp,colM); }
       const S=P.screen; mesh(rbox(S.w+.020,S.h+.026,.026,.006,.010),M({color:0x0a0a0c,roughness:.3,metalness:.2}),G,false,false).position.set(S.c[0],S.c[1]-.002,S.c[2]-.020); G.children[G.children.length-1].rotation.x=-S.tilt*DEG; mesh(rbox(.10,.09,.05,.01,.012),mat('hard'),G,false,false).position.set(S.c[0],S.c[1]-.115,S.c[2]-.045);
-      { const v=new THREE.Group(); v.position.set(P.rv[0],P.rv[1],P.rv[2]+.018); G.add(v); G.updateMatrixWorld(true); v.lookAt(G.localToWorld(new V3(...P.eye))); mirrorHL(v,.24,.08); } void seats; dirty=true; }
+      void seats; dirty=true; }
     else if(xlt){ xltKeys(G,g,P); xltConsole(G,parts);
       mesh(rbox(.15,.17,.03,.008,.012),M({color:0x0a0a0c,roughness:.45,metalness:.2}),G,false,false).position.set(P.screen.c[0],P.screen.c[1]-P.screen.h/2-.02,P.screen.c[2]-.028); }   /* the raised screen's mount: it stands on the dash, not in the air */
     if(xlt&&!own2) stTrim(G,W,P.trim==='st',P.trim==='st'&&stSeats(g));
@@ -3519,7 +3523,7 @@ function cabinX(G,P,parts){
     else { rv.position.set(...P.rv); rv.lookAt(new V3(0,0,0)); }
     if(P.own==='avi'||P.own==='navi'||P.own==='esc'||P.own==='xlt'&&!P.trim){ detailPass(CK.cab); CK.cab.aoSoft=true; CK.cab.ao=aoJob(CK.cab); }   /* corner shading and wear */
     dirty=true; };
-  if(xlt||esc){ sunroof(G,P,{y:P.sunroof.y},null,null,parts); parts.sunroof.roll=P.sunroof.z1; overheadEx(G,P,ws);
+  if(xlt||esc){ sunroof(G,P,{y:P.sunroof.y},null,null,parts); parts.sunroof.roll=P.sunroof.z1; if(xlt&&P.trim==='st'&&window.STDASH&&window.FORDPARTS) STDASH.overhead(G,P,{M,mesh,canvasTex,rbox,CK}); else overheadEx(G,P,ws);
     if(xlt) mesh(grid(16,2,(u,v)=>[(u*2-1)*P.roof.hw,lerp(1.665,1.74,v),lerp(-.60,-.46,v)]),M({color:0x0a0a0b,roughness:.9}),G,false); }   /* header strip: no sliver of sky between the windshield frame and the lining */
   if(CABX[P.glb]) setTimeout(()=>put(CABX[P.glb]),0);
   else gltfReady().then(()=>loadGLB(P.glb,gl=>{ CABX[P.glb]=gl.scene; put(gl.scene); },e=>console.warn('model cabin could not load',e)),e=>console.warn(e));

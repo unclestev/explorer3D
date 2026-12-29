@@ -35,7 +35,7 @@ let TX=null; function tex(){ if(TX) return TX; const mk=(n,f)=>{ const c=documen
   return TX={grain,pile,mesh,wood,pane}; }
 const LOOK={leather:{color:0x18181a,roughness:.52,bump:['grain',9,.0011]},soft:{color:0x121214,roughness:.66,bump:['grain',9,.0007]},hard:{color:0x0f0f11,roughness:.78,bump:['grain',14,.0004]},carpet:{color:0x141415,roughness:1,bump:['pile',7,.003]},
   satin:{color:0x8b8e92,roughness:.4,metalness:.35},chrome:{color:0xd5d9de,roughness:.14,metalness:1},dark:{color:0x070708,roughness:.8},gloss:{color:0x08080a,roughness:.16},liner:{color:0x77746f,roughness:.95,bump:['pile',10,.001]},
-  thread:{color:0x8b8d92,roughness:.85},red:{color:0xb3151a,roughness:.45},rubber:{color:0x0b0b0c,roughness:.85},wood:{color:0x9a9088,roughness:.5,map:['wood',2]},slat:{color:0x1e1f22,roughness:.45},key:{color:0x25272b,roughness:.45},tray:{color:0x34363a,roughness:.4,metalness:.4},glass:{color:0x9fb2bd,roughness:.05},grille:{color:0x4a4a4d,roughness:.7,map:['mesh',60]},fold:{color:0x050506,roughness:1},button:{color:0x4a4b4e,roughness:.5},screen:{color:0x030304,roughness:.1}};
+  thread:{color:0x8b8d92,roughness:.85},red:{color:0xb3151a,roughness:.45},rubber:{color:0x0b0b0c,roughness:.85},wood:{color:0x9a9088,roughness:.5,map:['wood',2]},slat:{color:0x1e1f22,roughness:.45},key:{color:0x25272b,roughness:.45},tray:{color:0x34363a,roughness:.4,metalness:.4},glass:{color:0x9fb2bd,roughness:.05},grille:{color:0x4a4a4d,roughness:.7,map:['mesh',60]},bracket:{color:0x2b2c2e,roughness:.7,bump:['grain',14,.0004]},fold:{color:0x050506,roughness:1},button:{color:0x4a4b4e,roughness:.5},screen:{color:0x030304,roughness:.1}};
 /* the outside car's own: lit and mirrored like the rest of it */
 function carMat(md){ const M={}; let env=null, k=1; md.g.traverse(o=>{ if(!env&&o.isMesh&&o.material.envMap){ env=o.material.envMap; k=o.material.envMapIntensity; } });
   return n=>{ if(M[n]) return M[n]; const L=LOOK[n], T=tex(), o={color:L.color,roughness:L.roughness,metalness:L.metalness||0,side:THREE.DoubleSide,name:'Fp_'+n}; if(env){ o.envMap=env; o.envMapIntensity=k; } if(L.bump){ const t=T[L.bump[0]]; o.bumpMap=t; o.bumpScale=L.bump[2]; } if(n==='glass'){ o.transparent=true; o.opacity=.16; o.depthWrite=false; } if(L.map){ o.map=T[L.map[0]].clone(); o.map.needsUpdate=true; o.map.repeat.set(L.map[1]/4,L.map[1]/4); }   /* fine holes, not coins */
@@ -47,12 +47,14 @@ const at=(o,x,y,z,rx,ry,rz)=>{ o.position.set(x,y,z); o.rotation.set(rx||0,ry||0
 
 /* ---------- padded shapes ---------- */
 /* a cushion: w wide, h high, t thick, facing +z, standing on y 0. seams are lines in [-1..1, 0..1], pressed in; stitch lays a row of thread each side of one */
-function pad(o){ const nx=o.nx||56, ny=o.ny||64, rho=o.rho==null?.07:o.rho, wide=o.wide||(()=>1), lines=(o.seams||[]).map(s=>({p:s.p,d:s.d||.006,r:s.r||.0075,st:s.st}));
-  const flat=(u,v)=>{ const q=2*v-1, a=Math.pow(Math.abs(q),8), b=Math.pow(Math.abs(u),8); return [o.w/2*u*wide(v)*(1-rho*a),o.h*(.5+.5*q*(1-rho*(o.w/o.h)*b))]; };
+function pad(o){ const nx=o.nx||56, ny=o.ny||64, rho=o.rho==null?.07:o.rho, wide=o.wide||(()=>1), lines=(o.seams||[]).map(s=>({p:s.p,d:s.d||.006,r:s.r||.0075,st:s.st,nl:s.nl}));
+  const flat=(u,v)=>{ const q=2*v-1, a=Math.pow(Math.abs(q),o.ex||8), b=Math.pow(Math.abs(u),o.ex||8); return [o.w/2*u*wide(v)*(1-rho*a),o.h*(.5+.5*q*(1-rho*(o.w/o.h)*b))]; };
   const press=lines.map(s=>({...s,q:s.p.map(([u,v])=>flat(u,v))}));
-  const face=(u,v)=>{ const [x,y]=flat(u,v), e=Math.max(0,(1-Math.pow(Math.abs(u),o.pu||7))*(1-Math.pow(Math.abs(2*v-1),o.pv||7))); let z=o.t/2*Math.pow(e,.36)+(o.bol||0)*ss(.62,.86,Math.abs(u))*Math.pow(e,.4)+(o.crown||0)*(1-u*u)*Math.sin(Math.PI*v);
+  const face=(u,v)=>{ const [x,y]=flat(u,v), e=Math.max(0,(1-Math.pow(Math.abs(u),o.pu||7))*(1-Math.pow(Math.abs(2*v-1),o.pv||7))); let z=o.t/2*Math.pow(e,.36)+(o.bol||0)*(o.bolV?o.bolV(v):1)*ss(.58,.84,Math.abs(u))*Math.pow(e,.4)+(o.crown||0)*(1-u*u)*Math.sin(Math.PI*v);
     for(const s of press){ let m=9; for(let i=1;i<s.q.length;i++){ const [ax,ay]=s.q[i-1], [bx,by]=s.q[i], dx=bx-ax, dy=by-ay, t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))), d=Math.hypot(ax+dx*t-x,ay+dy*t-y); if(d<m) m=d; } if(m<s.r*3) z-=s.d*Math.exp(-(m*m)/(s.r*s.r))*Math.pow(e,.3); }
     return [x,y,z]; };
+  /* the same point on the shape as it is drawn, between its corners: thread and folds lie on that, never under it */
+  const inv=(t,n)=>(2/Math.PI*Math.asin(Math.max(-1,Math.min(1,t)))+1)/2*n, on=(u,v)=>{ const [x,y]=flat(u,v), a=inv(u,nx), b=inv(2*v-1,ny), i=Math.min(nx-1,Math.floor(a)), j=Math.min(ny-1,Math.floor(b)), fu=a-i, fv=b-j, k=j*(nx+1)+i, z=q=>P[q*3+2]; const A=z(k), B=z(k+1), C=z(k+nx+1), D=z(k+nx+2); return [x,y,fv<=fu?A+(B-A)*fu+(D-B)*fv:A+(D-C)*fu+(C-A)*fv]; };
   const P=[], I=[], S=t=>Math.sin(t*Math.PI/2), row=nx+1; for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++) P.push(...face(S(i/nx*2-1),.5+.5*S(j/ny*2-1)));
   const n=row*(ny+1), bx=Math.round(nx/3), by=Math.round(ny/3); for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const a=j*row+i; I.push(a,a+1,a+row+1,a,a+row+1,a+row); }
   const Q=[], J=[], rb=bx+1; for(let j=0;j<=by;j++) for(let i=0;i<=bx;i++){ const u=S(i/bx*2-1), v=.5+.5*S(j/by*2-1), [x,y]=flat(u,v), e=Math.max(0,(1-Math.pow(Math.abs(u),7))*(1-Math.pow(Math.abs(2*v-1),7))); Q.push(x,y,-o.t/2*Math.pow(e,.36)); }
@@ -60,10 +62,10 @@ function pad(o){ const nx=o.nx||56, ny=o.ny||64, rho=o.rho==null?.07:o.rho, wide
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P.concat(Q),3)); g.setIndex(I.concat(J)); g.computeVertexNormals();
   /* the thread: short flat dashes lying on the leather beside the seam */
   const T=[]; for(const s of press) if(s.st) for(const side of s.st===2?[-1,1]:[1]){ const L=s.p; let left=0; for(let i=1;i<L.length;i++){ const [au,av]=L[i-1], [bu,bv]=L[i], [ax,ay]=flat(au,av), [bx2,by2]=flat(bu,bv), len=Math.hypot(bx2-ax,by2-ay); if(len<1e-4) continue; const ox=-(by2-ay)/len, oy=(bx2-ax)/len; 
-        for(let d=left;d<len;d+=.0088){ const p=k=>{ const q=k/len, u=au+(bu-au)*q+side*ox*.0095/(o.w/2), v=av+(bv-av)*q+side*oy*.0095/o.h; return face(Math.max(-.97,Math.min(.97,u)),Math.max(.02,Math.min(.98,v))); }, a=p(d), b=p(Math.min(len,d+.0058)), lx=ox*.0009, ly=oy*.0009, zl=.0011; T.push(a[0]-lx,a[1]-ly,a[2]+zl,b[0]-lx,b[1]-ly,b[2]+zl,b[0]+lx,b[1]+ly,b[2]+zl,a[0]-lx,a[1]-ly,a[2]+zl,b[0]+lx,b[1]+ly,b[2]+zl,a[0]+lx,a[1]+ly,a[2]+zl); left=d+.0088-len; } if(left<0) left=0; } }
+        for(let d=left;d<len;d+=.0088){ const p=k=>{ const q=k/len, u=au+(bu-au)*q+side*ox*.0058/(o.w/2), v=av+(bv-av)*q+side*oy*.0058/o.h; return on(Math.max(-.97,Math.min(.97,u)),Math.max(.02,Math.min(.98,v))); }, a=p(d), b=p(Math.min(len,d+.0058)), lx=ox*.0009, ly=oy*.0009, zl=.0011; T.push(a[0]-lx,a[1]-ly,a[2]+zl,b[0]-lx,b[1]-ly,b[2]+zl,b[0]+lx,b[1]+ly,b[2]+zl,a[0]-lx,a[1]-ly,a[2]+zl,b[0]+lx,b[1]+ly,b[2]+zl,a[0]+lx,a[1]+ly,a[2]+zl); left=d+.0088-len; } if(left<0) left=0; } }
   let th=null; if(T.length){ th=new THREE.BufferGeometry(); th.setAttribute('position',new THREE.Float32BufferAttribute(T,3)); th.computeVertexNormals(); }
   /* the fold itself: a fine dark line down in every seam */
-  const F=[]; for(const s of press){ let a=null; for(let i=1;i<s.p.length;i++){ const [au,av]=s.p[i-1], [bu,bv]=s.p[i], [ax,ay]=flat(au,av), [bx2,by2]=flat(bu,bv), len=Math.hypot(bx2-ax,by2-ay); if(len<1e-4) continue; const n=Math.max(1,Math.ceil(len/.008)), ox=-(by2-ay)/len*.0010, oy=(bx2-ax)/len*.0010; for(let e=a?1:0;e<=n;e++){ const p=face(au+(bu-au)*e/n,av+(bv-av)*e/n), c=[p[0]-ox,p[1]-oy,p[2]+.0012+s.d*.42,p[0]+ox,p[1]+oy,p[2]+.0012+s.d*.42]; if(a) F.push(...a,...c.slice(0,3),...c.slice(0,3),...a.slice(3),...c.slice(3)); a=c; } } }
+  const F=[]; for(const s of press){ if(s.nl) continue; let a=null; for(let i=1;i<s.p.length;i++){ const [au,av]=s.p[i-1], [bu,bv]=s.p[i], [ax,ay]=flat(au,av), [bx2,by2]=flat(bu,bv), len=Math.hypot(bx2-ax,by2-ay); if(len<1e-4) continue; const n=Math.max(1,Math.ceil(len/.008)), ox=-(by2-ay)/len*.0007, oy=(bx2-ax)/len*.0007; for(let e=a?1:0;e<=n;e++){ const p=on(au+(bu-au)*e/n,av+(bv-av)*e/n), c=[p[0]-ox,p[1]-oy,p[2]+.0013,p[0]+ox,p[1]+oy,p[2]+.0013]; if(a) F.push(...a,...c.slice(0,3),...c.slice(0,3),...a.slice(3),...c.slice(3)); a=c; } } }
   let ln=null; if(F.length){ ln=new THREE.BufferGeometry(); ln.setAttribute('position',new THREE.Float32BufferAttribute(F,3)); ln.computeVertexNormals(); }
   return {g,th,ln}; }
 const mir=p=>p.concat(p.slice().reverse().map(([u,v])=>[-u,v]));
@@ -72,25 +74,31 @@ function slab(pts,r,d,bev,hole){ const mk=(P,R,S)=>{ const n=P.length; for(let i
   const s=mk(pts,r,new THREE.Shape()); if(hole) s.holes.push(mk(hole.p,hole.r,new THREE.Path())); const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(.0005,d-bev),bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelOffset:-bev,bevelSegments:3,curveSegments:4}); return g; }
 
 /* ---------- seats ---------- */
-let PAD=null; function pads(){ if(PAD) return PAD; const q=typeof QL==='number'?QL:1, n=[[26,30],[36,42],[46,52]][q];
-  /* second photo: a stitched frame round the insert, a curved seam under the shoulders, a straight one low down, two shoulder seams */
-  const frame=mir([[-.81,.325],[-.775,.340],[-.745,.368],[-.728,.41],[-.718,.48],[-.712,.60],[-.708,.71],[-.700,.770],[-.682,.815],[-.652,.848],[-.610,.869],[-.555,.881],[-.48,.886]]);
-  PAD={back:pad({w:.54,h:.655,t:.122,bol:.030,crown:.010,nx:n[0],ny:n[1],rho:.085,wide:v=>1-.10*ss(.55,1,v)-.05*ss(.25,0,v),
-      seams:[{p:frame,d:.0085,st:2},{p:mir([[-.695,.742],[-.65,.712],[-.58,.685],[-.50,.668],[-.38,.658],[-.20,.655]]),d:.0145,r:.0085},{p:[[-.64,.335],[.64,.335]],d:.013},{p:[[-.50,.664],[-.515,.52],[-.57,.40],[-.64,.335],[-.66,.02]],d:.011},{p:[[.50,.664],[.515,.52],[.57,.40],[.64,.335],[.66,.02]],d:.011},{p:[[-.66,.845],[-.72,.92],[-.79,.99]],d:.009},{p:[[.66,.845],[.72,.92],[.79,.99]],d:.009}]}),
-    cush:pad({w:.55,h:.50,t:.15,bol:.024,crown:.006,nx:n[0],ny:n[1]-10,rho:.07,wide:v=>1-.06*ss(.6,1,v),
-      seams:[{p:mir([[-.62,.02],[-.66,.35],[-.62,.72],[-.55,.80],[-.45,.83]]),d:.0085,st:2},{p:[[-.62,.30],[.62,.30]],d:.010},{p:[[-.63,.58],[.63,.58]],d:.010}]}),
-    head:pad({w:.262,h:.225,t:.115,crown:.008,nx:18,ny:16,rho:.12,wide:v=>1-.10*ss(.4,0,v),seams:[{p:[[-.86,.06],[-.86,.94]],d:.002,st:1},{p:[[.86,.94],[.86,.06]],d:.002,st:1}]}),
-    arm:pad({w:.082,h:.34,t:.084,nx:12,ny:18,rho:.10,seams:[{p:[[-.9,.18],[.9,.18]],d:.003,st:1},{p:[[-.9,.84],[.9,.84]],d:.003,st:1}]}),
+let PAD=null; function pads(){ if(PAD) return PAD; const q=typeof QL==='number'?QL:1, n=[[32,40],[60,76],[84,108]][q];
+  /* traced again from the photo, enlarged (owner 2026-12-28: "make the seats this more the same"): the back is a wide shield with round shoulders and round lower corners, and under it
+     a narrower flat part between two plastic brackets; a twin-stitched frame that turns outward at the bottom, a pillow with a smile seam under it, a plain insert that widens to the low seam */
+  const arc=t=>1-Math.sqrt(Math.max(0,1-t*t)), shield=v=>v>.70?1-.36*arc((v-.70)/.30):v<.29?.74:v<.38?1-.26*arc((.38-v)/.09):1;
+  const frame=mir([[-.95,.386],[-.89,.388],[-.835,.397],[-.795,.418],[-.772,.450],[-.762,.50],[-.757,.60],[-.755,.70],[-.752,.765],[-.742,.808],[-.720,.842],[-.685,.866],[-.635,.880],[-.57,.887],[-.45,.892],[-.20,.896]]);
+  const side=s=>[[s*.545,.690],[s*.548,.62],[s*.556,.54],[s*.570,.47],[s*.592,.415],[s*.625,.374]];
+  PAD={back:pad({w:.555,h:.665,t:.118,bol:.034,bolV:v=>ss(.33,.44,v),crown:.012,nx:n[0],ny:n[1],rho:.035,wide:shield,
+      seams:[{p:frame,d:.0095,st:2},{p:mir([[-.752,.775],[-.715,.752],[-.665,.730],[-.605,.711],[-.545,.698],[-.46,.690],[-.30,.685],[-.10,.683]]),d:.017,r:.010},{p:mir([[-.80,.372],[-.625,.372],[-.30,.368],[-.05,.367]]),d:.015,r:.0095},{p:side(-1),d:.012,r:.009},{p:side(1),d:.012,r:.009},
+        {p:[[-.705,.856],[-.745,.905],[-.80,.955],[-.85,.985]],d:.008},{p:[[.705,.856],[.745,.905],[.80,.955],[.85,.985]],d:.008}]}),
+    cush:pad({w:.565,h:.50,t:.15,bol:.030,crown:.006,nx:n[0],ny:n[1]-10,rho:.055,wide:v=>1-.10*arc(Math.max(0,(v-.72)/.28)),
+      seams:[{p:[[-.585,.02],[-.600,.25],[-.615,.50],[-.635,.75],[-.665,.90],[-.70,.985]],d:.012,r:.009,st:2},{p:[[.70,.985],[.665,.90],[.635,.75],[.615,.50],[.600,.25],[.585,.02]],d:.012,r:.009,st:2},{p:[[-.595,.30],[.595,.30]],d:.012},{p:[[-.615,.60],[.615,.60]],d:.012},{p:[[-.655,.86],[.655,.86]],d:.010}]}),
+    head:pad({w:.268,h:.236,t:.120,crown:.012,nx:n[0]>>1,ny:n[0]>>1,rho:.10,ex:5,pu:5,pv:5,wide:v=>1-.11*ss(.45,0,v),seams:[{p:mir([[-.800,.03],[-.825,.25],[-.840,.50],[-.838,.70],[-.815,.815],[-.760,.885],[-.660,.925],[-.50,.945],[-.25,.955]]),d:.004,r:.006,st:1}]}),
+    arm:pad({w:.088,h:.35,t:.092,nx:n[0]>>2,ny:n[0]>>1,rho:.045,ex:10,pu:14,pv:16,seams:[{p:[[-.95,.20],[.95,.20]],d:.004,r:.006,st:1},{p:[[-.95,.62],[.95,.62]],d:.004,r:.006,st:1}]}),
     back3:pad({w:.505,h:.60,t:.10,bol:.010,crown:.004,nx:n[0]-8,ny:n[1]-10,rho:.05,seams:[{p:[[-.97,.62],[.97,.62]],d:.012},{p:[[-.97,.30],[-.34,.30]],d:.010},{p:[[-.34,.62],[-.34,.02]],d:.012},{p:[[.34,.62],[.34,.02]],d:.012},{p:[[.34,.30],[.97,.30]],d:.010}]}),
-    cush3:pad({w:.505,h:.44,t:.12,bol:.006,crown:.004,nx:20,ny:22,rho:.06,seams:[{p:[[-.97,.45],[.97,.45]],d:.006}]}),
-    head3:pad({w:.215,h:.205,t:.10,crown:.006,nx:16,ny:15,rho:.13,wide:v=>1-.08*ss(.4,0,v)})}; return PAD; }
+    cush3:pad({w:.505,h:.44,t:.12,bol:.006,crown:.004,nx:26,ny:28,rho:.06,seams:[{p:[[-.97,.45],[.97,.45]],d:.008}]}),
+    head3:pad({w:.215,h:.225,t:.10,crown:.010,nx:22,ny:22,rho:.12,ex:4,pu:5,pv:5,wide:v=>1-.06*ss(.4,0,v)})}; return PAD; }
 const TILT=.24;                                                    // how far the backs lean
 function put(g,P,m,x,y,z,rx,mat){ const s=new THREE.Group(); add(s,P.g,m,'Seat'); if(P.th) add(s,P.th,mat('thread'),'Thread'); if(P.ln) add(s,P.ln,mat('fold'),'Thread'); at(s,x,y,z,rx); g.add(s); return s; }
 /* one captain's chair: x its middle, z where back and cushion meet, y the cushion's top. arm: 1 / -1 = on its left / right side; up: folded up beside the back */
 function chair(mat,x,y,z,o){ const D=pads(), L=mat('leather'), g=new THREE.Group(); at(g,x,y,z); const c=new THREE.Group(); at(c,0,-.055,-.015,Math.PI/2-.10); c.scale.z=-1; add(c,D.cush.g,L,'Seat'); if(D.cush.th) add(c,D.cush.th,mat('thread'),'Thread'); add(c,D.cush.ln,mat('fold'),'Thread'); g.add(c);
   const b=new THREE.Group(); at(b,0,-.03,-.03,-TILT); g.add(b); put(b,D.back,L,0,0,0,0,mat);
-  if(!o.nohead){ put(b,D.head,L,0,.706,-.005,.10,mat); for(const s of [-1,1]) at(add(b,new THREE.CylinderGeometry(.0065,.0065,.10,10),mat('chrome')),s*.056,.682,-.008); for(const s of [-1,1]) at(add(b,new THREE.CylinderGeometry(.015,.017,.012,12),mat('dark')),s*.056,.650,-.006); }
-  if(o.arm){ const a=new THREE.Group(); at(a,o.arm*.305,.262,.030); b.add(a); const p=new THREE.Group(); at(p,0,-.01,0,o.up?.0:Math.PI/2+TILT-.10); a.add(p); add(p,D.arm.g,L,'Seat'); if(D.arm.th) add(p,D.arm.th,mat('thread'),'Thread'); }
+  if(!o.nohead){ put(b,D.head,L,0,.690,-.005,.08,mat); for(const s of [-1,1]) at(add(b,slab([[-.034,-.014],[.034,-.014],[.034,.014],[-.034,.014]],.005,.006,.002),mat('dark')),s*.056,.661,-.012,-Math.PI/2); for(const s of [-1,1]) at(add(b,new THREE.CylinderGeometry(.0065,.0065,.10,10),mat('chrome')),s*.056,.682,-.008); for(const s of [-1,1]) at(add(b,new THREE.CylinderGeometry(.015,.017,.012,12),mat('dark')),s*.056,.650,-.006); }
+  if(o.arm){ const a=new THREE.Group(); at(a,o.arm*.318,.268,.030); b.add(a); const p=new THREE.Group(); at(p,0,-.01,0,o.up?.0:Math.PI/2+TILT-.10); a.add(p); add(p,D.arm.g,L,'Seat'); if(D.arm.th) add(p,D.arm.th,mat('thread'),'Thread'); }
+  for(const s of [-1,1]){ const k=new THREE.Group(); at(k,s*.236,0,0); b.add(k); at(add(k,slab([[-.050,-.03],[.034,-.03],[.040,.10],[.034,.235],[-.044,.245]],.022,.050,.012),mat('bracket')),-.025,0,0,0,Math.PI/2); for(let i=0;i<3;i++) at(add(k,new THREE.BoxGeometry(.0035,.135,.004),mat('dark')),-.011+i*.011,.125,.0445); }   /* the brackets beside the lower back */
+  if(o.arm) at(add(b,new THREE.TorusGeometry(.009,.002,8,24),mat('dark')),-o.arm*.165,.045,.063);
   /* the hard shell behind and beside it, its feet on the floor */
   const sh=add(b,slab([[-.22,.03],[.22,.03],[.21,.54],[-.21,.54]],.05,.02,.008),mat('hard')); at(sh,0,0,-.062,0,Math.PI);
   for(const s of [-1,1]) at(add(g,slab([[-.13,-.18],[.30,-.17],[.33,-.10],[.02,-.05],[-.04,.10],[-.12,.10]],.04,.018,.006),mat('hard')),s*.286,0,0,0,-Math.PI/2);

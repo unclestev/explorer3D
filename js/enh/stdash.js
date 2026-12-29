@@ -4,7 +4,7 @@
    No maker's badge: the wheel carries the game's own "ST". One design for both places: seen through the car's open doors (js/enh/fordparts.js) and from the seat, where
    js/enh/cockpit.js adds what is alive (`live`: start button, hazard, climate keys, gear letters).
    In the cabin's own metres: x to the right, y up from the ground, z toward the back.
-   window.STDASH = {shape(mat), wheel(mat), live(G,kit), dial, cups} */
+   window.STDASH = {shape(mat), wheel(mat), live(G,kit), overhead(G,P,kit), dial, cups} */
 (()=>{
 'use strict';
 const V3=THREE.Vector3, ss=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); }, lerp=(a,b,t)=>a+(b-a)*t;
@@ -82,6 +82,7 @@ function wheel(mat){ const {add,at,slab}=K(), g=new THREE.Group(), R=.186, e=a=>
   at(add(g,slab([[-.051,-.166],[.051,-.166],[.053,-.140],[-.053,-.140]],.004,.006,.002),mat('wood')),0,.001,-.002); at(add(g,slab([[-.056,-.172],[.056,-.172],[.054,-.160],[-.054,-.160]],.004,.007,.0025),mat('satin')),0,-.002,.001); return g; }
 /* what is alive, from the seat. k = cockpit.js's own helpers */
 function live(G,k){ const {M,mesh,canvasTex,CK,parts,hazKey,CLIM,climKey,SIGC}=k, lit=parts.lit=parts.lit||[], glow=o=>{ const m=new THREE.MeshBasicMaterial(Object.assign({toneMapped:false},o)); lit.push({m,c:m.color.clone()}); return m; }, inv=()=>new THREE.MeshBasicMaterial({visible:false,transparent:true});
+  if(overhead.air) lit.push({m:overhead.air,c:overhead.air.color.clone()});   /* the airbag light goes out with the engine */
   const lab=(par,w,h,W2,H2,draw,x,y,z,o)=>{ const T=canvasTex(W2,H2); draw(T.x,W2,H2); const m=mesh(new THREE.PlaneGeometry(w,h),glow(Object.assign({map:T.t,transparent:true},o)),par,false,false); m.position.set(x,y,z); m.renderOrder=3; return {T,m}; };
   /* from the seat only: the cowl between the dash and the hood, and the corners at the foot of the windshield pillars */
   { const c=[[1.140,-1.23],[1.196,-1.33],[1.200,-1.50],[1.170,-1.85]], dk=M({color:0x0c0c0e,roughness:.8}), t=M({color:0x1b1b1e,roughness:.7}); mesh(sheet(24,24,(u,v)=>{ const x=lerp(-.88,.88,u), q=through(c,v); return [x,q[0]+.022*(1-Math.pow(Math.abs(x)/.88,2))*Math.min(1,v*3),q[1]]; }),dk,G,false,false);
@@ -106,5 +107,38 @@ function live(G,k){ const {M,mesh,canvasTex,CK,parts,hazKey,CLIM,climKey,SIGC}=k
   { const P=canvasTex(512,64), o=lay(dial[0],dial[1]-.062), q=mesh(new THREE.PlaneGeometry(.100,.0135),new THREE.MeshBasicMaterial({map:P.t,toneMapped:false}),o,false,false); q.position.z=.0072; parts.prnd={T:P,lux:true,bright:true,cur:null,m:q.material}; }
   { const o=lay(...dial); mesh(new THREE.TorusGeometry(.0365,.0012,8,48),glow({color:0x6db6ff}),o,false,false).position.z=.0165; lab(o,.052,.052,160,160,c=>{ mid(c); c.fillStyle='#e4e8ee'; c.font='700 25px system-ui,Arial'; ['P','R','N','D','S'].forEach((t,i)=>{ const a=(-150+i*30)*Math.PI/180; c.fillText(t,80+Math.cos(a)*56,80+Math.sin(a)*56); }); c.fillStyle='#9aa0a8'; c.font='600 20px system-ui,Arial'; c.fillText('MODE',80,92); },0,0,.0435); }
   return {}; }
-window.STDASH={shape,wheel,live,dial,cups};
+/* the overhead console and the sun visors (owner 2026-12-28: "put the overhead console that's in the picture on in the explorer"): a rounded housing that hangs from the front of the
+   lining, tilted to face you, with a lidded bin, a row of keys between two map lamps, and a dark lip with the airbag light; a silver three-button garage opener on the driver's visor.
+   The keys do what the old flat one's did: map lights, dome light, sunroof (vent, open) and its cover */
+function overhead(G,P,k){ const {M,mesh,canvasTex,CK}=k, {slab,at}=K(), dark=M({color:0x0a0a0b,roughness:.8}), shell=M({color:0x232325,roughness:.78}), lidM=M({color:0x2d2d2f,roughness:.72}), edge=M({color:0x37383a,roughness:.6}), g=new THREE.Group(); at(g,0,1.652,-.405,.80); G.add(g);
+  const put=(geo,m,x,y,z,par)=>{ const o=mesh(geo,m,par||g,false,false); o.position.set(x,y,z); return o; };
+  put(slab([[-.150,.108],[.150,.108],[.176,.060],[.172,-.062],[.128,-.104],[-.128,-.104],[-.172,-.062],[-.176,.060]],.034,.130,.016),shell,0,0,-.130);
+  line(g,round([[-.136,.092],[.136,.092],[.156,.054],[.152,-.056],[.116,-.090],[-.116,-.090],[-.152,-.056],[-.156,.054]],.028).map(p=>[p[0],p[1],.0004]),.0016,n=>0,true,200);
+  g.children[g.children.length-1].material=dark;
+  put(slab([[-.128,.082],[.128,.082],[.136,.020],[-.136,.020]],.012,.007,.003),dark,0,0,-.001); put(slab([[-.124,.079],[.124,.079],[.132,.023],[-.132,.023]],.011,.008,.003),lidM,0,0,.001); put(new THREE.BoxGeometry(.120,.0026,.002),dark,0,.071,.0092);
+  put(slab([[-.137,.017],[.137,.017],[.137,.012],[-.137,.012]],.002,.006,.001),edge,0,0,.001);
+  put(slab([[-.122,.003],[.122,.003],[.116,-.034],[-.116,-.034]],.010,.004,.0015),dark,0,0,.001);
+  put(slab([[-.110,-.042],[.110,-.042],[.092,-.076],[.060,-.088],[-.060,-.088],[-.092,-.076]],.020,.012,.005),M({color:0x070708,roughness:.2,metalness:.2}),0,0,.001);
+  /* everything you can tap lies on one flat plane, y = 0 of this group, x to the right and z up the console: the same way round as the flat consoles (cockpit.js tapKey) */
+  const f=new THREE.Group(); at(f,0,0,.0068,-Math.PI/2); g.add(f); CK.roofKeys=[]; CK.roofSpots=[]; const add=(kk,x,y,w,h)=>{ const q=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0xffe2a8,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}),f,false,false); q.rotation.x=Math.PI/2; q.position.set(x,-.0022,y); CK.roofSpots.push({k:kk,x,z:y,flash:q}); };
+  const pic=(x,y,w,h,W2,H2,draw)=>{ const T=canvasTex(W2,H2); draw(T.x); const m=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:T.t,transparent:true,toneMapped:false}),g,false,false); m.position.set(x,y,.0082); m.renderOrder=2; };
+  const y0=-.0155, KS=[['mapL',-.062],['close',-.037],['vent',-.0125],['open',.0125],['shut',.037],['mapR',.062]], keyM=M({color:0x2a2b2e,roughness:.45}), lens=M({color:0xd9dbdc,roughness:.25,emissive:0x3a3a38});
+  for(const [kk,x] of KS){ put(slab([[-.0112,-.0135],[.0112,-.0135],[.0112,.0135],[-.0112,.0135]],.003,.0050,.0015),keyM,x,y0,.0020); add(kk,x,y0,.022,.027);
+    pic(x,y0,.022,.027,88,108,c=>{ c.strokeStyle=c.fillStyle='#d9dde2'; c.lineWidth=5; c.lineJoin=c.lineCap='round'; if(kk[0]==='m'){ c.beginPath(); c.arc(44,54,11,0,7); c.stroke(); for(let i=0;i<8;i++){ const a=i*Math.PI/4; c.beginPath(); c.moveTo(44+Math.cos(a)*18,54+Math.sin(a)*18); c.lineTo(44+Math.cos(a)*26,54+Math.sin(a)*26); c.stroke(); } }
+      else if(kk==='vent'){ c.font='700 25px system-ui,Arial'; c.textAlign='center'; c.fillText('VENT',44,62); } else if(kk==='close'){ c.beginPath(); c.moveTo(44,30); c.lineTo(64,62); c.lineTo(24,62); c.closePath(); c.stroke(); c.strokeRect(24,72,40,6); } else { const d=kk==='open'?-1:1; c.strokeRect(22,40,44,30); c.fillRect(22,40,44,9); c.beginPath(); c.moveTo(44,55+d*36); c.lineTo(34,55+d*26); c.lineTo(54,55+d*26); c.closePath(); c.fill(); } }); }
+  const glowM=()=>new THREE.MeshBasicMaterial({color:0xfff1d6,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}), L={spots:{},glows:{mapL:[],mapR:[]},dome:null,cur:{mapL:0,mapR:0,dome:0}};
+  for(const [kk,x,sx] of [['mapL',-.0955,P.eye[0]],['mapR',.0955,-P.eye[0]]]){ put(slab([[-.0165,-.0115],[.0165,-.0115],[.0165,.0115],[-.0165,.0115]],.005,.0045,.0015),lens,x,y0,.0020); add(kk,x,y0,.034,.026); for(const [sz,op] of [[1,1],[1.9,.35]]){ const m=glowM(); m.userData.op=op; const l=put(new THREE.PlaneGeometry(.033*sz,.023*sz),m,x,y0,.0088+sz*.0003); l.renderOrder=9; L.glows[kk].push(m); }
+    const sp=new THREE.SpotLight(0xffe6c2,0,2.2,.6,.7,2); sp.castShadow=false; sp.position.set(x,y0,.02); g.add(sp); sp.target.position.set(sx,P.belt-.38,P.eye[2]-.05); G.add(sp.target); L.spots[kk]=sp; }
+  add('dome',0,.050,.09,.04); { const d=new THREE.PointLight(0xffe6c4,0,2.7,2); d.castShadow=false; d.position.set(0,0,.07); g.add(d); L.dome=d; } CK.cabLamps=L;
+  pic(0,.050,.022,.022,96,96,c=>{ c.strokeStyle='rgba(205,210,216,.55)'; c.lineWidth=5; c.lineCap='round'; c.beginPath(); c.arc(48,52,24,Math.PI,0); c.closePath(); c.stroke(); for(const a of [.6,1.57,2.54]){ c.beginPath(); c.moveTo(48+Math.cos(a)*14,58+Math.sin(a)*8); c.lineTo(48+Math.cos(a)*24,58+Math.sin(a)*24); c.stroke(); } });   /* the dome light: a tap on the lid */
+  { const t=mesh(new THREE.BoxGeometry(.25,.014,.115),new THREE.MeshBasicMaterial({visible:false}),f,false,false); t.position.set(0,-.006,.022); CK.roofKeys.push(t); }
+  { const T=canvasTex(256,64), c=T.x; c.fillStyle='#ff7a1c'; c.strokeStyle='#ff7a1c'; c.lineWidth=4; c.beginPath(); c.arc(74,22,8,0,7); c.fill(); c.beginPath(); c.moveTo(66,34); c.lineTo(60,56); c.lineTo(84,56); c.stroke(); c.beginPath(); c.arc(104,34,12,0,7); c.stroke(); c.font='700 26px system-ui,Arial'; c.textBaseline='middle'; c.fillText('OFF',136,38); const m=new THREE.MeshBasicMaterial({map:T.t,transparent:true,toneMapped:false}), o=put(new THREE.PlaneGeometry(.060,.015),m,0,-.062,.0146); o.renderOrder=2; overhead.air=m; }
+  /* the visors, folded up against the lining */
+  const cloth=M({color:0x8f8d89,roughness:.95}); for(const s of [-1,1]){ const v=new THREE.Group(); at(v,s*.440,1.672,-.440,1.18,0,-s*.03); G.add(v); mesh(slab([[-.215,-.075],[.215,-.075],[.215,.070],[-.215,.070]],.030,.018,.007),cloth,v,false,false).position.z=-.018;
+    line(v,round([[-.205,-.065],[.205,-.065],[.205,.060],[-.205,.060]],.026).map(p=>[p[0],p[1],.0004]),.0009,n=>0,true,120); v.children[v.children.length-1].material=M({color:0x5c5a57,roughness:.9});
+    for(const x of s<0?[-.115]:[.02]){ const T=canvasTex(256,96), c=T.x; c.fillStyle='#d8d6cf'; c.fillRect(0,0,256,96); c.fillStyle='#8b8982'; for(let i=0;i<6;i++) c.fillRect(14,14+i*12,i%3===2?150:226,4); mesh(new THREE.PlaneGeometry(.120,.045),M({map:T.t,roughness:.8}),v,false,false).position.set(x,.005,.0012); }
+    if(s<0){ const o=new THREE.Group(); at(o,.110,-.012,.001); v.add(o); mesh(slab([[-.046,-.0125],[.046,-.0125],[.046,.0125],[-.046,.0125]],.0125,.008,.003),M({color:0xb9bcc0,roughness:.35,metalness:.4,env:.8}),o,false,false); for(const x of [-.026,0,.026]) mesh(slab([[-.0105,-.007],[.0105,-.007],[.0105,.007],[-.0105,.007]],.004,.004,.0015),M({color:0x5b5e63,roughness:.45}),o,false,false).position.set(x,0,.0075);
+      const h=mesh(new THREE.BoxGeometry(.11,.045,.02),new THREE.MeshBasicMaterial({visible:false}),o,false,false); CK.garageKeys.push(h); const m=new THREE.MeshBasicMaterial({color:0x2a1d0c}); mesh(new THREE.CircleGeometry(.0018,10),m,o,false,false).position.set(.0405,0,.0090); CK.hlLeds.push(m); } }
+  return g; }
+window.STDASH={shape,wheel,live,overhead,dial,cups};
 })();
