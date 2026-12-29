@@ -22,9 +22,9 @@ test('side streets are worn the most, highways the least',()=>{ const n=cls=>{ l
 test('white edge lines on bigger roads only; the left one is yellow on a one-way carriageway',()=>{ A.strictEqual(of(build([road('minor',0)]),'edge').length,0);
   A.strictEqual(of(build([road('primary',0)]),'edge').map(f=>f.properties.y).join(),'0,0'); const e=of(build([road('motorway',0,{oneway:1})]),'edge'); A.strictEqual(e.length,2);
   for(const f of e) A.strictEqual(f.properties.y,Y(pts(f)[0])>0?1:0); });                      // drawn west to east: left is north
-test('nothing is drawn across a junction, in a tunnel or on Graphics Low',()=>{ const r=build([road('primary',0)],{corners:[{at:at(20,0),x:15}]}); A.strictEqual(of(r,'edge').length,4);
+test('nothing is drawn across a junction or in a tunnel; on Graphics Low only what the car bounces over',()=>{ const r=build([road('primary',0)],{corners:[{at:at(20,0),x:15}]}); A.strictEqual(of(r,'edge').length,4);
   for(const f of r.fs.filter(f=>/edge|dust/.test(f.properties.t))) for(const p of pts(f)) A.ok(Math.abs(X(p)-20)>14.5);
-  A.strictEqual(build([road('minor',0,{brunnel:'tunnel'})]).fs.length,0); A.strictEqual(build([road('minor',0)],{ql:0}).fs.length,0); });
+  A.strictEqual(build([road('minor',0,{brunnel:'tunnel'})]).fs.length,0); const low=build([road('minor',0)],{ql:0}).fs; A.ok(low.length>3&&low.every(f=>/crack|patch|hole/.test(f.properties.t))); });
 test('asphalt roads off: the plain grain and no wear, back on again after',()=>{ build([road('minor',0)]); const W=c.ROADWEAR; A.strictEqual(out['tx-asph-road_minorline-pattern'],'rw-minor');
   W.apply(false); A.strictEqual(out['tx-asph-road_minorline-pattern'],'tx-asphalt'); A.strictEqual(out['rw-crackvisibility'],'none'); W.apply(true); A.strictEqual(out['rw-crackvisibility'],'visible'); });
 test('the game loads it after the smoothed roads and corners it reads',()=>{ const h=read('index.html'); A.ok(h.indexOf('corners.js')<h.indexOf('roadwear.js')&&h.indexOf('smooth.js')<h.indexOf('roadwear.js')); });

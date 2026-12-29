@@ -148,7 +148,7 @@ onTick(100,function xingTick(){
     const dx=o.x-x, dy=o.y-y, d=Math.hypot(dx,dy);
     if(d>400){ o.warned=false; continue; }
     if(sp>2 && now-(o.bump||0)>4000 && psd(o.x,o.y,p[0],p[1],x,y)[0]<7){
-      o.bump=now; S.pitch-=Math.min(.12,.03+sp*.004); shake=Math.max(shake,.25+Math.min(.4,sp*.01)); dirty=true; }
+      o.bump=now; if(window.BUMPS&&REAL) BUMPS.rails(Math.max(0,Math.min(7,(dx*hx+dy*hy)*(S.v<0?-1:1)))); else { S.pitch-=Math.min(.12,.03+sp*.004); shake=Math.max(shake,.25+Math.min(.4,sp*.01)); } dirty=true; }
     if(!o.warned && d<220 && d>15 && sp>3 && (dx*hx+dy*hy)/d>.85){ o.warned=true; toast('⚠ Railroad crossing ahead',2200); }
   }
 });

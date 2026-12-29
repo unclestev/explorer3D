@@ -12,7 +12,7 @@
       rw-lot, textures.js TXLOT). A lane through a lot is a service road with curbs of its own: `rw-skin` lays the lot's own asphalt over
       it (the same fill pattern, so its stones run on without a seam), and over its curb on each side where the lot goes on beside it. Sidewalks and curbs get concrete pictures whose edges are ragged, so grass creeps over
       them, and a soft strip of soil (rw-soil-*) lies under them where they meet the grass.
-   Not on Graphics Low (but for the lanes in lots and the stones on the streets, textures.js setVisible), nor with ⚙️ Asphalt roads off. Off with localStorage ydRoadWear=0. window.ROADWEAR = {on, look, n, ms, apply(asphalt)} */
+   Not on Graphics Low (but for the lanes in lots and the stones on the streets, textures.js setVisible, and what the car bounces over: cracks, patches, covers), nor with ⚙️ Asphalt roads off. Off with localStorage ydRoadWear=0. window.ROADWEAR = {on, look, n, ms, apply(asphalt)} */
 (()=>{
 'use strict';
 const {onReady,onTick,safe,mz,job}=YD, SRC='road-wear';
@@ -90,11 +90,11 @@ function* build(){
   const LB=(window.PARKING?PARKING.state.pave||[]:[]).concat(window.PARKING?PARKING.state.polys:[]).map(o=>o.b).filter(b=>(b[0]-lng0)*kx<R&&(b[2]-lng0)*kx>-R&&(b[1]-lat0)*ky<R&&(b[3]-lat0)*ky>-R);   // the lots near you
   const open=(x,y)=>LB.some(b=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3])&&PARKING.open(x,y);                  // the lot's pavement (js/enh/lotshape.js), as drawn
   const CX=1.2e-4, CY=9e-5; let n=0;                                               // about 10 m squares of ground, one chance each
-  for(const f of fs){ if(++n%200===0) yield; const p=f.properties||{}, half=low?0:HALF[p.class]; if(p.class==='service'&&!p.brunnel){ yield* skin(f,p); continue; } if(!half||p.brunnel==='tunnel'||+p.ramp===1) continue;
+  for(const f of fs){ if(++n%200===0) yield; const p=f.properties||{}, half=HALF[p.class]; if(p.class==='service'&&!p.brunnel){ yield* skin(f,p); continue; } if(!half||p.brunnel==='tunnel'||+p.ramp===1) continue;
     const c=f.geometry.coordinates; if(f.geometry.type!=='LineString') continue;
     const lots=LOTS[p.class], one=!!+p.oneway, eo=p.brunnel==='bridge'?0:EDGE[p.class];
     let run=[], cell='', walk=[];                                                  // run: the stretch of road edge being drawn; walk: samples in this square
-    const endRun=()=>{ if(run.length>1) for(const s of [1,-1]){ const side=o=>run.map(q=>back(q[0]+q[3]*o*s,q[1]-q[2]*o*s)); put('dust','LineString',side(half-.22)); if(eo) put('edge','LineString',side(eo),{y:one&&s<0?1:0}); } run=[]; };
+    const endRun=()=>{ if(run.length>1) for(const s of [1,-1]){ const side=o=>run.map(q=>back(q[0]+q[3]*o*s,q[1]-q[2]*o*s)); if(low) continue; put('dust','LineString',side(half-.22)); if(eo) put('edge','LineString',side(eo),{y:one&&s<0?1:0}); } run=[]; };
     const flush=()=>{ if(walk.length>3&&p.brunnel!=='bridge') place(walk,half,lots,p.class); walk=[]; };
     for(let i=1;i<c.length;i++){ const ax=(c[i-1][0]-lng0)*kx, ay=(c[i-1][1]-lat0)*ky, bx=(c[i][0]-lng0)*kx, by=(c[i][1]-lat0)*ky, L=Math.hypot(bx-ax,by-ay); if(L<.05) continue;
       if(Math.min(ax,bx)>R||Math.max(ax,bx)<-R||Math.min(ay,by)>R||Math.max(ay,by)<-R){ endRun(); flush(); continue; }
@@ -133,9 +133,11 @@ function* build(){
     if(r(2)<.62*lots){ const P=[], slant=(r(3)-.5)*1.6, full=r(4)<.55, lo=full?-W:(r(5)<.5?-W:0), hi=full?W:lo+W; let j=0;     // a crack across the road, sealed with tar
       for(let o=lo;o<=hi+.01;o+=.45) P.push(at(slant*o/half+(hash(a,b,20+j)-.5)*.13+drift(60,j++/3)*.8,Math.min(o,hi))); put('crack','LineString',P,{w:.035+.035*r(6)}); }
     if(r(7)<.36*lots){ const o0=(r(8)-.5)*1.5*W, len=3+5*r(9), P=[]; let j=0; for(let s=-len/2;s<=len/2;s+=.4) P.push(at(s,Math.max(-W,Math.min(W,o0+(hash(a,b,100+j)-.5)*.07+drift(140,j++/5)*.7)))); put('crack','LineString',P,{w:.03+.035*r(10)}); }
+    if(r(16)<.03*lots&&cls!=='motorway'&&cls!=='trunk'){ const P=[], sl=(r(17)-.5)*2.4; let j=0; for(let o=-W;o<=W+.01;o+=.4) P.push(at(sl*o/half+(hash(a,b,220+j)-.5)*.42+drift(260,j++/3)*1.1,Math.min(o,W))); put('crack','LineString',P,{w:.15+.08*r(18),big:1});   // a wide broken crack right across, about every 300 m of side street: the car takes a big bounce over it (js/enh/bumps.js)
+      for(let q=0;q<3;q++){ const i=2+Math.floor(r(19+q)*(P.length-4)), o=-W+i*.4, s0=sl*o/half+(hash(a,b,220+i)-.5)*.42+drift(260,i/3)*1.1, d=r(22+q)<.5?-1:1; put('crack','LineString',[P[i],at(s0+d*.35,o+.22),at(s0+d*(.6+.5*r(25+q)),o+.1)],{w:.05}); } }
     if(roll<.12*lots){ const l=1+2.6*r(11), wd=.6+1.1*r(12), o=(r(13)-.5)*2*(W-wd), dark=r(14)<.65?1:0, Q=[at(-l,o-wd),at(l,o-wd),at(l,o+wd),at(-l,o+wd)]; Q.push(Q[0]); put('patch','Polygon',[Q],{d:dark}); }   // a patch, newer (black) or older (grey)
     else if(cls==='minor'?roll>.94:cls==='tertiary'&&roll>.96){ const o=(r(15)<.5?-1:1)*half*.42, P=[]; for(let q=0;q<=20;q++) P.push(at(Math.cos(q*Math.PI/10)*.36,o+Math.sin(q*Math.PI/10)*.36)); put('hole','Polygon',[P]); } }
-  map.getSource(SRC).setData({type:'FeatureCollection',features:out}); RW.n=out.length; RW.ms=performance.now()-t0; dirty=true;
+  map.getSource(SRC).setData({type:'FeatureCollection',features:out}); RW.n=out.length; RW.marks=out.filter(f=>/^(crack|patch|hole)$/.test(f.properties.t)); RW.ms=performance.now()-t0; dirty=true;
 }
 
 function layers(){
@@ -184,7 +186,7 @@ function layers(){
 }
 /* called by ⚙️ Asphalt roads (js/enh/roadside.js): off = the map's own pale roads with the plain grain, as before */
 RW.apply=v=>{ RW.look=v; for(const l of map.getStyle().layers) if(/^tx-asph-/.test(l.id)) safe('road strip',()=>map.setPaintProperty(l.id,'line-pattern',v?'rw-'+kindOf(l.id):'tx-asphalt'));
-  for(const id of RW.ids) safe('road wear',()=>{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',v&&(QL>0||/^rw-(skin|gutter)/.test(id))?'visible':'none'); });
+  for(const id of RW.ids) safe('road wear',()=>{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',v&&(QL>0||/^rw-(skin|gutter|patch|crack)/.test(id))?'visible':'none'); });
   RW.snow=null;                                                      // the tick shows rw-skin-snow again if there is snow
   if(map.getLayer('rw-skin-snow')) safe('road wear',()=>map.setLayoutProperty('rw-skin-snow','visibility','none'));
   const c=v&&QL>0, pic=(id,k,p)=>safe('concrete',()=>{ if(map.getLayer(id)) map.setPaintProperty(id,k,c?p:undefined); });
