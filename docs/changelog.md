@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: removed the stray red patch above the lamp (fordparts.js `tailLens` cut at y<1.29). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the part round the side is a lighter red again and lights up bright with the brakes, like the back (his ask; fordparts.js `tailLens` side material, `lampFx`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the red on the back now reaches the top of the lamp (no black gap) and has a cleaner edge (fordparts.js `tailLens` cut at y<1.36, z<-2.2). Test renders only. Local only until "push".
