@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Trunk chime about 25% faster (same notes); key fob buttons now run wide across a squarer body like his photo (keyfob.js). Test render only. Local only until "push".
+
 - 2026-12-29 — Trunk closing now plays a three-note chime (A4, E5, C#5, the last one ringing out) taken from jjcodesnow's screen recording of the real one, played about 22% faster (threerow.js `chime`, plain sines, no recording shipped; the opening clicks are unchanged). Key fob redrawn after his new photo (keyfob.js): arched unlock, big round lock in a black ring, remote start with a circle arrow, trunk 2X, and a gray panic key (it was red). Chime checked offline against the video's notes and timing; fob seen in a test render only. Local only until "push".
 
 - 2026-12-29 — Trunk button panel lifted 2.6 cm so the trim no longer covers its lower edge once it is tilted toward the outside (fordparts.js v17). Seen in a test render of the Explorer ST only. Local only until "push".
