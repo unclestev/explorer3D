@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the C sits on the lamp's back so its top outer corner is no longer cut off by the lamp's curve, and is a clean round corner like his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light sized to his photo (measured: the yellow side bar is about 0.6 of the clear part's width, the top bar thinner than the side bar; fordparts.js `brakeC` draws the side, top and bottom bars at their own widths, round outer corners, ribbon widened to x .895). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the top outer corner of the C is round again, with a wider curve, like his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
