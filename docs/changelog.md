@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp's clear inner part shows the lamp's inside (his ask): a painted ribbed lens over silver reflector rings and a white bulb, fitted to that block's own extent (fordparts.js `tailInner`). A picture on the lens, not real depth: the body behind the lens is solid. Test render only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp colours like his photo: deeper lamp red on the whole lens, and the inner part clear grey-white (it is the file's `Taillight` piece, which the brake glow still uses). Test render only. Local only until "push".
 
 - 2026-12-29 — Explorer ST lamps closer to his photos: the tail lamp's red lens now covers the whole housing round the corner (cut by position, not ragged), and the headlamp cover is clear glass over the silver lamp (fordparts.js `tailLens`, `wheels`). Still not matched: the tail lamp's clear inner section, the grille bars. Test renders only. Local only until "push".
