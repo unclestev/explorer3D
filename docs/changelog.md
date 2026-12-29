@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the drawn C is no longer used (his word: ugly); braking lights the car's own red lamp lens, like the reverse and signal chambers, with the metal-framed inside kept (fordparts.js `lampFx`; `brakeC` stays in the file but is not called). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light C: bottom bar thicker, flatter underneath and longer, ending in a slanted point along the clear window, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light C: rounded bottom-left corner and rounded tip on the bottom bar, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
