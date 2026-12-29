@@ -5,7 +5,7 @@
 (()=>{
 'use strict';
 const {safe,onTick}=YD;
-const SPEC={ explorer:{ bar:{y:1.17,w:.80,h:.090,z:-2.474}, badge:{y:1.268,w:.078,h:.049,z:-2.452,tilt:.45}, lamp:/^taillight$/i } };
+const SPEC={ explorer:{ bar:{y:1.165,w:1.04,h:.114,z:-2.474}, badge:{y:1.268,w:.078,h:.049,z:-2.452,tilt:.45}, lamp:/^taillight$/i } };
 const SC={Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535};
 function tex(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t; }
 function rr(x,X,Y,W,H,r){ x.beginPath(); x.moveTo(X+r,Y); x.lineTo(X+W-r,Y); x.quadraticCurveTo(X+W,Y,X+W,Y+r); x.lineTo(X+W,Y+H-r); x.quadraticCurveTo(X+W,Y+H,X+W-r,Y+H); x.lineTo(X+r,Y+H); x.quadraticCurveTo(X,Y+H,X,Y+H-r); x.lineTo(X,Y+r); x.quadraticCurveTo(X,Y,X+r,Y); x.closePath(); }
@@ -19,11 +19,11 @@ function lampPic(inner){ return tex(256,400,(x,W,H)=>{   /* traced from the phot
   const l=x.createLinearGradient(0,P(0,270)[1],0,P(0,716)[1]); l.addColorStop(0,'#f6f2f1'); l.addColorStop(.5,'#e4e6ea'); l.addColorStop(1,'#bfc6ce'); x.fillStyle=l; x.fill(); x.strokeStyle='#f4f6f8'; x.lineWidth=5; x.stroke(); x.clip();
   x.strokeStyle='rgba(110,118,128,.45)'; x.lineWidth=1.6; for(let y=290;y<720;y+=14){ x.beginPath(); x.moveTo(...P(150,y)); x.lineTo(...P(430,y)); x.stroke(); }
   x.fillStyle='rgba(232,168,158,.6)'; x.beginPath(); x.ellipse(...P(262,350),30,38,0,0,7); x.fill(); x.fillStyle='rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(...P(300,520),26,50,.2,0,7); x.fill(); x.restore(); }); }
-function barPic(){ return tex(1024,112,(x,W,H)=>{   /* the ST's gloss-black bar (jjcodesnow's photo of the ST's back), our own word pressed into it in dark gray */
-  const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#2a2b2e'); g.addColorStop(.45,'#101012'); g.addColorStop(1,'#050506'); x.fillStyle=g; rr(x,2,2,W-4,H-4,H*.42); x.fill();
-  x.strokeStyle='rgba(120,124,130,.35)'; x.lineWidth=3; rr(x,2,2,W-4,H-4,H*.42); x.stroke();
-  const K=2.1; x.save(); x.scale(K,1); x.font='700 62px Arial,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; const t='EXPLORE', sp=7; let w=0; for(const ch of t) w+=x.measureText(ch).width+sp; let u=(W/K-w+sp)/2;
-  for(const ch of t){ const cw=x.measureText(ch).width; x.fillStyle='rgba(150,154,160,.45)'; x.fillText(ch,u+cw/2+1,H/2+3); x.fillStyle='#2f3033'; x.fillText(ch,u+cw/2,H/2+2); u+=cw+sp; } x.restore(); }); }
+function barPic(){ return tex(1024,112,(x,W,H)=>{   /* the ST's gloss-black bar, wide, thinner in the middle with its ends swept down and out (jjcodesnow's photo of the ST's back); our own word pressed into it */
+  const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#2c2d30'); g.addColorStop(.5,'#101012'); g.addColorStop(1,'#050506'); x.fillStyle=g;
+  x.beginPath(); x.moveTo(14,8); x.lineTo(1010,8); x.lineTo(1018,44); x.lineTo(990,106); x.quadraticCurveTo(512,38,34,106); x.lineTo(6,44); x.closePath(); x.fill(); x.strokeStyle='rgba(120,124,130,.4)'; x.lineWidth=3; x.stroke();
+  const K=2.0; x.save(); x.scale(K,1); x.font='700 44px Arial,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; const t='EXPLORE', sp=6; let w=0; for(const ch of t) w+=x.measureText(ch).width+sp; let u=(W/K-w+sp)/2;
+  for(const ch of t){ const cw=x.measureText(ch).width; x.fillStyle='rgba(150,154,160,.4)'; x.fillText(ch,u+cw/2+1,36); x.fillStyle='#34353a'; x.fillText(ch,u+cw/2,35); u+=cw+sp; } x.restore(); }); }
 function stPic(){ return tex(256,128,(x,W,H)=>{   /* a small red "ST" in plain letters, outlined like a sport badge, our own lettering */
   x.font='700 96px Arial,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.lineWidth=7; x.strokeStyle='#c6252b'; x.strokeText('ST',W/2,H/2+4); x.fillStyle='rgba(120,20,24,.55)'; x.fillText('ST',W/2,H/2+4); }); }
 function badgePic(){ return tex(256,160,(x,W,H)=>{
@@ -56,7 +56,7 @@ function lamps(R,re){ const out={l:null,r:null}; R.updateMatrixWorld(true); cons
 function apply(md,key){ const S=SPEC[key]; if(!S||md.rearLook||!md.g) return false; const R=md.g.children[0]&&md.g.children.find(c=>!c.isMesh)||md.g, G=new THREE.Group(); G.name='RearLook';
   const b=plane(S.bar.w,S.bar.h,barPic(),{roughness:.25,metalness:.2}); b.position.set(0,S.bar.y,S.bar.z); G.add(b);
   const q=plane(S.badge.w,S.badge.h,badgePic(),{roughness:.85,metalness:0,color:0xb8b8b8}); q.position.set(0,S.badge.y,S.badge.z); q.rotation.x=S.badge.tilt||0; G.add(q);
-  const L=lamps(R,S.lamp); for(const k of ['l','r']){ const a=L[k]; if(!a||a.x1<a.x0) continue; const W=.19, H=.29, sg=k==='l'?1:-1, cx=k==='l'?a.x1-W/2+.025:a.x0+W/2-.025, zin=-2.468, zout=a.z-.003, ph=Math.atan((zout-zin)/W), m=lamp3(W,H,sg); m.position.set(cx,a.y1+.05-H/2,(zin+zout)/2+.02); m.rotation.y=Math.PI-sg*ph; G.add(m); }   /* the lid stands further back than the lamp's own face, so the lamp is tilted to run from in front of the lid on the inside to the lamp's corner on the outside */
+  const L=lamps(R,S.lamp); for(const k of ['l','r']){ const a=L[k]; if(!a||a.x1<a.x0) continue; const W=.215, H=.35, sg=k==='l'?1:-1, cx=k==='l'?a.x1-W/2+.025:a.x0+W/2-.025, zin=-2.468, zout=a.z-.003, ph=Math.atan((zout-zin)/W), m=lamp3(W,H,sg); m.position.set(cx,a.y1+.05-H/2,(zin+zout)/2+.02); m.rotation.y=Math.PI-sg*ph; G.add(m); }   /* the lid stands further back than the lamp's own face, so the lamp is tilted to run from in front of the lid on the inside to the lamp's corner on the outside */
   { const st=plane(.085,.043,stPic(),{roughness:.5,metalness:0}); st.position.set(-.62,.80,-2.47); G.add(st); }
   /* side(R,G,L): a red strip on the side was tried and looked like a flap, left out */
   R.add(G); md.rearLook=G; return true; }
