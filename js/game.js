@@ -1429,8 +1429,10 @@ const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi
 // One question at a time (2026-11-23: at start-up the signs, water towers and parking lots all asked at once; the mirrors
 // turn away several questions at once from one address (429), so the parking lots and stop signs often never came).
 // A mirror that says "busy" (429 / 503 / 504) is asked again once after a short wait before moving on to the next.
-let ovQ=Promise.resolve();
-function ovFetch(q){ const run=ovQ.then(()=>ovOne(q)); ovQ=run.catch(()=>{}); return run; }
+/* a line of questions: `first` goes to the head of the line (the traffic lights: jjcodesnow 2026-12-29, "I still don't see the new traffic lights", they were waiting behind every other question) */
+const ovList=[]; let ovBusy=false;
+function ovPump(){ if(ovBusy||!ovList.length) return; ovBusy=true; const it=ovList.shift(); ovOne(it.q).then(it.ok,it.no).then(()=>{ ovBusy=false; ovPump(); }); }
+function ovFetch(q,first){ return new Promise((ok,no)=>{ const it={q,ok,no}; if(first) ovList.unshift(it); else ovList.push(it); ovPump(); }); }
 async function ovOne(q){ let first=0; try{ first=Math.max(0,OVERPASS.indexOf(localStorage.getItem('ydOvp'))); }catch(e){}
   for(let n=0;n<OVERPASS.length;n++){ const url=OVERPASS[(first+n)%OVERPASS.length];
     for(let tryN=0;tryN<2;tryN++){ const c=new AbortController(), to=setTimeout(()=>c.abort(),40000);

@@ -31,7 +31,7 @@ async function loadExtras(){
   let jn=null, jw=null;
   try{
     if(!OX.sigs.length&&!OX.stops.length){ try{ const c=JSON.parse(localStorage.getItem(sigKey(cx,cy))||'null'); if(c&&c.length) takeNodes(c.map(r=>({type:'node',id:r[1],lon:r[2],lat:r[3],tags:r[0]==='s'?{highway:'stop'}:r[0]==='g'?{highway:'traffic_signals'}:{railway:'level_crossing'}})),cx,cy,false); }catch(e){} }
-    try{ jn=await ovFetch(qn); }catch(e){ jn=null; }              // game.js: three mirrors, 40 s each
+    try{ jn=await ovFetch(qn,true); }catch(e){ jn=null; }              // game.js: three mirrors, 40 s each
     if(jn) takeNodes(jn.elements,cx,cy,true);
     try{ jw=await ovFetch(qw); }catch(e){ jw=null; }
     const speeds=[];
