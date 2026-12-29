@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Trunk panel: the raised frame and grab shelf round the open and lock buttons are gone; the panel is sunk into the lid trim like jjcodesnow's photo (fordparts.js v13). Seen in a test render of the Explorer ST only. Local only until "push".
+
 - 2026-12-28 — Trunk button panel moved out toward the end of the lid's trim, like jjcodesnow's photo of the open lid (fordparts.js v10, `KX` -.39 to -.425). Seen in a test render of the Explorer ST only. The big pull handle in the middle of the lid trim is now a broad gray block with a recess, light tab and hook, like the photo (v11). Local only until "push".
 - 2026-12-28 — **Rear look (rearlook.js) taken back out** (jjcodesnow: he does not want the new tail lamps, bar and badge on the back of the ST in his game). The file and its script tag are removed from the branch; the history keeps it. Branch explorer-cabin-photos. Local only until "push".
 - 2026-12-28 — **Bar and lamps made less toy-like** (rearlook.js v11; jjcodesnow: the lights and the bar look ugly): bar letters now dark-on-black with a faint highlight, thinner; lamp edges less puffy, finer lens ribs, less shine. ST only. Branch explorer-cabin-photos. Local only until "push".
