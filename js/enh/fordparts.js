@@ -380,6 +380,8 @@ function brakeC(md){ const g=md.g; if(md.fpFx&&md.fpFx.c) return; g.updateMatrix
   for(let i=0;i<=N;i++){ const x=X0+W*i/N, z=zAt(x); for(let j=0;j<=1;j++){ pos.push(x,Y0+H*j,z); uvs.push(i/N,j); } if(i<N){ const a=i*2; idx.push(a,a+2,a+1,a+1,a+2,a+3); } }
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2)); geo.setIndex(idx);
   const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-14,polygonOffsetUnits:-14,fog:false}), c=new THREE.Group();
+  /* nothing is drawn past the lens's slanted top corner, so no light sticks out of the lamp (per pixel, so the cut is a clean line) */
+  mat.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <common>','varying vec3 vlp;\n#include <common>').replace('#include <begin_vertex>','vlp=position;\n#include <begin_vertex>'); sh.fragmentShader=sh.fragmentShader.replace('#include <common>','varying vec3 vlp;\n#include <common>').replace('#include <map_fragment>','if(vlp.x>.846-(vlp.y-1.16)*.715) discard;\n#include <map_fragment>'); }; mat.customProgramCacheKey=()=>'brakec3';
   for(const sx of [1,-1]){ const o=new THREE.Mesh(geo,mat); o.scale.x=sx; o.renderOrder=3; c.add(o); }
   c.visible=false; g.add(c); md.fpFx=Object.assign(md.fpFx||{},{c}); dirty=true; }
 function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let tex=null;
