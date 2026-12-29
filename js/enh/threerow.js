@@ -35,10 +35,10 @@ function target(){ if(!here()) return null;
 
 function click(f,late,len){ safe('suv sound',()=>{ const A=window.SOUND&&SOUND.on&&SOUND.state&&SOUND.state.ctx; if(!A||A.state!=='running') return;
   const o=A.createOscillator(), g=A.createGain(), t=A.currentTime+(late||0); o.frequency.value=f; g.gain.setValueAtTime(.06,t); g.gain.exponentialRampToValueAtTime(.0005,t+len); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+len+.02); }); }
-/* the trunk-closing chime (jjcodesnow 2026-12-29, his screen recording of the real one: three soft bell notes, A4 then E5 then C#5 that rings out; he asked for it "a little faster", so the notes start 0.11 s apart instead of 0.15 s; every note rings out together like the recording: instant start, decay time constant 0.2 s, measured from the video). Plain sines, no recording. */
+/* the trunk-closing chime (jjcodesnow 2026-12-29, his screen recording of the real one: three soft bell notes, A4 then E5 then C#5 that rings out; he asked for it "a little faster", so the notes start 0.11 s apart instead of 0.15 s; every note rings out together like the recording: instant start, decay time constant 0.2 s in the video, stretched to 0.55 s so it rings 3-4 s (his ask)). Plain sines, no recording. */
 function chime(){ safe('trunk chime',()=>{ const A=window.SOUND&&SOUND.on&&SOUND.state&&SOUND.state.ctx; if(!A||A.state!=='running') return;
   for(const [f,at,v] of [[440,0,.075],[659.3,.11,.05],[549.5,.22,.05]]){ const o=A.createOscillator(), g=A.createGain(), t=A.currentTime+at; o.type='sine'; o.frequency.value=f;
-    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.003); g.gain.setTargetAtTime(0,t+.003,.2); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+1.3); } }); }
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.003); g.gain.setTargetAtTime(0,t+.003,.55); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+3.8); } }); }
 function flip(k,by){ if(!NAMES[k]) return false; if(was!==CARKEY) change(); if(k!=='trunk'&&!sides()) return false;
   if(ford(CARKEY)){ const md=typeof MODELS!=='undefined'&&MODELS[CARKEY]; if(!md){ toast('Still loading the car',1400); return false; } if(!md.fpOpen){ let ok=false; safe('ford parts',()=>{ ok=FORDPARTS.open(CARKEY,md); }); if(!ok) return false; rig=null; } }
   if(locked&&!want[k]) unlock();   /* you carry the key: a pull at a locked door or the trunk unlocks the car first */

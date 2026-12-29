@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Trunk chime now rings 3-4 s (his ask; decay 0.55 s). Local only until "push".
+
 - 2026-12-29 — Trunk chime rebuilt from the recording's own numbers (threerow.js `chime`): each note starts instantly and rings out together (decay 0.2 s), notes 0.11 s apart instead of 0.15 s. Checked against the video offline. Local only until "push".
 
 - 2026-12-29 — Trunk chime about 25% faster (same notes); key fob buttons now run wide across a squarer body like his photo (keyfob.js). Test render only. Local only until "push".
