@@ -35,11 +35,15 @@ function target(){ if(!here()) return null;
 
 function click(f,late,len){ safe('suv sound',()=>{ const A=window.SOUND&&SOUND.on&&SOUND.state&&SOUND.state.ctx; if(!A||A.state!=='running') return;
   const o=A.createOscillator(), g=A.createGain(), t=A.currentTime+(late||0); o.frequency.value=f; g.gain.setValueAtTime(.06,t); g.gain.exponentialRampToValueAtTime(.0005,t+len); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+len+.02); }); }
+/* the trunk-closing chime (jjcodesnow 2026-12-29, his screen recording of the real one: three soft bell notes, A4 then E5 then C#5 that rings out; he asked for it "a little faster", so the notes come ~25% closer and the last one rings a little shorter). Plain sines, no recording. */
+function chime(){ safe('trunk chime',()=>{ const A=window.SOUND&&SOUND.on&&SOUND.state&&SOUND.state.ctx; if(!A||A.state!=='running') return;
+  for(const [f,at,hold,len,v] of [[440,0,.07,.20,.070],[659.3,.13,.04,.15,.055],[554.4,.235,.05,.50,.050]]){ const o=A.createOscillator(), g=A.createGain(), t=A.currentTime+at; o.type='sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.006); g.gain.setValueAtTime(v,t+hold); g.gain.exponentialRampToValueAtTime(.0004,t+len); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+len+.03); } }); }
 function flip(k,by){ if(!NAMES[k]) return false; if(was!==CARKEY) change(); if(k!=='trunk'&&!sides()) return false;
   if(ford(CARKEY)){ const md=typeof MODELS!=='undefined'&&MODELS[CARKEY]; if(!md){ toast('Still loading the car',1400); return false; } if(!md.fpOpen){ let ok=false; safe('ford parts',()=>{ ok=FORDPARTS.open(CARKEY,md); }); if(!ok) return false; rig=null; } }
   if(locked&&!want[k]) unlock();   /* you carry the key: a pull at a locked door or the trunk unlocks the car first */
   want[k]=!want[k];
-  if(k==='trunk'){ push[by||(want[k]?'out':'close')]=1; for(let i=0;i<3;i++) click(want[k]?880:660,i*.32,.1); } else click(want[k]?420:170,0,.08);
+  if(k==='trunk'){ push[by||(want[k]?'out':'close')]=1; if(want[k]) for(let i=0;i<3;i++) click(880,i*.32,.1); else chime(); } else click(want[k]?420:170,0,.08);
   toast(title(k)+(want[k]?' opening':' closing'),1400); label(); dirty=true; return want[k]; }
 /* the lock button (owner 2026-12-28: "the lock button lock the car"): everything shuts, the car stays locked until you open something or get in; two flashes and beeps, one for unlocking */
 function lock(){ push.lock=1; closeAll(); locked=true; flash=1; click(1320,0,.07); click(1320,.14,.07); click(150,.05,.10); toast('Car locked',1500); shown=''; label(); dirty=true; }
