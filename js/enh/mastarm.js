@@ -35,7 +35,7 @@ function nameTex(names){ const k=names.join('|'); NT=NT||new Map(); let t=NT.get
   t=new THREE.CanvasTexture(c); t.anisotropy=4; NT.set(k,t); return t; }
 let NT=null;
 function make(o,lat,lng,names){ const m=mats(), black=downtown(lat,lng), g=new THREE.Group();
-  const pole=[], head=[], back=[], lamp={r:[],y:[],g:[]}, sign=[], ARM=black?6.1:6.4, LEN=black?8.6:11.6;
+  const pole=[], head=[], back=[], lamp={r:[],y:[],g:[]}, sign=[], ARM=black?6.1:6.4, LEN=black?6.6:9.2;
   put(pole,CYL,.14,ARM+.2,.14,0,(ARM+.2)/2,0);   /* the pole */
   put(pole,CYL,.075,LEN,.075,-LEN/2,ARM,0,Math.PI/2);   /* the arm, out over the road */
   put(pole,CYL,.17,.5,.17,0,.25,0);   /* its footing */
@@ -44,7 +44,7 @@ function make(o,lat,lng,names){ const m=mats(), black=downtown(lat,lng), g=new T
   for(const x of xs){ const cy=black?ARM-.05:ARM-.42; put(head,BOX,.36,1.2,.26,x,cy,ZO); put(back,BOX,.58,1.48,.022,x,cy,ZO-.125);
     [['r',.4],['y',0],['g',-.4]].forEach(([c,dy])=>{ put(lamp[c],CIRC,.1,.1,1,x,cy+dy,ZO+.135); put(head,BOX,.25,.018,.16,x,cy+dy+.115,ZO+.2); }); }
   if(black) put(sign,PLN,.58,.58,1,-3.2,ARM-.05,ZO-.02);
-  let nsign=null; if(names&&names[0]&&names[1]){ const sx=black?-7.5:-10.4; nsign=new THREE.Mesh(PLN.clone(),new THREE.MeshBasicMaterial({map:nameTex(names),side:THREE.FrontSide})); mats().names.add(nsign.material); nsign.material.color.setScalar(M.f||1); nsign.scale.set(2.3,.58,1); nsign.position.set(sx,ARM,ZO-.02);   /* on the arm's end, facing the same way as the lights */ nsign.userData.mastName=true; g.add(nsign);
+  let nsign=null; if(names&&names[0]&&names[1]){ const sx=black?-7.5:-10.4; nsign=new THREE.Mesh(PLN.clone(),new THREE.MeshBasicMaterial({map:nameTex(names),side:THREE.FrontSide})); mats().names.add(nsign.material); nsign.material.color.setScalar(M.f||1); nsign.scale.set(2.3,.58,1); nsign.position.set(sx,ARM,ZO-.02);   /* on the arm's end, facing the same way as the lights */ nsign.userData.mastName=true;   /* (no sign at the arm's end any more) */
     const ps=new THREE.Mesh(PLN.clone(),nsign.material); ps.scale.set(1.6,.4,1); ps.position.set(0,ARM-1.3,.155); ps.userData.mastName=true; g.add(ps); }   /* and one on the pole itself, going up it */
   merged(pole,black?m.black:m.gray,g); merged(head,m.head,g); merged(back,m.yel,g); for(const c of ['r','y','g']) merged(lamp[c],m.lampS[o.ph?1:0][c],g); if(sign.length) merged(sign,m.sign,g);
   g.userData.mastStyle=black?'black':'gray'; return g; }
