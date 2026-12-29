@@ -344,7 +344,7 @@ function brakeC(md){ const g=md.g; if(md.fpFx&&md.fpFx.c) return; g.updateMatrix
   const X0=.66, W=.215, Y0=.93, H=.30, cv=document.createElement('canvas'); cv.width=cv.height=512; const cx=cv.getContext('2d'); cx.lineCap='round'; cx.lineJoin='round';
   cx.setTransform(-1.4027,0,0,1.140,783.5,-133.1);
   const gy=(a,b,c)=>{ const q=cx.createLinearGradient(268,0,600,0); q.addColorStop(0,a); q.addColorStop(.5,b); q.addColorStop(1,c); return q; };   /* his photo: yellow along the side, turning orange towards the far end of the top bar */
-  const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(512,190); cx.lineTo(346,190); cx.arcTo(284,190,284,230,26); cx.lineTo(284,445); cx.arcTo(284,495,334,495,50); cx.lineTo(520,495); cx.stroke(); };
+  const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(512,190); cx.lineTo(346,190); cx.arcTo(284,190,284,200,3); cx.lineTo(284,455); cx.arcTo(284,495,324,495,24); cx.lineTo(520,495); cx.stroke(); };
   band(112,'#8a0f08',.6); band(104,'#e0200e',.6); band(94,'#f0500a',.8); band(84,gy('#fba812','#fb9c10','#f46a0c'),1); band(64,gy('#ffd42c','#ffc61e','#ff9a14'),2); cx.filter='none';
   cx.globalCompositeOperation='destination-out'; cx.beginPath(); cx.moveTo(338,452); cx.lineTo(505,562); cx.lineTo(700,562); cx.lineTo(700,430); cx.lineTo(338,430); cx.closePath(); cx.fill(); cx.globalCompositeOperation='source-over';   /* the lower bar narrows to a point: its upper edge slopes down along the corner of the clear part, as in his photo */
   cx.setTransform(1,0,0,1,0,0);
