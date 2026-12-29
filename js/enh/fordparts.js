@@ -336,21 +336,26 @@ function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new TH
 /* the clear inner part of the tail lamp, with the lamp's inside to be seen in it (his photo: "see the inside of the white"): silver reflector rings round a white bulb, a ribbed lens, a thin red edge */
 function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let tex=null;
   g.traverse(m=>{ if(!m.isMesh||!m.geometry||m.userData.inner||Array.isArray(m.material)||!m.material||m.material.name!=='Taillight') return; m.userData.inner=1;
-    if(!tex){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');   /* drawn from an enlarged crop of the tail lamp in his photo: mostly dark smoky inside, a thin silver frame, a silver bar across the middle, a rounded-square socket above it, a round bulb below it, a bright slanted glint at the lower corner */
-      x.fillStyle='#26272b'; x.fillRect(0,0,256,256);
-      const up=x.createLinearGradient(0,20,0,112); up.addColorStop(0,'#55565b'); up.addColorStop(1,'#232427'); x.fillStyle=up; x.fillRect(18,14,220,98);
-      x.strokeStyle='#8e9198'; x.lineWidth=7; x.beginPath(); x.moveTo(70,92); x.lineTo(70,50); x.quadraticCurveTo(70,42,78,42); x.lineTo(168,42); x.quadraticCurveTo(176,42,176,50); x.lineTo(176,92); x.stroke();   /* the socket ring */
-      x.fillStyle='#0d0e10'; x.fillRect(80,52,86,40);
-      const lo=x.createLinearGradient(0,136,0,236); lo.addColorStop(0,'#6b6d72'); lo.addColorStop(.6,'#505257'); lo.addColorStop(1,'#34353a'); x.fillStyle=lo; x.fillRect(22,136,212,100);
-      x.strokeStyle='rgba(200,203,210,.42)'; x.lineWidth=2.4; for(let i=-4;i<=4;i++){ x.beginPath(); x.moveTo(128+i*8,238); x.lineTo(128+i*26,142); x.stroke(); }   /* the reflector's facets: lines fanning up from the bottom */
-      x.strokeStyle='rgba(200,203,210,.30)'; x.lineWidth=2; x.beginPath(); x.moveTo(34,190); x.quadraticCurveTo(128,160,222,190); x.stroke();
-      const gl=x.createLinearGradient(150,150,230,230); gl.addColorStop(0,'rgba(255,255,255,.92)'); gl.addColorStop(1,'rgba(200,203,210,.55)'); x.fillStyle=gl; x.beginPath(); x.moveTo(236,120); x.lineTo(236,206); x.lineTo(170,248); x.lineTo(132,248); x.lineTo(196,176); x.closePath(); x.fill();   /* the bright slanted glint */
-      x.fillStyle='#c3c6cc'; x.fillRect(0,114,256,16); x.fillStyle='#8b8e95'; x.fillRect(0,114,256,2); x.fillRect(0,128,256,2);
-      x.fillStyle='#9a9da4'; x.fillRect(12,0,5,256); x.fillRect(239,0,5,256);
-      x.strokeStyle='#b8bbc2'; x.lineWidth=10; x.strokeRect(0,0,256,256); x.strokeStyle='#dfe2e7'; x.lineWidth=3; x.strokeRect(9,9,238,238); tex=new THREE.CanvasTexture(c); }
+    if(!tex){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); x.scale(256/390,256/750); x.translate(-20,-15);   /* drawn in the coordinates of an enlarged crop (500 x 800) of the lamp in his photo, so the proportions come out the same on the lamp */
+      const R=(x0,y0,x1,y1,col)=>{ x.fillStyle=col; x.fillRect(x0,y0,x1-x0,y1-y0); };
+      R(0,0,500,800,'#37383c');   /* the frame in the crop runs x 20..410, y 15..765 */
+      const uc=x.createLinearGradient(0,60,0,300); uc.addColorStop(0,'#3e3f44'); uc.addColorStop(1,'#222327'); R(60,60,385,300,'#2a2b2f'); x.fillStyle=uc; x.fillRect(60,60,325,240);
+      x.strokeStyle='#9c9fa6'; x.lineWidth=16; x.beginPath(); x.roundRect?x.roundRect(110,105,180,175,18):x.rect(110,105,180,175); x.stroke(); R(122,117,278,268,'#141518');   /* the socket ring */
+      const bl=x.createLinearGradient(295,0,345,0); bl.addColorStop(0,'rgba(120,123,130,.55)'); bl.addColorStop(1,'rgba(200,203,210,.75)'); x.fillStyle=bl; x.fillRect(295,70,52,225);
+      const gl=x.createRadialGradient(308,232,2,308,232,38); gl.addColorStop(0,'rgba(255,255,255,.95)'); gl.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gl; x.fillRect(260,190,100,90);
+      const lc=x.createLinearGradient(0,350,0,745); lc.addColorStop(0,'#686a70'); lc.addColorStop(.5,'#4d4f54'); lc.addColorStop(1,'#35363b'); x.fillStyle=lc; x.fillRect(60,350,325,395);
+      x.strokeStyle='rgba(185,188,195,.38)'; x.lineWidth=4; for(let i=0;i<6;i++){ x.beginPath(); x.moveTo(95+i*24,360); x.lineTo(110+i*34,735); x.stroke(); }
+      x.fillStyle='rgba(60,61,66,.55)'; x.fillRect(75,372,110,150);
+      const gg=x.createLinearGradient(380,470,200,740); gg.addColorStop(0,'rgba(255,255,255,.95)'); gg.addColorStop(1,'rgba(215,218,224,.7)'); x.fillStyle=gg; x.beginPath(); x.moveTo(392,470); x.lineTo(330,468); x.lineTo(170,716); x.lineTo(205,748); x.lineTo(392,566); x.closePath(); x.fill();   /* the bright slanted glint at the corner */
+      R(40,300,390,350,'#c1c4ca'); R(40,300,390,308,'#8e9198'); R(40,342,390,350,'#8e9198');   /* the bar across the middle */
+      R(48,0,76,800,'#a7aab1'); R(344,0,376,800,'#a7aab1');
+      x.strokeStyle='#b4b7be'; x.lineWidth=36; x.strokeRect(38,33,354,714); x.strokeStyle='#e2e5ea'; x.lineWidth=6; x.strokeRect(54,49,322,682);
+      x.strokeStyle='#b4b7be'; x.lineWidth=34; x.beginPath(); x.moveTo(420,470); x.lineTo(200,780); x.stroke();   /* the frame along the slanted corner */
+      tex=new THREE.CanvasTexture(c); }
     const geo=m.geometry, P=geo.attributes.position, uv=new Float32Array(P.count*2), M=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld);
     let x0=9,x1=-9,y0=9,y1=-9; for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); x0=Math.min(x0,Math.abs(v.x)); x1=Math.max(x1,Math.abs(v.x)); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }   /* this block's own extent */
-    for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); uv[2*i]=(Math.abs(v.x)-x0)/Math.max(.01,x1-x0); uv[2*i+1]=(v.y-y0)/Math.max(.01,y1-y0); }
+    for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); uv[2*i]=(Math.abs(v.x)-x0)/Math.max(.01,x1-x0);   /* u runs outward: the picture comes out mirrored, right for the left lamp */
+       uv[2*i+1]=(v.y-y0)/Math.max(.01,y1-y0); }
     geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); const mt=m.material.clone(); mt.map=tex; mt.color.setRGB(1,1,1); if('metalness' in mt){ mt.metalness=.2; mt.roughness=.3; } m.material=mt; dirty=true; }); }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */
 if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='string'&&CARKEY==='explorerxlt'&&typeof MODELS!=='undefined'&&MODELS.explorerxlt&&!MODELS.explorerxlt.fpXlt){ try{ xltPanel(MODELS.explorerxlt); }catch(e){ console.warn('ford parts',e); } return true; }

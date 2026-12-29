@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp's clear part drawn in the crop's own coordinates (frame x 20..410, y 15..765 of a 500 x 800 crop of his photo), so the socket ring, middle bar, side bars and the frame along the slanted corner sit where they do in the photo (mirrored: his photo is the right lamp, the game's is the left). fordparts.js `tailInner`. Side-by-side checked in a render; not tried in the real game. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp's clear part refined after a side-by-side with his photo: thinner silver frame and bars, lighter grey chambers, bigger glint at the slanted corner, no dark band across the top (fordparts.js `tailInner`). Drawn by hand, not his photo copied. Test render only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp's clear part: the round bulb is gone (his ask), the lower chamber has the reflector's facet lines fanning up from the bottom like his photo, the socket is cleaner (fordparts.js `tailInner`). Test render only. Local only until "push".
