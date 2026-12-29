@@ -340,10 +340,10 @@ function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new T
       x.fillStyle='#26272b'; x.fillRect(0,0,256,256);
       const up=x.createLinearGradient(0,20,0,112); up.addColorStop(0,'#3d3e43'); up.addColorStop(1,'#1b1c1f'); x.fillStyle=up; x.fillRect(22,20,212,92);
       x.strokeStyle='#8e9198'; x.lineWidth=7; x.beginPath(); x.moveTo(70,92); x.lineTo(70,50); x.quadraticCurveTo(70,42,78,42); x.lineTo(168,42); x.quadraticCurveTo(176,42,176,50); x.lineTo(176,92); x.stroke();   /* the socket ring */
-      x.fillStyle='#0d0e10'; x.fillRect(80,52,86,40); x.fillStyle='rgba(215,218,224,.35)'; x.fillRect(176,40,40,64);
+      x.fillStyle='#0d0e10'; x.fillRect(80,52,86,40);
       const lo=x.createLinearGradient(0,136,0,236); lo.addColorStop(0,'#3a3b40'); lo.addColorStop(1,'#26272b'); x.fillStyle=lo; x.fillRect(22,136,212,100);
-      const bulb=x.createRadialGradient(104,170,4,108,174,44); bulb.addColorStop(0,'#74767d'); bulb.addColorStop(.7,'#55575d'); bulb.addColorStop(1,'#2f3035'); x.fillStyle=bulb; x.beginPath(); x.arc(108,172,42,0,7); x.fill(); x.strokeStyle='#8a8d94'; x.lineWidth=4; x.stroke();
-      x.strokeStyle='rgba(190,193,199,.30)'; x.lineWidth=2; for(let i=0;i<5;i++){ x.beginPath(); x.moveTo(40+i*14,150); x.lineTo(54+i*10,232); x.stroke(); }
+      x.strokeStyle='rgba(200,203,210,.42)'; x.lineWidth=2.4; for(let i=-4;i<=4;i++){ x.beginPath(); x.moveTo(128+i*8,238); x.lineTo(128+i*26,142); x.stroke(); }   /* the reflector's facets: lines fanning up from the bottom */
+      x.strokeStyle='rgba(200,203,210,.30)'; x.lineWidth=2; x.beginPath(); x.moveTo(34,190); x.quadraticCurveTo(128,160,222,190); x.stroke();
       const gl=x.createLinearGradient(150,150,230,230); gl.addColorStop(0,'rgba(255,255,255,.92)'); gl.addColorStop(1,'rgba(200,203,210,.55)'); x.fillStyle=gl; x.beginPath(); x.moveTo(236,126); x.lineTo(236,196); x.lineTo(176,246); x.lineTo(150,246); x.lineTo(194,190); x.closePath(); x.fill();   /* the bright slanted glint */
       x.fillStyle='#cfd2d8'; x.fillRect(0,112,256,22); x.fillStyle='#8b8e95'; x.fillRect(0,112,256,3); x.fillRect(0,131,256,3);
       x.fillStyle='#b9bcc3'; x.fillRect(14,0,10,256); x.fillRect(232,0,10,256);
