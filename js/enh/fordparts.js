@@ -230,6 +230,8 @@ function lidKeys(g,S,L,mat){ const bed=S.bed, y0=S.gate[0][1]; if(!bed) tray(g,K
   /* the big pull handle in the middle of the lid's trim (jjcodesnow's photo of the open lid, 2026-12-28): a broad raised block, in it a dark recess, a light pull tab and the hook under it */
   const y=S.gate[0][1]+(bed?.05:LIP+.100), z=L.lin(0,y), gm=mat('hard').clone(); gm.map=null; gm.normalMap=null; gm.bumpMap=null; gm.roughnessMap=null; gm.color.set(0x585a5f); gm.roughness=.6; const tm=gm.clone(); tm.color.set(0xa4a6aa);
   at(add(g,slab([[-.27,-.052],[.27,-.052],[.245,.062],[-.245,.062]],.022,.034,.014),gm),0,y,z);
+  { const lm=mat('trim').clone(); lm.map=null; lm.normalMap=null; lm.bumpMap=null; lm.roughnessMap=null; lm.color.set(0x3b3c41); lm.roughness=.55;   /* a small part standing out along the top of the trim (jjcodesnow 2026-12-29: "at the top make a little part that's out") */
+    at(add(g,slab([[-.47,-.034],[.47,-.034],[.50,0],[-.50,0]],.016,.030,.010),lm),0,y-.092,z+.012); }
   at(add(g,slab([[-.105,-.040],[.105,-.040],[.105,.040],[-.105,.040]],.008,.012,.003),mat('dark')),0,y-.002,z+.033);
   const u=add(g,slab([[-.062,-.034],[.062,-.034],[.062,.032],[-.062,.032]],.007,.014,.004,{p:[[-.030,-.026],[.030,-.026],[.030,.004],[-.030,.004]],r:.007}),tm); at(u,0,y,z+.040);
   at(add(g,new THREE.BoxGeometry(.011,.030,.012),mat('dark')),0,y-.026,z+.046); }
