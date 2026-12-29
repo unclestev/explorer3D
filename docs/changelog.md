@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the lower bar narrows to a point along the slanted corner of the clear part, as in his photo (fordparts.js `brakeC`; the earlier slanted cut had been lost in a later edit). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light compared with his photo from the same side: band moved close to the clear part, crisp layered edges instead of soft glow, sharper outer corners (fordparts.js `brakeC`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light ends as in his photo: the top bar ends in a rounded orange tip at the lamp's far edge, the lower bar is cut slanted along the corner of the clear part (fordparts.js `brakeC`). Test renders only. Local only until "push".
