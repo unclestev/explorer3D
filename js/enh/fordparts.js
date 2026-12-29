@@ -341,11 +341,12 @@ function brakeC(md){ const g=md.g; if(md.fpFx&&md.fpFx.c) return; g.updateMatrix
       for(let i=G.start;i<G.start+G.count;i++){ v.fromBufferAttribute(P,I.getX(i)).applyMatrix4(M); if(v.x<.66||v.y<.95||v.y>1.22) continue; const k=Math.round(v.x*100); bins[k]=Math.min(bins[k]===undefined?9:bins[k],v.z); any=1; } } });
   if(!any) return;
   const zAt=x=>{ const k=Math.round(x*100); let a=bins[k]; for(let d=1;a===undefined&&d<8;d++) a=bins[k-d]!==undefined?bins[k-d]:bins[k+d]; return (a===undefined?-2.34:a)-.004; };
-  const X0=.66, W=.215, Y0=.93, H=.30, cv=document.createElement('canvas'); cv.width=cv.height=512; const cx=cv.getContext('2d'); cx.lineCap='butt'; cx.lineJoin='round';
+  const X0=.66, W=.215, Y0=.93, H=.30, cv=document.createElement('canvas'); cv.width=cv.height=512; const cx=cv.getContext('2d'); cx.lineCap='round'; cx.lineJoin='round';
   cx.setTransform(-1.4027,0,0,1.140,783.5,-133.1);
   const gy=(a,b,c)=>{ const q=cx.createLinearGradient(268,0,600,0); q.addColorStop(0,a); q.addColorStop(.5,b); q.addColorStop(1,c); return q; };   /* his photo: yellow along the side, turning orange towards the far end of the top bar */
-  const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(600,190); cx.lineTo(330,190); cx.arcTo(268,190,268,252,62); cx.lineTo(268,435); cx.arcTo(268,495,330,495,62); cx.lineTo(472,495); cx.stroke(); };
-  band(120,'#7d0e08',1); band(110,'#e0200e',1); band(97,'#f0500a',2); band(84,gy('#fba812','#fb9c10','#f46a0c'),2.5); band(60,gy('#ffd42c','#ffc61e','#ff9a14'),4); cx.filter='none'; cx.setTransform(1,0,0,1,0,0);
+  const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(512,190); cx.lineTo(330,190); cx.arcTo(268,190,268,252,62); cx.lineTo(268,435); cx.arcTo(268,495,330,495,62); cx.lineTo(472,495); cx.stroke(); };
+  band(120,'#7d0e08',1); band(110,'#e0200e',1); band(97,'#f0500a',2); band(84,gy('#fba812','#fb9c10','#f46a0c'),2.5); band(60,gy('#ffd42c','#ffc61e','#ff9a14'),4); cx.filter='none'; cx.globalCompositeOperation='destination-out'; cx.beginPath(); cx.moveTo(455,570); cx.lineTo(556,452); cx.lineTo(640,452); cx.lineTo(640,640); cx.lineTo(455,640); cx.closePath(); cx.fill(); cx.globalCompositeOperation='source-over';   /* the lower end is cut slanted, along the corner of the clear part, as in his photo */
+  cx.setTransform(1,0,0,1,0,0);
   const tex=new THREE.CanvasTexture(cv), N=28, pos=[], uvs=[], idx=[];
   for(let i=0;i<=N;i++){ const x=X0+W*i/N, z=zAt(x); for(let j=0;j<=1;j++){ pos.push(x,Y0+H*j,z); uvs.push(i/N,j); } if(i<N){ const a=i*2; idx.push(a,a+2,a+1,a+1,a+2,a+3); } }
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2)); geo.setIndex(idx);

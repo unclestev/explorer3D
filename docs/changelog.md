@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light ends as in his photo: the top bar ends in a rounded orange tip at the lamp's far edge, the lower bar is cut slanted along the corner of the clear part (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: more of the photo's detail (dark outer rim, thin bright red line, orange, yellow along the side turning orange towards the far end of the top bar; fordparts.js `brakeC`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light is now its own clean ribbon laid just outside the lamp's back (fordparts.js `brakeC`, one for each lamp, shown only while braking), drawn in his photo's proportions, instead of a picture on the rough lamp triangles; the lamp's idle red is unchanged. Test renders only. Local only until "push".
