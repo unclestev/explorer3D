@@ -36,7 +36,7 @@ function target(){ if(!here()) return null;
 function click(f,late,len){ safe('suv sound',()=>{ const A=window.SOUND&&SOUND.on&&SOUND.state&&SOUND.state.ctx; if(!A||A.state!=='running') return;
   const o=A.createOscillator(), g=A.createGain(), t=A.currentTime+(late||0); o.frequency.value=f; g.gain.setValueAtTime(.06,t); g.gain.exponentialRampToValueAtTime(.0005,t+len); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+len+.02); }); }
 /* the trunk-closing chime (jjcodesnow 2026-12-29, his screen recording of the real one: three soft bell notes, A4 then E5 then C#5 that rings out; he asked for it "a little faster", so the notes start 0.11 s apart instead of 0.15 s; every note rings out together like the recording: instant start, decay time constant 0.2 s in the video, and he asked for 4 s of it "over and over": the three notes repeat every 0.6 s for 3 s, fading at the end). Plain sines, no recording. */
-function chime(){ safe('trunk chime',()=>{ const A=window.SOUND&&SOUND.on&&SOUND.state&&SOUND.state.ctx; if(!A||A.state!=='running') return;
+function chime(){ safe('trunk chime',()=>{ const A=window.SOUND&&SOUND.on&&SOUND.state&&SOUND.state.ctx; if(!A) return; if(A.state==='suspended'&&A.resume) A.resume(); if(A.state!=='running'&&A.state!=='suspended') return;
   const T=A.currentTime, M=A.createGain(); M.gain.setValueAtTime(1,T); M.gain.setValueAtTime(1,T+2.6); M.gain.linearRampToValueAtTime(0,T+3); M.connect(A.destination);   /* the whole thing lasts 3 s and fades out at the end */
   for(let r=0;r<5;r++) for(const [f,at,v] of [[440,0,.075],[659.3,.13,.05],[549.5,.26,.05]]){ const o=A.createOscillator(), g=A.createGain(), t=T+r*.6+at; o.type='sine'; o.frequency.value=f;
     g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.003); g.gain.setTargetAtTime(0,t+.003,.2); o.connect(g); g.connect(M); o.start(t); o.stop(t+1.2); } }); }
@@ -49,7 +49,7 @@ function flip(k,by){ if(!NAMES[k]) return false; if(was!==CARKEY) change(); if(k
 /* the lock button (owner 2026-12-28: "the lock button lock the car"): everything shuts, the car stays locked until you open something or get in; two flashes and beeps, one for unlocking */
 function lock(){ push.lock=1; closeAll(); locked=true; flash=1; click(1320,0,.07); click(1320,.14,.07); click(150,.05,.10); toast('Car locked',1500); shown=''; label(); dirty=true; }
 function unlock(quiet){ if(!locked) return; locked=false; flash=.5; click(990,0,.09); click(190,.04,.08); if(!quiet) toast('Car unlocked',1200); shown=''; label(); dirty=true; }
-function closeAll(){ for(const k in NAMES) want[k]=false; label(); dirty=true; }
+function closeAll(){ if(want.trunk) chime(); for(const k in NAMES) want[k]=false; label(); dirty=true; }
 function press(){ const k=target(); if(!k){ if(here()) toast('Stop the car, or walk up to the trunk or a door',2200); return false; } flip(k); return true; }
 
 /* ---------- the button in the bar ---------- */
