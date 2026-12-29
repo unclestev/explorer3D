@@ -14,7 +14,7 @@ const CARS_={suv3:1.775, explorerxlt:1.5};
 /* the other Fords and Lincolns: their pieces are cut out of the file and fitted the first time something opens (js/enh/fordparts.js) */
 const ford=k=>!!window.FORDPARTS&&FORDPARTS.has(k), sides=()=>CARKEY in CARS_||ford(CARKEY)&&FORDPARTS.doors(CARKEY), up=k=>k in CARS_?CARS_[k]:ford(k)?FORDPARTS.SPEC[k].up:1.2;
 const title=k=>k==='trunk'&&ford(CARKEY)&&FORDPARTS.SPEC[CARKEY].bed?'Tailgate':NAMES[k];
-const TRUNK_TIME=2.2, DOOR_TIME=.8;
+const TRUNK_TIME=3.3, /* the lid takes this long up and down, the same both ways (jjcodesnow 2026-12-29: the slow close he saw in the video) */ DOOR_TIME=.8;
 const NAMES={trunk:'Trunk',fl:'Driver door',fr:'Front passenger door',rl:'Left middle door',rr:'Right middle door'};
 const want={}, at={}, push={out:0,close:0,lock:0};
 let rig=null, flash=0, was='', shown='', locked=false;
@@ -44,7 +44,7 @@ function flip(k,by){ if(!NAMES[k]) return false; if(was!==CARKEY) change(); if(k
   if(ford(CARKEY)){ const md=typeof MODELS!=='undefined'&&MODELS[CARKEY]; if(!md){ toast('Still loading the car',1400); return false; } if(!md.fpOpen){ let ok=false; safe('ford parts',()=>{ ok=FORDPARTS.open(CARKEY,md); }); if(!ok) return false; rig=null; } }
   if(locked&&!want[k]) unlock();   /* you carry the key: a pull at a locked door or the trunk unlocks the car first */
   want[k]=!want[k];
-  if(k==='trunk'){ push[by||(want[k]?'out':'close')]=1; if(want[k]) for(let i=0;i<3;i++) click(880,i*.32,.1); else chime(); } else click(want[k]?420:170,0,.08);
+  if(k==='trunk'){ push[by||(want[k]?'out':'close')]=1; if(!want[k]) chime();   /* opening is silent (jjcodesnow 2026-12-29) */ } else click(want[k]?420:170,0,.08);
   toast(title(k)+(want[k]?' opening':' closing'),1400); label(); dirty=true; return want[k]; }
 /* the lock button (owner 2026-12-28: "the lock button lock the car"): everything shuts, the car stays locked until you open something or get in; two flashes and beeps, one for unlocking */
 function lock(){ push.lock=1; closeAll(); locked=true; flash=1; click(1320,0,.07); click(1320,.14,.07); click(150,.05,.10); toast('Car locked',1500); shown=''; label(); dirty=true; }
