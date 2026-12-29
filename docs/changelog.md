@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: the clear coat is softer (no hard white glints round the top and side). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the line between the dark side and the red back is now cut per pixel by position (clean edge, no ragged triangles). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the ribbed lines on the side part are gone; the side is one plain dark red. Test renders only. Local only until "push".
