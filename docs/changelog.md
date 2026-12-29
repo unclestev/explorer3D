@@ -3,6 +3,7 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-28 — **Tail lamps built in 3D** (rearlook.js v6; jjcodesnow: "make it 3-D"): rounded red housing with a hole for the lens, chrome rim, clear ribbed lens over a white back plate, pink reflector and bulb; tilted to follow the corner. ST only. Branch explorer-cabin-photos. Local only until "push".
 - 2026-12-28 — **Tail lamp pictures held in front of the lid** (rearlook.js v5): the lid stands behind the lamp's own face, which hid the inner half of the lamp picture; it now slopes from in front of the lid to the lamp at the outer corner. ST only. Branch explorer-cabin-photos. Local only until "push".
 - 2026-12-28 — **Tail lamps traced from jjcodesnow's close view** (rearlook.js v4): thick red C, ribbed clear lens with the slanted bottom, pink reflector. ST only. Branch explorer-cabin-photos. Local only until "push".
 - 2026-12-28 — **Tail lamps redrawn like jjcodesnow's photo** (rearlook.js v3): a red C-shaped lamp with the clear lens low on the inner side, laid over each lamp (ST only). Branch explorer-cabin-photos. Local only until "push".
