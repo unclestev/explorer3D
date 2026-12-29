@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Trunk chime also plays when the Lock button shuts the trunk, and wakes a sleeping sound system first so the chime is heard (threerow.js). Local only until "push".
+
 - 2026-12-29 — Trunk chime 3 s long (was 4), same beat. Local only until "push".
 
 - 2026-12-29 — Trunk chime a tiny bit slower: repeats every 0.6 s, notes 0.13 s apart, still 4 s. Local only until "push".
