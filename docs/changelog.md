@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: the line between the dark side and the red back is now cut per pixel by position (clean edge, no ragged triangles). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the ribbed lines on the side part are gone; the side is one plain dark red. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: a clear glossy coat over the whole red lens (the lens materials are MeshPhysicalMaterial with a clearcoat), like the shine in his photo; the reverse and signal chambers are untouched. The lit C is drawn in front of it (polygon offset). Test renders only. Local only until "push".
