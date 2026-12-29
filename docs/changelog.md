@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST lamps closer to his photos: the tail lamp's red lens now covers the whole housing round the corner (cut by position, not ragged), and the headlamp cover is clear glass over the silver lamp (fordparts.js `tailLens`, `wheels`). Still not matched: the tail lamp's clear inner section, the grille bars. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST toward his three photos of the plain Explorer (fordparts.js `wheels`, `tailLens`): silver rims, dark brake calipers, no maker's oval on the hub cap, neutral black paint (was navy), red tail-lamp lenses (the lamp housings are triangles of the file's tinted-glass mesh, so the low back-corner ones get a red material of their own). Left out on purpose: the Ford oval on the grille and the rear name lettering (no brand marks). Not done yet: grille bars, headlamp bezel, the tail lamp's clear inner section. Test renders only. Local only until "push".
 
 - 2026-12-29 — Traffic lights, stop signs and crossings wait no more behind the game's other map-server questions: `ovFetch(q,first)` (game.js) is now a real line, and signs.js asks for its nodes first. He still saw no lights on his PC after the data-load fix; this is the next likely cause (queue of up to 17 modules, 40 s per mirror). Not confirmed on his PC. Local only until "push".
