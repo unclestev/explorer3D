@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the lit band is about half as thick (his word: still too thick), same on the side and top bar (fordparts.js `tailLens`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: the band is measured from the window's edge outward (side bar and top bar the same thickness, as in his photo) with the red line on the window side, orange outside (fordparts.js `tailLens`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the lit band thinner again (his word: too thick) (fordparts.js lens shader ramp). Test renders only. Local only until "push".
