@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light colours measured in his photo (red line 190/51/38, orange 219/120/50, yellow 237/220/74, turning to 230/177/62 at the far end of the top bar); the render shows 236/219/72 for the yellow (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: redrawn along the centre line found in his photo, with the photo's own widths, so the edges run parallel and smooth (red line, orange, yellow) instead of lumpy outlines (fordparts.js `brakeC`, 73 points). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the traced shape smoothed (fewer points, curves through them, thin red edge) so it no longer looks lumpy (fordparts.js `brakeC`). Test renders only. Local only until "push".
