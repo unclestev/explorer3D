@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Trunk button panel faces the outside: tilted .6 rad toward whoever stands behind the open lid instead of facing down (fordparts.js v16, `tray` default lean). Seen in a test render of the Explorer ST only. Local only until "push".
+
 - 2026-12-29 — Trunk button panel: higher on the lid (`KY` .112 to .060, level with the big handle) and no sideways tilt, it sits straight (fordparts.js v15). Seen in a test render of the Explorer ST only. Local only until "push".
 
 - 2026-12-29 — Trunk lid trim: a small part standing out along the top of the trim, above the big handle (jjcodesnow's ask; fordparts.js v14). Seen in a test render of the Explorer ST only. Local only until "push".
