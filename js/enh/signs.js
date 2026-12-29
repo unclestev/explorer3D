@@ -10,25 +10,36 @@ const OX={at:null,busy:false,failT:0,stops:[],sigs:[],xings:[],speeds:[]};
 const EST={motorway:65,trunk:55,primary:45,secondary:40,tertiary:35,minor:30,service:15,track:10};   // Illinois-style defaults when a road has no posted limit in OSM
 function parseMph(v){ const m=/(\d+(?:\.\d+)?)\s*(mph|km\/h|kmh|kph)?/i.exec(String(v||'')); if(!m) return null;
   const n=+m[1]; if(!n) return null; return /mph/i.test(m[2]||'')?Math.round(n):Math.round(n*.621371/5)*5; }   // OSM default unit is km/h
+/* Two small questions instead of one big one (jjcodesnow 2026-12-28: no traffic lights at all on his PC): the stop signs, signals and crossings are a few
+   dozen points and arrive fast; the speed-limit ways are the heavy part and can time out without taking the signals with them. The points are kept
+   per area in localStorage (`ydSig:`, as lng/lat so the east-west scale never matters) and show at once on the next visit. */
+const sigKey=(cx,cy)=>'ydSig:'+cx.toFixed(2)+','+cy.toFixed(2);
+function takeNodes(els,cx,cy,keep){
+  const stops=[],sigs=[],xings=[], seen=new Set(), raw=[];
+  for(const el of els||[]){ const t=el.tags||{}; if(el.type!=='node'||el.lat==null) continue;
+    const k=t.highway==='stop'?'s':t.highway==='traffic_signals'?'g':t.railway==='level_crossing'?'x':''; if(!k) continue;
+    const key=k+el.id; if(seen.has(key)) continue; seen.add(key); raw.push([k,el.id,el.lon,el.lat]);
+    (k==='s'?stops:k==='g'?sigs:xings).push({id:el.id,x:el.lon*MLNG,y:el.lat*MLAT}); }
+  Object.assign(OX,{stops,sigs,xings,at:[cx,cy]}); ENH.signsDirty=true;   /* at: set now, so the signals show before the speed limits arrive */
+  if(keep) try{ localStorage.setItem(sigKey(cx,cy),JSON.stringify(raw)); }catch(e){} }
 async function loadExtras(){
   if(OX.busy) return; OX.busy=true;
   const cx=S.lng, cy=S.lat, dy=.02, dx=.027;                     // ~4.4 km square around the car
   const bb=`(${(cy-dy).toFixed(4)},${(cx-dx).toFixed(4)},${(cy+dy).toFixed(4)},${(cx+dx).toFixed(4)})`;
-  const q=`[out:json][timeout:25];(node["highway"~"^(stop|traffic_signals)$"]${bb};node["railway"="level_crossing"]${bb};way["highway"]["maxspeed"]${bb};);out geom qt;`;
-  let j=null;
+  const qn=`[out:json][timeout:25];(node["highway"~"^(stop|traffic_signals)$"]${bb};node["railway"="level_crossing"]${bb};);out qt;`;
+  const qw=`[out:json][timeout:25];way["highway"]["maxspeed"]${bb};out geom qt;`;
+  let jn=null, jw=null;
   try{
-    try{ j=await ovFetch(q); }catch(e){ j=null; }                 // game.js: four mirrors, 40 s each
-    if(!j){ OX.failT=Date.now(); OX.at=[cx,cy]; return; }
-    const stops=[],sigs=[],xings=[],speeds=[], seen=new Set();
-    for(const el of j.elements||[]){ const t=el.tags||{};
-      if(el.type==='node'&&el.lat!=null){ const o={id:el.id,x:el.lon*MLNG,y:el.lat*MLAT};
-        const k=t.highway==='stop'?'s':t.highway==='traffic_signals'?'g':t.railway==='level_crossing'?'x':''; if(!k) continue;
-        const key=k+el.id; if(seen.has(key)) continue; seen.add(key);   // each mapped point once (it was one per ~12 m, which merged a junction's separate approach stops)
-        (k==='s'?stops:k==='g'?sigs:xings).push(o); }
-      else if(el.type==='way'&&el.geometry){ const mph=parseMph(t.maxspeed); if(!mph) continue;
-        const pts=el.geometry.filter(Boolean).map(g=>[g.lon*MLNG,g.lat*MLAT]); if(pts.length<2) continue;
-        speeds.push({mph,name:t.name||'',pts,bb:bboxOf(pts)}); } }
-    Object.assign(OX,{stops,sigs,xings,speeds,at:[cx,cy],failT:0}); ENH.signsDirty=true;
+    if(!OX.sigs.length&&!OX.stops.length){ try{ const c=JSON.parse(localStorage.getItem(sigKey(cx,cy))||'null'); if(c&&c.length) takeNodes(c.map(r=>({type:'node',id:r[1],lon:r[2],lat:r[3],tags:r[0]==='s'?{highway:'stop'}:r[0]==='g'?{highway:'traffic_signals'}:{railway:'level_crossing'}})),cx,cy,false); }catch(e){} }
+    try{ jn=await ovFetch(qn); }catch(e){ jn=null; }              // game.js: three mirrors, 40 s each
+    if(jn) takeNodes(jn.elements,cx,cy,true);
+    try{ jw=await ovFetch(qw); }catch(e){ jw=null; }
+    const speeds=[];
+    for(const el of (jw&&jw.elements)||[]){ const t=el.tags||{}; if(el.type!=='way'||!el.geometry) continue; const mph=parseMph(t.maxspeed); if(!mph) continue;
+      const pts=el.geometry.filter(Boolean).map(g=>[g.lon*MLNG,g.lat*MLAT]); if(pts.length<2) continue;
+      speeds.push({mph,name:t.name||'',pts,bb:bboxOf(pts)}); }
+    if(jw) OX.speeds=speeds;
+    OX.at=[cx,cy]; OX.failT=(jn&&jw)?0:Date.now(); ENH.signsDirty=true;
   }catch(e){ console.warn('osm extras',e); OX.failT=Date.now(); OX.at=[cx,cy]; }
   finally{ OX.busy=false; }
 }
