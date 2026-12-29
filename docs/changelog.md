@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: glow colours moved to a deeper orange (amber middle, dark orange edge), his word (fordparts.js lens shader). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: the lamp's own lens now glows yellow in the middle with an orange then red edge, like his photo, instead of all red (fordparts.js: a `bt` value per vertex across the band, read by the lens shader). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the top outer corner is a flatter straight slant like his photo; the lamp and its outline pieces are held inside one slanted line (fordparts.js `tailLens`). Test renders only. Local only until "push".
