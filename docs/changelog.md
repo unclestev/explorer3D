@@ -3,6 +3,8 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+
+- 2026-12-28 — Trunk button panel moved out toward the end of the lid's trim, like jjcodesnow's photo of the open lid (fordparts.js v10, `KX` -.39 to -.425). Seen in a test render of the Explorer ST only. Local only until "push".
 - 2026-12-28 — **Rear look (rearlook.js) taken back out** (jjcodesnow: he does not want the new tail lamps, bar and badge on the back of the ST in his game). The file and its script tag are removed from the branch; the history keeps it. Branch explorer-cabin-photos. Local only until "push".
 - 2026-12-28 — **Bar and lamps made less toy-like** (rearlook.js v11; jjcodesnow: the lights and the bar look ugly): bar letters now dark-on-black with a faint highlight, thinner; lamp edges less puffy, finer lens ribs, less shine. ST only. Branch explorer-cabin-photos. Local only until "push".
 - 2026-12-28 — **Back of the ST, second pass against the Carvana-plate photo** (rearlook.js v10): wide black bar thinner in the middle with swept-down ends, bigger lamps (.215 x .35 m). ST only. Branch explorer-cabin-photos. Local only until "push".

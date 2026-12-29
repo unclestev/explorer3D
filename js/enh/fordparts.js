@@ -178,7 +178,7 @@ function panel(front,mat){ const g=new THREE.Group(), Y=new THREE.Group(); g.add
 /* the lid's inside: a lining that follows the outer skin a few centimetres in, open at the glass */
 const LIP=.074;   /* the painted edge you see round the trim at the bottom of an open lid */
 /* where the trunk buttons are (from the middle, and above the trim's edge), and how the trim itself swells there so they face whoever stands behind the car: one soft shape, no frame */
-const KX=-.390, KY=.112, swell=(x,v)=>(1-ss(.13,.25,Math.abs(x-KX)))*(v<KY+.055?.078*Math.max(0,Math.min(1,(v-KY+.060)/.115)):.078*(1-ss(KY+.055,KY+.21,v)));
+const KX=-.425, KY=.112, swell=(x,v)=>(1-ss(.13,.25,Math.abs(x-KX)))*(v<KY+.055?.078*Math.max(0,Math.min(1,(v-KY+.060)/.115)):.078*(1-ss(KY+.055,KY+.21,v)));
 function lining(g,S,zs,mat){ const O=both(S.gate), y0=S.gate[0][1]+(S.bed?.006:LIP), y1=S.gate[S.gate.length-1][1]-(S.bed?.03:.010), half=y=>{ const G=S.gate; for(let i=1;i<G.length;i++) if(y<=G[i][1]) return lerp(G[i-1][0],G[i][0],(y-G[i-1][1])/(G[i][1]-G[i-1][1]||1)); return G[G.length-1][0]; };
   const deep=(x,y)=>{ let m=-9; for(const dx of [-.05,0,.05]) for(const dy of [-.04,0,.04]){ const X=Math.max(-half(y)+.02,Math.min(half(y)-.02,x+dx)), Y=Math.max(y0,Math.min(y1,y+dy)), z=zs(X,Y); if(z<5&&z>m) m=z; } return m; };
   const W=S.win, inWin=(x,y)=>W&&y>W[0]&&y<W[1]&&Math.abs(x)<lerp(W[2],W[3],(y-W[0])/(W[1]-W[0])), nx=30, ys=[]; for(let i=0;i<=26;i++) ys.push(lerp(y0,y1,i/26)); if(W) for(const w of [W[0],W[1]]){ let b=0; ys.forEach((y,i)=>{ if(Math.abs(y-w)<Math.abs(ys[b]-w)) b=i; }); ys[b]=w; }
