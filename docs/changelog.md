@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the lit C is traced from his photo (outlines of its yellow core found with OpenCV and drawn as plain shapes, orange and red edge stroked round them), shown over the lamp while braking; the lamp's own lens brightens plain red underneath (fordparts.js `brakeC`, called again). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: the glow band is now worked out for every pixel from its place on the car (one `gp` position per vertex), instead of blending between the lamp mesh's rough corners, so it is a clean C with straight edges and a mitered corner, thin red line on the window side, orange outside (fordparts.js `tailLens`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the lit band is about half as thick (his word: still too thick), same on the side and top bar (fordparts.js `tailLens`). Test renders only. Local only until "push".
