@@ -651,6 +651,9 @@ function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand
   let front=small||own?1:checkouts(K,S,P,R,2.4,Math.max(2,Math.min(12,Math.floor((P.u1-P.u0)/6))));
   if((small||!front)&&!own) cashWrap(K,S,P,ty==='pharmacy'?2.4:2);
   const vA=big?own.front:small?2.2:(front?5.6:3);
+  /* a few wide walkways with no shelves (owner 2026-12-28: "make a few walkways without shelves"): straight back from each door and up the middle between them, one across the store halfway. walkOf(half width) = their strips; a strip half a metre wide takes out one row of shelves, which leaves about 4.9 m */
+  const WALKS=dept?[...new Set((own.doorsU&&own.doorsU.length>1?[...own.doorsU,(own.doorsU[0]+own.doorsU[1])/2]:[0]).map(u=>Math.round(u*10)/10))]:[], vMid=dept?vA+(P.D-2.6-vA)*.5:0;
+  const walkOf=(h,hv)=>{ const st=(a,b,c,d)=>P.each(Math.max(P.u0,a),Math.max(P.v0,b),Math.min(P.u1,c),Math.min(P.v1,d),k=>{ if(P.st[k]===1) P.st[k]=3; }); for(const u of WALKS) st(u-h,vA,u+h,P.D-2.6); if(dept) st(P.u0+2.2,vMid-hv,P.u1-2.2,vMid+hv); }; if(dept) walkOf(.5,1.7);
   // back wall: coolers (food and gas-station shops) or tall shelving; pharmacy: shelving and a counter in front of it
   if(food){ let k=0; alongWalls(P,2.4,.85,'back',(cu,cv,a,al,nn)=>{ if(dept&&!FOOD.test(catOf(cu))){ const q=catOf(cu); wallShelf(K,S,R,cu,cv,a,al,2.4,.6,2.2,q); wallSign(al,q,nn); own.put(q,al(-1.1,.6),al(1.1,.6),al(0,1.2)); return; }
     const c=prof?(prof.cold||['drinks','drinks','cooler','drinks','freezer'])[k%(prof.cold||[1,2,3,4,5]).length]:ty==='gas'?'drinks':(k+K.seed)%7>4?'freezer':'cooler'; cooler(K,S,a,al,2.4,.85,c,k*2); wallSign(al,c,nn); if(own) own.put(c==='drinks'?'cold':c,al(-1.1,.85),al(1.1,.85),al(0,1.45)); k++; },own&&!big?8:0,own&&!big?.25:0); }
@@ -676,12 +679,13 @@ function aisles(K,P,R,L,HC){ const ty=L.type, S=brandUp(storeSet(K,R,ty),L.brand
   // the middle: gondolas
   const h=ty==='hardware'?2.6:ty==='books'?1.6:ty==='grocery'&&!small?1.9:1.5;
   if(ty==='hardware'){ S.shelf=S.rack; }
-  let n=gondolas(K,S,P,R,vA,P.D-2.6,{h,pal,w,aisle:dept?1.85:aisle,run:dept?24:12,gap:dept?1.7:2,fit:!!own,at:e=>{ bin.u=P.u0+e-aisle-w/2; },   /* count the aisles from where they really are */
+  let n=gondolas(K,S,P,R,dept&&own.doorsU?own.base+1.6:vA,P.D-2.6,{h,pal,w,aisle:dept?1.85:aisle,run:dept?24:12,gap:dept?1.7:2,fit:!!own,at:e=>{ bin.u=P.u0+e-aisle-w/2; },   /* count the aisles from where they really are */
     put:own&&((u,w,a,b)=>{ for(const s of [-1,1]){ const x=u+w/2+s*w/2; own.put(catOf(x+s*aisle/2),[x,a],[x,b],[x+s*.6,(a+b)/2]); } }),edge:small?1.6:2.4,max:dept?380:A>4000?(ty==='hardware'?60:90):60,
     sign:ty==='grocery'&&!small&&HC>3?(u,v)=>{ const y=sy; K.sign(u,v+.6,y,noOf(u)+1,catOf(u)); for(const s of [-.5,.5]) K.cyl(S.leg,u+s,v+.6,(HC+y+.31)/2,.008,HC-y-.31); }:null});
+  if(dept) walkOf(1.7,1.7);   /* and nothing else on them either */
   /* what he photographed at the front of a Meijer (2026-12-27): rows of blue carts nested at the doors' sides, and round black trash cans beside the self-checkouts */
-  if(dept){ let nc=0; for(let u=P.u0+8;u<P.u1-6&&nc<6;u+=17){ const v=vA-1.0; if(P.free(u-.7,v-.5,u+2.0,v+.5,.3)){ carts(K,P,u+.5,v,0,4); nc++; } }
-    let nt=0; for(let u=P.u0+3;u<P.u1-2&&nt<14;u+=22) for(let d=0;d<8;d++){ const uu=u+(d%2?1:-1)*(d>>1)*.9; if(P.free(uu-.4,vA-1.6,uu+.4,vA-.8,.3)){ trashCan(K,S,uu,vA-1.2); P.mark(uu-.33,vA-1.53,uu+.33,vA-.87,2); P.block(uu-.3,vA-1.5,uu+.3,vA-.9); nt++; break; } } }
+  if(dept){ let nc=0; for(let u=P.u0+8;u<P.u1-6&&nc<6;u+=17){ const v=vA-1.0; if((!own.doorsU||own.doorsU.every(e=>Math.abs(u+.6-e)>5))&&P.free(u-.7,v-.5,u+2.0,v+.5,.3,own.doorsU?3:1)){ carts(K,P,u+.5,v,0,4); nc++; } }
+    let nt=0; for(let u=P.u0+3;u<P.u1-2&&nt<14;u+=22) for(let d=0;d<8;d++){ const uu=u+(d%2?1:-1)*(d>>1)*.9; if((!own.doorsU||own.doorsU.every(e=>Math.abs(uu-e)>3.5))&&P.free(uu-.4,vA-1.6,uu+.4,vA-.8,.3,own.doorsU?3:1)){ trashCan(K,S,uu,vA-1.2); P.mark(uu-.33,vA-1.53,uu+.33,vA-.87,2); P.block(uu-.3,vA-1.5,uu+.3,vA-.9); nt++; break; } } }
   /* concrete columns (his photo): square, pale grey, in the aisles on a grid; each is blocked off so nobody walks through one */
   if(dept){ const cm=K.mat(0xc4c4bf,0x2c2c2a,'drywall'), cb=K.mat(0x8f918f,0x1c1c1c); let nc=0; for(let v=vA+7,vi=0;v<P.D-4&&nc<90;v+=14,vi++) for(let k=(vi%2)*2;k<nA&&nc<90;k+=4){ const u=bin.u+(k+.5)*(w+aisle); if(u<P.u0+2||u>P.u1-2||!P.free(u-.5,v-.5,u+.5,v+.5,.3)) continue;
       K.box(cm,u,v,HC/2,.62,HC,.62); K.box(cb,u,v,.45,.7,.9,.7); P.mark(u-.4,v-.4,u+.4,v+.4,2); P.block(u-.33,v-.33,u+.33,v+.33); nc++; } }
