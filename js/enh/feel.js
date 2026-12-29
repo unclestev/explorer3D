@@ -75,7 +75,7 @@ function impact(sp,kind){
 function scrape(sp,into){ if(sp<.4) return; const k=Math.min(1,sp/18);
   if(F.rub<.05&&sp*into>1.2) impact(sp*Math.max(.25,into),'wall');
   F.rub=Math.max(F.rub,Math.min(1,.25+k)); if(sp>3&&rubT<=0){ spawn(1,1,S.v>=0?1:-1,0xcfd3d8); rubT=.12; } }
-let rubT=0;
+let rubT=0, bumpT=0;
 /* Trees and traffic. Called with where the car is about to be (nLng,nLat), its heading h (radians) and the distance from
    the car's centre to its nose. Returns null, or {v: new speed, turn: degrees to add to the heading, stop: don't move}. */
 function hit(nLng,nLat,h,NOSE){
@@ -168,16 +168,16 @@ function sound(dt,surf,spd){
 }
 // output levels (set against the engine's level in an offline render; see the workflow notes)
 const LV={hum:.4,grit:.2,wind:.2,sq:1,thump:.7,crunch:.6};
-function thump(k,kind){
+function thump(k,kind,vol){ vol=vol||1;
   const N=audio(); if(!N||!soundOn()) return;
   try{
     const c=N.ctx, t=c.currentTime, o=c.createOscillator(), g=c.createGain();
     o.type='sine'; o.frequency.setValueAtTime(kind==='tree'?210:170,t); o.frequency.exponentialRampToValueAtTime(kind==='tree'?90:60,t+.16);
-    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(LV.thump*(.3+.7*k),t+.006); g.gain.exponentialRampToValueAtTime(.001,t+.28);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(LV.thump*(.3+.7*k)*vol,t+.006); g.gain.exponentialRampToValueAtTime(.001,t+.28);
     o.connect(g); g.connect(N.out); o.start(t); o.stop(t+.3);
     const n=c.createBufferSource(), b=c.createBiquadFilter(), ng=c.createGain(); n.buffer=N.buf;
     b.type=kind==='tree'?'bandpass':'lowpass'; b.frequency.value=kind==='tree'?520:kind==='car'?1500:800; b.Q.value=kind==='tree'?1.6:.7;
-    ng.gain.setValueAtTime(LV.crunch*(.25+.75*k),t); ng.gain.exponentialRampToValueAtTime(.001,t+(kind==='car'?.22:.14));
+    ng.gain.setValueAtTime(LV.crunch*(.25+.75*k)*vol,t); ng.gain.exponentialRampToValueAtTime(.001,t+(kind==='car'?.22:.14));
     n.connect(b); b.connect(ng); ng.connect(N.out); n.start(t,Math.random()*1.5,.3);
   }catch(e){}
 }
@@ -188,9 +188,9 @@ FRAME_HOOKS.push(function feel(dt){
   const surf=pick(), spd=Math.abs(S.v||0), drive=mode==='car'||mode==='tractor';
   F.surf=surf; F.mu+=(surf.mu-F.mu)*Math.min(1,dt*4);
   const key=surf.name;
-  if(!REAL||!drive){ rough=0; jolt=0; S.bx=S.by=S.bz=0; S.bj=0; lastKey=key; sound(dt,surf,drive?spd:0); return false; }
+  if(!REAL||!drive){ if(window.BUMPS) BUMPS.reset(); rough=0; jolt=0; S.bx=S.by=S.bz=0; S.bj=0; lastKey=key; sound(dt,surf,drive?spd:0); return false; }
   // dropping off the pavement or climbing back on: one jolt
-  if(key!==lastKey){ const a=SURF_BY[lastKey], d=a?Math.abs(surf.rough-a.rough):0; if(d>.2&&spd>2){ jolt=Math.max(jolt,Math.min(1,.25+spd/25)); joltT=0; buzz(18); } lastKey=key; }
+  if(key!==lastKey){ const a=SURF_BY[lastKey], d=a?Math.abs(surf.rough-a.rough):0; if(d>.2&&spd>2){ jolt=Math.max(jolt,Math.min(1,.25+spd/25)); joltT=0; buzz(18); if(window.BUMPS) BUMPS.hit(0,0,BUMPS.SIZE.curb); } lastKey=key; }
   rough+=(surf.rough-rough)*Math.min(1,dt*5);
   const amp=rough*Math.min(1,spd/6);
   if(spd>.2) ph+=dt*Math.min(9,1.5+spd*.8);
@@ -199,7 +199,10 @@ FRAME_HOOKS.push(function feel(dt){
   S.by=amp*.07*(vn(ph)+.6*vn(ph*2.3+5))+jolt*.07*Math.abs(js);
   S.bx=amp*.02*vn(ph*.9+37)+jolt*.045*js;
   S.bz=amp*.028*vn(ph*1.3+71);
-  S.bj=jolt; if(window.CALM) S.bx=S.by=S.bz=S.bj=0;
+  /* bumps in the road: the body on its springs (js/enh/bumps.js) */
+  const Q=window.BUMPS?BUMPS.frame(dt,spd):null; if(Q&&Q.live){ S.by+=Q.z>0?Q.z:Q.z*.4; S.bx+=Q.p; S.bz+=Q.r; }
+  if(Q&&Q.thud>.15&&bumpT<=0){ const k=Math.min(1,Q.thud); bumpT=.09; thump(k*.6,'bump',.12+.6*k); if(k>.2) buzz(Math.round(6+34*k)); if(k>.7) shake=Math.max(shake,.12+.12*k); } bumpT-=dt;
+  S.bj=Math.max(jolt,Q&&Q.live?.05:0); if(window.CALM) S.bx=S.by=S.bz=S.bj=0;
   // what the tyres throw up: dust on loose ground, smoke from a skid, spray on a wet road
   dustT-=dt;
   if(dustT<=0&&(spd>4||(S.ws||0)>1.5)&&mode==='car'){
@@ -208,14 +211,14 @@ FRAME_HOOKS.push(function feel(dt){
     else dustT=.1;
   }
   sound(dt,surf,spd);
-  return jolt>.02;
+  return jolt>.02||!!(Q&&Q.live&&!window.CALM);
 });
 const SURF_BY={}; for(const k in SURF) SURF_BY[SURF[k].name]=SURF[k];
 // frame hooks don't run while gliding: silence the tyres and level the body the moment you leave the car
 const prevMode=window.onModeChange;
 window.onModeChange=function(m){ if(prevMode) prevMode.apply(this,arguments);
   if(m==='car'||m==='tractor') return;
-  S.bx=S.by=S.bz=0; S.bj=0; jolt=0;
+  S.bx=S.by=S.bz=0; S.bj=0; jolt=0; if(window.BUMPS) BUMPS.reset();
   if(SN.ctx){ const t=SN.ctx.currentTime; for(const k of ['hum','grit','wind','sq1','sq2']) SN[k].g.setTargetAtTime(0,t,.1); SN.last={}; } };
 window.FEEL=F;
 })();

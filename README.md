@@ -128,6 +128,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `gfx.js` — ⚙️ Graphics → Custom: overall detail, frame limit, sharpness, building distance, trees, people, mirrors and cockpit shadows, each on its own (`ydGfx`)
   - `bench.js` — ⚙️ A/V → Benchmark: a fixed test drive that measures smoothness and names the slowest pieces (`?bench=std`)
   - `cull.js` — cuts draw calls: hides the map layers of idle GeoJSON data sources (nothing in them, or nothing within 400 m), drops far map tiles on Low/Medium, hides the redundant background; `ydCull=0` turns it off
+  - `bumps.js` — bumps you can feel: cracks, patches, drain covers and train tracks push the wheels, and the body bounces on its springs
   - `feel.js` — driving feel: surface grip, drag and bumps, solid trees / traffic, impact sounds
   - `walls.js` — a glancing touch slides the car along a building instead of stopping it dead
   - `marks.js` — skid marks
