@@ -374,7 +374,7 @@ function lampFx(md,night){ const fx=md.fpFx; if(!fx) return false; const rev=!!(
   if(key===fx.key) return false; fx.key=key; const pick=(up)=>rev&&up?'both':rev?'lo':up?'up':'none';
   for(const [mt,up] of [[fx.L,!!sg.left],[fx.R,!!sg.right]]){ const name=pick(up); mt.emissiveMap=fx.tex[name]; mt.emissiveIntensity=name==='none'?0:1.7; mt.needsUpdate=true; }
   if(fx.lens){ if(br) fx.lens.emissive.setRGB(.45,.02,.015); else fx.lens.emissive.setRGB(night?.12:0,0,0); fx.lens.emissiveIntensity=br?1.3:1; }
-  if(fx.side){ if(br) fx.side.emissive.setRGB(.45,.02,.015); else fx.side.emissive.setRGB(night?.08:0,0,0); fx.side.emissiveIntensity=br?1.3:1; }
+  if(fx.side){ fx.side.emissive.setRGB(night?.08:0,0,0); fx.side.emissiveIntensity=1; }   /* the side never lights with the brakes: only the back does (jjcodesnow 2026-12-29) */
   return true; }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */
 if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='string'&&CARKEY==='explorerxlt'&&typeof MODELS!=='undefined'&&MODELS.explorerxlt&&!MODELS.explorerxlt.fpXlt){ try{ xltPanel(MODELS.explorerxlt); }catch(e){ console.warn('ford parts',e); } return true; }

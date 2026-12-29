@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: only the back of the lamp lights up when braking; the side stays the same red (his ask; fordparts.js `lampFx`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp red matched to his photo (about 132/26/20 on screen; fordparts.js `tailLens`, `lampFx`): the lamp is that red with the lights off and a brighter red when braking. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: removed the stray red patch above the lamp (fordparts.js `tailLens` cut at y<1.29). Test renders only. Local only until "push".
