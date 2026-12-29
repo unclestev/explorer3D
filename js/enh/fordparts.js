@@ -331,7 +331,7 @@ function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new TH
     for(let i=0;i<I.count;i+=3){ let x=0,y=0,z=0; for(let k=0;k<3;k++){ v.fromBufferAttribute(P,I.getX(i+k)).applyMatrix4(M); x+=v.x; y+=v.y; z+=v.z; } x/=3; y/=3; z/=3;
       ((Math.abs(x)>.70&&z<-1.95&&y<1.3&&y>.7)?b:a).push(I.getX(i),I.getX(i+1),I.getX(i+2)); }
     if(!b.length) return; const lens=m.material.clone(); lens.name='TailLens'; lens.color.setRGB(.46,.008,.014); if(lens.emissive) lens.emissive.setRGB(.05,0,0);   /* the photo's bright lamp red */ lens.transparent=false; lens.opacity=1; if('metalness' in lens){ lens.metalness=0; lens.roughness=.25; }
-    const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); m.material=[m.material,lens]; done++; });
+    const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); m.material=[m.material,lens]; md.fpFx=Object.assign(md.fpFx||{},{lens}); done++; });
   if(done) dirty=true; }
 /* the clear inner part of the tail lamp, with the lamp's inside to be seen in it (his photo: "see the inside of the white"): silver reflector rings round a white bulb, a ribbed lens, a thin red edge */
 function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let tex=null;
@@ -356,14 +356,32 @@ function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new T
     let x0=9,x1=-9,y0=9,y1=-9; for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); x0=Math.min(x0,Math.abs(v.x)); x1=Math.max(x1,Math.abs(v.x)); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }   /* this block's own extent */
     for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); uv[2*i]=(Math.abs(v.x)-x0)/Math.max(.01,x1-x0);   /* u runs outward: the picture comes out mirrored, right for the left lamp */
        uv[2*i+1]=(v.y-y0)/Math.max(.01,y1-y0); }
-    geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); const mt=m.material.clone(); mt.map=tex; mt.color.setRGB(1,1,1); if('metalness' in mt){ mt.metalness=.2; mt.roughness=.3; } m.material=mt; dirty=true; }); }
+    geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+    /* one material for each side, so a turn signal can light only its own lamp: x > 0 is the car's left. The emissive pictures are the same shape as the lens picture: white lower chamber (reversing), amber upper chamber (turn signal) */
+    const mk=()=>{ const mt=m.material.clone(); mt.map=tex; mt.color.setRGB(1,1,1); mt.emissive=new THREE.Color(1,1,1); mt.emissiveIntensity=0; if('metalness' in mt){ mt.metalness=.2; mt.roughness=.3; } return mt; };
+    const A=mk(), B=mk(), I=geo.index; let fx=md.fpFx;
+    if(I){ const L=[], Rr=[]; for(let i=0;i<I.count;i+=3){ v.fromBufferAttribute(P,I.getX(i)).applyMatrix4(M); (v.x>0?L:Rr).push(I.getX(i),I.getX(i+1),I.getX(i+2)); }
+      const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(L.concat(Rr)),1)); geo.clearGroups(); geo.addGroup(0,L.length,0); geo.addGroup(L.length,Rr.length,1); m.material=[A,B]; md.fpFx=fx=Object.assign(fx||{},{L:A,R:B,key:''}); }
+    else { m.material=A; md.fpFx=fx=Object.assign(fx||{},{L:A,R:A,key:''}); }
+    fx.tex=emTex(); dirty=true; }); }
+/* the lit pictures, in the lamp picture's own coordinates (see tailInner): [lower chamber, upper chamber] */
+function emTex(){ const mk=(lo,up)=>{ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); x.fillStyle='#000'; x.fillRect(0,0,256,256); x.scale(256/390,256/750); x.translate(-20,-15);
+    if(lo){ x.fillStyle='#ffffff'; x.fillRect(78,352,272,386); }   /* white: reversing */
+    if(up){ x.fillStyle='#ff9d10'; x.fillRect(78,64,272,232); }   /* amber: turn signal */
+    return new THREE.CanvasTexture(c); }; return {none:null,lo:mk(1,0),up:mk(0,1),both:mk(1,1)}; }
+/* every frame: the lamp's inside follows the car (white in reverse, amber with the turn signal on that side) and the red lens brightens when braking */
+function lampFx(md,night){ const fx=md.fpFx; if(!fx) return false; const rev=!!(window.REVLIGHTS&&REVLIGHTS.on), sg=window.SIG||{}, br=typeof S==='object'&&mode==='car'&&(S.gas||0)<-.05&&(S.v||0)>1&&!(window.IGN&&(IGN.state==='off'||IGN.state==='stop')), key=[rev,!!sg.left,!!sg.right,br,night].join();
+  if(key===fx.key) return false; fx.key=key; const pick=(up)=>rev&&up?'both':rev?'lo':up?'up':'none';
+  for(const [mt,up] of [[fx.L,!!sg.left],[fx.R,!!sg.right]]){ const name=pick(up); mt.emissiveMap=fx.tex[name]; mt.emissiveIntensity=name==='none'?0:1.7; mt.needsUpdate=true; }
+  if(fx.lens){ if(br) fx.lens.emissive.setRGB(.95,.03,.03); else fx.lens.emissive.setRGB(night?.30:.04,0,0); fx.lens.emissiveIntensity=br?1.3:1; }
+  return true; }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */
 if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='string'&&CARKEY==='explorerxlt'&&typeof MODELS!=='undefined'&&MODELS.explorerxlt&&!MODELS.explorerxlt.fpXlt){ try{ xltPanel(MODELS.explorerxlt); }catch(e){ console.warn('ford parts',e); } return true; }
   const md=typeof MODELS!=='undefined'&&typeof CARKEY==='string'&&has(CARKEY)&&MODELS[CARKEY]; if(!md||md.fpBad) return false;
-  try{ if(!md.fpBtn){ if(CARKEY==='explorer'){ lamps(md); wheels(md); tailLens(md); tailInner(md); } button(CARKEY,md); if(!md.fpBtn) md.fpBad=true; dirty=true; return true; } if(md.fpNight) night(md,!!md.head&&md.head.emissiveIntensity>1); if(shut(md)){ dirty=true; return true; } struts(md); }catch(e){ md.fpBad=true; console.warn('ford parts',e); } return false; });
+  try{ if(!md.fpBtn){ if(CARKEY==='explorer'){ lamps(md); wheels(md); tailLens(md); tailInner(md); } button(CARKEY,md); if(!md.fpBtn) md.fpBad=true; dirty=true; return true; } if(md.fpNight){ const nt=!!md.head&&md.head.emissiveIntensity>1; night(md,nt); if(lampFx(md,nt)) dirty=true; } if(shut(md)){ dirty=true; return true; } struts(md); }catch(e){ md.fpBad=true; console.warn('ford parts',e); } return false; });
 /* the front door's window for the seat view: a frame round it and the glass, on the left side */
 function windowOf(mat){ const g=new THREE.Group(), O=SPEC.explorer.doors.fl.filter(q=>q[1]>=1.18), X=y=>.868-(y-1.15)*.36, P=O.map(q=>[Math.min(.965,q[0]),Math.min(1.640,q[1])]), v=q=>new V3(X(q[1]),q[1],q[0]); P[0]=[.965,1.19]; P[P.length-1]=[-.085,1.19]; P[P.length-2][0]=-.085;
   add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.flatMap((q,i)=>{ const r=P[i+1]; return r?[0,.25,.5,.75].map(t=>v([lerp(q[0],r[0],t),lerp(q[1],r[1],t)])):[v(q)]; }),false,'catmullrom',.15),90,.017,8),mat('rubber'),'Frame');
   const c=[.40,1.36], I=[], Q=[X(c[1]),c[1],c[0]], n=P.length; for(const q of P) Q.push(X(q[1])+.004,q[1],q[0]); for(let i=0;i<n;i++) I.push(0,1+i,1+(i+1)%n); const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(Q,3)); q.setIndex(I); const o=add(g,q,mat('glass'),'Pane'), p=q.attributes.position, uv=[]; for(let i=0;i<p.count;i++) uv.push((p.getZ(i)+.1)/1.1,(p.getY(i)-1.19)/.46); q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); o.renderOrder=8; return g; }
-window.FORDPARTS={kit:{add,slab,at,tex},wheels,tailLens,tailInner,rearConsole,windowOf,SPEC,has,doors,button,open,seats,panel,lamps,night,struts,shut,xltPanel,LOOK,ms:0};
+window.FORDPARTS={kit:{add,slab,at,tex},wheels,tailLens,tailInner,lampFx,rearConsole,windowOf,SPEC,has,doors,button,open,seats,panel,lamps,night,struts,shut,xltPanel,LOOK,ms:0};
 })();
