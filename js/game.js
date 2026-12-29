@@ -30,6 +30,14 @@ try{ let m=localStorage.getItem('ydQual');
   if(a&&a.lvl>=0&&a.lvl<=2&&a.cap>=0&&a.cap<=2&&!(a.gpu&&a.gpu!==GPU.renderer)) QAUTO={lvl:Math.min(a.lvl,a.cap,QMAX_AUTO),cap:Math.min(a.cap,QMAX_AUTO),spd:a.spd,gpu:a.gpu};   // another graphics chip: measure again
 }catch(e){}
 QL = QMODE==='auto' ? QAUTO.lvl : QMODE==='custom' ? GFX.base : QNAMES.indexOf(QMODE);
+/* A phone that runs out of memory kills the page without a word; Safari loads it again, and after a second time shows "A problem repeatedly occurred"
+   (owner's new iPhone 17, 2026-12-28: it died in the speed test, whose answer is only kept at the end, so every reload ran it again). `ydBoot` stands while the
+   page starts up and goes after 75 s or when the page is left; still there at the next start = it died. Then: Battery graphics and no speed test (Auto keeps
+   that until Auto is tapped again; a level picked by hand is only set aside this once). */
+const BOOTDIED=(()=>{ if(!COARSE) return false; try{ const K='ydBoot', died=!!localStorage.getItem(K), off=()=>{ try{ localStorage.removeItem(K); }catch(e){} };
+  localStorage.setItem(K,'1'); setTimeout(off,75000); addEventListener('pagehide',off); document.addEventListener('visibilitychange',()=>{ if(document.hidden) off(); }); return died; }catch(e){ return false; } })();
+if(BOOTDIED){ if(QMODE==='auto') try{ localStorage.setItem('ydQAuto',JSON.stringify({lvl:0,cap:0,spd:{},gpu:GPU.renderer})); }catch(e){}
+  QMODE='auto'; QAUTO={lvl:0,cap:0,spd:{},gpu:GPU.renderer}; QL=0; setTimeout(()=>toast('The game stopped while starting last time, so it is on Battery graphics now. Change it in ⚙️ A/V.',6000),7000); }
 let POWER = QL===0;
 const Q3=(l,m,h)=>QL===0?l:QL===1?m:h;
 const FPSCAP=()=>gfx('fps');                                       // frame limit: 30, 60 or 0 = none
@@ -88,6 +96,9 @@ const map = new maplibregl.Map({ pixelRatio:mapPR(),
   center:[START.lng,START.lat], bearing:START.hdg, zoom:19.3, pitch:68, maxPitch:85, maxZoom:24,
   interactive:false, fadeDuration:0, attributionControl:false
 });
+/* MapLibre 3.6 keeps every map tile's pictures twice: on the graphics chip and, never read again, in the page (60 MB and more). The page's copy goes once it is uploaded. */
+map.on('sourcedata',function trim(e){ const P=e.tile&&Object.getPrototypeOf(e.tile), up=P&&P.upload; if(!up) return; map.off('sourcedata',trim);
+  P.upload=function(){ const r=up.apply(this,arguments), a=this.imageAtlas; if(a&&a.uploaded&&a.image) a.image=null; return r; }; });
 /* every image the game draws in code (wall siding/brick hw-*, cw-*, ground textures, leaf patterns...) is remembered here,
    so if the map ever loses one it is put straight back when a layer asks for it. A network drop / sleep once left all
    houses black with a red "MAP: Failed to fetch" banner until a reload: the wall textures were added once and gone. */
@@ -948,10 +959,11 @@ function setQuality(mode){
 // ⚙️ 3D terrain (owner 2026-11-21: "add a setting to turn terrain on and off"): 'off' never; 'chase' (default) on Medium/High
 // in the chase view only — in the cockpit it made the game ~1 s a frame on the owner's laptop; 'all' also in the cockpit
 /* the player's own pick (ydTerrain) always wins and is never changed by the game. Without one, terrain is on in the chase view until this
-   device proves too slow with it (js/enh/quality.js -> autoTerrain, kept as ydTerrAuto); an entry-level chip starts with it off (3x slower: 14 M triangles) */
+   device proves too slow with it (js/enh/quality.js -> autoTerrain, kept as ydTerrAuto); an entry-level chip starts with it off (3x slower: 14 M triangles),
+   and so does a phone (it more than doubles the graphics memory, and iPhones kill the page) */
 let TERRPICK=(()=>{ try{ const v=localStorage.getItem('ydTerrain'); return v==='off'||v==='all'||v==='chase'?v:null; }catch(e){ return null; } })();
 let TERRSLOW=(()=>{ try{ return localStorage.getItem('ydTerrAuto')==='off'; }catch(e){ return false; } })();
-const terrDefault=()=>GPU.weak||TERRSLOW?'off':'chase';
+const terrDefault=()=>GPU.weak||COARSE||TERRSLOW?'off':'chase';
 let TERRMODE=TERRPICK||terrDefault();
 function autoTerrain(on){ if(TERRPICK) return false; TERRSLOW=!on; try{ if(on) localStorage.removeItem('ydTerrAuto'); else localStorage.setItem('ydTerrAuto','off'); }catch(e){} TERRMODE=terrDefault(); applyTerrain(); showTerr(); return true; }
 function terrWant(){ return !window.INDOORS&&!POWER&&TERRMODE!=='off'&&!(window.COCKPIT&&COCKPIT.on&&TERRMODE!=='all'); }
