@@ -334,8 +334,9 @@ function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new TH
     const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b,c2)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); geo.addGroup(a.length+b.length,c2.length,2); const back=lens.clone(); back.name='TailLensBack'; lens.name='TailSide'; lens.color.setRGB(.41,.065,.05);   /* the part round the side: a lighter red, lit by the brakes like the back (jjcodesnow 2026-12-29) */ /* the lit C of the brake light (his photo: a yellow-orange band round the clear part, red at its edges): a flat picture laid over the lamp's own x/y, the same for both lamps (u from |x|) */
     { const uv=new Float32Array(P.count*2); for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); uv[2*i]=(Math.abs(v.x)-.66)/.21; uv[2*i+1]=(v.y-.93)/.30; } geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); }
     const cv=document.createElement('canvas'); cv.width=cv.height=256; const cx=cv.getContext('2d'); cx.fillStyle='#000'; cx.fillRect(0,0,256,256); cx.lineCap='round'; cx.lineJoin='round';
-    const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(67,34); cx.lineTo(189,34); cx.lineTo(189,222); cx.lineTo(70,222); cx.stroke(); };
-    band(50,'#c4160c',4); band(38,'#ff6a0c',3); band(26,'#ffd21c',2); cx.filter='none';
+    cx.setTransform(-.718,0,0,.570,401.1,-66.5);   /* his photo's pixels -> the lamp: the clear part (photo x 365-545, y 235-545) sits on the model's clear part */
+    const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(560,190); cx.lineTo(330,190); cx.arcTo(268,190,268,252,62); cx.lineTo(268,435); cx.arcTo(268,495,330,495,62); cx.lineTo(475,495); cx.stroke(); };
+    band(112,'#9a1008',6); band(94,'#e8460a',6); band(72,'#f79a10',7); band(46,'#ffc820',6); cx.filter='none'; cx.setTransform(1,0,0,1,0,0);
     const bandTex=new THREE.CanvasTexture(cv);
     m.material=[m.material,lens,back]; md.fpFx=Object.assign(md.fpFx||{},{lens:back,side:lens,band:bandTex}); done++; });
   if(done) dirty=true; }
@@ -379,7 +380,7 @@ function emTex(){ const mk=(lo,up)=>{ const c=document.createElement('canvas'); 
 function lampFx(md,night){ const fx=md.fpFx; if(!fx) return false; const rev=!!(window.REVLIGHTS&&REVLIGHTS.on), sg=window.SIG||{}, br=typeof S==='object'&&mode==='car'&&(S.gas||0)<-.05&&(S.v||0)>1&&!(window.IGN&&(IGN.state==='off'||IGN.state==='stop')), key=[rev,!!sg.left,!!sg.right,br,night].join();
   if(key===fx.key) return false; fx.key=key; const pick=(up)=>rev&&up?'both':rev?'lo':up?'up':'none';
   for(const [mt,up] of [[fx.L,!!sg.left],[fx.R,!!sg.right]]){ const name=pick(up); mt.emissiveMap=fx.tex[name]; mt.emissiveIntensity=name==='none'?0:1.7; mt.needsUpdate=true; }
-  if(fx.lens){ fx.lens.emissiveMap=br?fx.band:null; if(br) fx.lens.emissive.setRGB(1,1,1); else fx.lens.emissive.setRGB(night?.12:0,0,0); fx.lens.emissiveIntensity=br?1.6:1; fx.lens.needsUpdate=true; }   /* braking lights the C band in the picture, not the whole lens */
+  if(fx.lens){ fx.lens.emissiveMap=br?fx.band:null; if(br) fx.lens.emissive.setRGB(1,1,1); else fx.lens.emissive.setRGB(night?.12:0,0,0); fx.lens.emissiveIntensity=br?1.05:1; fx.lens.needsUpdate=true; }   /* braking lights the C band in the picture, not the whole lens */
   if(fx.side){ fx.side.emissive.setRGB(night?.08:0,0,0); fx.side.emissiveIntensity=1; }   /* the side never lights with the brakes: only the back does (jjcodesnow 2026-12-29) */
   return true; }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */
