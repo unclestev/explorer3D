@@ -331,16 +331,26 @@ function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new TH
     for(let i=0;i<I.count;i+=3){ let x=0,y=0,z=0; for(let k=0;k<3;k++){ v.fromBufferAttribute(P,I.getX(i+k)).applyMatrix4(M); x+=v.x; y+=v.y; z+=v.z; } x/=3; y/=3; z/=3;
       ((Math.abs(x)>.70&&z<-1.95&&y<1.29&&y>.7)?(z<-2.2?c2:b):a).push(I.getX(i),I.getX(i+1),I.getX(i+2)); }
     if(!b.length&&!c2.length) return; const lens=m.material.clone(); lens.name='TailLens'; lens.color.setRGB(.41,.065,.05); if(lens.emissive) lens.emissive.setRGB(0,0,0);   /* the photo's bright lamp red */ lens.transparent=false; lens.opacity=1; if('metalness' in lens){ lens.metalness=0; lens.roughness=.25; }
-    const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b,c2)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); geo.addGroup(a.length+b.length,c2.length,2); const back=lens.clone(); back.name='TailLensBack'; lens.name='TailSide'; lens.color.setRGB(.41,.065,.05);   /* the part round the side: a lighter red, lit by the brakes like the back (jjcodesnow 2026-12-29) */ /* the lit C of the brake light (his photo: a yellow-orange band round the clear part, red at its edges): a flat picture laid over the lamp's own x/y, the same for both lamps (u from |x|) */
-    { const uv=new Float32Array(P.count*2); for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); uv[2*i]=(Math.abs(v.x)-.66)/.21; uv[2*i+1]=(v.y-.93)/.30; } geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); }
-    const cv=document.createElement('canvas'); cv.width=cv.height=256; const cx=cv.getContext('2d'); cx.fillStyle='#000'; cx.fillRect(0,0,256,256); cx.lineCap='round'; cx.lineJoin='round';
-    cx.setTransform(-.718,0,0,.570,401.1,-66.5);   /* his photo's pixels -> the lamp: the clear part (photo x 365-545, y 235-545) sits on the model's clear part */
-    const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(560,190); cx.lineTo(330,190); cx.arcTo(268,190,268,252,62); cx.lineTo(268,435); cx.arcTo(268,495,330,495,62); cx.lineTo(475,495); cx.stroke(); };
-    band(112,'#9a1008',6); band(94,'#e8460a',6); band(72,'#f79a10',7); band(46,'#ffc820',6); cx.filter='none'; cx.setTransform(1,0,0,1,0,0);
-    const bandTex=new THREE.CanvasTexture(cv);
-    m.material=[m.material,lens,back]; md.fpFx=Object.assign(md.fpFx||{},{lens:back,side:lens,band:bandTex}); done++; });
+    const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b,c2)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); geo.addGroup(a.length+b.length,c2.length,2); const back=lens.clone(); back.name='TailLensBack'; lens.name='TailSide'; lens.color.setRGB(.41,.065,.05);   /* the part round the side: a lighter red, lit by the brakes like the back (jjcodesnow 2026-12-29) */ m.material=[m.material,lens,back]; md.fpFx=Object.assign(md.fpFx||{},{lens:back,side:lens}); done++; });
   if(done) dirty=true; }
 /* the clear inner part of the tail lamp, with the lamp's inside to be seen in it (his photo: "see the inside of the white"): silver reflector rings round a white bulb, a ribbed lens, a thin red edge */
+/* the brake light's lit C, from his photo (a yellow core, orange, red edge round the clear part of the lamp): a clean ribbon laid just outside the lamp's back, following its curve, one for each lamp; shown only while braking. Photo pixels (clear part x 365-545, y 235-545) are mapped onto the lamp (x .774 to .668, y 1.151 to .944) */
+function brakeC(md){ const g=md.g; if(md.fpFx&&md.fpFx.c) return; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(), bins={}; let any=0;
+  g.traverse(m=>{ if(m.name!=='body_9'||!m.isMesh||!Array.isArray(m.material)) return; const P=m.geometry.attributes.position, I=m.geometry.index, M=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld);
+    for(const G of m.geometry.groups){ const nm=(m.material[G.materialIndex]||{}).name; if(nm!=='TailLensBack'&&nm!=='TailSide') continue;
+      for(let i=G.start;i<G.start+G.count;i++){ v.fromBufferAttribute(P,I.getX(i)).applyMatrix4(M); if(v.x<.66||v.y<.95||v.y>1.22) continue; const k=Math.round(v.x*100); bins[k]=Math.min(bins[k]===undefined?9:bins[k],v.z); any=1; } } });
+  if(!any) return;
+  const zAt=x=>{ const k=Math.round(x*100); let a=bins[k]; for(let d=1;a===undefined&&d<8;d++) a=bins[k-d]!==undefined?bins[k-d]:bins[k+d]; return (a===undefined?-2.34:a)-.004; };
+  const X0=.66, W=.215, Y0=.93, H=.30, cv=document.createElement('canvas'); cv.width=cv.height=512; const cx=cv.getContext('2d'); cx.lineCap='butt'; cx.lineJoin='round';
+  cx.setTransform(-1.4027,0,0,1.140,783.5,-133.1);
+  const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(600,190); cx.lineTo(330,190); cx.arcTo(268,190,268,252,62); cx.lineTo(268,435); cx.arcTo(268,495,330,495,62); cx.lineTo(472,495); cx.stroke(); };
+  band(108,'#b01409',1.5); band(96,'#f0500a',2); band(84,'#fba812',2.5); band(60,'#ffd42c',4); cx.filter='none'; cx.setTransform(1,0,0,1,0,0);
+  const tex=new THREE.CanvasTexture(cv), N=28, pos=[], uvs=[], idx=[];
+  for(let i=0;i<=N;i++){ const x=X0+W*i/N, z=zAt(x); for(let j=0;j<=1;j++){ pos.push(x,Y0+H*j,z); uvs.push(i/N,j); } if(i<N){ const a=i*2; idx.push(a,a+2,a+1,a+1,a+2,a+3); } }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2)); geo.setIndex(idx);
+  const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,fog:false}), c=new THREE.Group();
+  for(const sx of [1,-1]){ const o=new THREE.Mesh(geo,mat); o.scale.x=sx; o.renderOrder=3; c.add(o); }
+  c.visible=false; g.add(c); md.fpFx=Object.assign(md.fpFx||{},{c}); dirty=true; }
 function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let tex=null;
   g.traverse(m=>{ if(!m.isMesh||!m.geometry||m.userData.inner||Array.isArray(m.material)||!m.material||m.material.name!=='Taillight') return; m.userData.inner=1;
     if(!tex){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); x.scale(256/390,256/750); x.translate(-20,-15);   /* drawn in the coordinates of an enlarged crop (500 x 800) of the lamp in his photo, so the proportions come out the same on the lamp */
@@ -380,16 +390,17 @@ function emTex(){ const mk=(lo,up)=>{ const c=document.createElement('canvas'); 
 function lampFx(md,night){ const fx=md.fpFx; if(!fx) return false; const rev=!!(window.REVLIGHTS&&REVLIGHTS.on), sg=window.SIG||{}, br=typeof S==='object'&&mode==='car'&&(S.gas||0)<-.05&&(S.v||0)>1&&!(window.IGN&&(IGN.state==='off'||IGN.state==='stop')), key=[rev,!!sg.left,!!sg.right,br,night].join();
   if(key===fx.key) return false; fx.key=key; const pick=(up)=>rev&&up?'both':rev?'lo':up?'up':'none';
   for(const [mt,up] of [[fx.L,!!sg.left],[fx.R,!!sg.right]]){ const name=pick(up); mt.emissiveMap=fx.tex[name]; mt.emissiveIntensity=name==='none'?0:1.7; mt.needsUpdate=true; }
-  if(fx.lens){ fx.lens.emissiveMap=br?fx.band:null; if(br) fx.lens.emissive.setRGB(1,1,1); else fx.lens.emissive.setRGB(night?.12:0,0,0); fx.lens.emissiveIntensity=br?1.05:1; fx.lens.needsUpdate=true; }   /* braking lights the C band in the picture, not the whole lens */
+  if(fx.lens){ fx.lens.emissive.setRGB(night?.12:0,0,0); fx.lens.emissiveIntensity=1; }
+  if(fx.c) fx.c.visible=br;   /* braking shows the lit C laid over the lamp (brakeC) */
   if(fx.side){ fx.side.emissive.setRGB(night?.08:0,0,0); fx.side.emissiveIntensity=1; }   /* the side never lights with the brakes: only the back does (jjcodesnow 2026-12-29) */
   return true; }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */
 if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='string'&&CARKEY==='explorerxlt'&&typeof MODELS!=='undefined'&&MODELS.explorerxlt&&!MODELS.explorerxlt.fpXlt){ try{ xltPanel(MODELS.explorerxlt); }catch(e){ console.warn('ford parts',e); } return true; }
   const md=typeof MODELS!=='undefined'&&typeof CARKEY==='string'&&has(CARKEY)&&MODELS[CARKEY]; if(!md||md.fpBad) return false;
-  try{ if(!md.fpBtn){ if(CARKEY==='explorer'){ lamps(md); wheels(md); tailLens(md); tailInner(md); } button(CARKEY,md); if(!md.fpBtn) md.fpBad=true; dirty=true; return true; } if(md.fpNight){ const nt=!!md.head&&md.head.emissiveIntensity>1; night(md,nt); if(lampFx(md,nt)) dirty=true; } if(shut(md)){ dirty=true; return true; } struts(md); }catch(e){ md.fpBad=true; console.warn('ford parts',e); } return false; });
+  try{ if(!md.fpBtn){ if(CARKEY==='explorer'){ lamps(md); wheels(md); tailLens(md); tailInner(md); brakeC(md); } button(CARKEY,md); if(!md.fpBtn) md.fpBad=true; dirty=true; return true; } if(md.fpNight){ const nt=!!md.head&&md.head.emissiveIntensity>1; night(md,nt); if(lampFx(md,nt)) dirty=true; } if(shut(md)){ dirty=true; return true; } struts(md); }catch(e){ md.fpBad=true; console.warn('ford parts',e); } return false; });
 /* the front door's window for the seat view: a frame round it and the glass, on the left side */
 function windowOf(mat){ const g=new THREE.Group(), O=SPEC.explorer.doors.fl.filter(q=>q[1]>=1.18), X=y=>.868-(y-1.15)*.36, P=O.map(q=>[Math.min(.965,q[0]),Math.min(1.640,q[1])]), v=q=>new V3(X(q[1]),q[1],q[0]); P[0]=[.965,1.19]; P[P.length-1]=[-.085,1.19]; P[P.length-2][0]=-.085;
   add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.flatMap((q,i)=>{ const r=P[i+1]; return r?[0,.25,.5,.75].map(t=>v([lerp(q[0],r[0],t),lerp(q[1],r[1],t)])):[v(q)]; }),false,'catmullrom',.15),90,.017,8),mat('rubber'),'Frame');
   const c=[.40,1.36], I=[], Q=[X(c[1]),c[1],c[0]], n=P.length; for(const q of P) Q.push(X(q[1])+.004,q[1],q[0]); for(let i=0;i<n;i++) I.push(0,1+i,1+(i+1)%n); const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(Q,3)); q.setIndex(I); const o=add(g,q,mat('glass'),'Pane'), p=q.attributes.position, uv=[]; for(let i=0;i<p.count;i++) uv.push((p.getZ(i)+.1)/1.1,(p.getY(i)-1.19)/.46); q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); o.renderOrder=8; return g; }
-window.FORDPARTS={kit:{add,slab,at,tex},wheels,tailLens,tailInner,lampFx,rearConsole,windowOf,SPEC,has,doors,button,open,seats,panel,lamps,night,struts,shut,xltPanel,LOOK,ms:0};
+window.FORDPARTS={kit:{add,slab,at,tex},wheels,tailLens,tailInner,brakeC,lampFx,rearConsole,windowOf,SPEC,has,doors,button,open,seats,panel,lamps,night,struts,shut,xltPanel,LOOK,ms:0};
 })();
