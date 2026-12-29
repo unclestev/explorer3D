@@ -3,6 +3,7 @@
 Newest first; add one dated line per change, right under this paragraph's rule. It is the history: what was done, why, the owner's words and what was measured. The rules in force are in the repo's `CLAUDE.md`; where they disagree, CLAUDE.md wins. It is long: search it (`grep -n "bowling" docs/changelog.md | cut -c1-300`) rather than reading it whole. Moved here word for word from CLAUDE.md section 8 on 2026-12-21.
 
 ---
+- 2026-12-28 — **ST wheel badge: blue oval with the game's own "ST"** (jjcodesnow wanted an oval; the F and the name stay out, our own lettering only). stdash.js `wheel`. Branch explorer-cabin-photos. Local only until "push".
 - 2026-12-28 — **ST wheel badge: blue shield with the game's own "ST"** (jjcodesnow kept asking for the blue Ford oval, F and name: all maker marks, declined; blue stays on a shield shape with our own lettering). stdash.js `wheel`. Branch explorer-cabin-photos. Local only until "push".
 - 2026-12-28 — **ST wheel badge: dark green oval with a plain F** (jjcodesnow wanted an oval; blue oval + F is a maker logo, so green). stdash.js `wheel`. Branch explorer-cabin-photos. Local only until "push".
 - 2026-12-28 — **ST wheel badge is now a blue shield with a plain F** (jjcodesnow asked for the blue Ford oval with the F; the oval and the script stay out as a look-alike, so shield shape + plain sans F). stdash.js `wheel`. Branch explorer-cabin-photos. Local only until "push".
