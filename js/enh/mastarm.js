@@ -44,7 +44,8 @@ function make(o,lat,lng,names){ const m=mats(), black=downtown(lat,lng), g=new T
   for(const x of xs){ const cy=black?ARM-.05:ARM-.42; put(head,BOX,.36,1.2,.26,x,cy,ZO); put(back,BOX,.58,1.48,.022,x,cy,ZO-.125);
     [['r',.4],['y',0],['g',-.4]].forEach(([c,dy])=>{ put(lamp[c],CIRC,.1,.1,1,x,cy+dy,ZO+.135); put(head,BOX,.25,.018,.16,x,cy+dy+.115,ZO+.2); }); }
   if(black) put(sign,PLN,.58,.58,1,-3.2,ARM-.05,ZO-.02);
-  let nsign=null; if(names&&names[0]&&names[1]){ const sx=black?-7.5:-10.4; nsign=new THREE.Mesh(PLN.clone(),new THREE.MeshBasicMaterial({map:nameTex(names),side:THREE.FrontSide})); mats().names.add(nsign.material); nsign.material.color.setScalar(M.f||1); nsign.scale.set(2.3,.58,1); nsign.position.set(sx,ARM,-.1); nsign.rotation.y=Math.PI;   /* on the back of the arm, reads from behind */ nsign.userData.mastName=true; g.add(nsign); }
+  let nsign=null; if(names&&names[0]&&names[1]){ const sx=black?-7.5:-10.4; nsign=new THREE.Mesh(PLN.clone(),new THREE.MeshBasicMaterial({map:nameTex(names),side:THREE.FrontSide})); mats().names.add(nsign.material); nsign.material.color.setScalar(M.f||1); nsign.scale.set(2.3,.58,1); nsign.position.set(sx,ARM,ZO-.02);   /* on the arm's end, facing the same way as the lights */ nsign.userData.mastName=true; g.add(nsign);
+    const ps=new THREE.Mesh(PLN.clone(),nsign.material); ps.scale.set(1.6,.4,1); ps.position.set(0,ARM-1.3,.155); ps.userData.mastName=true; g.add(ps); }   /* and one on the pole itself, going up it */
   merged(pole,black?m.black:m.gray,g); merged(head,m.head,g); merged(back,m.yel,g); for(const c of ['r','y','g']) merged(lamp[c],m.lampS[o.ph?1:0][c],g); if(sign.length) merged(sign,m.sign,g);
   g.userData.mastStyle=black?'black':'gray'; return g; }
 window.MAST={drop:m=>{ if(M) M.names.delete(m); },make,tick:(f,ph)=>mats().tick(f,ph),downtown,mats};
