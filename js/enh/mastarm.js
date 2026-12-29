@@ -34,10 +34,10 @@ function make(o,lat,lng){ const m=mats(), black=downtown(lat,lng), g=new THREE.G
   put(pole,CYL,.075,LEN,.075,-LEN/2,ARM,0,Math.PI/2);   /* the arm, out over the road */
   put(pole,CYL,.17,.5,.17,0,.25,0);   /* its footing */
   const xs=black?[-1.1,-5.3]:[-2.5,-5.3,-8.1];
-  for(const x of xs){ const cy=ARM-.28-.66; put(head,BOX,.36,1.2,.26,x,cy,0); put(back,BOX,.58,1.48,.022,x,cy,-.125);   /* a black head in its yellow frame */
-    put(pole,BOX,.05,.3,.05,x,ARM-.12,0);   /* the arm's bracket */
-    [['r',.4],['y',0],['g',-.4]].forEach(([c,dy])=>{ put(lamp[c],CIRC,.1,.1,1,x,cy+dy,.135); put(head,BOX,.25,.018,.16,x,cy+dy+.115,.2); }); }
-  if(black) put(sign,PLN,.58,.58,1,-3.2,ARM-.62,.03);
+  const ZO=.2;   /* heads sit on the arm's front, bolted to it: no hanging */
+  for(const x of xs){ const cy=black?ARM-.05:ARM-.42; put(head,BOX,.36,1.2,.26,x,cy,ZO); put(back,BOX,.58,1.48,.022,x,cy,ZO-.125);
+    [['r',.4],['y',0],['g',-.4]].forEach(([c,dy])=>{ put(lamp[c],CIRC,.1,.1,1,x,cy+dy,ZO+.135); put(head,BOX,.25,.018,.16,x,cy+dy+.115,ZO+.2); }); }
+  if(black) put(sign,PLN,.58,.58,1,-3.2,ARM-.05,ZO-.02);
   merged(pole,black?m.black:m.gray,g); merged(head,m.head,g); merged(back,m.yel,g); for(const c of ['r','y','g']) merged(lamp[c],m.lampS[o.ph?1:0][c],g); if(sign.length) merged(sign,m.sign,g);
   g.userData.mastStyle=black?'black':'gray'; return g; }
 window.MAST={make,tick:(f,ph)=>mats().tick(f,ph),downtown,mats};
