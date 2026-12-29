@@ -41,7 +41,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `carcut.js` — cuts a trunk lid, tailgate or door out of a one-piece car model in the browser, the first time it opens
   - `fordparts.js` — what you see when a Ford or Lincoln opens: lid lining with its two buttons, cargo area, the Explorer ST's seats, door panels and cabin (also used in its driver view), and its lamps at night
   - `stdash.js` — the Explorer ST's dash, console, armrest and steering wheel (seat view and through its open doors)
-  - `threerow.js` — the trunk and doors of the Explorer XLT (`tools/make-xlt-doors.py`) and the three-row SUV: walk up and press (button, J, or a tap on the car's own trunk button); a button in the open lid closes it. The car is an original drawn in `tools/three-row-suv.html`, written to `models/three-row-suv.glb` by `tools/make-three-row.py`
+  - `threerow.js` — the trunk and doors of the Explorer XLT (`tools/make-xlt-doors.py`) and the three-row SUV: walk up and press (button, J, or a tap on the car's own trunk button); a button in the open lid closes it and a padlock beside it locks the car. The car is an original drawn in `tools/three-row-suv.html`, written to `models/three-row-suv.glb` by `tools/make-three-row.py`
   - `teslaparts.js` — the two Teslas' opening doors (the Model X's falcon wings too), front and rear trunks, charge port and light show, worked from the phone's Tesla app
   - `sound.js`, `engine-worklet.js` — synthesized engine sounds per car (the Model Y's motor whine, regen and pedestrian-warning hum too)
   - `ambience.js` — rain, thunder, wet-road hiss, traffic passing on its own side, wall scrape (⚙️ A/V: Weather and traffic volume)
