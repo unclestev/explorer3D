@@ -331,7 +331,13 @@ function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new TH
     for(let i=0;i<I.count;i+=3){ let x=0,y=0,z=0; for(let k=0;k<3;k++){ v.fromBufferAttribute(P,I.getX(i+k)).applyMatrix4(M); x+=v.x; y+=v.y; z+=v.z; } x/=3; y/=3; z/=3;
       ((Math.abs(x)>.70&&z<-1.95&&y<1.29&&y>.7)?(z<-2.2?c2:b):a).push(I.getX(i),I.getX(i+1),I.getX(i+2)); }
     if(!b.length&&!c2.length) return; const lens=m.material.clone(); lens.name='TailLens'; lens.color.setRGB(.41,.065,.05); if(lens.emissive) lens.emissive.setRGB(0,0,0);   /* the photo's bright lamp red */ lens.transparent=false; lens.opacity=1; if('metalness' in lens){ lens.metalness=0; lens.roughness=.25; }
-    const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b,c2)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); geo.addGroup(a.length+b.length,c2.length,2); const back=lens.clone(); back.name='TailLensBack'; lens.name='TailSide'; lens.color.setRGB(.41,.065,.05);   /* the part round the side: a lighter red, lit by the brakes like the back (jjcodesnow 2026-12-29) */ m.material=[m.material,lens,back]; md.fpFx=Object.assign(md.fpFx||{},{lens:back,side:lens}); done++; });
+    const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b,c2)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); geo.addGroup(a.length+b.length,c2.length,2); const back=lens.clone(); back.name='TailLensBack'; lens.name='TailSide'; lens.color.setRGB(.41,.065,.05);   /* the part round the side: a lighter red, lit by the brakes like the back (jjcodesnow 2026-12-29) */ /* the lit C of the brake light (his photo: a yellow-orange band round the clear part, red at its edges): a flat picture laid over the lamp's own x/y, the same for both lamps (u from |x|) */
+    { const uv=new Float32Array(P.count*2); for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); uv[2*i]=(Math.abs(v.x)-.66)/.21; uv[2*i+1]=(v.y-.93)/.30; } geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); }
+    const cv=document.createElement('canvas'); cv.width=cv.height=256; const cx=cv.getContext('2d'); cx.fillStyle='#000'; cx.fillRect(0,0,256,256); cx.lineCap='round'; cx.lineJoin='round';
+    const band=(w,col,bl)=>{ cx.filter='blur('+bl+'px)'; cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); cx.moveTo(67,34); cx.lineTo(189,34); cx.lineTo(189,222); cx.lineTo(70,222); cx.stroke(); };
+    band(50,'#c4160c',4); band(38,'#ff6a0c',3); band(26,'#ffd21c',2); cx.filter='none';
+    const bandTex=new THREE.CanvasTexture(cv);
+    m.material=[m.material,lens,back]; md.fpFx=Object.assign(md.fpFx||{},{lens:back,side:lens,band:bandTex}); done++; });
   if(done) dirty=true; }
 /* the clear inner part of the tail lamp, with the lamp's inside to be seen in it (his photo: "see the inside of the white"): silver reflector rings round a white bulb, a ribbed lens, a thin red edge */
 function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let tex=null;
@@ -373,7 +379,7 @@ function emTex(){ const mk=(lo,up)=>{ const c=document.createElement('canvas'); 
 function lampFx(md,night){ const fx=md.fpFx; if(!fx) return false; const rev=!!(window.REVLIGHTS&&REVLIGHTS.on), sg=window.SIG||{}, br=typeof S==='object'&&mode==='car'&&(S.gas||0)<-.05&&(S.v||0)>1&&!(window.IGN&&(IGN.state==='off'||IGN.state==='stop')), key=[rev,!!sg.left,!!sg.right,br,night].join();
   if(key===fx.key) return false; fx.key=key; const pick=(up)=>rev&&up?'both':rev?'lo':up?'up':'none';
   for(const [mt,up] of [[fx.L,!!sg.left],[fx.R,!!sg.right]]){ const name=pick(up); mt.emissiveMap=fx.tex[name]; mt.emissiveIntensity=name==='none'?0:1.7; mt.needsUpdate=true; }
-  if(fx.lens){ if(br) fx.lens.emissive.setRGB(.45,.02,.015); else fx.lens.emissive.setRGB(night?.12:0,0,0); fx.lens.emissiveIntensity=br?1.3:1; }
+  if(fx.lens){ fx.lens.emissiveMap=br?fx.band:null; if(br) fx.lens.emissive.setRGB(1,1,1); else fx.lens.emissive.setRGB(night?.12:0,0,0); fx.lens.emissiveIntensity=br?1.6:1; fx.lens.needsUpdate=true; }   /* braking lights the C band in the picture, not the whole lens */
   if(fx.side){ fx.side.emissive.setRGB(night?.08:0,0,0); fx.side.emissiveIntensity=1; }   /* the side never lights with the brakes: only the back does (jjcodesnow 2026-12-29) */
   return true; }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */

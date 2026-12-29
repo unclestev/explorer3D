@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light redrawn from his photo (fordparts.js `tailLens`, `lampFx`): braking lights a C-shaped band (yellow core, orange, red edge) round the clear part of the lamp, instead of the whole back lens; the band is a flat picture laid over the lamp's own x/y (same for both lamps). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: only the back of the lamp lights up when braking; the side stays the same red (his ask; fordparts.js `lampFx`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp red matched to his photo (about 132/26/20 on screen; fordparts.js `tailLens`, `lampFx`): the lamp is that red with the lights off and a brighter red when braking. Test renders only. Local only until "push".
