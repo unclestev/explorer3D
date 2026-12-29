@@ -110,7 +110,7 @@ function seats(mat,o){ o=o||{}; const g=new THREE.Group(); g.name='FordSeats';
 function panel(front,mat){ const g=new THREE.Group(), Y=new THREE.Group(); g.add(Y); Y.position.x=.845; Y.rotation.y=-Math.PI/2; Y.scale.x=1;   /* local x -> along the car, local z -> into the cabin */
   const z0=y=>front?-.055:lerp(-.70,-1.135,ss(.50,1.02,y)), z1=y=>front?lerp(.93,.99,ss(.4,1.1,y)):-.15, U=(u,y)=>[lerp(z0(y),z1(y),u),y], run=(a,b,f)=>Array.from({length:9},(_,i)=>{ const u=lerp(a,b,i/8); return U(u,f(u)); });
   const lay=(pts,r,d,bev,m,w,hole)=>{ const o=add(Y,slab(pts,r,d,bev,hole),mat(m),'Door'); o.position.z=w; return o; };
-  const crest=u=>1.003+.092*ss(.02,.50,u), l1=u=>.925+.022*u, l2=u=>.838+.014*u, side=[U(0,.50),U(0,.62),U(0,.80),U(0,.95)];
+  const crest=u=>1.003+.092*ss(.02,front?.44:.50,u), l1=u=>.925+.022*u, l2=u=>.838+.014*u, side=[U(0,.50),U(0,.62),U(0,.80),U(0,.95)];
   lay([U(0,.44),U(1,.44),U(1,.80),U(1,1.165),U(0,1.165),...side.slice().reverse()],.02,.028,.008,'hard',0);
   lay([...run(.004,.992,crest),U(.992,1.168),U(.004,1.168)],.012,.044,.018,'soft',.022);                                       // the shoulder over the swoosh
   lay([...run(.012,.905,l1),...run(.905,.012,u=>crest(u)-.002)],.010,.026,.010,'soft',.022);                                     // the pad under it, down to the stitched line
@@ -121,8 +121,10 @@ function panel(front,mat){ const g=new THREE.Group(), Y=new THREE.Group(); g.add
   const top=(a,b,w0,w1,m,h)=>{ const p=U((a+b)/2,.9), len=(b-a)*(z1(.9)-z0(.9)); at(add(Y,new THREE.BoxGeometry(len,h||.003,w1-w0),mat(m)),p[0],.9068,(w0+w1)/2); }; top(.645,.755,.042,.092,'dark'); top(.845,.955,.040,.092,'dark'); top(.775,.825,.052,.084,'gloss',.008); top(.790,.812,.060,.078,'satin',.013);
   lay([U(.615,.806),U(.90,.822),U(.985,.868),U(.985,.876),U(.80,.872),U(.615,.858)],.005,.012,.004,'satin',.096);
   /* the handle, traced from the owner's photo (2026-12-28: "make the door handle like the picture"): h(x, y) = a point of that picture. A silver frame, broad behind and thin in front,
-     round it a dark edge; in it one bent silver lever round a black cup, and a black pad in front. All of one size on every door */
-  const fz=z1(1.05)-.048, h=(x,y)=>[fz+(x-1005)/845*.255,.992+(440-y)/290*.0875], P=l=>l.map(q=>h(...q));
+     round it a dark edge; in it one bent silver lever round a black cup, and a black pad in front. All of one size on every door; in front it sits further back, clear of the steering wheel
+     (owner 2026-12-28: "move it a little bit more back so I can open it"). `g.userData.grip` = where a finger takes it */
+  const fz=z1(1.05)-(front?.25:.048), h=(x,y)=>[fz+(x-1005)/845*.255,.992+(440-y)/290*.0875], P=l=>l.map(q=>h(...q));
+  g.userData.grip=[fz-.1275,1.037];
   lay(P([[140,458],[140,162],[1025,126],[1025,420]]),[.010,.018,.040,.040],.036,.006,'hard',.020);
   lay(P([[160,440],[160,180],[1005,146],[1005,402]]),[.004,.014,.036,.036],.014,.0035,'satin',.053,{p:P([[262,420],[262,204],[972,180],[972,374]]),r:[.007,.007,.028,.028]});
   lay(P([[250,430],[250,196],[985,170],[985,388]]),[.006,.006,.028,.028],.004,0,'dark',.054);
