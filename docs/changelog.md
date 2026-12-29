@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — signs.js shows a short message after each map-data load: how many traffic lights and stop signs came back, or that the map server did not answer. He still sees no lights and I can't reach the server, so this tells us which. Local only until "push".
+
 - 2026-12-29 — Traffic lights, stop signs and crossings wait no more behind the game's other map-server questions: `ovFetch(q,first)` (game.js) is now a real line, and signs.js asks for its nodes first. He still saw no lights on his PC after the data-load fix; this is the next likely cause (queue of up to 17 modules, 40 s per mirror). Not confirmed on his PC. Local only until "push".
 
 - 2026-12-29 — Opening the trunk no longer makes a sound (the three clicks are gone; closing keeps the chime), and the lid takes 3.3 s both up and down (was 2.2), the same speed as the slow close in his test video (threerow.js `TRUNK_TIME`). Local only until "push".
