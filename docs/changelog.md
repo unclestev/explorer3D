@@ -4,6 +4,10 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the top outer corner of the C is cut flat (bevelled) like his photo, not rounded (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the top outer corner of the C is a flat diagonal cut, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: the outer corners of the C are tighter, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the lower bar narrows to a point along the slanted corner of the clear part, as in his photo (fordparts.js `brakeC`; the earlier slanted cut had been lost in a later edit). Test renders only. Local only until "push".
