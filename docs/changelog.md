@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: the side part is one deep dark red all over, the dark red of the ribbed area in his photo (109/21/31), no lighter band or bright tip (fordparts.js `tailLens`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the side part (the area he traced on his photo) takes the photo's colours: a lighter red on the upper band, a deep dark red through the middle, a bright red at the outer tip, measured from the photo (fordparts.js `tailLens`, a colour ramp by height and by outward distance). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the C's side bar a tiny bit wider again (squeeze 14% -> 9%) (fordparts.js `brakeC`). Test renders only. Local only until "push".
