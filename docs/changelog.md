@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: the part of the lens that stuck out round the side of the car (beyond the lit C) is cut off. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the clear coat is softer (no hard white glints round the top and side). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the line between the dark side and the red back is now cut per pixel by position (clean edge, no ragged triangles). Test renders only. Local only until "push".
