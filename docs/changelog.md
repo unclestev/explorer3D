@@ -4,6 +4,54 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the outer corners of the C are tighter, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the lower bar narrows to a point along the slanted corner of the clear part, as in his photo (fordparts.js `brakeC`; the earlier slanted cut had been lost in a later edit). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light compared with his photo from the same side: band moved close to the clear part, crisp layered edges instead of soft glow, sharper outer corners (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light ends as in his photo: the top bar ends in a rounded orange tip at the lamp's far edge, the lower bar is cut slanted along the corner of the clear part (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: more of the photo's detail (dark outer rim, thin bright red line, orange, yellow along the side turning orange towards the far end of the top bar; fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light is now its own clean ribbon laid just outside the lamp's back (fordparts.js `brakeC`, one for each lamp, shown only while braking), drawn in his photo's proportions, instead of a picture on the rough lamp triangles; the lamp's idle red is unchanged. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light C band redrawn in the photo's own proportions (fordparts.js `tailLens`: a transform maps the photo's pixels onto the lamp so the clear part lines up; rounded outer corners, red edge, orange, yellow core, less glare). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light redrawn from his photo (fordparts.js `tailLens`, `lampFx`): braking lights a C-shaped band (yellow core, orange, red edge) round the clear part of the lamp, instead of the whole back lens; the band is a flat picture laid over the lamp's own x/y (same for both lamps). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: only the back of the lamp lights up when braking; the side stays the same red (his ask; fordparts.js `lampFx`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp red matched to his photo (about 132/26/20 on screen; fordparts.js `tailLens`, `lampFx`): the lamp is that red with the lights off and a brighter red when braking. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: removed the stray red patch above the lamp (fordparts.js `tailLens` cut at y<1.29). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the part round the side is a lighter red again and lights up bright with the brakes, like the back (his ask; fordparts.js `tailLens` side material, `lampFx`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the red on the back now reaches the top of the lamp (no black gap) and has a cleaner edge (fordparts.js `tailLens` cut at y<1.36, z<-2.2). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: only the red on the back of the lamp is red and brightens when braking; the part round the side stays body-black (his ask; fordparts.js `tailLens` now has three groups, glass / side / back). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamps work (his ask): the lower clear chamber lights white in reverse (`REVLIGHTS.on`), the upper chamber amber with the turn signal on that side only (`SIG.left` / `SIG.right`, the lamp mesh is split into a left and a right material), and the red lens brightens when braking (gas pedal against a car moving forward, as delorean.js reads it) and glows a little at night (fordparts.js `lampFx`, `emTex`). Checked in test renders of each state; not in the real game. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp's clear part drawn in the crop's own coordinates (frame x 20..410, y 15..765 of a 500 x 800 crop of his photo), so the socket ring, middle bar, side bars and the frame along the slanted corner sit where they do in the photo (mirrored: his photo is the right lamp, the game's is the left). fordparts.js `tailInner`. Side-by-side checked in a render; not tried in the real game. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp's clear part refined after a side-by-side with his photo: thinner silver frame and bars, lighter grey chambers, bigger glint at the slanted corner, no dark band across the top (fordparts.js `tailInner`). Drawn by hand, not his photo copied. Test render only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp's clear part: the round bulb is gone (his ask), the lower chamber has the reflector's facet lines fanning up from the bottom like his photo, the socket is cleaner (fordparts.js `tailInner`). Test render only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp's clear part redrawn again from an enlarged crop of his photo: dark smoky inside, thin silver frame, silver bar across the middle, rounded-square socket, round bulb, bright glint at the corner (fordparts.js `tailInner`). Drawn by hand, not his photo pasted in. Test render only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp's clear part redrawn after a close crop of his photo: silver frame, a bar across the middle, dark socket in the upper chamber, round bulb in the lower (fordparts.js `tailInner`). Picture on the lens, not real depth. Test render only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp's clear inner part shows the lamp's inside (his ask): a painted ribbed lens over silver reflector rings and a white bulb, fitted to that block's own extent (fordparts.js `tailInner`). A picture on the lens, not real depth: the body behind the lens is solid. Test render only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp colours like his photo: deeper lamp red on the whole lens, and the inner part clear grey-white (it is the file's `Taillight` piece, which the brake glow still uses). Test render only. Local only until "push".
+
+- 2026-12-29 — Explorer ST lamps closer to his photos: the tail lamp's red lens now covers the whole housing round the corner (cut by position, not ragged), and the headlamp cover is clear glass over the silver lamp (fordparts.js `tailLens`, `wheels`). Still not matched: the tail lamp's clear inner section, the grille bars. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST toward his three photos of the plain Explorer (fordparts.js `wheels`, `tailLens`): silver rims, dark brake calipers, no maker's oval on the hub cap, neutral black paint (was navy), red tail-lamp lenses (the lamp housings are triangles of the file's tinted-glass mesh, so the low back-corner ones get a red material of their own). Left out on purpose: the Ford oval on the grille and the rear name lettering (no brand marks). Not done yet: grille bars, headlamp bezel, the tail lamp's clear inner section. Test renders only. Local only until "push".
+
 - 2026-12-29 — Traffic lights, stop signs and crossings wait no more behind the game's other map-server questions: `ovFetch(q,first)` (game.js) is now a real line, and signs.js asks for its nodes first. He still saw no lights on his PC after the data-load fix; this is the next likely cause (queue of up to 17 modules, 40 s per mirror). Not confirmed on his PC. Local only until "push".
 
 - 2026-12-29 — Opening the trunk no longer makes a sound (the three clicks are gone; closing keeps the chime), and the lid takes 3.3 s both up and down (was 2.2), the same speed as the slow close in his test video (threerow.js `TRUNK_TIME`). Local only until "push".
