@@ -83,13 +83,16 @@ function onScreen(b){ const R=getRig(); if(!R||!R[b]) return null; const v=mid(R
 let lastTap=0, down=null;   /* a finger's tap can arrive as a pointer-up only (the thumb stick holds the pointer), so both are taken, once */
 /* where the outside handle of each door is, in the car file's metres (x to the left, y up, z forward): at the door's back edge, just under the window */
 const HANDLE={fl:[.99,1.17,.12],fr:[-.99,1.17,.12],rl:[.99,1.17,-1.02],rr:[-.99,1.17,-1.02]};
-function handleOn(k){ const R=getRig(); if(!R||!R[k]||!HANDLE[k]) return null; const g=R.md.g, h=HANDLE[k], v=new THREE.Vector3(h[0],h[1],h[2]); g.updateWorldMatrix(true,false); g.localToWorld(v); v.project(camera);
-  if(Math.abs(v.z)>1) return null; const x=(v.x+1)/2*innerWidth, y=(1-v.y)/2*innerHeight, e=new THREE.Vector3(h[0],h[1],h[2]+.08); g.localToWorld(e); e.project(camera);
+/* and the middle of each door's panel, so a tap anywhere on the door works, not only on the handle (jjcodesnow 2026-12-29: "when I tap the door make it open") */
+const PANEL={fl:[.99,.85,.45],fr:[-.99,.85,.45],rl:[.99,.85,-.60],rr:[-.99,.85,-.60]};
+function handleOn(k,body){ const R=getRig(); if(!R||!R[k]||!HANDLE[k]) return null; const g=R.md.g, h=(body?PANEL:HANDLE)[k], v=new THREE.Vector3(h[0],h[1],h[2]); g.updateWorldMatrix(true,false); g.localToWorld(v); v.project(camera);
+  if(Math.abs(v.z)>1) return null; const x=(v.x+1)/2*innerWidth, y=(1-v.y)/2*innerHeight, e=new THREE.Vector3(h[0],h[1],h[2]+(body?.35:.08)); g.localToWorld(e); e.project(camera);
   return [x,y,Math.hypot((e.x+1)/2*innerWidth-x,(1-e.y)/2*innerHeight-y)]; }   /* 8 cm along the door: how big a handle is on the screen from here */
 function tap(e){ if(!e.target||!(e.target.tagName==='CANVAS'||e.target.id==='map'||e.target.closest&&e.target.closest('#map'))||!target()) return; if(mode==='car'&&window.COCKPIT&&COCKPIT.on) return; if(e.timeStamp-lastTap<400) return;
   const open=(at.trunk||0)>.05||!!want.trunk; let best=null, d=1, door=null;
   if(target()==='trunk') for(const b of open?['close','lock']:['out']){ const p=onScreen(b); if(!p) continue; const q=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(44,p[2]*1.5); if(q<d){ d=q; best=b; } }
   if(sides()) for(const k of ['fl','fr','rl','rr']){ const p=handleOn(k); if(!p) continue; const q=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(40,p[2]*1.2); if(q<d){ d=q; best=null; door=k; } }   /* tap a door handle: that door opens (or shuts) */
+  if(sides()&&!door) for(const k of ['fl','fr','rl','rr']){ const p=handleOn(k,true); if(!p) continue; const q=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(50,p[2]*1.4); if(q<d){ d=q; best=null; door=k; } }   /* the door's panel */
   if(door){ lastTap=e.timeStamp; if(locked&&!want[door]) unlock(); flip(door,'out'); return; }
   if(!best) return; lastTap=e.timeStamp; if(best==='lock') lock(); else flip('trunk',best); }
 onReady(()=>{ const b=el(); if(b) b.onclick=()=>{ press(); b.blur(); }; const l=document.getElementById('lockBtn'); if(l) l.onclick=()=>{ locked?unlock():lock(); l.blur(); }; FRAME_HOOKS.push(frame); addEventListener('click',e=>safe('suv tap',()=>tap(e)),true); addEventListener('pointerdown',e=>{ down={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp}; },true); addEventListener('pointerup',e=>safe('suv tap',()=>{ if(e.pointerType==='touch'&&down&&down.id===e.pointerId&&e.timeStamp-down.t<500&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<12) tap(e); }),true); });

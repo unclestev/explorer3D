@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — A tap anywhere on a side door's panel opens it, not only on the handle (threerow.js `PANEL`; the handle still wins when you hit it). Headless test with the Explorer ST: front and rear left doors opened from a tap mid-panel. Not tried in the real game or on a phone. Local only until "push".
+
 - 2026-12-29 — Tap a door handle on the car and that door opens (tap again, it shuts): `HANDLE` points on the outside of each door of the Fords with doors (threerow.js `tap`), found from the Explorer ST render. Worked in a headless test with the real model; not tried on a phone or in the real game, and other Fords' handles are the same guess. Local only until "push".
 
 - 2026-12-29 — Tapping the car's own lock and trunk-close buttons: a tap now also counts when it lands on the map frame (not only the canvas), and a finger tap is taken from pointer-up, since the thumb stick holds the pointer and could swallow the click (threerow.js `tap`). Lock still locks and shuts the trunk; the close key shuts it. Phone fix not tried on a phone. Local only until "push".
