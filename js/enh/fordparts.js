@@ -32,11 +32,11 @@ let TX=null; function tex(){ if(TX) return TX; const mk=(n,f)=>{ const c=documen
   const mesh=mk(32,(x,n)=>{ x.fillStyle='#8a8a8a'; x.fillRect(0,0,n,n); x.fillStyle='#050505'; for(const [a,b] of [[8,8],[24,24]]){ x.beginPath(); x.arc(a,b,5.5,0,7); x.fill(); } });
   return TX={grain,pile,mesh}; }
 const LOOK={leather:{color:0x131315,roughness:.52,bump:['grain',9,.0011]},soft:{color:0x121214,roughness:.66,bump:['grain',9,.0007]},hard:{color:0x0f0f11,roughness:.78,bump:['grain',14,.0004]},carpet:{color:0x141415,roughness:1,bump:['pile',7,.003]},
-  satin:{color:0xb3b7bc,roughness:.34,metalness:.8},chrome:{color:0xd5d9de,roughness:.14,metalness:1},dark:{color:0x070708,roughness:.8},gloss:{color:0x08080a,roughness:.16},liner:{color:0x77746f,roughness:.95,bump:['pile',10,.001]},
+  satin:{color:0x8b8e92,roughness:.4,metalness:.35},chrome:{color:0xd5d9de,roughness:.14,metalness:1},dark:{color:0x070708,roughness:.8},gloss:{color:0x08080a,roughness:.16},liner:{color:0x77746f,roughness:.95,bump:['pile',10,.001]},
   thread:{color:0x8b8d92,roughness:.85},red:{color:0xb3151a,roughness:.45},rubber:{color:0x0b0b0c,roughness:.85},grille:{color:0x4a4a4d,roughness:.7,map:['mesh',60]},screen:{color:0x030304,roughness:.1}};
 /* the outside car's own: lit and mirrored like the rest of it */
 function carMat(md){ const M={}; let env=null, k=1; md.g.traverse(o=>{ if(!env&&o.isMesh&&o.material.envMap){ env=o.material.envMap; k=o.material.envMapIntensity; } });
-  return n=>{ if(M[n]) return M[n]; const L=LOOK[n], T=tex(), o={color:L.color,roughness:L.roughness,metalness:L.metalness||0,side:THREE.DoubleSide,name:'Fp_'+n}; if(env){ o.envMap=env; o.envMapIntensity=k; } if(L.bump){ const t=T[L.bump[0]]; o.bumpMap=t; o.bumpScale=L.bump[2]; } if(L.map) o.map=T[L.map[0]];
+  return n=>{ if(M[n]) return M[n]; const L=LOOK[n], T=tex(), o={color:L.color,roughness:L.roughness,metalness:L.metalness||0,side:THREE.DoubleSide,name:'Fp_'+n}; if(env){ o.envMap=env; o.envMapIntensity=k; } if(L.bump){ const t=T[L.bump[0]]; o.bumpMap=t; o.bumpScale=L.bump[2]; } if(L.map){ o.map=T[L.map[0]].clone(); o.map.needsUpdate=true; o.map.repeat.set(L.map[1]/4,L.map[1]/4); }   /* fine holes, not coins */
     const m=M[n]=new THREE.MeshStandardMaterial(o); if(md.mats){ if(md.mats.add) md.mats.add(m); else if(md.mats.push) md.mats.push(m); } return m; }; }
 function add(g,geo,m,name){ if(!geo.attributes.uv||geo.userData.flat!==true) box3(geo); const o=new THREE.Mesh(geo,m); o.userData.added=true; if(name) o.name=name; g.add(o); return o; }
 /* the grain at one real size on every piece: 11 cm a tile, seen from the side it faces */
@@ -62,8 +62,8 @@ function pad(o){ const nx=o.nx||56, ny=o.ny||64, rho=o.rho==null?.07:o.rho, wide
   let th=null; if(T.length){ th=new THREE.BufferGeometry(); th.setAttribute('position',new THREE.Float32BufferAttribute(T,3)); th.computeVertexNormals(); }
   return {g,th}; }
 const mir=p=>p.concat(p.slice().reverse().map(([u,v])=>[-u,v]));
-/* a flat shape with rounded corners, given thickness: pts [a, b], r corner radius, d depth, b bevel */
-function slab(pts,r,d,bev,hole){ const mk=(P,R,S)=>{ const n=P.length; for(let i=0;i<n;i++){ const a=P[(i+n-1)%n], b=P[i], c=P[(i+1)%n], la=Math.hypot(a[0]-b[0],a[1]-b[1]), lc=Math.hypot(c[0]-b[0],c[1]-b[1]), q=Math.min(R,la*.45,lc*.45), s=[b[0]+(a[0]-b[0])/la*q,b[1]+(a[1]-b[1])/la*q], e=[b[0]+(c[0]-b[0])/lc*q,b[1]+(c[1]-b[1])/lc*q]; i?S.lineTo(...s):S.moveTo(...s); S.quadraticCurveTo(b[0],b[1],e[0],e[1]); } S.closePath(); return S; };
+/* a flat shape with rounded corners, given thickness: pts [a, b], r corner radius (or one for each corner), d depth, b bevel */
+function slab(pts,r,d,bev,hole){ const mk=(P,R,S)=>{ const n=P.length; for(let i=0;i<n;i++){ const a=P[(i+n-1)%n], b=P[i], c=P[(i+1)%n], la=Math.hypot(a[0]-b[0],a[1]-b[1]), lc=Math.hypot(c[0]-b[0],c[1]-b[1]), q=Math.min(Array.isArray(R)?R[i]:R,la*.45,lc*.45), s=[b[0]+(a[0]-b[0])/la*q,b[1]+(a[1]-b[1])/la*q], e=[b[0]+(c[0]-b[0])/lc*q,b[1]+(c[1]-b[1])/lc*q]; i?S.lineTo(...s):S.moveTo(...s); S.quadraticCurveTo(b[0],b[1],e[0],e[1]); } S.closePath(); return S; };
   const s=mk(pts,r,new THREE.Shape()); if(hole) s.holes.push(mk(hole.p,hole.r,new THREE.Path())); const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(.0005,d-bev),bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelOffset:-bev,bevelSegments:3,curveSegments:4}); return g; }
 
 /* ---------- seats ---------- */
@@ -110,7 +110,7 @@ function seats(mat,o){ o=o||{}; const g=new THREE.Group(); g.name='FordSeats';
 function panel(front,mat){ const g=new THREE.Group(), Y=new THREE.Group(); g.add(Y); Y.position.x=.845; Y.rotation.y=-Math.PI/2; Y.scale.x=1;   /* local x -> along the car, local z -> into the cabin */
   const z0=y=>front?-.055:lerp(-.70,-1.135,ss(.50,1.02,y)), z1=y=>front?lerp(.93,.99,ss(.4,1.1,y)):-.15, U=(u,y)=>[lerp(z0(y),z1(y),u),y], run=(a,b,f)=>Array.from({length:9},(_,i)=>{ const u=lerp(a,b,i/8); return U(u,f(u)); });
   const lay=(pts,r,d,bev,m,w,hole)=>{ const o=add(Y,slab(pts,r,d,bev,hole),mat(m),'Door'); o.position.z=w; return o; };
-  const crest=u=>1.005+.062*ss(.10,.50,u), l1=u=>.925+.022*u, l2=u=>.838+.014*u, side=[U(0,.50),U(0,.62),U(0,.80),U(0,.95)];
+  const crest=u=>1.003+.092*ss(.02,.50,u), l1=u=>.925+.022*u, l2=u=>.838+.014*u, side=[U(0,.50),U(0,.62),U(0,.80),U(0,.95)];
   lay([U(0,.44),U(1,.44),U(1,.80),U(1,1.165),U(0,1.165),...side.slice().reverse()],.02,.028,.008,'hard',0);
   lay([...run(.004,.992,crest),U(.992,1.168),U(.004,1.168)],.012,.044,.018,'soft',.022);                                       // the shoulder over the swoosh
   lay([...run(.012,.905,l1),...run(.905,.012,u=>crest(u)-.002)],.010,.026,.010,'soft',.022);                                     // the pad under it, down to the stitched line
@@ -120,9 +120,14 @@ function panel(front,mat){ const g=new THREE.Group(), Y=new THREE.Group(); g.add
   const pod=[U(.615,.842),U(.985,.852),U(.985,.905),U(.615,.905)]; lay(pod,.008,.080,.006,'hard',.022);
   const top=(a,b,w0,w1,m,h)=>{ const p=U((a+b)/2,.9), len=(b-a)*(z1(.9)-z0(.9)); at(add(Y,new THREE.BoxGeometry(len,h||.003,w1-w0),mat(m)),p[0],.9068,(w0+w1)/2); }; top(.645,.755,.042,.092,'dark'); top(.845,.955,.040,.092,'dark'); top(.775,.825,.052,.084,'gloss',.008); top(.790,.812,.060,.078,'satin',.013);
   lay([U(.615,.806),U(.90,.822),U(.985,.868),U(.985,.876),U(.80,.872),U(.615,.858)],.005,.012,.004,'satin',.096);
-  /* the handle: satin frame, lever, dark cup */
-  const hy=1.030, hh=.082, H=(a,b,c,d)=>[U(a,b),U(c,b),U(c,d),U(a,d)]; lay(H(.665,hy,.965,hy+hh),.026,.014,.005,'satin',.052,{p:H(.695,hy+.013,.948,hy+hh-.013),r:.018}); lay(H(.69,hy+.008,.955,hy+hh-.008),.02,.004,0,'dark',.050); lay(H(.835,hy+.014,.946,hy+hh-.014),.016,.010,.004,'hard',.051);
-  lay([U(.705,hy+hh-.024),U(.800,hy+hh-.022),U(.775,hy+.020),U(.715,hy+.018),U(.715,hy+.028),U(.765,hy+.032),U(.782,hy+hh-.036),U(.705,hy+hh-.036)],.006,.012,.004,'satin',.058); lay([U(.782,hy+.018),U(.835,hy+hh-.016),U(.812,hy+hh-.016),U(.760,hy+.018)],.008,.012,.004,'satin',.058);
+  /* the handle, traced from the owner's photo (2026-12-28: "make the door handle like the picture"): h(x, y) = a point of that picture. A silver frame, broad behind and thin in front,
+     round it a dark edge; in it one bent silver lever round a black cup, and a black pad in front. All of one size on every door */
+  const fz=z1(1.05)-.048, h=(x,y)=>[fz+(x-1005)/845*.255,.992+(440-y)/290*.0875], P=l=>l.map(q=>h(...q));
+  lay(P([[140,458],[140,162],[1025,126],[1025,420]]),[.010,.018,.040,.040],.036,.006,'hard',.020);
+  lay(P([[160,440],[160,180],[1005,146],[1005,402]]),[.004,.014,.036,.036],.014,.0035,'satin',.053,{p:P([[262,420],[262,204],[972,180],[972,374]]),r:[.007,.007,.028,.028]});
+  lay(P([[250,430],[250,196],[985,170],[985,388]]),[.006,.006,.028,.028],.004,0,'dark',.054);
+  lay(P([[532,404],[640,328],[676,196],[964,186],[964,369]]),[.003,.012,.003,.026,.026],.0095,.0025,'hard',.056);
+  lay(P([[270,226],[664,208],[652,278],[622,328],[522,392],[270,405],[268,374],[366,366],[392,377],[474,374],[516,346],[552,230],[424,238],[392,250],[268,254]]),[.004,.002,.010,.010,.004,.004,.004,.003,.003,.006,.008,.004,.003,.003,.004],.0145,.0032,'satin',.0565);
   /* the lower half: a map pocket with its lip and the speaker */
   lay([U(.30,.560),U(.62,.560),U(.80,.735),U(.62,.735),U(.44,.640),U(.30,.606)],.030,.004,0,'dark',.029); lay([U(.20,.500),U(.64,.500),U(.69,.545),U(.645,.560),U(.20,.556)],.018,.050,.012,'hard',.022);
   const sp=[U(.735,.548),U(.93,.510),U(.968,.545),U(.968,.712),U(.94,.738),U(.905,.738)]; lay(sp,.022,.012,.005,'hard',.028); const c=sp.reduce((a,p)=>[a[0]+p[0]/6,a[1]+p[1]/6],[0,0]); lay(sp.map(p=>[lerp(c[0],p[0],.90),lerp(c[1],p[1],.90)]),.020,.003,0,'grille',.0385);
