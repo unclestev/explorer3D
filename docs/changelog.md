@@ -4,6 +4,22 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Trunk chime 3 s long (was 4), same beat. Local only until "push".
+
+- 2026-12-29 — Trunk chime a tiny bit slower: repeats every 0.6 s, notes 0.13 s apart, still 4 s. Local only until "push".
+
+- 2026-12-29 — Trunk chime now 4 s long, the three notes repeating every 0.5 s (his ask). Local only until "push".
+
+- 2026-12-29 — Trunk chime keeps ringing about 8 s (his ask, "keep going"; decay 1.3 s). Local only until "push".
+
+- 2026-12-29 — Trunk chime now rings 3-4 s (his ask; decay 0.55 s). Local only until "push".
+
+- 2026-12-29 — Trunk chime rebuilt from the recording's own numbers (threerow.js `chime`): each note starts instantly and rings out together (decay 0.2 s), notes 0.11 s apart instead of 0.15 s. Checked against the video offline. Local only until "push".
+
+- 2026-12-29 — Trunk chime about 25% faster (same notes); key fob buttons now run wide across a squarer body like his photo (keyfob.js). Test render only. Local only until "push".
+
+- 2026-12-29 — Trunk closing now plays a three-note chime (A4, E5, C#5, the last one ringing out) taken from jjcodesnow's screen recording of the real one, played about 22% faster (threerow.js `chime`, plain sines, no recording shipped; the opening clicks are unchanged). Key fob redrawn after his new photo (keyfob.js): arched unlock, big round lock in a black ring, remote start with a circle arrow, trunk 2X, and a gray panic key (it was red). Chime checked offline against the video's notes and timing; fob seen in a test render only. Local only until "push".
+
 - 2026-12-29 — Trunk button panel lifted 2.6 cm so the trim no longer covers its lower edge once it is tilted toward the outside (fordparts.js v17). Seen in a test render of the Explorer ST only. Local only until "push".
 
 - 2026-12-29 — Trunk button panel faces the outside: tilted .6 rad toward whoever stands behind the open lid instead of facing down (fordparts.js v16, `tray` default lean). Seen in a test render of the Explorer ST only. Local only until "push".
