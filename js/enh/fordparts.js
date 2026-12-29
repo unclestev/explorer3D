@@ -316,13 +316,28 @@ function night(md,on){ if(!md.fpNight) return; const N=md.fpNight; if(N.on===on)
 function xltPanel(md){ md.fpXlt=true; const G=md.g.getObjectByName('Gate'), R=rootOf(md); if(!G) return; md.g.updateMatrixWorld(true); const skin=[]; G.traverse(o=>{ if(o.isMesh&&/^Gate/.test(o.name)) skin.push(o); });
   for(const n of ['BtnStrip','Btn_close','Btn_lock']){ const o=G.getObjectByName(n); if(o){ o.visible=false; o.name='Old_'+n; } }
   const t=new THREE.Group(); t.position.copy(G.position).negate(); G.add(t); tray(t,-.375,.975,skin,R,carMat(md)); dirty=true; }
+/* the ST's wheels like the photo jjcodesnow sent (2026-12-29: "make the Ford Explorer ST the same exact look as this"): silver rims, dark brake calipers, and no maker's oval on the hub */
+function wheels(md){ const R=md.g; let n=0; R.traverse(m=>{ if(m.isMesh&&m.material&&m.material.name==='Paint'&&!m.material.userData.gray){ m.material.userData.gray=1; m.material.color.setRGB(.046,.048,.054); n++; } });   /* the paint: the photo's neutral black-grey, not blue */ R.traverse(o=>{ if(!/^Wheel_/.test(o.name)) return; o.traverse(m=>{ if(!m.isMesh||!m.material||m.userData.silver) return; m.userData.silver=1;
+  const set=(c,met,rou)=>{ const x=m.material.clone(); x.color.set(c); x.map=null; if('metalness' in x){ x.metalness=met; x.roughness=rou; } m.material=x; n++; }, k=m.material.name||'';
+  if(k==='Logos_wire_155000000') set(0xc4c7cc,.3,.38);      /* the rim */
+  else if(k==='wire_155000000') set(0x2b2c2f,.2,.6);       /* the brake caliper, red on the ST */
+  else if(k==='Logos_wire_080080080'||k==='Logos_wire_115115115') set(0xb4b7bc,.3,.4);   /* the hub cap: plain, no oval */ }); }); if(n) dirty=true; }
+/* the tail lamps' red lenses: in the file the lamp housings are part of the tinted-glass mesh (body_9), so the triangles low on the back corners (below the window, behind the rear wheel) get a red lens of their own, like the photo's wrap-round lamp */
+function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let done=0;
+  g.traverse(m=>{ if(m.name!=='body_9'||!m.isMesh||!m.geometry||m.userData.lens||Array.isArray(m.material)||!m.material||m.material.name!=='Privacy') return; m.userData.lens=1;
+    const geo=m.geometry, P=geo.attributes.position, I=geo.index; if(!I) return; const M=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld), a=[], b=[];
+    for(let i=0;i<I.count;i+=3){ let x=0,y=0,z=0; for(let k=0;k<3;k++){ v.fromBufferAttribute(P,I.getX(i+k)).applyMatrix4(M); x+=v.x; y+=v.y; z+=v.z; } x/=3; y/=3; z/=3;
+      ((y<1.13&&z<-1.95&&y>.7)?b:a).push(I.getX(i),I.getX(i+1),I.getX(i+2)); }
+    if(!b.length) return; const lens=m.material.clone(); lens.name='TailLens'; lens.color.setRGB(.42,.015,.015); lens.transparent=false; lens.opacity=1; if('metalness' in lens){ lens.metalness=0; lens.roughness=.25; }
+    const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); m.material=[m.material,lens]; done++; });
+  if(done) dirty=true; }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */
 if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='string'&&CARKEY==='explorerxlt'&&typeof MODELS!=='undefined'&&MODELS.explorerxlt&&!MODELS.explorerxlt.fpXlt){ try{ xltPanel(MODELS.explorerxlt); }catch(e){ console.warn('ford parts',e); } return true; }
   const md=typeof MODELS!=='undefined'&&typeof CARKEY==='string'&&has(CARKEY)&&MODELS[CARKEY]; if(!md||md.fpBad) return false;
-  try{ if(!md.fpBtn){ if(CARKEY==='explorer') lamps(md); button(CARKEY,md); if(!md.fpBtn) md.fpBad=true; dirty=true; return true; } if(md.fpNight) night(md,!!md.head&&md.head.emissiveIntensity>1); if(shut(md)){ dirty=true; return true; } struts(md); }catch(e){ md.fpBad=true; console.warn('ford parts',e); } return false; });
+  try{ if(!md.fpBtn){ if(CARKEY==='explorer'){ lamps(md); wheels(md); tailLens(md); } button(CARKEY,md); if(!md.fpBtn) md.fpBad=true; dirty=true; return true; } if(md.fpNight) night(md,!!md.head&&md.head.emissiveIntensity>1); if(shut(md)){ dirty=true; return true; } struts(md); }catch(e){ md.fpBad=true; console.warn('ford parts',e); } return false; });
 /* the front door's window for the seat view: a frame round it and the glass, on the left side */
 function windowOf(mat){ const g=new THREE.Group(), O=SPEC.explorer.doors.fl.filter(q=>q[1]>=1.18), X=y=>.868-(y-1.15)*.36, P=O.map(q=>[Math.min(.965,q[0]),Math.min(1.640,q[1])]), v=q=>new V3(X(q[1]),q[1],q[0]); P[0]=[.965,1.19]; P[P.length-1]=[-.085,1.19]; P[P.length-2][0]=-.085;
   add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.flatMap((q,i)=>{ const r=P[i+1]; return r?[0,.25,.5,.75].map(t=>v([lerp(q[0],r[0],t),lerp(q[1],r[1],t)])):[v(q)]; }),false,'catmullrom',.15),90,.017,8),mat('rubber'),'Frame');
   const c=[.40,1.36], I=[], Q=[X(c[1]),c[1],c[0]], n=P.length; for(const q of P) Q.push(X(q[1])+.004,q[1],q[0]); for(let i=0;i<n;i++) I.push(0,1+i,1+(i+1)%n); const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(Q,3)); q.setIndex(I); const o=add(g,q,mat('glass'),'Pane'), p=q.attributes.position, uv=[]; for(let i=0;i<p.count;i++) uv.push((p.getZ(i)+.1)/1.1,(p.getY(i)-1.19)/.46); q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); o.renderOrder=8; return g; }
-window.FORDPARTS={kit:{add,slab,at,tex},rearConsole,windowOf,SPEC,has,doors,button,open,seats,panel,lamps,night,struts,shut,xltPanel,LOOK,ms:0};
+window.FORDPARTS={kit:{add,slab,at,tex},wheels,tailLens,rearConsole,windowOf,SPEC,has,doors,button,open,seats,panel,lamps,night,struts,shut,xltPanel,LOOK,ms:0};
 })();
