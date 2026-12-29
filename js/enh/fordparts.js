@@ -331,7 +331,7 @@ function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new TH
     for(let i=0;i<I.count;i+=3){ let x=0,y=0,z=0; for(let k=0;k<3;k++){ v.fromBufferAttribute(P,I.getX(i+k)).applyMatrix4(M); x+=v.x; y+=v.y; z+=v.z; } x/=3; y/=3; z/=3;
       ((Math.abs(x)>.70&&z<-1.95&&y<1.36&&y>.7)?(z<-2.2?c2:b):a).push(I.getX(i),I.getX(i+1),I.getX(i+2)); }
     if(!b.length&&!c2.length) return; const lens=m.material.clone(); lens.name='TailLens'; lens.color.setRGB(.46,.008,.014); if(lens.emissive) lens.emissive.setRGB(.05,0,0);   /* the photo's bright lamp red */ lens.transparent=false; lens.opacity=1; if('metalness' in lens){ lens.metalness=0; lens.roughness=.25; }
-    const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b,c2)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); geo.addGroup(a.length+b.length,c2.length,2); const back=lens.clone(); back.name='TailLensBack'; lens.name='TailSide'; lens.color.setRGB(.046,.048,.054); if(lens.emissive) lens.emissive.setRGB(0,0,0);   /* the part round the side stays body-black (jjcodesnow 2026-12-29) */ m.material=[m.material,lens,back]; md.fpFx=Object.assign(md.fpFx||{},{lens:back}); done++; });
+    const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(a.concat(b,c2)),1)); geo.clearGroups(); geo.addGroup(0,a.length,0); geo.addGroup(a.length,b.length,1); geo.addGroup(a.length+b.length,c2.length,2); const back=lens.clone(); back.name='TailLensBack'; lens.name='TailSide'; lens.color.setRGB(.30,.02,.03);   /* the part round the side: a lighter red, lit by the brakes like the back (jjcodesnow 2026-12-29) */ m.material=[m.material,lens,back]; md.fpFx=Object.assign(md.fpFx||{},{lens:back,side:lens}); done++; });
   if(done) dirty=true; }
 /* the clear inner part of the tail lamp, with the lamp's inside to be seen in it (his photo: "see the inside of the white"): silver reflector rings round a white bulb, a ribbed lens, a thin red edge */
 function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let tex=null;
@@ -374,6 +374,7 @@ function lampFx(md,night){ const fx=md.fpFx; if(!fx) return false; const rev=!!(
   if(key===fx.key) return false; fx.key=key; const pick=(up)=>rev&&up?'both':rev?'lo':up?'up':'none';
   for(const [mt,up] of [[fx.L,!!sg.left],[fx.R,!!sg.right]]){ const name=pick(up); mt.emissiveMap=fx.tex[name]; mt.emissiveIntensity=name==='none'?0:1.7; mt.needsUpdate=true; }
   if(fx.lens){ if(br) fx.lens.emissive.setRGB(.95,.03,.03); else fx.lens.emissive.setRGB(night?.30:.04,0,0); fx.lens.emissiveIntensity=br?1.3:1; }
+  if(fx.side){ if(br) fx.side.emissive.setRGB(.95,.03,.03); else fx.side.emissive.setRGB(night?.18:.02,0,0); fx.side.emissiveIntensity=br?1.3:1; }
   return true; }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */
 if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='string'&&CARKEY==='explorerxlt'&&typeof MODELS!=='undefined'&&MODELS.explorerxlt&&!MODELS.explorerxlt.fpXlt){ try{ xltPanel(MODELS.explorerxlt); }catch(e){ console.warn('ford parts',e); } return true; }
