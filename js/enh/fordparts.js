@@ -336,16 +336,18 @@ function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new TH
 /* the clear inner part of the tail lamp, with the lamp's inside to be seen in it (his photo: "see the inside of the white"): silver reflector rings round a white bulb, a ribbed lens, a thin red edge */
 function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let tex=null;
   g.traverse(m=>{ if(!m.isMesh||!m.geometry||m.userData.inner||Array.isArray(m.material)||!m.material||m.material.name!=='Taillight') return; m.userData.inner=1;
-    if(!tex){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');   /* drawn from the tail lamp in his photo: a silver frame, a bar across the middle, a dark socket in the upper chamber, a round bulb in the lower one */
-      x.fillStyle='#c4c6cb'; x.fillRect(0,0,256,256);
-      x.fillStyle='#5b5c61'; x.fillRect(26,26,204,92);   /* upper chamber */
-      const sk=x.createLinearGradient(0,40,0,104); sk.addColorStop(0,'#16171a'); sk.addColorStop(1,'#3a3b40'); x.fillStyle=sk; x.fillRect(66,40,124,62);
-      x.fillStyle='rgba(210,212,218,.55)'; x.fillRect(66,40,124,5); x.fillRect(66,40,5,62);
-      x.fillStyle='#a9abb1'; x.fillRect(26,146,204,84);   /* lower chamber */
-      const bulb=x.createRadialGradient(124,190,2,128,192,40); bulb.addColorStop(0,'#ffffff'); bulb.addColorStop(.55,'#e3e4e8'); bulb.addColorStop(1,'#8c8e95'); x.fillStyle=bulb; x.beginPath(); x.arc(128,190,38,0,7); x.fill();
-      x.strokeStyle='#d9dbe0'; x.lineWidth=4; x.beginPath(); x.arc(128,190,38,0,7); x.stroke();
-      x.fillStyle='#eceef2'; x.fillRect(0,118,256,26); x.fillStyle='#8a8c93'; x.fillRect(0,118,256,4); x.fillRect(0,140,256,4);   /* the bar across the middle */
-      x.strokeStyle='#f0f2f5'; x.lineWidth=26; x.strokeRect(0,0,256,256); x.strokeStyle='#7c7e85'; x.lineWidth=3; x.strokeRect(27,27,202,202); tex=new THREE.CanvasTexture(c); }
+    if(!tex){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');   /* drawn from an enlarged crop of the tail lamp in his photo: mostly dark smoky inside, a thin silver frame, a silver bar across the middle, a rounded-square socket above it, a round bulb below it, a bright slanted glint at the lower corner */
+      x.fillStyle='#26272b'; x.fillRect(0,0,256,256);
+      const up=x.createLinearGradient(0,20,0,112); up.addColorStop(0,'#3d3e43'); up.addColorStop(1,'#1b1c1f'); x.fillStyle=up; x.fillRect(22,20,212,92);
+      x.strokeStyle='#8e9198'; x.lineWidth=7; x.beginPath(); x.moveTo(70,92); x.lineTo(70,50); x.quadraticCurveTo(70,42,78,42); x.lineTo(168,42); x.quadraticCurveTo(176,42,176,50); x.lineTo(176,92); x.stroke();   /* the socket ring */
+      x.fillStyle='#0d0e10'; x.fillRect(80,52,86,40); x.fillStyle='rgba(215,218,224,.35)'; x.fillRect(176,40,40,64);
+      const lo=x.createLinearGradient(0,136,0,236); lo.addColorStop(0,'#3a3b40'); lo.addColorStop(1,'#26272b'); x.fillStyle=lo; x.fillRect(22,136,212,100);
+      const bulb=x.createRadialGradient(104,170,4,108,174,44); bulb.addColorStop(0,'#74767d'); bulb.addColorStop(.7,'#55575d'); bulb.addColorStop(1,'#2f3035'); x.fillStyle=bulb; x.beginPath(); x.arc(108,172,42,0,7); x.fill(); x.strokeStyle='#8a8d94'; x.lineWidth=4; x.stroke();
+      x.strokeStyle='rgba(190,193,199,.30)'; x.lineWidth=2; for(let i=0;i<5;i++){ x.beginPath(); x.moveTo(40+i*14,150); x.lineTo(54+i*10,232); x.stroke(); }
+      const gl=x.createLinearGradient(150,150,230,230); gl.addColorStop(0,'rgba(255,255,255,.92)'); gl.addColorStop(1,'rgba(200,203,210,.55)'); x.fillStyle=gl; x.beginPath(); x.moveTo(236,126); x.lineTo(236,196); x.lineTo(176,246); x.lineTo(150,246); x.lineTo(194,190); x.closePath(); x.fill();   /* the bright slanted glint */
+      x.fillStyle='#cfd2d8'; x.fillRect(0,112,256,22); x.fillStyle='#8b8e95'; x.fillRect(0,112,256,3); x.fillRect(0,131,256,3);
+      x.fillStyle='#b9bcc3'; x.fillRect(14,0,10,256); x.fillRect(232,0,10,256);
+      x.strokeStyle='#d6d9de'; x.lineWidth=18; x.strokeRect(0,0,256,256); tex=new THREE.CanvasTexture(c); }
     const geo=m.geometry, P=geo.attributes.position, uv=new Float32Array(P.count*2), M=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld);
     let x0=9,x1=-9,y0=9,y1=-9; for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); x0=Math.min(x0,Math.abs(v.x)); x1=Math.max(x1,Math.abs(v.x)); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }   /* this block's own extent */
     for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); uv[2*i]=(Math.abs(v.x)-x0)/Math.max(.01,x1-x0); uv[2*i+1]=(v.y-y0)/Math.max(.01,y1-y0); }
