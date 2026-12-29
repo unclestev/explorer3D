@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: only the red on the back of the lamp is red and brightens when braking; the part round the side stays body-black (his ask; fordparts.js `tailLens` now has three groups, glass / side / back). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamps work (his ask): the lower clear chamber lights white in reverse (`REVLIGHTS.on`), the upper chamber amber with the turn signal on that side only (`SIG.left` / `SIG.right`, the lamp mesh is split into a left and a right material), and the red lens brightens when braking (gas pedal against a car moving forward, as delorean.js reads it) and glows a little at night (fordparts.js `lampFx`, `emTex`). Checked in test renders of each state; not in the real game. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp's clear part drawn in the crop's own coordinates (frame x 20..410, y 15..765 of a 500 x 800 crop of his photo), so the socket ring, middle bar, side bars and the frame along the slanted corner sit where they do in the photo (mirrored: his photo is the right lamp, the game's is the left). fordparts.js `tailInner`. Side-by-side checked in a render; not tried in the real game. Local only until "push".
