@@ -336,14 +336,19 @@ function tailLens(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new TH
 /* the clear inner part of the tail lamp, with the lamp's inside to be seen in it (his photo: "see the inside of the white"): silver reflector rings round a white bulb, a ribbed lens, a thin red edge */
 function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let tex=null;
   g.traverse(m=>{ if(!m.isMesh||!m.geometry||m.userData.inner||Array.isArray(m.material)||!m.material||m.material.name!=='Taillight') return; m.userData.inner=1;
-    if(!tex){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); const bg=x.createLinearGradient(0,0,0,256); bg.addColorStop(0,'#d9dadf'); bg.addColorStop(1,'#a9abb2'); x.fillStyle=bg; x.fillRect(0,0,256,256);
-      for(let r=100;r>14;r-=14){ x.strokeStyle=r%28?'#b9bbc2':'#f4f5f8'; x.lineWidth=4; x.beginPath(); x.arc(128,132,r,0,7); x.stroke(); }   /* the reflector's rings */
-      x.fillStyle='rgba(255,255,255,.55)'; for(let i=0;i<256;i+=16) x.fillRect(0,i,256,2);   /* the ribbed lens */
-      const bulb=x.createRadialGradient(128,132,2,128,132,24); bulb.addColorStop(0,'#ffffff'); bulb.addColorStop(.6,'#fffbe6'); bulb.addColorStop(1,'#c9c5b0'); x.fillStyle=bulb; x.beginPath(); x.arc(128,132,24,0,7); x.fill();
-      x.strokeStyle='#8e0d12'; x.lineWidth=16; x.strokeRect(0,0,256,256); tex=new THREE.CanvasTexture(c); }
+    if(!tex){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');   /* drawn from the tail lamp in his photo: a silver frame, a bar across the middle, a dark socket in the upper chamber, a round bulb in the lower one */
+      x.fillStyle='#c4c6cb'; x.fillRect(0,0,256,256);
+      x.fillStyle='#5b5c61'; x.fillRect(26,26,204,92);   /* upper chamber */
+      const sk=x.createLinearGradient(0,40,0,104); sk.addColorStop(0,'#16171a'); sk.addColorStop(1,'#3a3b40'); x.fillStyle=sk; x.fillRect(66,40,124,62);
+      x.fillStyle='rgba(210,212,218,.55)'; x.fillRect(66,40,124,5); x.fillRect(66,40,5,62);
+      x.fillStyle='#a9abb1'; x.fillRect(26,146,204,84);   /* lower chamber */
+      const bulb=x.createRadialGradient(124,190,2,128,192,40); bulb.addColorStop(0,'#ffffff'); bulb.addColorStop(.55,'#e3e4e8'); bulb.addColorStop(1,'#8c8e95'); x.fillStyle=bulb; x.beginPath(); x.arc(128,190,38,0,7); x.fill();
+      x.strokeStyle='#d9dbe0'; x.lineWidth=4; x.beginPath(); x.arc(128,190,38,0,7); x.stroke();
+      x.fillStyle='#eceef2'; x.fillRect(0,118,256,26); x.fillStyle='#8a8c93'; x.fillRect(0,118,256,4); x.fillRect(0,140,256,4);   /* the bar across the middle */
+      x.strokeStyle='#f0f2f5'; x.lineWidth=26; x.strokeRect(0,0,256,256); x.strokeStyle='#7c7e85'; x.lineWidth=3; x.strokeRect(27,27,202,202); tex=new THREE.CanvasTexture(c); }
     const geo=m.geometry, P=geo.attributes.position, uv=new Float32Array(P.count*2), M=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld);
     let x0=9,x1=-9,y0=9,y1=-9; for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); x0=Math.min(x0,Math.abs(v.x)); x1=Math.max(x1,Math.abs(v.x)); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }   /* this block's own extent */
-    for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); uv[2*i]=(Math.abs(v.x)-x0)/Math.max(.01,x1-x0); uv[2*i+1]=1-(v.y-y0)/Math.max(.01,y1-y0); }
+    for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); uv[2*i]=(Math.abs(v.x)-x0)/Math.max(.01,x1-x0); uv[2*i+1]=(v.y-y0)/Math.max(.01,y1-y0); }
     geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); const mt=m.material.clone(); mt.map=tex; mt.color.setRGB(1,1,1); if('metalness' in mt){ mt.metalness=.2; mt.roughness=.3; } m.material=mt; dirty=true; }); }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */
 if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='string'&&CARKEY==='explorerxlt'&&typeof MODELS!=='undefined'&&MODELS.explorerxlt&&!MODELS.explorerxlt.fpXlt){ try{ xltPanel(MODELS.explorerxlt); }catch(e){ console.warn('ford parts',e); } return true; }
