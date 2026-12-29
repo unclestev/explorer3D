@@ -38,6 +38,8 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `search.js` — 🔍 destination search (address or place name)
   - `autopilot.js` — AUTO: drives the active route
   - `vehicles.js` — original low-poly traffic designs (luxury SUV, full-size SUV, off-road pickup, 1970s muscle coupe), wheels that spin and steer; the nearest few traffic cars use the real Expedition / Model Y / Javelin / muscle-car models
+  - `carcut.js` — cuts a trunk lid, tailgate or door out of a one-piece car model in the browser, the first time it opens
+  - `fordparts.js` — what you see when a Ford or Lincoln opens: lid lining with its two buttons, cargo area, the Explorer ST's seats, door panels and cabin (also used in its driver view), and its lamps at night
   - `threerow.js` — the trunk and doors of the Explorer XLT (`tools/make-xlt-doors.py`) and the three-row SUV: walk up and press (button, J, or a tap on the car's own trunk button); a button in the open lid closes it. The car is an original drawn in `tools/three-row-suv.html`, written to `models/three-row-suv.glb` by `tools/make-three-row.py`
   - `teslaparts.js` — the two Teslas' opening doors (the Model X's falcon wings too), front and rear trunks, charge port and light show, worked from the phone's Tesla app
   - `sound.js`, `engine-worklet.js` — synthesized engine sounds per car (the Model Y's motor whine, regen and pedestrian-warning hum too)

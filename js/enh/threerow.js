@@ -11,11 +11,14 @@
 const {safe,onReady,onTick}=YD;
 /* the cars with these pieces, and how far the lid goes up (rad) */
 const CARS_={suv3:1.775, explorerxlt:1.5};
+/* the other Fords and Lincolns: their pieces are cut out of the file and fitted the first time something opens (js/enh/fordparts.js) */
+const ford=k=>!!window.FORDPARTS&&FORDPARTS.has(k), sides=()=>CARKEY in CARS_||ford(CARKEY)&&FORDPARTS.doors(CARKEY), up=k=>k in CARS_?CARS_[k]:ford(k)?FORDPARTS.SPEC[k].up:1.2;
+const title=k=>k==='trunk'&&ford(CARKEY)&&FORDPARTS.SPEC[CARKEY].bed?'Tailgate':NAMES[k];
 const TRUNK_TIME=2.2, DOOR_TIME=.8;
 const NAMES={trunk:'Trunk',fl:'Driver door',fr:'Front passenger door',rl:'Left middle door',rr:'Right middle door'};
 const want={}, at={}, push={out:0,close:0,lock:0};
 let rig=null, flash=0, was='', shown='';
-const here=()=>typeof CARKEY==='string'&&CARKEY in CARS_;
+const here=()=>typeof CARKEY==='string'&&(CARKEY in CARS_||ford(CARKEY));
 const el=()=>document.getElementById('suvBtn');
 
 /* where you stand in the car's own metres: r = to its right, f = toward its front (null when not on foot beside it) */
@@ -27,26 +30,28 @@ function target(){ if(!here()) return null;
   if(mode==='car') return !(window.RIDE&&RIDE.on)&&Math.abs(S.v||0)<.3?'trunk':null;
   const p=spot(); if(!p) return null;
   if(p.f<-2&&p.f>-4.8&&Math.abs(p.r)<1.6) return 'trunk';
-  const a=Math.abs(p.r); if(a<.6||a>2.7||p.f<-1.6||p.f>1.5) return null;
+  if(!sides()) return null; const a=Math.abs(p.r); if(a<.6||a>2.7||p.f<-1.6||p.f>1.5) return null;
   return (p.f>-.1?'f':'r')+(p.r<0?'l':'r'); }
 
 function click(f,late,len){ safe('suv sound',()=>{ const A=window.SOUND&&SOUND.on&&SOUND.state&&SOUND.state.ctx; if(!A||A.state!=='running') return;
   const o=A.createOscillator(), g=A.createGain(), t=A.currentTime+(late||0); o.frequency.value=f; g.gain.setValueAtTime(.06,t); g.gain.exponentialRampToValueAtTime(.0005,t+len); o.connect(g); g.connect(A.destination); o.start(t); o.stop(t+len+.02); }); }
-function flip(k,by){ if(!NAMES[k]) return false; if(was!==CARKEY) change(); want[k]=!want[k];
+function flip(k,by){ if(!NAMES[k]) return false; if(was!==CARKEY) change(); if(k!=='trunk'&&!sides()) return false;
+  if(ford(CARKEY)){ const md=typeof MODELS!=='undefined'&&MODELS[CARKEY]; if(!md){ toast('Still loading the car',1400); return false; } if(!md.fpOpen){ let ok=false; safe('ford parts',()=>{ ok=FORDPARTS.open(CARKEY,md); }); if(!ok) return false; rig=null; } }
+  want[k]=!want[k];
   if(k==='trunk'){ push[by||(want[k]?'out':'close')]=1; for(let i=0;i<3;i++) click(want[k]?880:660,i*.32,.1); } else click(want[k]?420:170,0,.08);
-  toast(NAMES[k]+(want[k]?' opening':' closing'),1400); label(); dirty=true; return want[k]; }
+  toast(title(k)+(want[k]?' opening':' closing'),1400); label(); dirty=true; return want[k]; }
 function closeAll(){ for(const k in NAMES) want[k]=false; label(); dirty=true; }
 function press(){ const k=target(); if(!k){ if(here()) toast('Stop the car, or walk up to the trunk or a door',2200); return false; } flip(k); return true; }
 
 /* ---------- the button in the bar ---------- */
 function label(){ const b=el(); if(!b) return; const k=target(), s=k?k+(want[k]?1:0):''; if(s===shown) return; shown=s;
   b.style.display=k?'':'none'; if(!k) return; b.classList.toggle('on',!!want[k]); b.textContent=k==='trunk'?'🧳':'🚪';
-  b.title=(want[k]?'Close the ':'Open the ')+NAMES[k].toLowerCase()+' (J)'; b.setAttribute('aria-label',b.title); }
+  b.title=(want[k]?'Close the ':'Open the ')+title(k).toLowerCase()+' (J)'; b.setAttribute('aria-label',b.title); }
 
 /* ---------- the pieces on their hinges ---------- */
 function getRig(){ const md=typeof MODELS!=='undefined'&&MODELS[CARKEY]; if(!md) return null; if(rig&&rig.md===md) return rig;
   const N=n=>md.g.getObjectByName(n); rig={md,gate:N('Gate'),out:N('Btn_out'),close:N('Btn_close'),lock:N('Btn_lock')}; for(const k of ['fl','fr','rl','rr']) rig[k]=N('Door_'+k); return rig; }
-function pose(R,k,t){ const e=t*t*(3-2*t); if(k==='trunk'){ if(R.gate) R.gate.rotation.x=(CARS_[was]||1.2)*e; } else if(R[k]) R[k].rotation.y=(k[1]==='l'?-1:1)*(k[0]==='r'?1.3:1.13)*e; }
+function pose(R,k,t){ const e=t*t*(3-2*t); if(k==='trunk'){ if(R.gate) R.gate.rotation.x=up(was)*e; } else if(R[k]) R[k].rotation.y=(k[1]==='l'?-1:1)*(k[0]==='r'?1.3:1.13)*e; }
 /* another car picked: the one you leave is shut, the new one starts shut */
 function change(){ if(rig&&was) for(const k in NAMES) pose(rig,k,0); for(const k in NAMES){ want[k]=false; at[k]=0; } rig=null; was=CARKEY; shown=''; }
 function frame(dt){ if(was!==CARKEY) change(); if(!here()) return false; const R=getRig(); if(!R) return false; let moved=false;
