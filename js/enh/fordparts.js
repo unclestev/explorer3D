@@ -227,7 +227,12 @@ function tray(g,x,y,skins,R,mat,lean){ R.updateMatrixWorld(true); const inv=R.ma
   for(const [n,k,a,b] of [['Btn_close','close',-w/2+.004,.0055],['Btn_lock','lock',.0075,w/2-.004]]){ const o=new THREE.Group(); o.name=n; const l=n==='Btn_close', P=[[a,-h/2+.004],[b,-h/2+.004],[b,h/2-.004],[a,h/2-.004]].map(q=>[q[0]+cx,q[1]+cy]); at(add(o,slab(P,l?[.013,.002,.002,.013]:[.002,.013,.013,.002],.010,.0025),mat('button')),0,0,.006); const q=pic(.042,.037,keyPic(k),{transparent:true}); q.position.set(cx+(a+b)/2,cy,.0165); o.add(q); p.add(o); }
   const s=pic(.0024,.020,null,{color:0xf2f7fb}); s.position.set(cx+.0065,cy,.0160); p.add(s); return p; }
 function lidKeys(g,S,L,mat){ const bed=S.bed, y0=S.gate[0][1]; if(!bed) tray(g,KX,y0+LIP+KY,[L.skin],L.root,mat);   /* up in the trim, clear of the painted edge (owner 2026-12-28, his second photo: "instead of the buttons at the bottom of the door can you put it here") */
-  const y=S.gate[0][1]+(bed?.05:LIP+.100), z=L.lin(0,y); at(add(g,slab([[-.15,-.045],[.15,-.045],[.12,.050],[-.12,.050]],.02,.030,.012),mat('hard')),0,y,z); const u=add(g,slab([[-.034,-.040],[.034,-.040],[.034,.028],[-.034,.028]],.006,.010,.003,{p:[[-.017,-.030],[.017,-.030],[.017,.008],[-.017,.008]],r:.006}),mat('satin')); at(u,0,y-.004,z+.028); at(add(g,new THREE.BoxGeometry(.034,.040,.004),mat('dark')),0,y-.014,z+.031); }
+  /* the big pull handle in the middle of the lid's trim (jjcodesnow's photo of the open lid, 2026-12-28): a broad raised block, in it a dark recess, a light pull tab and the hook under it */
+  const y=S.gate[0][1]+(bed?.05:LIP+.100), z=L.lin(0,y), gm=mat('hard').clone(); gm.map=null; gm.normalMap=null; gm.bumpMap=null; gm.roughnessMap=null; gm.color.set(0x585a5f); gm.roughness=.6; const tm=gm.clone(); tm.color.set(0xa4a6aa);
+  at(add(g,slab([[-.27,-.052],[.27,-.052],[.245,.062],[-.245,.062]],.022,.034,.014),gm),0,y,z);
+  at(add(g,slab([[-.105,-.040],[.105,-.040],[.105,.040],[-.105,.040]],.008,.012,.003),mat('dark')),0,y-.002,z+.033);
+  const u=add(g,slab([[-.062,-.034],[.062,-.034],[.062,.032],[-.062,.032]],.007,.014,.004,{p:[[-.030,-.026],[.030,-.026],[.030,.004],[-.030,.004]],r:.007}),tm); at(u,0,y,z+.040);
+  at(add(g,new THREE.BoxGeometry(.011,.030,.012),mat('dark')),0,y-.026,z+.046); }
 /* the opening's own trim, the floor, the sill plate */
 function bay(g,S,zs,mat){ const O=both(S.gate), n=O.length, y0=S.gate[0][1], C=[0,(y0+S.gate[n/2-1][1])/2], ring=[]; for(let i=0;i<n;i++){ const a=O[i], b=O[(i+1)%n], m=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.05)); for(let k=0;k<m;k++) ring.push([lerp(a[0],b[0],k/m),lerp(a[1],b[1],k/m)]); }
   const edge=p=>zs(p[0]*.975,Math.max(y0+.02,C[1]+(p[1]-C[1])*.98)), M=ring.length, hy=S.hinge[0]-.05;
