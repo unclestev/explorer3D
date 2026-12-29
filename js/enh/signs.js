@@ -285,13 +285,13 @@ function csMats(){ if(CS.mats) return CS.mats;
 function csMake(o){ const M=csMats(), g=new THREE.Group(), cyl=(r,h,mat)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),mat); m.position.y=h/2; g.add(m); return m; };
   if(o.k==='stop'){ cyl(.03,2.1,M.post); const f=new THREE.Mesh(CS.plane,M.stop); f.position.set(0,2.1,.035); g.add(f);   // the octagon is in the picture (cut-out)
     const bk=new THREE.Mesh(CS.plane,M.back); bk.rotation.y=Math.PI; bk.position.set(0,2.1,.03); g.add(bk); }
-  else if(o.k==='sig'&&window.MAST){ g.add(MAST.make(o,o.y/MLAT,o.x/MLNG)); }   /* mast arm + yellow-backed heads: js/enh/mastarm.js */
+  else if(o.k==='sig'&&window.MAST){ let nb=null,bd=60; for(const b of blades){ const d=Math.hypot(b.x-o.x,b.y-o.y); if(d<bd){ bd=d; nb=b; } } g.add(MAST.make(o,o.y/MLAT,o.x/MLNG,nb&&nb.names)); }   /* mast arm + yellow-backed heads: js/enh/mastarm.js */
   else if(o.k==='sig'){ cyl(.09,3.4,M.post); const hd=new THREE.Mesh(new THREE.BoxGeometry(.36,1.05,.26),M.head); hd.position.set(0,3.875,0); g.add(hd);
     g.userData.lamps=[]; ['r','y','g'].forEach((c,i)=>{ const L=new THREE.Mesh(new THREE.CircleGeometry(.1,16),new THREE.MeshBasicMaterial({color:M.lamp[c][1]})); L.position.set(0,4.2-i*.33,.135); g.add(L);
       const v=new THREE.Mesh(new THREE.BoxGeometry(.26,.02,.14),M.visor); v.position.set(0,4.31-i*.33,.2); g.add(v); g.userData.lamps.push({m:L.material,c}); }); }
   else { cyl(.05,3.1,M.post); for(const [a,mat] of [[.785,M.xb],[-.785,M.xb2]]){ const b=new THREE.Mesh(new THREE.PlaneGeometry(1.22,.23),mat); b.rotation.z=a; b.position.set(0,2.7,.06); g.add(b); } }
   g.userData.o=o; g.visible=false; CS.g.add(g); return g; }
-function csKill(g){ CS.g.remove(g); g.traverse(m=>{ if(m.geometry&&m.geometry!==CS.plane) m.geometry.dispose(); }); for(const L of g.userData.lamps||[]) L.m.dispose(); }
+function csKill(g){ CS.g.remove(g); g.traverse(m=>{ if(m.geometry&&m.geometry!==CS.plane) m.geometry.dispose(); }); for(const L of g.userData.lamps||[]) L.m.dispose(); g.traverse(m=>{ if(m.userData&&m.userData.mastName){ m.geometry.dispose(); if(window.MAST) MAST.drop(m.material); m.material.dispose(); } }); }
 function csSync(){ CS.dirty=false; const cx=S.lng*MLNG, cy=S.lat*MLAT, R=POWER?260:380, want=new Map();
   const cand=PTS.filter(o=>Math.hypot(o.x-cx,o.y-cy)<R).sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));   // the nearest ones (a head per approach: more of them now)
   for(const o of cand){ if(want.size>=(POWER?24:48)) break; want.set(o.k+'@'+Math.round(o.x)+','+Math.round(o.y),o); }
