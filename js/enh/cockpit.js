@@ -127,7 +127,7 @@ SPECS.explorerxlt={style:'sport', ex:true, wiperK:[1.25,1.1], glb:'models/explor
     col:SPECS.explorer.col, eng:'ecoboost30', vmaxG:160, red:6.25, tachMax:8};
 // Explorer ST (owner: "starting with the final xlt version and updating colors and accents/st symboling"): the XLT's cabin in
 // black with gray stitching and "ST" on the wheel and front seats (stTrim), its own seats and door panels (stSeats). Its download has no interior of its own.
-SPECS.explorerst={...SPECS.explorerxlt, trim:'st'};
+SPECS.explorerst={...SPECS.explorerxlt, trim:'st', cluster:{c:[-.50,1.106,-1.012],w:.285,h:.098,tilt:12}, screen:{c:[0,1.152,-.908],w:.162,h:.246,tilt:3}};   /* its own dash: js/enh/stdash.js */
 // 2024 Raptor R (tools/make-fords.py): the model's own cabin, like the Aviator's. It has no sunroof.
 SPECS.raptor={style:'sport', glb:'models/raptor-cabin.glb?v=1', own:'rap', eye:[-.455,1.77,-.34], pitch:79, yaw0:0, hfov:86,
     ws:{zB:-1.62,yB:1.45,hwB:.86,zT:-.75,yT:1.91,hwT:.74,bow:.06}, belt:1.42, door:.93,
@@ -2887,7 +2887,7 @@ function climKey(k){ const c=CLIM;
   else if(k==='heatL'||k==='heatR') c[k]=(c[k]+3)%4;
   else if(k==='maxac'){ c.maxac=!c.maxac; if(c.maxac){ c.fan=7; c.temp=60; c.ac=true; } }
   else c[k]=!c[k];
-  const cl=CK.cab&&CK.cab.parts.clim; if(cl) drawClimate(cl); const st=CK.cab&&CK.cab.parts.strip; if(st) drawStrip(st); dirty=true; }
+  const cl=CK.cab&&CK.cab.parts.clim; if(cl) cl.draw?cl.draw():drawClimate(cl); const st=CK.cab&&CK.cab.parts.strip; if(st) drawStrip(st); dirty=true; }
 CK.climate=()=>({...CLIM});
 // a tap on the climate face: the key under it, or the volume (screen power) / tune (music) knobs
 CK.climTap=function(uv){ const X=uv.x*1024, Y=(1-uv.y)*528;
@@ -3128,15 +3128,16 @@ function stitchKit(G,thread,o){ o=o||{}; const R=o.r||.001, RF=o.rf||.00048; CK.
   return {parts,index,hit,stitch,every,rim,seam}; }
 /* the ST's own seats and door panels (owner 2026-12-28, his photos), the same as you see through its open doors (js/enh/fordparts.js): the XLT's are taken out of the file's cabin */
 function stSeats(g){ if(!window.FORDPARTS) return false; const box=[[.0,.80,.40,1.62,-2.02,-1.10],[.0,.80,.40,1.62,-1.06,-.14],[.13,.80,.40,1.62,-.32,.66]], v=new V3(), inv=new THREE.Matrix4(); g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
-  g.traverse(o=>{ const f=o.isMesh&&o.geometry.index&&o.userData.fin; if(!f||!/^Xl/.test(f)||/Wheel|Head|Carpet|Screen/.test(f)) return; const q=o.geometry.attributes.position, ix=o.geometry.index.array, P=new Float32Array(q.count*3), keep=[]; for(let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); P[i*3]=Math.abs(v.x); P[i*3+1]=v.y; P[i*3+2]=v.z; }
+  g.traverse(o=>{ const f=o.isMesh&&o.geometry.index&&o.userData.fin; if(!f||!/^Xl/.test(f)||/Wheel|Head|Carpet/.test(f)) return; const ST=!!window.STDASH; const q=o.geometry.attributes.position, ix=o.geometry.index.array, P=new Float32Array(q.count*3), keep=[]; for(let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); P[i*3]=Math.abs(v.x); P[i*3+1]=v.y; P[i*3+2]=v.z; }
     for(let t=0;t<ix.length;t+=3){ const a=ix[t]*3, b=ix[t+1]*3, c=ix[t+2]*3, x=(P[a]+P[b]+P[c])/3, y=(P[a+1]+P[b+1]+P[c+1])/3, z=(P[a+2]+P[b+2]+P[c+2])/3;
       if(/Leather|Saddle|Metal|Soft|Door/.test(f)&&box.some(k=>x>k[0]&&x<(z>-1.1&&y<1.0?.775:k[1])&&y>k[2]&&y<k[3]&&z>k[4]&&z<k[5]&&(z<.18||y<.86))&&(/Leather|Saddle/.test(f)||y<.60||x<.70&&y>.98)) continue;
-      if(x>.60&&x<.90&&y>.38&&y<1.172&&(z>-.055&&z<.93||z>-1.10&&z<-.15)) continue; keep.push(ix[t],ix[t+1],ix[t+2]); }
+      if(x>.60&&x<.90&&y>.38&&y<1.172&&(z>-.055&&z<.93||z>-1.10&&z<-.15)) continue;
+      if(ST&&(x<.86&&y>.34&&y<1.30&&z>.60&&z<1.50&&!(x>.70&&z<.93)||x<.24&&y>.45&&y<1.0&&z>-.36&&z<1.0)) continue;   /* the file's dash and console */ keep.push(ix[t],ix[t+1],ix[t+2]); }
     if(keep.length<ix.length) o.geometry.setIndex(keep); });
-  const made={}, L=FORDPARTS.LOOK, fin={leather:'XlLeather',soft:'XlSoft',hard:'XlDoor',carpet:'XlCarpet',satin:'XlMetal',gloss:'XlPiano'}, mat=n=>{ if(made[n]) return made[n]; let m=fin[n]?xlMat(fin[n],'st'):M({color:n==='thread'?0x74767b:L[n].color,roughness:L[n].roughness,metalness:L[n].metalness||0,env:L[n].metalness?1:.4}); if(m.normalScale) m.normalScale.multiplyScalar(.35); if(n==='leather') m.color.set(0x18181b); if(n==='soft') m.color.set(0x1d1d20); if(n==='hard') m.color.set(0x18181a); m.side=THREE.DoubleSide; return made[n]=m; };
-  made.satin=M({color:0xb4b8bd,roughness:.42,metalness:.3,env:.7}); made.satin.side=THREE.DoubleSide;
+  const made={}, L=FORDPARTS.LOOK, fin={leather:'XlLeather',soft:'XlSoft',hard:'XlDoor',carpet:'XlCarpet',satin:'XlMetal',gloss:'XlPiano'}, mat=n=>{ if(made[n]) return made[n]; let m=fin[n]?xlMat(fin[n],'st'):M({color:n==='thread'?0x74767b:L[n].color,roughness:L[n].roughness,metalness:L[n].metalness||0,env:L[n].metalness?1:.4}); if(m.normalScale) m.normalScale.multiplyScalar(.35); if(n==='leather') m.color.set(0x29292c); if(n==='soft') m.color.set(0x1d1d20); if(n==='hard') m.color.set(0x18181a); m.side=THREE.DoubleSide; return made[n]=m; };
+  made.satin=M({color:0x92969b,roughness:.42,metalness:.3,env:.7}); made.satin.side=THREE.DoubleSide; made.wood=M({map:rep(FORDPARTS.kit.tex().wood,.5,1),color:0xb9aea4,roughness:.42,env:.5}); made.wood.side=THREE.DoubleSide; made.glass=new THREE.MeshBasicMaterial({map:FORDPARTS.kit.tex().pane,transparent:true,depthWrite:false,side:THREE.DoubleSide}); CK.stMat=mat;
   const s=FORDPARTS.seats(mat,{driver:false}), wall=(x,y,z,w,h,d,n,door)=>{ for(const k of [-1,1]){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(n)); m.position.set(k*x,y,z); if(door) m.name='Part_'+(k>0?'fl':'fr'); s.add(m); } };
-  wall(.872,.77,-.66,.02,.82,1.22,'hard'); wall(.872,.77,.485,.02,.82,1.07,'hard',true); wall(.80,.405,-.12,.14,.07,2.10,'hard'); wall(.838,1.176,.435,.10,.026,1.02,'soft',true); wall(.838,1.176,-.635,.10,.026,.98,'soft');   /* what stood behind the file's own panels, and a ledge under the windows */
+  wall(.872,.77,-.66,.02,.82,1.22,'hard'); wall(.872,.77,.485,.02,.82,1.07,'hard',true); wall(.80,.405,-.12,.14,.07,2.10,'hard'); wall(.795,1.185,-.155,.11,.13,.24,'hard'); wall(.838,1.176,.435,.10,.026,1.02,'soft',true); wall(.838,1.176,-.635,.10,.026,.98,'soft');   /* what stood behind the file's own panels, and a ledge under the windows */
   for(const front of [true,false]) for(const k of [1,-1]){ const p=FORDPARTS.panel(front,mat); p.scale.x=k; p.name='Panel_'+(front?'f':'r')+(k>0?'l':'r'); s.add(p); if(front) doorKey(p,k>0?'fl':'fr'); } g.add(s); g.updateMatrixWorld(true); return s; }
 /* the ST's front doors open from the seat: tap the handle (owner 2026-12-28: "so I can open it"). js/enh/threerow.js opens and shuts them, the same doors as outside, and here they
    follow it. A door's share of the cabin (panel, window ledge, mirror) is parted from it the first time; until then the cabin is one piece */
@@ -3145,10 +3146,18 @@ function stDoors(c){ if(c.doors) return c.doors; const s=c.scene.getObjectByName
   for(const k of ['fl','fr']){ const h=D[k]=new THREE.Group(); h.position.set(k==='fl'?.90:-.90,0,1.04); g.add(h); }
   /* where door and body meet the file is torn when parted: those bits show only while shut, and a trimmed post and a mirror foot take their place while a door is open */
   c.rim=[]; c.post=[]; const post=(o,to,x,y,z)=>{ o.position.set(x,y,z); o.visible=false; to.add(o); c.post.push(o); }, dark=M({color:0x141416,roughness:.7});
-  for(const k of [1,-1]){ const d=D[k>0?'fl':'fr'], B=(w,h,l)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,l),dark); post(B(.20,.86,.05),g,k*.80,.80,1.045); post(B(.05,.72,.035),d,-k*.055,.80,-.075); post(B(.13,.09,.13),d,k*.025,1.205,-.20); post(B(.18,.03,.10),g,k*.80,1.225,1.05); }
+  const F=FORDPARTS, mat=CK.stMat, slab=F.kit.slab; for(const k of [1,-1]){ const d=D[k>0?'fl':'fr'], B=(w,h,l,n)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,l),n?mat(n):dark), door=new THREE.Group(), body=new THREE.Group(); door.name='DoorTrim';
+    /* the door: a thick slab behind the panel with rounded corners, a padded ledge under the glass, the window, the mirror's foot */
+    const s0=new THREE.Mesh(slab([[-.085,.44],[.985,.44],[1.0,1.175],[-.085,1.175]],.03,.055,.012),mat('hard')); s0.rotation.y=-Math.PI/2; s0.position.x=k*.872+(k>0?.055:0); door.add(s0);
+    const l=new THREE.Mesh(slab([[.780,1.160],[.905,1.160],[.905,1.196],[.800,1.202],[.780,1.190]],.012,1.06,.010),mat('soft')); l.position.set(0,0,-.075); const lg=new THREE.Group(); lg.scale.x=k; lg.add(l); door.add(lg);
+    const w=F.windowOf(mat); w.scale.x=k; door.add(w); const f=new THREE.Mesh(slab([[.66,1.18],[.92,1.18],[.90,1.29],[.80,1.27]],.02,.022,.006),mat('gloss')); f.rotation.y=-Math.PI/2; f.position.x=k*.862+(k>0?.022:0); door.add(f);
+    const arm=B(.13,.045,.075,'gloss'); arm.position.set(k*.935,1.232,.80); door.add(arm); door.position.set(-d.position.x,0,-d.position.z); post(door,d,-d.position.x,0,-d.position.z);
+    /* the body where the door was: the post at the hinge, the sill, the center post, all plain and closed */
+    const a=B(.17,.80,.05); a.position.set(k*.80,.80,1.045); const sl=new THREE.Mesh(slab([[-.12,.36],[1.06,.36],[1.06,.445],[-.12,.445]],.012,.155,.012),mat('hard')); sl.rotation.y=-Math.PI/2; sl.position.x=k*.83+.0775; const plate=B(.07,.004,.62,'satin'); plate.position.set(k*.83,.447,.42);
+    const bp=new THREE.Mesh(slab([[-.21,.44],[-.09,.44],[-.10,1.20],[-.20,1.20]],.02,.10,.012),mat('hard')); bp.rotation.y=-Math.PI/2; bp.position.x=k*.80+.05; body.add(a,sl,plate,bp); post(body,g,0,0,0); }
   g.updateMatrixWorld(true); const list=[]; g.traverse(o=>{ if(o.isMesh&&o.geometry.index&&/^(Xl(Door|Soft|Metal|Piano|Saddle|Leather)|Paint)$/.test(o.userData.fin||o.material.name||'')&&!/^(Spin|Seat|Door|Thread)/.test(o.name)) list.push(o); });
   for(const o of list){ const q=o.geometry.attributes.position, ix=o.geometry.index.array, P=new Float32Array(q.count*3), keep=[], out={fl:[],fr:[],rim:[]}; for(let i=0;i<q.count;i++){ v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); P[i*3]=v.x; P[i*3+1]=v.y; P[i*3+2]=v.z; }
-    for(let t=0;t<ix.length;t+=3){ const a=ix[t]*3, b=ix[t+1]*3, d=ix[t+2]*3, X=(P[a]+P[b]+P[d])/3, x=Math.abs(X), y=(P[a+1]+P[b+1]+P[d+1])/3, z=(P[a+2]+P[b+2]+P[d+2])/3; ((x>.70&&y>.40&&y<1.29&&z>.915&&z<1.06||x>.66&&x<.90&&y>1.17&&y<1.34&&z>.80&&z<1.06||x>.88&&y>.40&&y<.50&&z>-.09&&z<1.0)?out.rim:x>.70&&y>.44&&y<1.27&&z>-.09&&z<1.0||x>.88&&y>1.10&&y<1.50&&z>.45&&z<1.05?out[X>0?'fl':'fr']:keep).push(ix[t],ix[t+1],ix[t+2]); }
+    for(let t=0;t<ix.length;t+=3){ const a=ix[t]*3, b=ix[t+1]*3, d=ix[t+2]*3, X=(P[a]+P[b]+P[d])/3, x=Math.abs(X), y=(P[a+1]+P[b+1]+P[d+1])/3, z=(P[a+2]+P[b+2]+P[d+2])/3; (x>.915&&y>1.10&&y<1.50&&z>.45&&z<1.05?out[X>0?'fl':'fr']:x>.68&&y>.36&&y<1.34&&z>-.13&&z<1.06||x>.88&&y>1.05&&y<1.50&&z>.40&&z<1.08?out.rim:keep).push(ix[t],ix[t+1],ix[t+2]); }
     for(const k in out) if(out[k].length){ const m=new THREE.Mesh(o.geometry.clone(),o.material); m.geometry.setIndex(out[k]); m.userData.fin=o.userData.fin; o.parent.add(m); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.updateMatrixWorld(true); if(k==='rim') c.rim.push(m); else D[k].attach(m); } if(keep.length<ix.length) o.geometry.setIndex(keep); }
   for(const k in D){ const more=[g.getObjectByName('Panel_'+k),g.getObjectByName('Mirror'+(k==='fl'?'L':'R'))]; s.traverse(o=>{ if(o.name==='Part_'+k) more.push(o); }); for(const o of more) if(o) D[k].attach(o); }
   return D; }
@@ -3486,9 +3495,16 @@ function cabinX(G,P,parts){
       h.updateMatrixWorld(true); rotor.attach(spin); parts.wheel=rotor; }
     const lever=own&&g.getObjectByName('StalkL');                  // the left stalk swings about its root on the column
     if(lever){ const piv=new THREE.Group(); if(n23) piv.position.set(-.57,1.232,-.575); else piv.position.set(-.548,1.287,-.668); G.add(piv); G.updateMatrixWorld(true); piv.attach(lever); sigStalk={piv,k:0}; }
-    if(xlt){ xltKeys(G,g,P); xltConsole(G,parts);
+    const own2=xlt&&P.trim==='st'&&!!window.STDASH&&!!window.FORDPARTS;
+    if(own2){ const seats=stSeats(g), mat=CK.stMat, d=STDASH.shape(mat); G.add(d); STDASH.live(G,{M,mesh,canvasTex,CK,parts,hazKey,CLIM,climKey});
+      /* its own wheel on the file's column, with the stalks from the owner's earlier photos */
+      if(parts.wheel){ parts.wheel.traverse(o=>{ if(o.isMesh) o.visible=false; }); const w=STDASH.wheel(mat); parts.wheel.add(w); const T=canvasTex(256,160), y=T.x; y.font='italic 900 120px Arial'; y.textAlign='center'; y.textBaseline='middle'; y.fillStyle='#b9bec5'; y.fillText('ST',128,86); mesh(new THREE.PlaneGeometry(.050,.031),new THREE.MeshBasicMaterial({map:T.t,transparent:true,opacity:.8,depthWrite:false}),w,false,false).position.set(0,.004,.0215); }
+      { const grp=new THREE.Group(); grp.position.set(...W.c); grp.rotation.x=-W.tilt*DEG; G.add(grp); const colM=M({color:0x0f0f10,roughness:.7}); const sh=mesh(rbox(.12,.09,.22,.02,.035),colM,grp,false,false); sh.position.set(0,-.012,-.155); stalksEx(grp,colM); }
+      const S=P.screen; mesh(rbox(S.w+.020,S.h+.026,.026,.006,.010),M({color:0x0a0a0c,roughness:.3,metalness:.2}),G,false,false).position.set(S.c[0],S.c[1]-.002,S.c[2]-.020); G.children[G.children.length-1].rotation.x=-S.tilt*DEG; mesh(rbox(.10,.09,.05,.01,.012),mat('hard'),G,false,false).position.set(S.c[0],S.c[1]-.115,S.c[2]-.045);
+      { const v=new THREE.Group(); v.position.set(P.rv[0],P.rv[1],P.rv[2]+.018); G.add(v); G.updateMatrixWorld(true); v.lookAt(G.localToWorld(new V3(...P.eye))); mirrorHL(v,.24,.08); } void seats; dirty=true; }
+    else if(xlt){ xltKeys(G,g,P); xltConsole(G,parts);
       mesh(rbox(.15,.17,.03,.008,.012),M({color:0x0a0a0c,roughness:.45,metalness:.2}),G,false,false).position.set(P.screen.c[0],P.screen.c[1]-P.screen.h/2-.02,P.screen.c[2]-.028); }   /* the raised screen's mount: it stands on the dash, not in the air */
-    if(xlt) stTrim(G,W,P.trim==='st',P.trim==='st'&&stSeats(g));
+    if(xlt&&!own2) stTrim(G,W,P.trim==='st',P.trim==='st'&&stSeats(g));
     if(esc){ escFit(G,g,P,parts); escTrim(G,W); }
     if(P.own==='avi'){ aviTrim(G,W,parts); smoothMirrors(G,g,P); }
     if(P.own==='navi') n9Trim(G,W,parts);
@@ -3869,7 +3885,7 @@ function setHud(v){ CK.hud=v; LSs('ydHud',v?'1':'0'); showPick(); dirty=true; }
     const gk=(CK.garageKeys||[]).filter(o=>c.scene.getObjectById(o.id));
     if(gk.length&&window.GARAGE&&ray.intersectObjects(gk,false).length){ GARAGE.press('cockpit'); CK.hlFlash(); return 'garage'; }
     const live=CK.powerKeys.filter(o=>c.scene.getObjectById(o.id)); if(live.length&&ray.intersectObjects(live,false).length){ CK.powerKey(); return 'power'; }
-    const cf=CK.climKeys.filter(o=>c.scene.getObjectById(o.id)), ch=cf.length&&powered()&&ray.intersectObjects(cf,false)[0]; if(ch){ const k=ch.object.userData.strip?CK.stripTap(ch.uv):CK.climTap(ch.uv); if(k) return k; }
+    const cf=CK.climKeys.filter(o=>c.scene.getObjectById(o.id)), ch=cf.length&&powered()&&ray.intersectObjects(cf,false)[0]; if(ch){ const k=ch.object.userData.tap?ch.object.userData.tap(ch.uv):ch.object.userData.strip?CK.stripTap(ch.uv):CK.climTap(ch.uv); if(k) return k; }
     { const s=c.parts.screen; if(s&&s.kind==='n23'&&CK.screenOn()){ const h=ray.intersectObject(s.grp.children[0],false)[0], k=h&&CK.n23Tap(h.uv); if(k) return k; } }
     // a tap on the centre screen opens Music (owner 2026-11-22: "type a song on the lower screen and play it from the car")
     const scr=c.parts.screen&&c.parts.screen.grp; if(scr&&window.MUSIC&&ray.intersectObject(scr.children[0],false).length){ MUSIC.open(); return 'music'; }
