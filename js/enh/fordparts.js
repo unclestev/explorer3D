@@ -359,21 +359,24 @@ function brakeC(md){ const g=md.g; if(md.fpFx&&md.fpFx.c) return; g.updateMatrix
   c.visible=false; g.add(c); md.fpFx=Object.assign(md.fpFx||{},{c}); dirty=true; }
 function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(), v=new THREE.Vector3(); let tex=null;
   g.traverse(m=>{ if(!m.isMesh||!m.geometry||m.userData.inner||Array.isArray(m.material)||!m.material||m.material.name!=='Taillight') return; m.userData.inner=1;
-    if(!tex){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); x.scale(256/390,256/750); x.translate(-20,-15);   /* drawn in the coordinates of an enlarged crop (500 x 800) of the lamp in his photo, so the proportions come out the same on the lamp */
+    if(!tex){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
+      /* the inside of the clear part, drawn after his photo of the lit lamp: a thin grey frame, a dark upper chamber with its socket, a grey bar across, a lower chamber with a bulb and bright glints, the bottom corner cut slanted. The picture is mirrored (u runs outward), and drawn in the coordinates of a 2x enlargement of the photo, where the clear part is x 120-495, y 50-650 */
+      x.setTransform(-256/375,0,0,256/600,256*495/375,-256*50/600);
       const R=(x0,y0,x1,y1,col)=>{ x.fillStyle=col; x.fillRect(x0,y0,x1-x0,y1-y0); };
-      R(0,0,500,800,'#37383c');   /* the frame in the crop runs x 20..410, y 15..765 */
-      const uc=x.createLinearGradient(0,60,0,300); uc.addColorStop(0,'#3e3f44'); uc.addColorStop(1,'#222327'); R(60,60,385,300,'#2a2b2f'); x.fillStyle=uc; x.fillRect(60,60,325,240);
-      x.strokeStyle='#9c9fa6'; x.lineWidth=16; x.beginPath(); x.roundRect?x.roundRect(110,105,180,175,18):x.rect(110,105,180,175); x.stroke(); R(122,117,278,268,'#141518');   /* the socket ring */
-      const bl=x.createLinearGradient(295,0,345,0); bl.addColorStop(0,'rgba(120,123,130,.55)'); bl.addColorStop(1,'rgba(200,203,210,.75)'); x.fillStyle=bl; x.fillRect(295,70,52,225);
-      const gl=x.createRadialGradient(308,232,2,308,232,38); gl.addColorStop(0,'rgba(255,255,255,.95)'); gl.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gl; x.fillRect(260,190,100,90);
-      const lc=x.createLinearGradient(0,350,0,745); lc.addColorStop(0,'#686a70'); lc.addColorStop(.5,'#4d4f54'); lc.addColorStop(1,'#35363b'); x.fillStyle=lc; x.fillRect(60,350,325,395);
-      x.strokeStyle='rgba(185,188,195,.38)'; x.lineWidth=4; for(let i=0;i<6;i++){ x.beginPath(); x.moveTo(95+i*24,360); x.lineTo(110+i*34,735); x.stroke(); }
-      x.fillStyle='rgba(60,61,66,.55)'; x.fillRect(75,372,110,150);
-      const gg=x.createLinearGradient(380,470,200,740); gg.addColorStop(0,'rgba(255,255,255,.95)'); gg.addColorStop(1,'rgba(215,218,224,.7)'); x.fillStyle=gg; x.beginPath(); x.moveTo(392,470); x.lineTo(330,468); x.lineTo(170,716); x.lineTo(205,748); x.lineTo(392,566); x.closePath(); x.fill();   /* the bright slanted glint at the corner */
-      R(40,300,390,350,'#c1c4ca'); R(40,300,390,308,'#8e9198'); R(40,342,390,350,'#8e9198');   /* the bar across the middle */
-      R(48,0,76,800,'#a7aab1'); R(344,0,376,800,'#a7aab1');
-      x.strokeStyle='#b4b7be'; x.lineWidth=36; x.strokeRect(38,33,354,714); x.strokeStyle='#e2e5ea'; x.lineWidth=6; x.strokeRect(54,49,322,682);
-      x.strokeStyle='#b4b7be'; x.lineWidth=34; x.beginPath(); x.moveTo(420,470); x.lineTo(200,780); x.stroke();   /* the frame along the slanted corner */
+      R(100,30,520,680,'#2a2123');
+      const uc=x.createLinearGradient(0,60,0,290); uc.addColorStop(0,'#2e2224'); uc.addColorStop(1,'#43302f'); x.fillStyle=uc; x.fillRect(135,60,345,230);
+      R(150,70,215,280,'#52322f'); R(420,70,478,280,'#3a2d2f');
+      x.fillStyle='#2b2223'; x.beginPath(); x.roundRect?x.roundRect(240,108,170,135,22):x.rect(240,108,170,135); x.fill();
+      x.fillStyle='#6a5456'; x.beginPath(); x.roundRect?x.roundRect(256,124,138,102,16):x.rect(256,124,138,102); x.fill();
+      R(130,283,492,306,'#8b8e92'); R(130,283,492,288,'#b9bcc0'); R(130,300,492,306,'#4b4d51');
+      const lc=x.createLinearGradient(0,306,0,650); lc.addColorStop(0,'#5b5e62'); lc.addColorStop(.5,'#4a4c50'); lc.addColorStop(1,'#34363a'); x.fillStyle=lc; x.fillRect(135,306,345,344);
+      x.filter='blur(5px)'; R(160,330,245,430,'#222326'); R(330,330,470,420,'#303236'); x.filter='none';
+      x.filter='blur(6px)'; x.fillStyle='rgba(175,180,185,.6)'; x.beginPath(); x.moveTo(190,450); x.lineTo(330,430); x.lineTo(360,600); x.lineTo(240,620); x.closePath(); x.fill();
+      x.fillStyle='rgba(200,204,208,.5)'; x.beginPath(); x.moveTo(380,470); x.lineTo(470,440); x.lineTo(470,600); x.lineTo(400,610); x.closePath(); x.fill(); x.filter='none';
+      const bg=x.createRadialGradient(272,415,2,272,415,22); bg.addColorStop(0,'#f3eec0'); bg.addColorStop(1,'rgba(220,210,150,0)'); x.fillStyle=bg; x.fillRect(240,385,64,64);
+      x.globalCompositeOperation='destination-out'; x.beginPath(); x.moveTo(100,492); x.lineTo(392,656); x.lineTo(100,700); x.closePath(); x.fill(); x.globalCompositeOperation='source-over';   /* the corner is cut slanted, as in his photo */
+      x.strokeStyle='#9b9ea2'; x.lineWidth=11; x.lineJoin='round'; x.beginPath(); x.moveTo(127,52); x.lineTo(492,52); x.lineTo(492,640); x.lineTo(392,646); x.lineTo(127,493); x.closePath(); x.stroke();
+      x.strokeStyle='#54565a'; x.lineWidth=3; x.stroke();
       tex=new THREE.CanvasTexture(c); }
     const geo=m.geometry, P=geo.attributes.position, uv=new Float32Array(P.count*2), M=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld);
     let x0=9,x1=-9,y0=9,y1=-9; for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); x0=Math.min(x0,Math.abs(v.x)); x1=Math.max(x1,Math.abs(v.x)); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y); }   /* this block's own extent */
@@ -381,7 +384,7 @@ function tailInner(md){ const g=md.g; g.updateMatrixWorld(true); const inv=new T
        uv[2*i+1]=(v.y-y0)/Math.max(.01,y1-y0); }
     geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
     /* one material for each side, so a turn signal can light only its own lamp: x > 0 is the car's left. The emissive pictures are the same shape as the lens picture: white lower chamber (reversing), amber upper chamber (turn signal) */
-    const mk=()=>{ const mt=m.material.clone(); mt.map=tex; mt.color.setRGB(1,1,1); mt.emissive=new THREE.Color(1,1,1); mt.emissiveIntensity=0; if('metalness' in mt){ mt.metalness=.2; mt.roughness=.3; } return mt; };
+    const mk=()=>{ const mt=m.material.clone(); mt.map=tex; mt.alphaTest=.5; mt.color.setRGB(1,1,1); mt.emissive=new THREE.Color(1,1,1); mt.emissiveIntensity=0; if('metalness' in mt){ mt.metalness=.2; mt.roughness=.3; } return mt; };
     const A=mk(), B=mk(), I=geo.index; let fx=md.fpFx;
     if(I){ const L=[], Rr=[]; for(let i=0;i<I.count;i+=3){ v.fromBufferAttribute(P,I.getX(i)).applyMatrix4(M); (v.x>0?L:Rr).push(I.getX(i),I.getX(i+1),I.getX(i+2)); }
       const Ctor=P.count>65535?Uint32Array:Uint16Array; geo.setIndex(new THREE.BufferAttribute(new Ctor(L.concat(Rr)),1)); geo.clearGroups(); geo.addGroup(0,L.length,0); geo.addGroup(L.length,Rr.length,1); m.material=[A,B]; md.fpFx=fx=Object.assign(fx||{},{L:A,R:B,key:''}); }
