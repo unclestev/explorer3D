@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light C: the widths along its centre line now follow his photo's shape (thin top bar, even side bar, bottom tapering to a point) instead of the bulge the smoothing had left at the bend (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the inside of the clear part redrawn after his new photo of the lit lamp (thin grey frame, dark upper chamber with its socket, grey bar across, lower chamber with a bulb and glints, bottom corner cut slanted; fordparts.js `tailInner`, the lamp materials now use alphaTest for the cut corner). Replaces the earlier bright silver box. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: thinner red and orange edges, a softer blend into the yellow, like his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
