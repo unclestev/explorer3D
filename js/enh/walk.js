@@ -20,7 +20,7 @@
 const {safe}=YD;
 const btn=document.getElementById('walkBtn');
 const PK={mode:null,lat:0,lng:0,hdg:0};                          // the parked vehicle while you're on foot
-const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medium:null,vx:0,vy:0,push:0,swing:0,jumpY:0,jumpV:0,sport:false,view:null,gv:0,step:0,bank:0,posed:true,edge:0,sk:0,stop:0,side:.35,wind:0,swingQ:0};   // medium: null (land), 'swim', 'ice' (skating); view: null (the usual view), 'fp', 'chase'
+const W={v:0,phase:0,amp:0,run:0,order:0,blockT:0,near:false,lastAnim:false,medium:null,vx:0,vy:0,push:0,swing:0,jumpY:0,jumpV:0,sport:false,view:null,gv:0,step:0,bank:0,posed:true,edge:0,sk:0,stop:0,side:.35,wind:0,swingQ:0,sl:0};   // medium: null (land), 'swim', 'ice' (skating); view: null (the usual view), 'fp', 'chase'
 const WALKV=1.4, RUNV=5.4, BACKV=.9;                              // m/s on the speedometer (3.1 / 12 / 2 mph)
 /* ⚙️ Player → Walking pace: 'quick' (the usual: outdoors the ground goes by 3x, like driving) or 'real' (outdoors like indoors: the feet match the ground exactly) */
 let PACE='quick'; try{ if(localStorage.getItem('ydPace')==='real') PACE='real'; }catch(e){}
@@ -1361,6 +1361,10 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
     h=sp>.05?Math.atan2(W.vx,W.vy):h; dm=sp*dt*worldK();
     if(sp<.04){ W.vx=W.vy=0; dm=0; } }
   else W.push=0;
+  /* sidestep (a joystick's twist, js/enh/joystick.js): added to the walking, so you can go diagonally; not while you sit, play or stand waiting */
+  const jo=window.JOY&&JOY.out, sway=jo&&jo.used&&!skate&&!RES&&!W.sit&&!W.seat&&!W.sport&&!(window.PLAY&&PLAY.locked())?jo.side*(swim?.5:WALKV):0;
+  W.sl+=(sway-W.sl)*Math.min(1,dt*6); if(!sway&&Math.abs(W.sl)<.03) W.sl=0; if(skate) W.sl=0;
+  if(W.sl){ h+=Math.atan2(W.sl,W.v); dm=Math.hypot(W.v,W.sl)*dt*worldK(); }
   // move; buildings stop you (unless you're already inside one, e.g. got out in a building); water doesn't any more: you swim or skate
   const recs=safe('doors',()=>recsNear(S.lat,S.lng))||[];
   safe('inside',()=>updInside(recs)); peekTick(recs); safe('stairs',stairTick);
@@ -1391,7 +1395,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
         const sl=-Math.sign(nd.al)*Math.min(Math.abs(nd.al),1.2*dt*SPEEDUP), ex=nd.ux*sl/nd.r.kx, ey=nd.uy*sl/nd.r.ky;
         S.lng+=ex; S.lat+=ey; W.v*=.9;
       } else {
-        W.v=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(cart?(typeof cart==='string'?cart:'The ball cart: walk round it'):gymw?'The gym wall: go through its double doors':fence?'A fence: walk round to a gate':boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
+        W.v=0; W.sl=0; W.vx=W.vy=0; if(now-W.blockT>4000){ W.blockT=now; toast(cart?(typeof cart==='string'?cart:'The ball cart: walk round it'):gymw?'The gym wall: go through its double doors':fence?'A fence: walk round to a gate':boards?'The boards: skate through the gate':furn?'In the way: walk round it':wall?'A wall: walk out through a door':inAny(landCache.water,probe[1],probe[0])?"Water ahead: you can't swim here":'A building is in the way: walk in through a door',1600); } }
     }
     else { S.lat=n[0]; S.lng=n[1]; safe('inside',()=>updInside(recs)); }
   }
@@ -1402,7 +1406,8 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
     if(dk!==IN.open){ IN.open=dk; ROOFS.openDoor(dk); } }
   S.v=W.v; S.dist+=W.v*dt;
   // walk cycle
-  const moving=Math.abs(W.v)>.05, run=Math.max(0,Math.min(1,(Math.abs(W.v)-1.8)/2.6));
+  const lv=W.sl?(W.v<-.05?-1:1)*Math.hypot(W.v,W.sl):W.v;            /* what the legs do: sideways steps count too */
+  const moving=Math.abs(lv)>.05, run=Math.max(0,Math.min(1,(Math.abs(W.v)-1.8)/2.6));
   W.run+=(run-W.run)*Math.min(1,dt*5);
   W.amp+=((moving?.4+.42*W.run:0)-W.amp)*Math.min(1,dt*8);
   if(swim){ W.phase+=dt*(2.2+1.3*Math.abs(W.v)); const t=now/1000;                             // arms keep turning slowly even when treading water
@@ -1411,7 +1416,7 @@ function walkStep(dt,st,gas,now,fin=true,tot=dt){                 // called in s
   else {
     /* the steps (js/enh/gait.js). gv = the speed the legs show: the ground's own speed at 1x, so a planted foot stays put; at the quick outdoor pace no
        legs could keep up, so they only step a little brisker. It lags a stop, which gives the last short step in. */
-    const want=W.v*(worldK()>1?1.15:1), slow=Math.abs(want)<Math.abs(W.gv); W.gv=slow?W.gv+(want-W.gv)*Math.min(1,dt*6):want;
+    const want=lv*(worldK()>1?1.15:1), slow=Math.abs(want)<Math.abs(W.gv); W.gv=slow?W.gv+(want-W.gv)*Math.min(1,dt*6):want;
     if(Math.abs(W.gv)<.02&&!want) W.gv=0;
     const spin=!W.gv&&Math.abs(st)>.15?1:0; W.step+=(spin-W.step)*Math.min(1,dt*9); if(!spin&&W.step<.01) W.step=0;      /* turning on the spot: small steps round */
     W.bank+=(st*.10*W.run-W.bank)*Math.min(1,dt*6); if(Math.abs(W.bank)<.002&&!st) W.bank=0;                                 /* leaning into a turn at a run */

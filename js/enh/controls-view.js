@@ -2,7 +2,7 @@
    so you can see at a glance which buttons are taken and by what (his complaint about ATS: you can't tell what's already
    mapped). Opened from ⚙️ → Driving → Controls, or the / key. While it's open the game ignores the controls, so pressing a
    button just lights it here (a quick way to check the button numbers on a real wheel).
-   - Tabs: Racing wheel (wheel + shifter + pedals), Controller, Keyboard. Opens on the device that's plugged in, and
+   - Tabs: Racing wheel (wheel + shifter + pedals), Controller, Joystick (its buttons can be changed here), Keyboard. Opens on the device that's plugged in, and
      switches to whichever device you press something on.
    - Left: the drawing, with every control labelled with its action (greyed when nothing uses it). Right: every action,
      grouped, with its Key 1 / Key 2 / Wheel / Controller bindings.
@@ -16,11 +16,13 @@
 'use strict';
 if(!window.CTRL) return;
 const C=CTRL, NS='http://www.w3.org/2000/svg';
-const GC={'Driving':'#3b82f6','Gears':'#a855f7','Car':'#f97316','Lights & signals':'#eab308','View':'#14b8a6','Music & voice':'#ec4899','Getting around':'#22c55e','Game':'#94a3b8'};
+const GC={'Driving':'#3b82f6','Gears':'#a855f7','Car':'#f97316','Lights & signals':'#eab308','View':'#14b8a6','Music & voice':'#ec4899','Getting around':'#22c55e','F/A-18':'#38bdf8','Joystick':'#60a5fa','Game':'#94a3b8'};
 const SHORT={steerL:'Steer ◀',steerR:'Steer ▶',steer:'Steering',steerFine:'Fine steer',gas:'Gas',brake:'Brake',handbrake:'Handbrake',gearD:'Drive',gearR:'Reverse',gearN:'Neutral',
   gearToggle:'D / R',engine:'Engine',horn:'Horn',wipers:'Wipers',washer:'Washer',lights:'Headlights',sigL:'◀ Signal',sigR:'Signal ▶',hazard:'Hazards',
   view:'Cockpit view',hud:'Head-up',lookL:'Glance ◀',lookR:'Glance ▶',look:'Look around',recenter:'Look ahead',music:'Music',next:'Next ⏭',prev:'⏮ Prev',
-  volUp:'Vol +',volDn:'Vol −',voice:'Voice',walk:'Walk',jump:'Jump',shoot:'Shoot',grab:'Grab',glider:'Glider',controls:'Controls'};
+  volUp:'Vol +',volDn:'Vol −',voice:'Voice',walk:'Walk',jump:'Jump',shoot:'Shoot',grab:'Grab',glider:'Glider',controls:'Controls',
+  jet:'F/A-18',jetUp:'Nose up',jetDown:'Nose down',jetGear:'Landing gear',jetThrUp:'Throttle +',jetThrDn:'Throttle −',sip:'Sip / eat',suvOpen:'Car doors',carLock:'Lock car',keyFob:'Key fob',phone:'Phone',carmenu:'Garage',garage:'Garage door',park:'Park Assist',drive:'Drive mode'};
+const nameOf=a=>SHORT[a.id]||a.label.split(':').pop().trim();
 const css=document.createElement('style'); css.textContent=`
 #ctrlView{position:fixed;inset:0;z-index:90;display:none;background:rgba(6,10,20,.96);color:var(--txt,#e2e8f0);font:14px system-ui,Arial,sans-serif;
  padding:max(env(safe-area-inset-top),12px) max(env(safe-area-inset-right),14px) max(env(safe-area-inset-bottom),12px) max(env(safe-area-inset-left),14px);box-sizing:border-box;flex-direction:column;gap:10px}
@@ -72,13 +74,17 @@ const css=document.createElement('style'); css.textContent=`
 #ctrlView text.bn{fill:#94a3b8;font-size:15px}
 #ctrlView text.an{font-size:20px;font-weight:700}
 #ctrlView .unused text.an{fill:#64748b;font-weight:500}
+#ctrlView .cvJoy{display:flex;gap:8px;flex-wrap:wrap;padding:0 4px}
+#ctrlView .cvJoy button,#ctrlView .cvInfo button{border:0;background:#1d4ed8;color:#fff;font:600 14px system-ui,sans-serif;padding:9px 14px;border-radius:8px;cursor:pointer;margin-left:8px}
+#ctrlView .cvJoy button{margin:0;background:rgba(255,255,255,.12)}
+#ctrlView.joy .cvInfo{min-height:42px}
 #ctrlView.kb .cvDraw{flex:1.7}
 #ctrlView.kb .cvList{min-width:470px}
 @media (max-width:900px){ #ctrlView .cvBody{flex-direction:column;overflow:auto} #ctrlView .cvDraw{flex:none;overflow:visible} #ctrlView .cvList{flex:none;min-width:0;overflow:visible} }
 `; document.head.appendChild(css);
 
 const root=document.createElement('div'); root.id='ctrlView'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Controls');
-root.innerHTML=`<div class="cvHead"><b>Controls</b><div class="cvTabs" role="tablist"><button data-k="wheel">Racing wheel<span class="dot"></span></button><button data-k="pad">Controller<span class="dot"></span></button><button data-k="keyboard">Keyboard</button></div>
+root.innerHTML=`<div class="cvHead"><b>Controls</b><div class="cvTabs" role="tablist"><button data-k="wheel">Racing wheel<span class="dot"></span></button><button data-k="pad">Controller<span class="dot"></span></button><button data-k="joy">Joystick<span class="dot"></span></button><button data-k="keyboard">Keyboard</button></div>
 <div class="cvLay"><span>Layout: Default</span>Point at or tap a button or a row · press anything to see it light up</div><button class="cvX" aria-label="Close controls">✕</button></div>
 <div class="cvBody"><div class="cvDraw"></div><div class="cvList"></div></div>`;
 document.body.appendChild(root);
@@ -90,12 +96,12 @@ let tab='wheel', L=null, sel=null, hover=null, raf=0, hatI=-1;
 function el(tag,at,parent,txt){ const e=document.createElementNS(NS,tag); for(const k in at) e.setAttribute(k,at[k]); if(txt!=null) e.textContent=txt; if(parent) parent.appendChild(e); return e; }
 function svg(w,h){ return el('svg',{viewBox:`0 0 ${w} ${h}`,role:'img'}); }
 const devId=k=>{ const d=window.WHEEL&&WHEEL.device&&WHEEL.device(); return d&&d.kind===k?d.id:undefined; };
-function layouts(){ return {keyboard:C.DEFAULTS.keyboard, wheel:C.layout('wheel',devId('wheel')), pad:C.layout('pad',devId('pad'))}; }
+function layouts(){ return {keyboard:C.DEFAULTS.keyboard, wheel:C.layout('wheel',devId('wheel')), pad:C.layout('pad',devId('pad')), joy:C.layout('joy',window.JOY&&JOY.id()||undefined)}; }
 // actions on a control: m(binding) says whether a binding uses it
 function actionsOn(kind,m){ const out=[], Lk=L[kind]; for(const a of C.ACTIONS){ const bs=Lk[a.id]; if(!bs) continue; for(const b of bs) if(m(b)){ out.push({a,b}); break; } } return out; }
 const isBtn=i=>b=>b.b===i||b.shift===i||Array.isArray(b.b)&&b.b.includes(i);
 function labelFor(kind,list,i){ // singles first; combos as "+ other: action"
-  const s=list.filter(x=>!Array.isArray(x.b.b)).map(x=>SHORT[x.a.id]), c=list.filter(x=>Array.isArray(x.b.b)).map(x=>'+'+C.btnName(kind,x.b.b.find(j=>j!==i)).replace(/ paddle/,'').replace('Shifter ','')+': '+SHORT[x.a.id]);
+  const s=list.filter(x=>!Array.isArray(x.b.b)).map(x=>SHORT[x.a.id]).filter(Boolean), c=list.filter(x=>Array.isArray(x.b.b)).map(x=>'+'+C.btnName(kind,x.b.b.find(j=>j!==i)).replace(/ paddle/,'').replace('Shifter ','')+': '+SHORT[x.a.id]);
   return s.concat(c).join(' · ')||'—'; }
 
 /* ---------- drawings ----------
@@ -207,6 +213,43 @@ function drawPad(){ const W=1200,H=640, s=svg(W,H);
   el('path',{d:'M395 205 C450 175 750 175 805 205 C880 245 930 440 905 505 C880 565 815 555 780 500 L735 445 L465 445 L420 500 C385 555 320 565 295 505 C270 440 320 245 395 205 Z',fill:'#1f2937',stroke:'#0b1220','stroke-width':3},s);
   ctls=padCtls(); drawCtls(s,ctls); labels(s,ctls,'pad',W,H,40); return s; }
 
+/* joystick: the movements on the stick itself, and every button by its number. Which number sits where differs per stick and isn't known for the
+   FarmStick, so the numbers light up as you press them instead of being drawn in made-up places. */
+const JAX=[['x','Tilt left / right','Turn · bank',360,300],['y','Tilt forward / back','Walk · nose down / up',360,200],['tw','Twist the handle','Sidestep · runway steering',360,410],['look','Thumb stick','Look around',318,118]];
+function drawJoy(){ const n=Math.max(12,Math.min(40,C.lives.joy?C.lives.joy.buttons.length:32)), cols=8, rows=Math.ceil(n/cols), W=1200, y0=640, H=y0+rows*92+8, s=svg(W,H);
+  el('g',{class:'leads'},s);
+  el('path',{d:'M130 560 L170 470 Q180 455 200 455 L440 455 Q460 455 470 470 L510 560 Q515 585 490 585 L150 585 Q125 585 130 560 Z',fill:'#1f2937',stroke:'#0b1220','stroke-width':3},s);          /* base */
+  el('ellipse',{cx:320,cy:458,rx:78,ry:20,fill:'#111827'},s);
+  const h=el('g',{class:'jHandle'},s);
+  el('path',{d:'M292 455 L288 300 Q262 250 268 180 Q270 92 322 84 Q382 80 386 150 Q388 220 362 290 L350 455 Z',fill:'#334155',stroke:'#0b1220','stroke-width':3},h);
+  el('path',{d:'M270 190 Q246 200 252 236 Q258 252 276 250',fill:'none',stroke:'#64748b','stroke-width':9,'stroke-linecap':'round'},h);                                                              /* trigger */
+  JAX.forEach(([k,nm,does,x,y],i)=>{ const key='j'+k, acts=actionsOn('joy',b=>b.ax===k), ly=[300,195,405,90][i], g=el('g',{class:'ctl used','data-k':key},k==='look'?h:s);
+    if(k==='look') el('circle',{cx:x,cy:y,r:17,class:'sh'},g);
+    else if(k==='x') el('path',{d:'M212 300 l-26 18 v-10 h-26 v-16 h26 v-10 Z M428 300 l26 18 v-10 h26 v-16 h-26 v-10 Z',class:'sh'},g);
+    else if(k==='y') el('path',{d:'M450 150 l18 26 h-10 v44 h10 l-18 26 l-18 -26 h10 v-44 h-10 Z',class:'sh'},g);
+    else el('path',{d:'M250 405 Q320 452 390 405 l8 14 l12 -36 l-38 4 l8 10 Q320 428 260 392 Z',class:'sh'},g);
+    const ex=k==='look'?x+17:k==='tw'?410:k==='y'?468:480, lead=el('path',{d:`M620 ${ly} L590 ${ly} L${ex} ${k==='x'?300:k==='y'?198:k==='tw'?400:y}`,class:'lead'},s.querySelector('.leads'));
+    const lab=el('g',{class:'lab used','data-k':key},s); el('rect',{x:620,y:ly-42,width:560,height:84,rx:10},lab);
+    el('text',{x:636,y:ly-14,class:'bn'},lab,nm); el('text',{x:636,y:ly+18,class:'an',fill:GC[k==='look'?'View':'Joystick']},lab,does);
+    el('rect',{x:930,y:ly-7,width:230,height:14,rx:7,fill:'#0b1220'},lab); el('rect',{x:1041,y:ly-12,width:8,height:24,rx:4,fill:'#60a5fa',class:'needle'},lab);
+    nodes[key]={ctl:g,lab,lead,acts}; });
+  el('text',{x:620,y:500,'font-size':17},s,'On foot · hang glider · F/A-18. In a car the stick itself rests,'); el('text',{x:620,y:524,'font-size':17},s,'but its buttons still work.');
+  el('text',{x:10,y:y0-14,'font-size':18,'font-weight':700},s,'Buttons: press one to see its number light up');
+  const w=(W-10)/cols; for(let i=0;i<n;i++){ const x=5+(i%cols)*w, y=y0+Math.floor(i/cols)*92, acts=actionsOn('joy',isBtn(i)), g=el('g',{class:'ctl'+(acts.length?' used':''),'data-k':'b'+i},s);
+    el('rect',{x:x+3,y:y+3,width:w-6,height:84,rx:10,class:'sh'},g); el('text',{x:x+12,y:y+26,'font-size':17,'font-weight':700,fill:acts.length?'#fff':'#64748b'},g,String(i+1));
+    acts.slice(0,2).forEach((a,j)=>{ const more=j===1&&acts.length>2, t=el('text',{x:x+12,y:y+49+j*22,'font-size':16,'font-weight':700,fill:GC[a.a.g]||'#e2e8f0'},g,nameOf(a.a)+(more?' +'+(acts.length-2):'')); if(t.textContent.length*8.8>w-22){ t.setAttribute('textLength',w-24); t.setAttribute('lengthAdjust','spacingAndGlyphs'); } });
+    nodes['b'+i]={ctl:g,acts}; }
+  return s; }
+/* its buttons can be changed: pick an action in the list, Change button, press the button */
+let assign=null;
+function joyTools(){ const d=document.createElement('div'); d.className='cvJoy';
+  for(const [t,f] of [['Set up stick',()=>{ if(window.JOY&&JOY.setup()) close(); }],['Default buttons',()=>{ assign=null; if(window.JOY) JOY.reset(); render(); }]]){ const b=document.createElement('button'); b.textContent=t; b.addEventListener('click',f); d.appendChild(b); }
+  return d; }
+function joyChange(info,a){ if(tab!=='joy'||a.t==='axis'||!window.JOY||!JOY.id()) return;
+  const add=(t,f)=>{ const b=document.createElement('button'); b.textContent=t; b.addEventListener('click',e=>{ e.stopPropagation(); f(); }); info.appendChild(b); };
+  if(assign===a.id){ info.append(' · press a button on the stick now'); add('Cancel',()=>{ assign=null; paint(); }); return; }
+  add('Change button',()=>{ assign=a.id; paint(); }); if((L.joy[a.id]||[]).length) add('Remove',()=>{ JOY.unbind(a.id); render(); }); }
+
 /* keyboard: a US layout, 64 px a key unit; each bound key shows its action */
 const KB=[[['Escape',1]],
   [['Backquote',1],...'1234567890'.split('').map(d=>['Digit'+d,1]),['Minus',1],['Equal',1],['Backspace',2]],
@@ -228,10 +271,11 @@ function drawKeyboard(){ const U=64, W=Math.round(18.9*U), H=6*U+50, s=svg(W,H);
   return s; }
 
 /* ---------- the action list ---------- */
-function drawList(){ const cols=[['keyboard',0,'Key 1'],['keyboard',1,'Key 2'],['wheel',-1,'Wheel'],['pad',-1,'Controller']];
+function drawList(){ const joy=tab==='joy', first=['Joystick','F/A-18','Getting around','View'];     /* the joystick's page: its own column, and what it is for on top */
+  const cols=joy?[['joy',-1,'Joystick'],['keyboard',0,'Key']]:[['keyboard',0,'Key 1'],['keyboard',1,'Key 2'],['wheel',-1,'Wheel'],['pad',-1,'Controller']];
   const t=document.createElement('table'); const th=t.insertRow(); th.innerHTML='<th>Action</th>'+cols.map(([k,,n])=>`<th class="${k===tab?'cur':''}">${n}</th>`).join('');
-  for(const grp of C.GROUPS){ const acts=C.ACTIONS.filter(a=>a.g===grp); if(!acts.length) continue;
-    const gr=t.insertRow(); gr.className='grp'; const gc=gr.insertCell(); gc.colSpan=5; gc.innerHTML=`<i style="background:${GC[grp]}"></i>`; gc.appendChild(document.createTextNode(grp));
+  for(const grp of joy?first.concat(C.GROUPS.filter(g=>!first.includes(g))):C.GROUPS){ const acts=C.ACTIONS.filter(a=>a.g===grp&&(joy||grp!=='Joystick')); if(!acts.length) continue;
+    const gr=t.insertRow(); gr.className='grp'; const gc=gr.insertCell(); gc.colSpan=cols.length+1; gc.innerHTML=`<i style="background:${GC[grp]||'#64748b'}"></i>`; gc.appendChild(document.createTextNode(grp));
     for(const a of acts){ const r=t.insertRow(); r.className='act'; r.dataset.id=a.id;
       const c0=r.insertCell(); c0.textContent=a.label; if(a.note){ const sm=document.createElement('small'); sm.textContent=a.note; c0.appendChild(sm); }
       for(const [k,idx] of cols){ const td=r.insertCell(); if(k===tab) td.className='cur'; let bs=(L[k]||{})[a.id]||[];
@@ -248,18 +292,19 @@ function ctlKeysFor(id){ const out=[], Lk=L[tab][id]||[];
     else if(b.shift!=null) out.push('b'+b.shift);
     else if(b.pedal) out.push('p'+b.pedal);
     else if(b.hat) out.push('hat');
+    else if(b.ax) out.push('j'+b.ax);
     else if(b.axis!=null) out.push(tab==='pad'?(b.axis<2?'ls':'rs'):'steer'); }
   return out; }
-function paint(){ const on=hover||sel; let ks=new Set(), ids=new Set();
+function paint(){ const on=assign?{type:'act',id:assign}:hover||sel; let ks=new Set(), ids=new Set();
   if(on&&on.type==='act'){ ids.add(on.id); for(const k of ctlKeysFor(on.id)) ks.add(k); }
   if(on&&on.type==='ctl'){ ks.add(on.k); for(const x of (nodes[on.k]&&nodes[on.k].acts)||[]) ids.add(x.a.id); }
   for(const k in nodes){ const n=nodes[k], h=ks.has(k); for(const e of [n.ctl,n.lab,n.lead]) if(e) e.classList.toggle('hi',h); }
   for(const r of listEl.querySelectorAll('tr.act')) r.classList.toggle('hi',ids.has(r.dataset.id));
   const info=$('.cvInfo'); if(!info) return;
-  if(on&&on.type==='ctl'){ const n=nodes[on.k], c=ctls.find(c=>c.k===on.k); const nm=c?c.name:on.k.startsWith('k')?C.keyName(on.k.slice(1)):on.k.startsWith('b')?C.btnName(tab,+on.k.slice(1)):on.k==='steer'?'Wheel':on.k==='pclutch'?'Clutch pedal':on.k==='pbrake'?'Brake pedal':'Gas pedal';
+  if(on&&on.type==='ctl'){ const n=nodes[on.k], c=ctls.find(c=>c.k===on.k); const nm=c?c.name:tab==='joy'&&on.k.startsWith('j')?JAX.find(j=>'j'+j[0]===on.k)[1]:on.k.startsWith('k')?C.keyName(on.k.slice(1)):on.k.startsWith('b')?C.btnName(tab,+on.k.slice(1)):on.k==='steer'?'Wheel':on.k==='pclutch'?'Clutch pedal':on.k==='pbrake'?'Brake pedal':'Gas pedal';
     info.innerHTML=''; const b=document.createElement('b'); b.textContent=nm; info.append(b,document.createTextNode(n&&n.acts&&n.acts.length?' → '+n.acts.map(x=>x.a.label+(Array.isArray(x.b.b)?' (with '+x.b.b.filter(j=>'b'+j!==on.k).map(j=>C.btnName(tab,j)).join(', ')+')':'')).join(' · '):' → not used')); }
   else if(on&&on.type==='act'){ const a=C.ACT[on.id]; info.innerHTML=''; const b=document.createElement('b'); b.textContent=a.label;
-    const where=(L[tab][on.id]||[]).map(x=>C.bindName(tab,x)); info.append(b,document.createTextNode(where.length?' → '+where.join(' or '):' → nothing on the '+(tab==='keyboard'?'keyboard':tab==='wheel'?'wheel':'controller')+' does this')); }
+    const where=(L[tab][on.id]||[]).map(x=>C.bindName(tab,x)); info.append(b,document.createTextNode(where.length?' → '+where.join(' or '):' → nothing on the '+(tab==='keyboard'?'keyboard':tab==='wheel'?'wheel':tab==='joy'?'joystick':'controller')+' does this')); joyChange(info,a); }
   else info.textContent=' '; }
 function wire(){ // pointer + touch on drawn controls, labels and rows
   for(const g of drawEl.querySelectorAll('[data-k]')){ const k=g.dataset.k;
@@ -275,24 +320,27 @@ function render(){ L=layouts(); nodes={}; ctls=[];
   drawEl.replaceChildren(); const info=document.createElement('div'); info.className='cvInfo'; info.textContent=' ';
   if(tab==='wheel'){ drawEl.append(drawWheel(),info,drawShifterPedals()); }
   else if(tab==='pad'){ drawEl.append(drawPad(),info); }
+  else if(tab==='joy'){ drawEl.append(joyTools(),info,drawJoy()); }
   else { drawEl.append(drawKeyboard(),info); }
-  root.classList.toggle('kb',tab==='keyboard'); drawList(); wire(); paint();
+  root.classList.toggle('kb',tab==='keyboard'); root.classList.toggle('joy',tab==='joy'); drawList(); wire(); paint();
   for(const b of root.querySelectorAll('.cvTabs button')){ b.classList.toggle('on',b.dataset.k===tab); b.setAttribute('aria-selected',b.dataset.k===tab); }
   const d=window.WHEEL&&WHEEL.device&&WHEEL.device();
-  for(const b of root.querySelectorAll('.cvTabs button')) b.classList.toggle('conn',!!d&&d.kind===b.dataset.k); }
-for(const b of root.querySelectorAll('.cvTabs button')) b.addEventListener('click',()=>{ tab=b.dataset.k; sel=hover=null; render(); });
+  for(const b of root.querySelectorAll('.cvTabs button')) b.classList.toggle('conn',!!d&&d.kind===b.dataset.k||b.dataset.k==='joy'&&!!(window.JOY&&JOY.id())); }
+for(const b of root.querySelectorAll('.cvTabs button')) b.addEventListener('click',()=>{ tab=b.dataset.k; sel=hover=assign=null; render(); });
 
 /* ---------- live input ---------- */
 const liveOn=new Set();
 C.onLive((kind,code,down)=>{ if(!root.classList.contains('on')) return;
-  if(down&&kind!==tab&&!(kind==='keyboard'&&(code==='Escape'||code==='Tab'))){ tab=kind; sel=hover=null; render(); }
+  if(assign&&kind==='joy'){ if(down){ const id=assign; assign=null; JOY.bind(id,code); sel={type:'act',id}; hover=null; render(); } return; }
+  if(assign&&kind==='keyboard'&&code==='Escape') return;
+  if(down&&kind!==tab&&!(kind==='keyboard'&&(code==='Escape'||code==='Tab'))){ tab=kind; sel=hover=assign=null; render(); }
   if(kind!==tab) return; const k=kind==='keyboard'?'k'+code:'b'+code, n=nodes[k];
   if(down) liveOn.add(k); else liveOn.delete(k);
   if(n) for(const e of [n.ctl,n.lab,n.lead]) if(e) e.classList.toggle('live',down);
   const ids=new Set(); for(const kk of liveOn) for(const x of (nodes[kk]&&nodes[kk].acts)||[]) ids.add(x.a.id);
   for(const r of listEl.querySelectorAll('tr.act')) r.classList.toggle('live',ids.has(r.dataset.id));
   if(down&&n){ hover=null; sel={type:'ctl',k}; paint(); } });
-function tick(){ raf=requestAnimationFrame(tick); const lv=C.live; if(!lv||lv.kind!==tab||performance.now()-lv.t>500) return;
+function tick(){ raf=requestAnimationFrame(tick); const lv=C.lives[tab]; if(!lv||lv.kind!==tab||performance.now()-lv.t>500) return;
   if(tab==='wheel'){ const ax=lv.axes, n=nodes.steer; if(n){ const nd=n.ctl.querySelector('.needle'); if(nd) nd.setAttribute('x',1117+Math.max(-1,Math.min(1,ax[0]||0))*47); }
     const cfg=window.WHEEL&&WHEEL.learned&&WHEEL.learned(lv.id)||{};
     for(const p of ['gas','brake']){ const q=cfg[p], nn=nodes['p'+p]; if(!nn) continue; let v=0; if(q&&ax[q.i]!==undefined) v=Math.max(0,Math.min(1,(ax[q.i]-q.rest)/(q.full-q.rest)));
@@ -300,16 +348,20 @@ function tick(){ raf=requestAnimationFrame(tick); const lv=C.live; if(!lv||lv.ki
     // the D-pad is one "hat" axis: the axis that rests outside -1…1
     if(hatI<0) hatI=ax.findIndex(v=>Math.abs(v)>1.05);
     const h=nodes.hat; if(h&&hatI>=0){ const v=ax[hatI], down=v>=-1.05&&v<=1.05; for(const e of [h.ctl,h.lab,h.lead]) if(e) e.classList.toggle('live',down); } }
+  else if(tab==='joy'){ const a=JOY.axes(); if(!a) return; for(const [k] of JAX){ const n=nodes['j'+k]; if(!n) continue; const v=k==='look'?a.lx:a[k], mv=k==='look'?Math.hypot(a.lx,a.ly)>.25:Math.abs(v)>.2;
+      const nd=n.lab.querySelector('.needle'); nd.setAttribute('x',1041+v*108); for(const e of [n.ctl,n.lab,n.lead]) e.classList.toggle('live',mv); }
+    const h=drawEl.querySelector('.jHandle'); if(h) h.setAttribute('transform',`rotate(${(a.x*12).toFixed(1)} 320 455) translate(0 ${(-a.y*10).toFixed(1)})`); }
   else if(tab==='pad'){ const ax=lv.axes; for(const [k,i] of [['ls',0],['rs',2]]){ const n=nodes[k]; if(!n) continue; const mv=Math.hypot(ax[i]||0,ax[i+1]||0)>.25; for(const e of [n.ctl,n.lab,n.lead]) if(e) e.classList.toggle('live',mv); } } }
 
 /* ---------- open / close ---------- */
-function open(t){ const d=window.WHEEL&&WHEEL.device&&WHEEL.device(); tab=t||(d?d.kind:'keyboard'); sel=hover=null; hatI=-1; liveOn.clear();
+function open(t){ const d=window.WHEEL&&WHEEL.device&&WHEEL.device(); const m=typeof mode==='undefined'?'':mode, jy=window.JOY&&JOY.id();
+  tab=t||(jy&&(!d||m==='walk'||m==='glider'||m==='jet')?'joy':d?d.kind:'keyboard'); sel=hover=assign=null; hatI=-1; liveOn.clear();
   root.classList.add('on'); C.paused=true; render(); cancelAnimationFrame(raf); raf=requestAnimationFrame(tick);
   const sp=document.getElementById('settings'); if(sp) sp.classList.remove('on'); const gr=document.getElementById('gear'); if(gr) gr.classList.remove('on'); }
 function close(){ root.classList.remove('on'); C.paused=false; cancelAnimationFrame(raf); }
 const toggle=()=>root.classList.contains('on')?close():open();
 $('.cvX').addEventListener('click',close);
-addEventListener('keydown',e=>{ if(root.classList.contains('on')&&e.code==='Escape') close(); });
+addEventListener('keydown',e=>{ if(root.classList.contains('on')&&e.code==='Escape'){ if(assign){ assign=null; paint(); } else close(); } });
 addEventListener('gamepadconnected',()=>{ if(root.classList.contains('on')) render(); }); addEventListener('gamepaddisconnected',()=>{ if(root.classList.contains('on')) render(); });
 window.CTRLVIEW={open,close,toggle};
 

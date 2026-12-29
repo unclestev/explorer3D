@@ -1666,6 +1666,11 @@ function stepPart(now,dt,fin,tot){
   const WH=window.WHEEL&&WHEEL.read();
   const wS=WH&&Math.abs(kS)<.05?WH.st:kS, wG=WH&&Math.abs(kG)<.05&&(WH.ok||WH.cal)?WH.gas:kG;
   let st=Math.abs(tSteer)>.05?tSteer:wS, gas=Math.abs(tGas)>.05?tGas:wG; const hand=KH('handbrake');
+  /* a joystick (js/enh/joystick.js) walks and flies once it's been used; keys and touch still win, a wheel next to it doesn't count */
+  const JV=window.JOY?JOY.read():null;
+  if(JV&&JV.used&&(mode==='walk'||mode==='glider')){ const pad=!!(WH&&WH.pad);
+    if(Math.abs(kS)<.05&&Math.abs(tSteer)<=.05) st=JV.x||(pad?st:0);
+    if(Math.abs(kG)<.05&&Math.abs(tGas)<=.05) gas=JV.y?(mode==='walk'&&window.STICK?Math.sign(JV.y)*Math.max(.1,STICK.pace(Math.abs(JV.y))):JV.y):pad?gas:0; }
   // the wheel's pedals as an automatic: gas drives the way the selector says, the brake only ever brakes (js/enh/wheel.js)
   let wBrake=0; const WA=!!(WH&&WH.ok&&!WH.cal&&Math.abs(kG)<.05&&Math.abs(tGas)<.05&&mode!=='walk'&&mode!=='glider'&&mode!=='jet');
   if(window.STICK&&STICK.hold&&(mode==='car'||mode==='tractor')){ wBrake=1; gas=0; }   /* the round BRAKE button (js/enh/stick.js) */
@@ -1682,10 +1687,10 @@ function stepPart(now,dt,fin,tot){
     if(stIn>.05||Math.abs(gas)>.05||hand||wBrake>.05) AUTO.takeover(); else { const c=AUTO.control(dt); st=c.st; gas=c.gas; wBrake=0; if(window.FFB) FFB.cmd=c.st; } }
   // engine switched off (js/enh/ignition.js): the gas does nothing; the brakes still work, the car rolls to a stop
   if(window.IGN&&!IGN.drive()&&(mode==='car'||mode==='tractor')){ if(window.AUTO&&AUTO.on) AUTO.takeover(); gas=S.v>.5?Math.min(0,gas):S.v<-.5?Math.max(0,gas):0; }
-  if(window.GOLF){ const gi=GOLF.input(st,gas,dt); if(gi){ st=gi[0]; gas=gi[1]; if(window.STICK) STICK.busy(); } }   /* standing over a golf ball (js/enh/golfplay.js): steering aims */
+  if(window.GOLF){ const gi=GOLF.input(st,gas,dt); if(gi){ st=gi[0]; gas=gi[1]; if(JV) JV.side=0; if(window.STICK) STICK.busy(); } }   /* standing over a golf ball (js/enh/golfplay.js): steering aims */
   S.gas=gas; S.stIn=st;                                            // pedal + steering input for add-ons (engine sound, cockpit wheel)
   if(mode==='glider'){ if(fin) glideStep(tot,st,gas,now); return; }
-  if(mode==='jet'&&window.JET){ if(fin) JET.step(tot,now,{WH,kS,tSteer,tGas}); return; }
+  if(mode==='jet'&&window.JET){ if(fin) JET.step(tot,now,{WH,JV,kS,tSteer,tGas}); return; }
   if(mode==='walk'&&window.WALK){ WALK.step(dt,st,gas,now,fin,tot); return; }   // on foot (js/enh/walk.js)
 
   const RD=!!(window.RIDE&&RIDE.on); if(RD){ gas=0; st=0; wBrake=0; }   /* a passenger (js/enh/ride.js): the driver's messages move the car */

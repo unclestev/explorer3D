@@ -10,6 +10,7 @@
      wheel     {b:n} a button (Gamepad API index, counting from 0), {b:[n,m]} both together (a combo), {axis:n}, {pedal:'gas'},
                {hat:1} the D-pad, {shift:n} a shifter slot (also a button index; shown on the shifter drawing)
      pad       standard-layout controller: same shapes
+     joy       flight / farm joystick (js/enh/joystick.js): {b:n} and {ax:'x'|'y'|'tw'|'look'}; the player can change its buttons
    Action types: press (fires once), hold (true while held), axis (analog; read by js/enh/wheel.js and js/game.js).
    Combos: when the second button of a pair goes down within 0.25 s of the first, the pair's action fires instead, and the
    first button's own action is undone if it can be (a turn signal is pressed again to cancel it).
@@ -19,7 +20,7 @@
 'use strict';
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1400); };
 const has=o=>typeof o!=='undefined'&&o;
-const GROUPS=['Driving','Gears','Car','Lights & signals','View','Music & voice','Getting around','Snow plow','Garbage truck','F/A-18','Bowling','Game'];
+const GROUPS=['Driving','Gears','Car','Lights & signals','View','Music & voice','Getting around','Snow plow','Garbage truck','F/A-18','Bowling','Joystick','Game'];
 // run: what a press does. undo: how to take back a press (used by combos). note: shown on the Controls screen.
 const A=[
   {id:'steerL',  g:'Driving', label:'Steer left',           t:'hold'},
@@ -85,6 +86,11 @@ const A=[
   {id:'jetDown', g:'F/A-18',  label:'F/A-18: nose down (hold)',    t:'hold', note:'Keyboard: ↑'},
   {id:'jetThr',  g:'F/A-18',  label:'F/A-18: throttle (W / S)',    t:'axis', dev:true, note:'Gas pedal or right trigger; all the way down lights the afterburner'},
   {id:'jetGear', g:'F/A-18',  label:'F/A-18: landing gear',        t:'press', jet:true, run:()=>window.JET&&JET.gear(), note:'Also works by itself'},
+  {id:'jetThrUp',g:'F/A-18',  label:'F/A-18: throttle up (hold)',  t:'hold', note:'Keyboard: W. The throttle stays where you leave it'},
+  {id:'jetThrDn',g:'F/A-18',  label:'F/A-18: throttle down, then brake (hold)', t:'hold', note:'Keyboard: S'},
+  {id:'joyX',    g:'Joystick',label:'Tilt left / right',    t:'axis', dev:true, note:'On foot: turn. Hang glider: lean and turn. F/A-18: bank'},
+  {id:'joyY',    g:'Joystick',label:'Tilt forward / back',  t:'axis', dev:true, note:'On foot: walk, further = run, back = step back. Hang glider: faster / slower. F/A-18: nose down / up'},
+  {id:'joyTw',   g:'Joystick',label:'Twist the handle',     t:'axis', dev:true, note:'On foot: sidestep. F/A-18: steer on the ground'},
   // bowling (js/enh/bowling.js): move your feet with steering (D-pad on the wheel); swing with SHOOT or the gas pedal
   {id:'bowlAimL', g:'Bowling', label:'Aim left (hold)',   t:'hold', note:'Wheel: turn the wheel. Controller: right stick'},
   {id:'bowlAimR', g:'Bowling', label:'Aim right (hold)',  t:'hold'},
@@ -121,7 +127,11 @@ const DEFAULTS={
     engine:[{b:2}], horn:[{b:0}], wipers:[{b:12}], washer:[{b:13}], lights:[{b:10}],
     sigL:[{b:4}], sigR:[{b:5}], hazard:[{b:[4,5]}],
     view:[{b:8}], recenter:[{b:11}], look:[{axis:2}],
-    music:[{b:9}], next:[{b:15}], prev:[{b:14}] }
+    music:[{b:9}], next:[{b:15}], prev:[{b:14}] },
+  joy:{
+    joyX:[{ax:'x'}], joyY:[{ax:'y'}], joyTw:[{ax:'tw'}], look:[{ax:'look'}],
+    jump:[{b:0}], shoot:[{b:0}], grab:[{b:1}], jetGear:[{b:1}], view:[{b:2}], recenter:[{b:3}], jetThrUp:[{b:4}], jetThrDn:[{b:5}],
+    engine:[{b:6}], walk:[{b:7}], glider:[{b:8}], jet:[{b:9}], suvOpen:[{b:10}], sip:[{b:11}] }
 };
 
 /* the layout in use for a device kind. Phase 1: the default, with the wheel buttons learned in ⚙️ (Wheel) on top —
@@ -139,6 +149,8 @@ function layout(kind,devId){ const L=clone(DEFAULTS[kind]||{});
     if(c.shift){ take('gearD',[{shift:c.shift.d}]); take('gearR',[{shift:c.shift.r}]);
       L.gearN=(L.gearN||[]).filter(b=>b.shift!==c.shift.d&&b.shift!==c.shift.r); }
   }
+  if(kind==='joy'&&window.JOY){ const own=JOY.binds(devId||JOY.id());      /* the buttons the player chose replace all of the default ones */
+    if(own){ for(const k in L) if(L[k].some(b=>b.b!=null)) delete L[k]; for(const k in own) if(ACT[k]) L[k]=own[k].map(b=>({b})); } }
   return L; }
 
 /* ---------- names for the screen ---------- */
@@ -151,6 +163,7 @@ const BTN={
   pad:['A','B','X','Y','LB','RB','LT','RT','View ⧉','Menu ≡','Left stick click','Right stick click','D-pad up','D-pad down','D-pad left','D-pad right','Guide'] };
 const btnName=(kind,i)=>(BTN[kind]&&BTN[kind][i])||('Button '+(i+1));
 function bindName(kind,b){ if(kind==='keyboard') return keyName(b);
+  if(b.ax) return {x:'Tilt ◀ ▶',y:'Tilt ▲ ▼',tw:'Twist',look:'Thumb stick'}[b.ax];
   if(b.b!=null) return [].concat(b.b).map(i=>btnName(kind,i)).join(' + ');
   if(b.shift!=null) return btnName(kind,b.shift);
   if(b.pedal) return b.pedal==='gas'?'Gas pedal':'Brake pedal';
@@ -173,13 +186,13 @@ addEventListener('blur',()=>keys.clear());
 const NOJET=new Set(['suvOpen','carLock','keyFob','sigL','sigR','hazard','lights','wipers','washer','horn','walk','glider','garage','park','gearToggle','hud','grab','drive','recenter']);
 /* while you're bowling, the car's buttons under your thumbs do nothing */
 const NOBOWL=new Set(['suvOpen','carLock','keyFob','engine','gearToggle','sigL','sigR','hazard','lights','view','recenter','wipers','washer','garage','park','drive','horn']);
-function fire(a,src){ if(NOBOWL.has(a.id)&&(window.BOWLING&&BOWLING.playing()||a.id!=='view'&&window.RINK&&RINK.playing())) return; const inJet=typeof mode!=='undefined'&&mode==='jet'; if(inJet?NOJET.has(a.id)&&!(a.id==='recenter'&&src==='wheel'):a.jet) return; try{ a.run(src); }catch(err){ console.warn('control',a.id,err); } }
+function fire(a,src){ if(NOBOWL.has(a.id)&&(window.BOWLING&&BOWLING.playing()||a.id!=='view'&&window.RINK&&RINK.playing())) return; const inJet=typeof mode!=='undefined'&&mode==='jet'; if(inJet?NOJET.has(a.id)&&!(a.id==='recenter'&&(src==='wheel'||src==='joy')):a.jet) return; try{ a.run(src); }catch(err){ console.warn('control',a.id,err); } }
 
 /* ---------- gamepads (js/enh/wheel.js calls poll every frame with the wheel or controller in use) ---------- */
-const padState={wheel:{down:[],combo:null,L:null,id:null}, pad:{down:[],combo:null,L:null,id:null}};
+const padState={wheel:{down:[],combo:null,L:null,id:null}, pad:{down:[],combo:null,L:null,id:null}, joy:{down:[],combo:null,L:null,id:null}};
 function poll(g,kind){ const P=padState[kind]; if(P.id!==g.id||!P.L){ P.id=g.id; P.L=layout(kind,g.id); P.down=[]; }
   const bs=g.buttons||[], dn=i=>!!(bs[i]&&(bs[i].pressed||bs[i].value>.5)), now=performance.now();
-  P.t=now; CTRL.live={kind,id:g.id,t:now,buttons:bs.map((b,i)=>dn(i)),vals:bs.map(b=>+b.value||(b.pressed?1:0)),axes:g.axes.slice()};
+  P.t=now; CTRL.lives[kind]=CTRL.live={kind,id:g.id,t:now,buttons:bs.map((b,i)=>dn(i)),vals:bs.map(b=>+b.value||(b.pressed?1:0)),axes:g.axes.slice()};
   for(let i=0;i<bs.length;i++){ const d=dn(i); if(d!==!!P.down[i]) note(kind,i,d); if(!d||P.down[i]) continue;
     if(CTRL.paused) continue;
     // a combo this button finishes?
@@ -197,14 +210,14 @@ function held(id){ const ks=DEFAULTS.keyboard[id]; if(ks) for(const c of ks) if(
   for(const kind in padState){ const P=padState[kind]; if(!P.L||!P.L[id]||!P.t||now-P.t>300) continue;
     for(const b of P.L[id]){ const bb=b.b!=null?b.b:b.shift; if(typeof bb==='number'&&P.down[bb]) return true; } }
   return false; }
-function clearPad(kind){ const P=padState[kind]; if(!P) return; P.down=[]; P.combo=null; P.t=0; if(CTRL.live&&CTRL.live.kind===kind) CTRL.live=null; }
+function clearPad(kind){ const P=padState[kind]; if(!P) return; P.down=[]; P.combo=null; P.t=0; delete CTRL.lives[kind]; if(CTRL.live&&CTRL.live.kind===kind) CTRL.live=null; }
 // a gamepad's buttons bound to an action (wheel.js reads the shifter slots this way)
 const buttonsFor=(kind,id)=>{ const P=padState[kind]; return ((P.L||layout(kind))[id]||[]).flatMap(bBtns); };
 
 // live input for the Controls screen (it lights what's pressed)
 const liveFns=[]; function note(kind,code,down){ for(const f of liveFns) try{ f(kind,code,down); }catch(e){} }
 
-const CTRL={ACTIONS:A,ACT,GROUPS,DEFAULTS,layout,held,poll,clearPad,buttonsFor,keyName,btnName,bindName,live:null,paused:false,
+const CTRL={ACTIONS:A,ACT,GROUPS,DEFAULTS,layout,held,poll,clearPad,buttonsFor,keyName,btnName,bindName,live:null,lives:{},paused:false,
   onLive:f=>liveFns.push(f), keys,
   relayout(){ for(const k in padState) padState[k].L=null; KIX=kbIndex(); } };
 window.CTRL=CTRL;

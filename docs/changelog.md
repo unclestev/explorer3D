@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Joystick (owner: a Thrustmaster FarmStick "used to control flying and possibly the person when in person mode", "also add it to the contoller view to see what the buttons do"): new js/enh/joystick.js flies the F/A-18 and the glider and walks the person (twist = sidestep, new in walk.js `W.sl`; thumb stick = look). ⚙️ → Driving → Joystick → Set up learns its axes and throttle buttons. Controls screen: Joystick tab with the live movements, every button by number, and Change button / Remove / Default buttons. The maker's button map could not be read (the manual's sites refuse), so the default button numbers are guesses. Checked with a made-up stick in the game and tools/tests/joystick.test.js; **untested on the real stick and next to the real wheel**. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: the outer corners of the C are tighter, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the lower bar narrows to a point along the slanted corner of the clear part, as in his photo (fordparts.js `brakeC`; the earlier slanted cut had been lost in a later edit). Test renders only. Local only until "push".
