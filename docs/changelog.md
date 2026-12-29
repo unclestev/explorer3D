@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the C's side bar a tiny bit wider again (squeeze 14% -> 9%) (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: the lit C is squeezed sideways about 14% so it sits inside the lamp's back and no longer spills glow onto the lamp's side part (the "fat part" he marked with an X) (fordparts.js `brakeC`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the top bar is levelled (a small shear of the traced shape, because his photo is taken at an angle) (fordparts.js `brakeC`). Test renders only. Local only until "push".
