@@ -80,12 +80,13 @@ const mid=o=>o.userData.mid||(o.updateWorldMatrix(true,true),o.userData.mid=o.wo
 function onScreen(b){ const R=getRig(); if(!R||!R[b]) return null; const v=mid(R[b]).clone(); R[b].updateWorldMatrix(true,false); R[b].localToWorld(v); v.project(camera);
   if(Math.abs(v.z)>1) return null; const x=(v.x+1)/2*innerWidth, y=(1-v.y)/2*innerHeight, e=mid(R[b]).clone(); e.x+=.03; R[b].localToWorld(e); e.project(camera);   /* 3 cm to the side: how big the key is on the screen from here */
   return [x,y,Math.hypot((e.x+1)/2*innerWidth-x,(1-e.y)/2*innerHeight-y)]; }
-function tap(e){ if(!e.target||e.target.tagName!=='CANVAS'||target()!=='trunk') return; if(mode==='car'&&window.COCKPIT&&COCKPIT.on) return;
+let lastTap=0, down=null;   /* a finger's tap can arrive as a pointer-up only (the thumb stick holds the pointer), so both are taken, once */
+function tap(e){ if(!e.target||!(e.target.tagName==='CANVAS'||e.target.id==='map'||e.target.closest&&e.target.closest('#map'))||target()!=='trunk') return; if(e.timeStamp-lastTap<400) return; lastTap=e.timeStamp; if(mode==='car'&&window.COCKPIT&&COCKPIT.on) return;
   const open=(at.trunk||0)>.05||!!want.trunk; let best=null, d=1;
   for(const b of open?['close','lock']:['out']){ const p=onScreen(b); if(!p) continue; const q=Math.hypot(p[0]-e.clientX,p[1]-e.clientY)/Math.max(44,p[2]*1.5); if(q<d){ d=q; best=b; } }
   if(!best) return; if(best==='lock') lock(); else flip('trunk',best); }
 
-onReady(()=>{ const b=el(); if(b) b.onclick=()=>{ press(); b.blur(); }; const l=document.getElementById('lockBtn'); if(l) l.onclick=()=>{ locked?unlock():lock(); l.blur(); }; FRAME_HOOKS.push(frame); addEventListener('click',e=>safe('suv tap',()=>tap(e)),true); });
+onReady(()=>{ const b=el(); if(b) b.onclick=()=>{ press(); b.blur(); }; const l=document.getElementById('lockBtn'); if(l) l.onclick=()=>{ locked?unlock():lock(); l.blur(); }; FRAME_HOOKS.push(frame); addEventListener('click',e=>safe('suv tap',()=>tap(e)),true); addEventListener('pointerdown',e=>{ down={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp}; },true); addEventListener('pointerup',e=>safe('suv tap',()=>{ if(e.pointerType==='touch'&&down&&down.id===e.pointerId&&e.timeStamp-down.t<500&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<12) tap(e); }),true); });
 onTick(250,label);
 window.THREEROW={wink:false,lock,unlock,locked:()=>locked,toggleLock:()=>{ if(!here()||!target()){ if(here()) toast('Walk up to the car to lock it',1800); return; } locked?unlock():lock(); },here,target,press,flip,is:k=>!!want[k],closeAll,frame,at,screen:onScreen};
 })();

@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Tapping the car's own lock and trunk-close buttons: a tap now also counts when it lands on the map frame (not only the canvas), and a finger tap is taken from pointer-up, since the thumb stick holds the pointer and could swallow the click (threerow.js `tap`). Lock still locks and shuts the trunk; the close key shuts it. Phone fix not tried on a phone. Local only until "push".
+
 - 2026-12-29 — Trunk chime also plays when the Lock button shuts the trunk, and wakes a sleeping sound system first so the chime is heard (threerow.js). Local only until "push".
 
 - 2026-12-29 — Trunk chime 3 s long (was 4), same beat. Local only until "push".
