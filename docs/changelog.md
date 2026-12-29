@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST brake light: the top bar now runs flat along the top of the lamp right to the lamp's end, with a rounded tip, so it comes out of the lamp instead of stopping short or running into the tailgate (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST brake light: removed the leftover diagonal cuts at the top outer corner of the C, so the corner stays round as in the picture he had approved (fordparts.js `brakeC`). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST brake light: the C sits on the lamp's back so its top outer corner is no longer cut off by the lamp's curve, and is a clean round corner like his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
