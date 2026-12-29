@@ -10,25 +10,36 @@ const OX={at:null,busy:false,failT:0,stops:[],sigs:[],xings:[],speeds:[]};
 const EST={motorway:65,trunk:55,primary:45,secondary:40,tertiary:35,minor:30,service:15,track:10};   // Illinois-style defaults when a road has no posted limit in OSM
 function parseMph(v){ const m=/(\d+(?:\.\d+)?)\s*(mph|km\/h|kmh|kph)?/i.exec(String(v||'')); if(!m) return null;
   const n=+m[1]; if(!n) return null; return /mph/i.test(m[2]||'')?Math.round(n):Math.round(n*.621371/5)*5; }   // OSM default unit is km/h
+/* Two small questions instead of one big one (jjcodesnow 2026-12-28: no traffic lights at all on his PC): the stop signs, signals and crossings are a few
+   dozen points and arrive fast; the speed-limit ways are the heavy part and can time out without taking the signals with them. The points are kept
+   per area in localStorage (`ydSig:`, as lng/lat so the east-west scale never matters) and show at once on the next visit. */
+const sigKey=(cx,cy)=>'ydSig:'+cx.toFixed(2)+','+cy.toFixed(2);
+function takeNodes(els,cx,cy,keep){
+  const stops=[],sigs=[],xings=[], seen=new Set(), raw=[];
+  for(const el of els||[]){ const t=el.tags||{}; if(el.type!=='node'||el.lat==null) continue;
+    const k=t.highway==='stop'?'s':t.highway==='traffic_signals'?'g':t.railway==='level_crossing'?'x':''; if(!k) continue;
+    const key=k+el.id; if(seen.has(key)) continue; seen.add(key); raw.push([k,el.id,el.lon,el.lat]);
+    (k==='s'?stops:k==='g'?sigs:xings).push({id:el.id,x:el.lon*MLNG,y:el.lat*MLAT}); }
+  Object.assign(OX,{stops,sigs,xings,at:[cx,cy]}); ENH.signsDirty=true;   /* at: set now, so the signals show before the speed limits arrive */
+  if(keep) try{ localStorage.setItem(sigKey(cx,cy),JSON.stringify(raw)); }catch(e){} }
 async function loadExtras(){
   if(OX.busy) return; OX.busy=true;
   const cx=S.lng, cy=S.lat, dy=.02, dx=.027;                     // ~4.4 km square around the car
   const bb=`(${(cy-dy).toFixed(4)},${(cx-dx).toFixed(4)},${(cy+dy).toFixed(4)},${(cx+dx).toFixed(4)})`;
-  const q=`[out:json][timeout:25];(node["highway"~"^(stop|traffic_signals)$"]${bb};node["railway"="level_crossing"]${bb};way["highway"]["maxspeed"]${bb};);out geom qt;`;
-  let j=null;
+  const qn=`[out:json][timeout:25];(node["highway"~"^(stop|traffic_signals)$"]${bb};node["railway"="level_crossing"]${bb};);out qt;`;
+  const qw=`[out:json][timeout:25];way["highway"]["maxspeed"]${bb};out geom qt;`;
+  let jn=null, jw=null;
   try{
-    try{ j=await ovFetch(q); }catch(e){ j=null; }                 // game.js: four mirrors, 40 s each
-    if(!j){ OX.failT=Date.now(); OX.at=[cx,cy]; return; }
-    const stops=[],sigs=[],xings=[],speeds=[], seen=new Set();
-    for(const el of j.elements||[]){ const t=el.tags||{};
-      if(el.type==='node'&&el.lat!=null){ const o={id:el.id,x:el.lon*MLNG,y:el.lat*MLAT};
-        const k=t.highway==='stop'?'s':t.highway==='traffic_signals'?'g':t.railway==='level_crossing'?'x':''; if(!k) continue;
-        const key=k+el.id; if(seen.has(key)) continue; seen.add(key);   // each mapped point once (it was one per ~12 m, which merged a junction's separate approach stops)
-        (k==='s'?stops:k==='g'?sigs:xings).push(o); }
-      else if(el.type==='way'&&el.geometry){ const mph=parseMph(t.maxspeed); if(!mph) continue;
-        const pts=el.geometry.filter(Boolean).map(g=>[g.lon*MLNG,g.lat*MLAT]); if(pts.length<2) continue;
-        speeds.push({mph,name:t.name||'',pts,bb:bboxOf(pts)}); } }
-    Object.assign(OX,{stops,sigs,xings,speeds,at:[cx,cy],failT:0}); ENH.signsDirty=true;
+    if(!OX.sigs.length&&!OX.stops.length){ try{ const c=JSON.parse(localStorage.getItem(sigKey(cx,cy))||'null'); if(c&&c.length) takeNodes(c.map(r=>({type:'node',id:r[1],lon:r[2],lat:r[3],tags:r[0]==='s'?{highway:'stop'}:r[0]==='g'?{highway:'traffic_signals'}:{railway:'level_crossing'}})),cx,cy,false); }catch(e){} }
+    try{ jn=await ovFetch(qn); }catch(e){ jn=null; }              // game.js: three mirrors, 40 s each
+    if(jn) takeNodes(jn.elements,cx,cy,true);
+    try{ jw=await ovFetch(qw); }catch(e){ jw=null; }
+    const speeds=[];
+    for(const el of (jw&&jw.elements)||[]){ const t=el.tags||{}; if(el.type!=='way'||!el.geometry) continue; const mph=parseMph(t.maxspeed); if(!mph) continue;
+      const pts=el.geometry.filter(Boolean).map(g=>[g.lon*MLNG,g.lat*MLAT]); if(pts.length<2) continue;
+      speeds.push({mph,name:t.name||'',pts,bb:bboxOf(pts)}); }
+    if(jw) OX.speeds=speeds;
+    OX.at=[cx,cy]; OX.failT=(jn&&jw)?0:Date.now(); ENH.signsDirty=true;
   }catch(e){ console.warn('osm extras',e); OX.failT=Date.now(); OX.at=[cx,cy]; }
   finally{ OX.busy=false; }
 }
@@ -285,12 +296,13 @@ function csMats(){ if(CS.mats) return CS.mats;
 function csMake(o){ const M=csMats(), g=new THREE.Group(), cyl=(r,h,mat)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),mat); m.position.y=h/2; g.add(m); return m; };
   if(o.k==='stop'){ cyl(.03,2.1,M.post); const f=new THREE.Mesh(CS.plane,M.stop); f.position.set(0,2.1,.035); g.add(f);   // the octagon is in the picture (cut-out)
     const bk=new THREE.Mesh(CS.plane,M.back); bk.rotation.y=Math.PI; bk.position.set(0,2.1,.03); g.add(bk); }
+  else if(o.k==='sig'&&window.MAST){ let nb=null,bd=60; for(const b of blades){ const d=Math.hypot(b.x-o.x,b.y-o.y); if(d<bd){ bd=d; nb=b; } } g.add(MAST.make(o,o.y/MLAT,o.x/MLNG,nb&&nb.names)); }   /* mast arm + yellow-backed heads: js/enh/mastarm.js */
   else if(o.k==='sig'){ cyl(.09,3.4,M.post); const hd=new THREE.Mesh(new THREE.BoxGeometry(.36,1.05,.26),M.head); hd.position.set(0,3.875,0); g.add(hd);
     g.userData.lamps=[]; ['r','y','g'].forEach((c,i)=>{ const L=new THREE.Mesh(new THREE.CircleGeometry(.1,16),new THREE.MeshBasicMaterial({color:M.lamp[c][1]})); L.position.set(0,4.2-i*.33,.135); g.add(L);
       const v=new THREE.Mesh(new THREE.BoxGeometry(.26,.02,.14),M.visor); v.position.set(0,4.31-i*.33,.2); g.add(v); g.userData.lamps.push({m:L.material,c}); }); }
   else { cyl(.05,3.1,M.post); for(const [a,mat] of [[.785,M.xb],[-.785,M.xb2]]){ const b=new THREE.Mesh(new THREE.PlaneGeometry(1.22,.23),mat); b.rotation.z=a; b.position.set(0,2.7,.06); g.add(b); } }
   g.userData.o=o; g.visible=false; CS.g.add(g); return g; }
-function csKill(g){ CS.g.remove(g); g.traverse(m=>{ if(m.geometry&&m.geometry!==CS.plane) m.geometry.dispose(); }); for(const L of g.userData.lamps||[]) L.m.dispose(); }
+function csKill(g){ CS.g.remove(g); g.traverse(m=>{ if(m.geometry&&m.geometry!==CS.plane) m.geometry.dispose(); }); for(const L of g.userData.lamps||[]) L.m.dispose(); g.traverse(m=>{ if(m.userData&&m.userData.mastName){ m.geometry.dispose(); if(window.MAST) MAST.drop(m.material); m.material.dispose(); } }); }
 function csSync(){ CS.dirty=false; const cx=S.lng*MLNG, cy=S.lat*MLAT, R=POWER?260:380, want=new Map();
   const cand=PTS.filter(o=>Math.hypot(o.x-cx,o.y-cy)<R).sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));   // the nearest ones (a head per approach: more of them now)
   for(const o of cand){ if(want.size>=(POWER?24:48)) break; want.set(o.k+'@'+Math.round(o.x)+','+Math.round(o.y),o); }
@@ -307,7 +319,8 @@ FRAME_HOOKS.push(function cockpitSigns(dt){
   const now=performance.now(), doOcc=now-CS.occT>(POWER?300:120), hid=window.TRAFFIC&&TRAFFIC.hidden; if(doOcc){ CS.occT=now; CS.rr=(CS.rr||0)+1; }
   const t=(Date.now()/1000)%30, ph=[t<12?'g':t<15?'y':'r', t<15?'r':t<27?'g':'y'];
   const k=YD.AT?(YD.AT.k||0):0, M=csMats(), f=1-.45*k; M.post.color.setRGB(.55*f,.58*f,.62*f); M.back.color.setRGB(.55*f,.58*f,.6*f); M.stop.color.setScalar(f); M.xb.color.setScalar(f); M.xb2.color.setScalar(f);
-  const lk=ph[0]+ph[1]; if(CS.lk!==lk){ CS.lk=lk; ch=true; }
+  if(window.MAST) MAST.tick(f,ph);
+  const lk=ph[0]+ph[1]+f.toFixed(2); if(CS.lk!==lk){ CS.lk=lk; ch=true; }
   for(const g of CS.map.values()){ const o=g.userData.o, dx=o.x-cx, dy=o.y-cy;
     if(doOcc&&hid&&CE&&((g.id+CS.rr)%3===0)) g.userData.occ=hid({px:o.x,py:o.y},CE.x,CE.y,CE.h);   // a third of them per check: no pile-up in one frame
     if(g.visible===!!g.userData.occ){ g.visible=!g.userData.occ; ch=true; } if(!g.visible) continue;

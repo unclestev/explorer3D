@@ -25,6 +25,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `controls.js` — every action and its default key / wheel / controller binding (`window.CTRL`); all input goes through here
   - `controls-view.js` — the Controls screen (⚙️ → Driving → Controls, or /): which keys, G29 and controller buttons do what
   - `roads.js` — lane markings, bridges, rivers
+  - `mastarm.js` — traffic signals on a pole with a mast arm and yellow-backed heads (black downtown Oswego, gray elsewhere)
   - `signs.js` — street signs, stop signs, traffic lights, rail crossings, speed limits
   - `nav.js` — route navigation to a 🔍 search result and the breadcrumb trail (hidden by default)
   - `atmos.js` — real time of day and live weather

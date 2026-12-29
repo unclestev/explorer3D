@@ -219,6 +219,7 @@ Load order (index.html): errors.js → update.js → store.js → scale.js → h
 - `typeof x` on a `let` still in its temporal dead zone throws — only reference module `let`s from callbacks that run after load.
 - Gamepad button index 0 is falsy: test bindings with `b.b!=null`, never `!b.b`.
 - Don't name locals `a`/`b` inside signs.js `computeBlades` loops (loop counters; crashed every run once).
+- Phone memory (2026-12-28): iPhones kill a page that uses too much, with no error. Every map tile holds its own copy of each `map.addImage` picture it uses, so a bigger road or ground picture is multiplied by 20 or more tiles. 3D terrain is off by default on phones (`terrDefault`). `BOOTDIED` (game.js) = the last start died: Battery, no speed test. The tile picture trim wraps MapLibre's `Tile.upload` / `imageAtlas.image`: recheck after an upgrade.
 - Map/network failure after sleep left houses black (wall images `hw-`/`cw-` missing). Now game.js remembers every `map.addImage` and re-adds it on `styleimagemissing`; network-only error banners clear themselves once tiles load again (other map errors stay up). MapLibre 3.6 can't recover from a WebGL context loss with terrain on (map blank/half-drawn even after reloading every source), so game.js reloads the page in place on `webglcontextrestored` (once a minute at most).
 - Radio Browser / Open-Meteo / tiles may be blocked from a sandboxed shell; test them from the game page in a browser.
 
