@@ -757,16 +757,17 @@ if(typeof FRAME_HOOKS!=="undefined") FRAME_HOOKS.push(function parkSensors(dt){
   return false; });
 /* the camera takes over the whole screen and the map goes (owner 2026-12-19). A flat screen is covered by a plane its own size;
    a screen draped on the file's curved glass (p.draped, escFit) shows the camera on that glass, so it fits its shape */
-function camSetup(p){ const d=p.draped, flat=p.grp.children[0], fg=flat.geometry.parameters, aspect=d?d.aspect:fg.width/fg.height;
+const SYNC_CAM={w:.64,y:.13,h:.32};   /* the camera's window on the Explorer's screen, as parts of its width and height */
+function camSetup(p){ const d=p.draped, flat=p.grp.children[0], fg=flat.geometry.parameters, sync=!!p.sync&&!d, aspect0=d?d.aspect:fg.width/fg.height, aspect=sync?aspect0*SYNC_CAM.w/SYNC_CAM.h:aspect0;   /* sync: the camera fills only its window of the screen (the Explorer's) */
   const rt=new THREE.WebGLRenderTarget(640,Math.round(640/aspect),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
-  const OT=canvasTex(512,Math.round(512/aspect),true), cm=new THREE.MeshBasicMaterial({map:rt.texture,toneMapped:false,side:THREE.DoubleSide}),
+  const OT=canvasTex(sync?640:512,Math.round((sync?640:512)/aspect0),true), cm=new THREE.MeshBasicMaterial({map:rt.texture,toneMapped:false,side:THREE.DoubleSide}),
     om=new THREE.MeshBasicMaterial({map:OT.t,transparent:true,toneMapped:false,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   const mirror=uv=>{ const m=uv.clone(); for(let i=0;i<m.count;i++) m.setX(i,1-m.getX(i)); return m; };   // mirrored, like a real backup camera
   let show;
   if(d){ const faces=d.meshes.map(o=>{ const uv=o.geometry.attributes.uv, over=new THREE.Mesh(o.geometry.clone(),om); over.visible=false; o.add(over); return {o,uv,back:mirror(uv),over}; });
     show=on=>{ for(const f of faces){ f.o.material=on?cm:d.mat; f.o.geometry.setAttribute('uv',on?f.back:f.uv); f.over.visible=on; } }; }
-  else{ const g=new THREE.PlaneGeometry(fg.width,fg.height); g.setAttribute('uv',mirror(g.attributes.uv));
-    const cam=mesh(g,cm,p.grp,false,false); cam.position.z=.0004; const ov=mesh(new THREE.PlaneGeometry(fg.width,fg.height),om,p.grp,false,false); ov.position.z=.0008;
+  else{ const cw=sync?fg.width*SYNC_CAM.w:fg.width, ch=sync?fg.height*SYNC_CAM.h:fg.height, g=new THREE.PlaneGeometry(cw,ch); g.setAttribute('uv',mirror(g.attributes.uv));
+    const cam=mesh(g,cm,p.grp,false,false); cam.position.set(sync?(cw-fg.width)/2:0,sync?fg.height*(.5-SYNC_CAM.y)-ch/2:0,.0004); const ov=mesh(new THREE.PlaneGeometry(fg.width,fg.height),om,p.grp,false,false); ov.position.z=.0008;
     cam.visible=ov.visible=false; show=on=>{ cam.visible=ov.visible=on; flat.visible=!on; }; }
   return {show,rt,OT,aspect,on:false,key:''}; }
 function backupCam(dt){ const p=CK.cab&&CK.cab.parts&&CK.cab.parts.screen; if(!p||!p.grp) return;
@@ -785,7 +786,8 @@ function backupCam(dt){ const p=CK.cab&&CK.cab.parts&&CK.cab.parts.screen; if(!p
   if(window.HAZE) HAZE.hold(true); renderer.setRenderTarget(p.bc.rt); renderer.clear(); renderer.render(scene,c); renderer.setRenderTarget(null); if(window.HAZE) HAZE.hold(false);
   scene.background=bg; car.visible=vis; if(occ){ occ.material=om; occ.visible=ov; }
   // guide lines and the warning
-  const gap=BC.d, key=gap==null?'-':gap.toFixed(1); if(key===p.bc.key) return; p.bc.key=key;
+  const gap=BC.d, key=(gap==null?'-':gap.toFixed(1))+(p.sync&&!p.draped?hhmm():''); if(key===p.bc.key) return; p.bc.key=key;
+  if(p.sync&&!p.draped){ drawRearSync(p,gap); p.bc.OT.t.needsUpdate=true; return; }
   const x=p.bc.OT.x, W=p.bc.OT.c.width, H=p.bc.OT.c.height; x.clearRect(0,0,W,H);
   x.fillStyle='rgba(0,0,0,.55)'; x.fillRect(0,0,W,46); x.fillStyle='#e8eef8'; x.font='600 22px system-ui,Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('REAR CAMERA',W/2,23);
   const by=H-8, ty=H*.42, bl=W*.14, br=W*.86, tl=W*.34, tr=W*.66, at=k=>[lerp(bl,tl,k),lerp(br,tr,k),lerp(by,ty,k)];   // the car's path, narrowing away from you
@@ -2770,12 +2772,79 @@ function drawMap(x,R,th){
 const COVERS=new Map();
 function cover(u){ let c=COVERS.get(u); if(!c){ if(COVERS.size>40) COVERS.clear(); const i=new Image(); i.crossOrigin='anonymous'; c={i,ok:false};
     i.onload=()=>{ c.ok=true; dirty=true; }; i.onerror=()=>{ c.ok=false; }; i.src=u; COVERS.set(u,c); } return c.ok?c.i:null; }
-function musicBar(sc){ const n=window.MUSIC&&MUSIC.info&&MUSIC.info(); if(!n) return; const x=sc.T.x, W=sc.w, H=sc.h, bh=Math.round(H*.13), y=H-bh;
+function musicBar(sc,lift){ const n=window.MUSIC&&MUSIC.info&&MUSIC.info(); if(!n) return; const x=sc.T.x, W=sc.w, H=sc.h, bh=Math.round(H*.13)-0, y=H-bh-(lift||0);
   x.fillStyle='rgba(8,10,14,.92)'; x.fillRect(0,y,W,bh); x.fillStyle='#2b3340'; x.fillRect(0,y,W,3);
   if(n.dur) { x.fillStyle='#4f8ef7'; x.fillRect(0,y,W*Math.min(1,n.pos/n.dur),3); }
   const f=Math.round(bh*.36); x.textBaseline='middle'; x.textAlign='left'; x.fillStyle='#e8edf4'; x.font=`600 ${f}px system-ui,Arial`;
   const t=(n.playing?(n.live?'📻  ':'♪  '):'⏸  ')+n.title, a=n.artist?'  —  '+n.artist:''; let line=t+a; while(x.measureText(line).width>W*.94&&line.length>4) line=line.slice(0,-2);
   x.fillText(line===t+a?line:line+'…',W*.03,y+bh/2+2); sc.T.t.needsUpdate=true; }
+/* The Explorer's centre screen while you drive (jjcodesnow 2026-12-28, his photo): a blue status bar with the time and the outside temperature, Search / Home / Work along the top,
+   a Menu key and zoom keys, the map in dark teal with white-edged roads and a green route, a red arrow, the place name and a compass box at the bottom, and the
+   six-key bar (Home, Audio, Phone, Nav lit, Apps, Settings). Our own drawing: no maker's name. Drawn in 512 wide units. */
+const SYNC_NB=68;
+function syncIcon(x,k,cx,cy,r,col){ x.save(); x.strokeStyle=x.fillStyle=col; x.lineWidth=Math.max(1.6,r*.14); x.lineCap=x.lineJoin='round';
+  if(k==='search'){ x.beginPath(); x.arc(cx-r*.12,cy-r*.12,r*.52,0,7); x.stroke(); x.beginPath(); x.moveTo(cx+r*.26,cy+r*.26); x.lineTo(cx+r*.72,cy+r*.72); x.stroke(); }
+  else if(k==='home'){ x.beginPath(); x.moveTo(cx-r*.75,cy); x.lineTo(cx,cy-r*.7); x.lineTo(cx+r*.75,cy); x.lineTo(cx+r*.55,cy); x.lineTo(cx+r*.55,cy+r*.62); x.lineTo(cx+r*.16,cy+r*.62); x.lineTo(cx+r*.16,cy+r*.18); x.lineTo(cx-r*.16,cy+r*.18); x.lineTo(cx-r*.16,cy+r*.62); x.lineTo(cx-r*.55,cy+r*.62); x.lineTo(cx-r*.55,cy); x.closePath(); x.stroke(); }
+  else if(k==='work'){ x.strokeRect(cx-r*.18,cy-r*.72,r*.62,r*1.4); x.strokeRect(cx-r*.7,cy-r*.12,r*.52,r*.8); for(const [a,b] of [[.02,-.5],[.02,-.18],[.02,.14],[.02,.46]]) x.fillRect(cx+r*a,cy+r*b,r*.14,r*.1); }
+  else if(k==='menu'){ for(const dy of [-.5,0,.5]){ x.beginPath(); x.moveTo(cx-r*.6,cy+r*dy); x.lineTo(cx+r*.6,cy+r*dy); x.stroke(); } }
+  else if(k==='audio'){ x.beginPath(); x.moveTo(cx+r*.5,cy-r*.7); x.lineTo(cx+r*.5,cy+r*.35); x.stroke(); x.beginPath(); x.ellipse(cx+r*.1,cy+r*.42,r*.42,r*.3,-.4,0,7); x.fill(); x.beginPath(); x.moveTo(cx+r*.5,cy-r*.7); x.quadraticCurveTo(cx+r*.2,cy-r*.45,cx+r*.62,cy-r*.15); x.stroke(); }
+  else if(k==='phone'){ const ax=cx+r*.55, ay=cy-r*.55, R=r*1.05, a0=1.75, a1=3.0; x.lineWidth=r*.36; x.beginPath(); x.arc(ax,ay,R,a0,a1); x.stroke(); for(const a of [a0,a1]){ x.beginPath(); x.arc(ax+Math.cos(a)*R,ay+Math.sin(a)*R,r*.3,0,7); x.fill(); } }
+  else if(k==='nav'){ x.beginPath(); x.moveTo(cx,cy-r*.78); x.lineTo(cx+r*.58,cy+r*.62); x.lineTo(cx,cy+r*.3); x.lineTo(cx-r*.58,cy+r*.62); x.closePath(); x.fill(); }
+  else if(k==='apps'){ for(const i of [-1,0,1]) for(const j of [-1,0,1]) x.fillRect(cx+i*r*.5-r*.16,cy+j*r*.5-r*.16,r*.32,r*.32); }
+  else if(k==='set'){ for(const [dy,kx] of [[-.5,-.2],[0,.35],[.5,-.05]]){ x.beginPath(); x.moveTo(cx-r*.7,cy+r*dy); x.lineTo(cx+r*.7,cy+r*dy); x.stroke(); x.beginPath(); x.arc(cx+r*kx,cy+r*dy,r*.2,0,7); x.fill(); } }
+  x.restore(); }
+function syncBar(x,W,y,H,sel){ const g=x.createLinearGradient(0,y,0,y+H); g.addColorStop(0,'#2149c4'); g.addColorStop(1,'#16339a'); x.fillStyle=g; x.fillRect(0,y,W,H);
+  const T=[['home','Home'],['audio','Audio'],['phone','Phone'],['nav','Nav'],['apps','Apps'],['set','Settings']], w=W/6; x.textAlign='center'; x.textBaseline='middle';
+  T.forEach(([k,t],i)=>{ const cx=w*(i+.5), on=k===sel, white=sel&&sel.white===k; if(white){ x.fillStyle='#f4f7fc'; x.fillRect(cx-w/2,y,w,H); }
+    if(on){ x.fillStyle='#3a6df0'; x.beginPath(); x.arc(cx,y+H*.37,H*.37,0,7); x.fill(); x.strokeStyle='#cfe0ff'; x.lineWidth=2.2; x.stroke(); }
+    syncIcon(x,k,cx,y+H*(on?.37:.38),H*.20,white?'#2149c4':'#ffffff'); x.fillStyle=white?'#2149c4':'#e8eeff'; x.font='600 11px system-ui,Arial'; x.fillText(t,cx,y+H*.88); }); }
+function drawSync(sc,d){ const x=sc.T.x, S=sc.w/512, W=512, H=sc.h/S, TB=54, NB=SYNC_NB, TOP=TB+78;
+  x.save(); x.scale(S,S); x.textBaseline='middle';
+  x.fillStyle='#17434d'; x.fillRect(0,0,W,H);
+  drawMap(x,{x:0,y:TB,w:W,h:H-TB-NB,cx:W*.5,cy:H*.60,s:(H*.55)/210},{land:'#1b4a55',edge:'#e3f1f3',road:'#1b4a55',route:'#35d081',arrow:'#e5332e',arrowEdge:'#7a1613'});
+  /* the status bar */
+  { const g=x.createLinearGradient(0,0,W,0); g.addColorStop(0,'#16288a'); g.addColorStop(.55,'#2a52cf'); g.addColorStop(1,'#1d3aa8'); x.fillStyle=g; x.fillRect(0,0,W,TB);
+    x.fillStyle='#fff'; x.textAlign='left'; x.font='700 25px system-ui,Arial'; x.fillText('LO',22,TB*.56); x.textAlign='right'; x.fillText('LO',W-20,TB*.56);
+    x.textAlign='center'; x.font='600 27px system-ui,Arial'; x.fillText((d.time||'').replace(/ ?[AP]M/,'')+'   '+(d.temp||'').replace('F',''),W*.5,TB*.56);
+    for(let i=0;i<4;i++){ x.fillStyle=i<3?'#fff':'rgba(255,255,255,.4)'; x.fillRect(W-120+i*5,TB*.56+8-i*4-4,3,i*4+4); } x.strokeStyle='#fff'; x.lineWidth=2; for(const r of [5,9,13]){ x.beginPath(); x.arc(W-92,TB*.56+9,r,-2.2,-.94); x.stroke(); } }
+  /* Search, Home, Work */
+  { x.fillStyle='rgba(30,72,196,.93)'; x.fillRect(0,TB,W,72); x.fillStyle='rgba(255,255,255,.22)'; x.fillRect(W/3,TB+8,1.5,56); x.fillRect(W*2/3,TB+8,1.5,56);
+    [['search','Search'],['home','Home'],['work','Work']].forEach(([k,t],i)=>{ const cx=W*(i+.5)/3; syncIcon(x,k,cx,TB+25,15,'#fff'); x.fillStyle='#fff'; x.textAlign='center'; x.font='600 19px system-ui,Arial'; x.fillText(t,cx,TB+55); });
+    x.fillStyle='rgba(30,72,196,.93)'; rr(x,0,TOP,164,46,3); x.fill(); syncIcon(x,'menu',26,TOP+23,12,'#fff'); x.fillStyle='#fff'; x.textAlign='left'; x.font='600 19px system-ui,Arial'; x.fillText('Menu',60,TOP+24);
+    [['+',0],['\u2013',1],['A',2]].forEach(([t,i])=>{ const y=TOP+i*54; x.fillStyle=i==2?'#fff':'rgba(30,72,196,.93)'; rr(x,W-56,y,56,48,2); x.fill(); x.fillStyle=i==2?'#2149c4':'#fff'; x.textAlign='center'; x.font='700 28px system-ui,Arial'; x.fillText(t,W-28,y+25); }); }
+  /* the next turn, when you are being guided */
+  if(d.nav){ x.fillStyle='rgba(10,28,70,.9)'; rr(x,0,TOP+56,330,52,6); x.fill(); x.fillStyle='#fff'; x.textAlign='left'; x.font='700 30px system-ui,Arial'; x.fillText(d.navArrow||'\u2191',14,TOP+83); x.font='600 21px system-ui,Arial'; x.fillText(d.navDist,52,TOP+72); x.fillStyle='#bcd0ff'; x.font='400 15px system-ui,Arial'; x.fillText((d.navStreet||'').slice(0,28),52,TOP+95); }
+  /* the place, a compass box and the scale */
+  { const y=H-NB-26, n=(d.town||d.street||'').slice(0,30); x.textAlign='center'; x.font='700 21px system-ui,Arial'; x.lineWidth=5; x.strokeStyle='rgba(8,30,40,.8)'; x.lineJoin='round'; x.strokeText(n,W*.52,y); x.fillStyle='#fff'; x.fillText(n,W*.52,y);
+    x.fillStyle='rgba(20,48,130,.88)'; x.fillRect(0,H-NB-60,92,40); x.fillStyle='#fff'; x.textAlign='left'; x.font='700 24px system-ui,Arial'; x.fillText((d.compass||'N').split(' ')[0],12,H-NB-39); x.fillRect(66,H-NB-54,2,28);
+    const m=48/((H*.55)/210), ft=m*3.281, nice=ft>=1000?Math.round(ft/500)*500:ft>=200?Math.round(ft/100)*100:Math.round(ft/50)*50||50, lab=nice>=1000?(nice/5280).toFixed(2)+' mi':nice+' ft'; const bw=nice/3.281*((H*.55)/210);
+    x.strokeStyle='#e9f6f8'; x.lineWidth=2; x.beginPath(); x.moveTo(8,H-NB-70); x.lineTo(8+bw,H-NB-70); x.moveTo(8,H-NB-75); x.lineTo(8,H-NB-65); x.moveTo(8+bw,H-NB-75); x.lineTo(8+bw,H-NB-65); x.stroke(); x.fillStyle='#e9f6f8'; x.font='600 12px system-ui,Arial'; x.fillText(lab,12+bw,H-NB-70); }
+  syncBar(x,W,H-NB,NB,'nav');
+  x.restore(); sc.T.t.needsUpdate=true; }
+/* The same screen in reverse (his second photo): the status bar in white, the camera in a window at the top left with the guide lines over it, a small view from above beside it,
+   "check surroundings", the car from above with the rear sensor lit, and the key bar with Audio lit white. The camera itself is the picture under the clear window. */
+function drawRearSync(p,gap){ const o=p.bc.OT, x=o.x, S=o.c.width/512, W=512, H=o.c.height/S, TB=54, NB=SYNC_NB, cw=W*SYNC_CAM.w, c0=H*SYNC_CAM.y, c1=H*(SYNC_CAM.y+SYNC_CAM.h), blue='#2a56c8', near=gap!=null&&gap<.5, mid=gap!=null&&gap<1.2, col=gap==null||gap>=1.8?'#3ccf6a':mid?(near?'#ef4444':'#ff9f1a'):'#facc15';
+  x.setTransform(S,0,0,S,0,0); x.clearRect(0,0,W,H); x.textBaseline='middle'; x.textAlign='center';
+  x.fillStyle='#f7f9fc'; x.fillRect(0,0,W,H);
+  x.fillStyle='#1d2c52'; x.font='600 27px system-ui,Arial'; x.fillText(hhmm().replace(/ ?[AP]M/,'')+'   '+tempF().replace('F',''),W*.5,TB*.56);
+  x.fillStyle='#0b0c0e'; x.fillRect(0,TB,W,c1-TB); x.clearRect(0,c0,cw,c1-c0);
+  /* the view from above: the car, the stall lines, a bar at the back */
+  { const X=cw, w=W-cw, cx=X+w/2, cy=(TB+c1)/2+8; x.fillStyle='#2b2e33'; x.fillRect(X,TB,w,c1-TB); x.strokeStyle='#d6d9de'; x.lineWidth=2; x.beginPath(); x.moveTo(cx-44,TB+4); x.lineTo(cx-44,c1-4); x.moveTo(cx+44,TB+4); x.lineTo(cx+44,c1-4); x.stroke();
+    x.fillStyle='#14161a'; rr(x,cx-23,cy-58,46,116,12); x.fill(); x.fillStyle='#3a3e45'; rr(x,cx-17,cy-40,34,26,6); x.fill(); rr(x,cx-17,cy+8,34,22,6); x.fill(); x.fillStyle='#e0a830'; rr(x,cx+30,cy-52,5,70,2); x.fill(); x.fillStyle=col; rr(x,cx-22,c1-30,44,6,3); x.fill(); }
+  /* back key, and the guide lines inside the window */
+  x.fillStyle='#f7f9fc'; rr(x,8,TB+8,52,38,4); x.fill(); x.strokeStyle='#1d2c52'; x.lineWidth=3; x.lineCap='round'; x.beginPath(); x.moveTo(44,TB+27); x.lineTo(24,TB+27); x.moveTo(32,TB+19); x.lineTo(24,TB+27); x.lineTo(32,TB+35); x.stroke();
+  { const wh=c1-c0, by=c1-6, ty=c0+wh*.30, bl=cw*.12, br=cw*.88, tl=cw*.36, tr=cw*.64, at=k=>[lerp(bl,tl,k),lerp(br,tr,k),lerp(by,ty,k)]; x.save(); x.beginPath(); x.rect(0,c0,cw,wh); x.clip(); x.lineWidth=5;
+    for(const [k0,k1,cc] of [[0,.28,'#ef4444'],[.28,.58,'#facc15'],[.58,1,'#22c55e']]){ const a=at(k0), b=at(k1); x.strokeStyle=cc; x.beginPath(); x.moveTo(a[0],a[2]); x.lineTo(b[0],b[2]); x.moveTo(a[1],a[2]); x.lineTo(b[1],b[2]); x.stroke(); x.beginPath(); x.moveTo(b[0],b[2]); x.lineTo(b[0]+(b[1]-b[0])*.16,b[2]); x.moveTo(b[1],b[2]); x.lineTo(b[1]-(b[1]-b[0])*.16,b[2]); x.stroke(); }
+    if(gap!=null&&gap<2.4){ x.fillStyle='rgba(0,0,0,.6)'; rr(x,cw/2-70,c0+10,140,near?66:40,10); x.fill(); x.fillStyle=near?'#ef4444':mid?'#facc15':'#22c55e'; x.font='800 '+(near?34:24)+'px system-ui,Arial'; x.fillText(near?'STOP':gap.toFixed(1)+' m',cw/2,c0+(near?30:30)); if(near){ x.font='600 14px system-ui,Arial'; x.fillText('Obstacle behind',cw/2,c0+56); } }
+    x.restore(); }
+  /* three small signs, the message, the car */
+  { const y=c1+36; x.strokeStyle=blue; x.fillStyle=blue; x.lineWidth=2;
+    for(const [i,xx] of [[0,170],[1,256],[2,342]]){ x.beginPath(); x.arc(xx,y,19,0,7); x.stroke();
+      if(i===0){ x.strokeRect(xx-6,y-8,12,16); x.beginPath(); x.arc(xx,y,12,-.9,.9); x.stroke(); } else if(i===1){ x.beginPath(); x.arc(xx,y-7,3.5,0,7); x.fill(); x.beginPath(); x.moveTo(xx-6,y+9); x.lineTo(xx-5,y-1); x.lineTo(xx+5,y-1); x.lineTo(xx+6,y+9); x.stroke(); } else { for(const r of [5,9,13]){ x.beginPath(); x.arc(xx-8,y+8,r,-1.5,.1); x.stroke(); } } }
+    x.font='600 19px system-ui,Arial'; x.fillText('Please check surroundings for safety',W*.5,y+50);
+    const cy=(y+64+H-NB)/2+8; x.fillStyle='#c4cad3'; x.strokeStyle='#8a94a2'; x.lineWidth=2; rr(x,W/2-30,cy-62,60,124,16); x.fill(); x.stroke(); x.fillStyle='#4b525d'; rr(x,W/2-22,cy-42,44,30,8); x.fill(); rr(x,W/2-22,cy+10,44,26,8); x.fill();
+    x.fillStyle='#e8a42e'; rr(x,W/2+36,cy-52,6,76,3); x.fill(); x.strokeStyle=col; x.lineWidth=7; x.beginPath(); x.arc(W/2,cy+58,36,.3,Math.PI-.3); x.stroke(); }
+  syncBar(x,W,H-NB,NB,{white:'audio'}); }
 function drawScreen(sc,d,lux){ const x=sc.T.x, W=sc.w, H=sc.h; const bg=lux?'#0e0d0b':'#0c0f14'; x.fillStyle=bg; x.fillRect(0,0,W,H);
   drawMap(x,{x:0,y:56,w:W,h:H-56,cx:W*.5,cy:H*.66,s:(H*.55)/220},                       // ~220 m from the car to the top
     {land:lux?'#171512':'#121820',edge:lux?'#2a2722':'#212a36',road:lux?'#5b554b':'#4a5566',route:'#3d8bff',arrow:'#ffffff',arrowEdge:lux?'#c9b79c':'#3d8bff'});
@@ -3434,7 +3503,7 @@ function n23Mat(n){ const lea=()=>({normalMap:rep(textures().leather,1,1),normal
 function cabinX(G,P,parts){
   const ws=P.ws, W=P.wheel, wsP=(u,v)=>{ const s=u*2-1; return [s*lerp(ws.hwB,ws.hwT,v),lerp(ws.yB,ws.yT,v),lerp(ws.zB,ws.zT,v)-ws.bow*(1-s*s)*Math.sin(Math.PI*(.3+.7*v))]; };
   const n23=P.own==='navi23', own=P.own==='navi'||n23, dmc=P.own==='dmc', xlt=P.own==='xlt', esc=P.own==='esc', gt=P.own==='gt', avi=P.own==='avi'||P.own==='rap'||xlt||esc||gt;
-  parts.screen=screenMesh(G,P.screen.c,P.screen.w,P.screen.h,P.screen.tilt,1024,null); parts.screen.grp.translateZ(n23?0:own?.008:.012); if(n23) parts.screen.kind='n23';
+  parts.screen=screenMesh(G,P.screen.c,P.screen.w,P.screen.h,P.screen.tilt,1024,null); parts.screen.grp.translateZ(n23?0:own?.008:.012); if(n23) parts.screen.kind='n23'; if(xlt) parts.screen.sync=true;
   sigStalk=null; gearStalk=null;
   if(n23) nav23Controls(G,P,parts);
   else if(dmc){}
@@ -3632,7 +3701,7 @@ function update(dt){
   if(p.hud){ p.hud.g.visible=CK.hud&&pw>.02&&!CK.seat; if(CK.hud) p.hud.m.opacity=(1-.45*k)*pw; }
   const ik=[d.mph,Math.round(d.rpm/60),d.gear,d.gearL,d.street,d.limit,d.time,d.temp,d.wx,d.trip,d.nav,d.navArrow,d.navDist,d.navStreet,d.eta,d.compass,CK.hud,d.bl,d.br].join('|');
   if(now-c.lastDraw>66){ c.lastDraw=now; if(ik!==c.ik){ c.ik=ik; if(p.hud&&CK.hud) drawHud(p.hud,d);   // only when a number on them changed (each redraw is a texture upload)
-    if(p.cluster) (p.cluster.kind==='n23'?drawN23Cluster:drawSport)(p.cluster,d); if(p.sledG) drawSledG(p.sledG,d); if(p.pano) (P.xp?drawPanoXp:drawPano)(p.pano,d); } if(p.screen&&now-(c.lastMap||0)>130){ c.lastMap=now; if(P.glb&&P.style==='ev') drawEVTall(p.screen,d); else if(P.style==='ev') drawEV(p.screen,d); else if(p.screen.kind==='boat') drawBoat(p.screen,d); else if(p.screen.kind==='n23') drawN23Screen(p.screen,d); else if(P.xp) drawScreenXp(p.screen,d); else drawScreen(p.screen,d,P.style==='lux'); if(!(window.PARK&&PARK.active&&PARK.draw(p.screen))) musicBar(p.screen); }
+    if(p.cluster) (p.cluster.kind==='n23'?drawN23Cluster:drawSport)(p.cluster,d); if(p.sledG) drawSledG(p.sledG,d); if(p.pano) (P.xp?drawPanoXp:drawPano)(p.pano,d); } if(p.screen&&now-(c.lastMap||0)>130){ c.lastMap=now; if(P.glb&&P.style==='ev') drawEVTall(p.screen,d); else if(P.style==='ev') drawEV(p.screen,d); else if(p.screen.kind==='boat') drawBoat(p.screen,d); else if(p.screen.kind==='n23') drawN23Screen(p.screen,d); else if(p.screen.sync) drawSync(p.screen,d); else if(P.xp) drawScreenXp(p.screen,d); else drawScreen(p.screen,d,P.style==='lux'); if(!(window.PARK&&PARK.active&&PARK.draw(p.screen))) musicBar(p.screen,p.screen.sync?Math.round(SYNC_NB*p.screen.w/512):0); }
     if(p.prnd&&p.prnd.cur!==d.gearL){ const pr=p.prnd, x=pr.T.x, L=pr.classic?['P','R','N','D','2','1']:['P','R','N','D','S'], W=pr.T.c.width, step=pr.classic?42:pr.lux?102:50, o=pr.classic?22:pr.lux?52:28;
       x.fillStyle=pr.lux?'#16130f':pr.classic?'#0c0c0c':'#0a0a0b'; x.fillRect(0,0,W,64); x.font=pr.bright?'700 46px system-ui':pr.lux?'600 30px system-ui':pr.classic?'700 30px Arial':'700 34px system-ui'; x.textAlign='center'; x.textBaseline='middle';
       L.forEach((t,i)=>{ x.fillStyle=t===d.gearL?(pr.classic?'#ff7a2a':'#ffffff'):(pr.bright?'#e6e1d6':pr.lux?'#a09c94':'#70757c'); x.fillText(t,o+i*step,32); }); pr.T.t.needsUpdate=true; pr.cur=d.gearL; } }

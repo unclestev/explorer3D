@@ -39,6 +39,7 @@ const A=[
   {id:'doors',   g:'Car',     label:'Doors open / close (time machine)', t:'press', run:()=>window.TIMECAR&&TIMECAR.doors()},
   {id:'suvOpen', g:'Car',     label:'Fords, Lincolns, three-row SUV: open / close the trunk or the door you stand at', t:'press', run:()=>{ if(window.THREEROW&&THREEROW.here()) THREEROW.press(); }, note:'Walk up to the trunk or a door, or stop the car for the trunk; the on-screen button and tapping the car\'s own trunk button do the same'},
   {id:'carLock', g:'Car',     label:'Fords, Lincolns, three-row SUV: lock / unlock the car (on foot beside it)', t:'press', run:()=>{ if(window.THREEROW&&THREEROW.here()&&typeof mode!=='undefined'&&mode==='walk') THREEROW.toggleLock(); }, note:'The padlock in the open trunk lid and the on-screen button do the same'},
+  {id:'keyFob', g:'Car',     label:'Fords, Lincolns, three-row SUV: key fob (lock, unlock, remote start, trunk, panic)', t:'press', run:()=>{ if(window.KEYFOB&&window.THREEROW&&THREEROW.here()) KEYFOB.toggle(); }, note:'The 🔑 button in the right-hand bar does the same'},
   {id:'horn',    g:'Car',     label:'Horn',                 t:'hold'},
   {id:'wipers',  g:'Car',     label:'Wipers on / off',      t:'press', run:()=>window.COCKPIT&&COCKPIT.wiper&&COCKPIT.wiper(), note:'Automatic in the rain until switched'},
   {id:'washer',  g:'Car',     label:'Washer fluid',         t:'press', run:()=>window.COCKPIT&&COCKPIT.washer&&COCKPIT.washer()},
@@ -102,7 +103,7 @@ const ACT={}; for(const a of A) ACT[a.id]=a;
 const DEFAULTS={
   keyboard:{
     steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], steerFine:['ShiftLeft'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],jump:['Space'],grab:['Enter'], sip:['Digit3'], deke:['KeyE'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
-    engine:['KeyI'], carmenu:['Digit2'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], suvOpen:['KeyJ'], carLock:['KeyU'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
+    engine:['KeyI'], carmenu:['Digit2'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], suvOpen:['KeyJ'], carLock:['KeyU'], keyFob:['KeyY'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
     jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
     music:['KeyM'], next:['Period'], prev:['Comma'], volUp:['Equal'], volDn:['Minus'], voice:['KeyV'],
@@ -169,9 +170,9 @@ addEventListener('keydown',e=>{ if(typing(e)) return;
 addEventListener('keyup',e=>{ keys.delete(e.code); note('keyboard',e.code,false); });
 addEventListener('blur',()=>keys.clear());
 /* buttons that belong to the car do nothing in the F/A-18, where the same ones fly it; and the other way round */
-const NOJET=new Set(['suvOpen','carLock','sigL','sigR','hazard','lights','wipers','washer','horn','walk','glider','garage','park','gearToggle','hud','grab','drive','recenter']);
+const NOJET=new Set(['suvOpen','carLock','keyFob','sigL','sigR','hazard','lights','wipers','washer','horn','walk','glider','garage','park','gearToggle','hud','grab','drive','recenter']);
 /* while you're bowling, the car's buttons under your thumbs do nothing */
-const NOBOWL=new Set(['suvOpen','carLock','engine','gearToggle','sigL','sigR','hazard','lights','view','recenter','wipers','washer','garage','park','drive','horn']);
+const NOBOWL=new Set(['suvOpen','carLock','keyFob','engine','gearToggle','sigL','sigR','hazard','lights','view','recenter','wipers','washer','garage','park','drive','horn']);
 function fire(a,src){ if(NOBOWL.has(a.id)&&(window.BOWLING&&BOWLING.playing()||a.id!=='view'&&window.RINK&&RINK.playing())) return; const inJet=typeof mode!=='undefined'&&mode==='jet'; if(inJet?NOJET.has(a.id)&&!(a.id==='recenter'&&src==='wheel'):a.jet) return; try{ a.run(src); }catch(err){ console.warn('control',a.id,err); } }
 
 /* ---------- gamepads (js/enh/wheel.js calls poll every frame with the wheel or controller in use) ---------- */

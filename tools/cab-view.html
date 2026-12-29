@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#8a8f95"><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
+/* The Explorer ST's inside without the game (js/enh/fordparts.js seats, js/enh/stdash.js dash and wheel): ?w=seats|dash|wheel|door|all  &x &y &z = eye  &tx &ty &tz = target  &f = fov  &up=1 = a rear console is drawn too */
+window.YD={onReady(){},onTick(){},safe:(n,f)=>f()}; window.FRAME_HOOKS=[]; window.dirty=false; window.QL=2;
+const Q=new URLSearchParams(location.search), n=(k,d)=>Q.has(k)?+Q.get(k):d;
+(async()=>{ for(const f of ['fordparts','stdash']) await new Promise(r=>{ const s=document.createElement('script'); s.src='../js/enh/'+f+'.js?t='+Date.now(); s.onload=r; s.onerror=r; document.body.appendChild(s); });
+ const r=new THREE.WebGLRenderer({antialias:true}); r.setSize(innerWidth,innerHeight); document.body.appendChild(r.domElement); const sc=new THREE.Scene(); sc.background=new THREE.Color(0x70757b);
+ sc.add(new THREE.HemisphereLight(0xffffff,0x555555,.95)); const sun=new THREE.DirectionalLight(0xffffff,.8); sun.position.set(-1,3,1.5); sc.add(sun); const sun2=new THREE.DirectionalLight(0xdfe8ff,.35); sun2.position.set(2,2,-2); sc.add(sun2);
+ const T=FORDPARTS.kit.tex(), L=FORDPARTS.LOOK, M={}, mat=nm=>{ if(M[nm]) return M[nm]; const l=L[nm]||L.hard, o={color:l.color,roughness:l.roughness,metalness:l.metalness||0,side:THREE.DoubleSide}; if(l.bump){ o.bumpMap=T[l.bump[0]]; o.bumpScale=l.bump[2]; } if(l.map){ o.map=T[l.map[0]].clone(); o.map.needsUpdate=true; o.map.wrapS=o.map.wrapT=THREE.RepeatWrapping; o.map.repeat.set(l.map[1],l.map[1]); } return M[nm]=new THREE.MeshStandardMaterial(o); };
+ const w=Q.get('w')||'all'; const car=new THREE.Group(); sc.add(car);
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(2,.02,6),mat('carpet')); floor.position.set(0,.43,-.5); car.add(floor);
+ if(w==='seats'||w==='all'){ const s=FORDPARTS.seats(mat,{driver:true}); if(w==='all') s.rotation.y=Math.PI; car.add(s); }
+ if(w==='dash'||w==='all'){ car.add(STDASH.shape(mat)); const wh=STDASH.wheel(mat); wh.position.set(-.50,1.04,-.80); wh.rotation.x=-24*Math.PI/180; car.add(wh); }
+ if(w==='rc') car.add(FORDPARTS.rearConsole(mat));
+ if(w==='all'||w==='door'){ for(const fr of [1,0]){ const d=FORDPARTS.panel(!!fr,mat); d.rotation.y=Math.PI; car.add(d); } }
+ if(w==='wheel'){ const wh=STDASH.wheel(mat); sc.add(wh); }
+ const C=new THREE.PerspectiveCamera(n('f',60),innerWidth/innerHeight,.02,50); C.position.set(n('x',0),n('y',1.5),n('z',2)); C.lookAt(n('tx',0),n('ty',1),n('tz',-1)); r.render(sc,C); document.title='ready';
+})();
+</script>
