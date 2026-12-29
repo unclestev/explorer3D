@@ -9,7 +9,7 @@
      jobs follow the places. Until then, and for any other stick, buttons go by number. `bind` changes one.
      A wheel or rocker that the stick reports as an axis is learned as a button too: numbers from VB up (`va`).
    The stick takes over on foot and in the air once you move it or press one of its buttons, until you are back in a car, so a wheel
-   left turned next to it does nothing. Untested on the real stick.
+   left turned next to it does nothing.
    Saved per device in localStorage ydJoy: {id: {on, ax:{x,y,tw,lx,ly}, spots:{place:button}, va:[{i,c,s}], binds:{action:[button]}}}; an axis is {i, c (centre), f (full)}.
    window.JOY = {is(gamepad), read() -> {x right, y forward, tw, side, lx, ly, used} or null, id(), setup(), prompt, bind(action,button),
                  unbind(action), reset(), binds(id), menu(gamepad)} */
