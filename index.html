@@ -34,7 +34,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <div id="findPanel"><form id="findForm"><input id="findQ" type="search" placeholder="Address or place, e.g. Main St, Yorkville" autocomplete="off" enterkeyhint="search"><button type="submit">Go</button><button type="button" id="findX" aria-label="Close search">✕</button></form><div id="findList"></div></div>
 <div id="nav"><div id="navArrow">↑</div><div id="navTxt"><b id="navDist"></b><span id="navStreet"></span><span id="navEta"></span></div><button id="navAuto" title="Autopilot: drive this route for me">AUTO</button><button id="navX" aria-label="Clear route">✕</button></div>
 <div id="chal"><span id="chalTxt"></span><button id="chalX" aria-label="Stop challenge">✕</button></div>
-<div id="zoom"><button id="find" title="Search for a destination">🔍</button><button id="glide" title="Hang glider: take off / land">🪂</button><button id="walkBtn" title="Get out of the car / get back in">🚶</button><button id="washBtn" title="Car wash: roll in (K)" style="display:none">🧼</button><button id="suvBtn" title="Open the trunk (J)" style="display:none">🧳</button><button id="lockBtn" title="Lock the car" style="display:none">🔓</button><button id="garBtn" title="Garage door opener (K)" style="display:none">🏠</button><button id="prog" title="Progress and challenges">🏆</button><button id="gear" title="Settings">⚙️</button></div>
+<div id="zoom"><button id="find" title="Search for a destination">🔍</button><button id="glide" title="Hang glider: take off / land">🪂</button><button id="walkBtn" title="Get out of the car / get back in">🚶</button><button id="washBtn" title="Car wash: roll in (K)" style="display:none">🧼</button><button id="suvBtn" title="Open the trunk (J)" style="display:none">🧳</button><button id="lockBtn" title="Lock the car" style="display:none">🔓</button><button id="fobBtn" title="Key fob (Y)" style="display:none">🔑</button><button id="garBtn" title="Garage door opener (K)" style="display:none">🏠</button><button id="prog" title="Progress and challenges">🏆</button><button id="gear" title="Settings">⚙️</button></div>
 <div id="progPanel" class="sheet" role="dialog" aria-label="Progress and challenges">
   <div class="setHead"><b>Progress</b><button id="progX" aria-label="Close">✕</button></div>
   <div class="pgTabs"><button data-t="stats" class="on">Stats</button><button data-t="play">Challenges</button><button data-t="rec">Records</button></div>
@@ -158,7 +158,7 @@ if(n<2){try{sessionStorage.setItem(K,String(n+1));}catch(e){}
 else if(l){l.textContent="The game didn't finish downloading. Check your connection, then reload.";l.style.cssText+=';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06091c;color:#fff;font:600 16px system-ui,sans-serif;z-index:9999;text-align:center;padding:20px';}
 })();</script>
 <script src="js/enh/core.js?v=7"></script>
-<script src="js/enh/controls.js?v=35"></script>
+<script src="js/enh/controls.js?v=36"></script>
 <script src="js/enh/roads.js?v=12"></script>
 <script src="js/enh/signs.js?v=25"></script>
 <script src="js/enh/nav.js?v=15"></script>
@@ -244,7 +244,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/marks.js?v=3"></script>
 <script src="js/enh/ambience.js?v=1"></script>
 <script src="js/enh/comfort.js?v=1"></script>
-<script src="js/enh/cockpit.js?v=201"></script>
+<script src="js/enh/cockpit.js?v=202"></script>
 <script src="js/enh/roadside.js?v=29"></script>
 <script src="js/enh/music.js?v=15"></script>
 <script src="js/enh/gymaudio.js?v=6"></script>
@@ -256,9 +256,10 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/signals.js?v=20"></script>
 <script src="js/enh/teslaparts.js?v=2"></script>
 <script src="js/enh/carcut.js?v=1"></script>
-<script src="js/enh/fordparts.js?v=3"></script>
+<script src="js/enh/fordparts.js?v=4"></script>
 <script src="js/enh/stdash.js?v=1"></script>
 <script src="js/enh/threerow.js?v=3"></script>
+<script src="js/enh/keyfob.js?v=1"></script>
 <script src="js/enh/ignition.js?v=32"></script>
 <script src="js/enh/drive.js?v=4"></script>
 <script src="js/enh/revsound.js?v=4"></script>

@@ -108,7 +108,38 @@ function bench(mat,y,z,k,o){ const D=pads(), L=mat('leather'), g=new THREE.Group
 /* every seat of the Explorer. o.driver false: his headrest is left out (you sit in it) */
 function seats(mat,o){ o=o||{}; const g=new THREE.Group(); g.name='FordSeats';
   g.add(chair(mat,.490,.735,-.10,{nohead:o.driver===false,buckle:-1}),chair(mat,-.490,.735,-.10,{buckle:1}));
-  g.add(chair(mat,.462,.735,-.92,{arm:-1,buckle:-1}),chair(mat,-.462,.735,-.92,{arm:1,up:true,buckle:1})); g.add(bench(mat,.80,-1.72,1)); return g; }
+  g.add(chair(mat,.462,.735,-.92,{arm:-1,buckle:-1}),chair(mat,-.462,.735,-.92,{arm:1,up:true,buckle:1})); g.add(bench(mat,.80,-1.72,1)); g.add(rearConsole(mat)); return g; }
+/* the console between the second-row chairs (jjcodesnow 2026-12-28, photo): a stitched armrest pad on a hard body, and on its back, facing the third row, two knobs either side
+   of a small display (the right one ringed blue and red), two keys under them and an open bin. All ours, no lettering. Rear face at z -1.03, floor at y .44. */
+function rearConsole(mat){ const g=new THREE.Group(); g.name='RearConsole'; const Z=-1.03, top=.745;
+  at(add(g,new THREE.BoxGeometry(.292,top-.44,.40),mat('hard')),0,(top+.44)/2,Z+.20);
+  for(const s of [-1,1]) at(add(g,new THREE.BoxGeometry(.012,top-.44,.40),mat('dark')),s*.147,(top+.44)/2,Z+.20);
+  /* the pad: leather, soft front edge, a stitched line each side of its top */
+  at(add(g,slab([[-.150,-.205],[.150,-.205],[.150,.205],[-.150,.205]],[.060,.060,.050,.050],.060,.022),mat('leather')),0,top-.004,Z+.20,-Math.PI/2);
+  for(const s of [-1,1]) at(add(g,new THREE.BoxGeometry(.0022,.0012,.40),mat('thread')),s*.105,top+.0575,Z+.20);
+  at(add(g,new THREE.BoxGeometry(.21,.0012,.0022),mat('thread')),0,top+.0575,Z+.035);
+  /* the face toward the back: turned half round, so its own +z is the car's rear */
+  const f=new THREE.Group(); at(f,0,.60,Z-.0005,0,Math.PI); g.add(f);
+  const T=FORDPARTS.kit.tex(), key=(w,h,draw)=>{ const c=document.createElement('canvas'); c.width=Math.round(w*1000); c.height=Math.round(h*1000); const x=c.getContext('2d'); draw(x,c.width,c.height); const t=new THREE.CanvasTexture(c); return new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false,depthWrite:false}); };
+  at(add(f,slab([[-.130,-.070],[.130,-.070],[.130,.072],[-.130,.072]],.012,.012,.004),mat('dark')),0,.045,.0);
+  at(add(f,slab([[-.122,-.062],[.122,-.062],[.122,.064],[-.122,.064]],.010,.010,.003),mat('satin')),0,.045,-.002).scale.set(1,1,.35);
+  at(add(f,slab([[-.116,-.056],[.116,-.056],[.116,.058],[-.116,.058]],.008,.010,.003),mat('hard')),0,.045,.002);
+  const ring=(x,y,col)=>{ const o=new THREE.Group(); at(o,x,y,.012); f.add(o); at(add(o,new THREE.CylinderGeometry(.0295,.0310,.016,40),mat('satin')),0,0,0,Math.PI/2); at(add(o,new THREE.CylinderGeometry(.0225,.0235,.019,40),mat('gloss')),0,0,.003,Math.PI/2);
+    if(col) for(const [a,c] of [[0,0x2f7fe0],[Math.PI,0xe0322e]]){ const m=new THREE.MeshBasicMaterial({color:c,toneMapped:false}), t=new THREE.Mesh(new THREE.TorusGeometry(.0262,.0022,6,24,Math.PI),m); t.rotation.z=a+Math.PI/2; t.position.z=.0105; o.add(t); }
+    for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; at(add(o,new THREE.BoxGeometry(.0016,.0055,.004),mat('satin')),Math.cos(a)*.0215,Math.sin(a)*.0215,.0125,0,0,a+Math.PI/2); }
+    at(add(o,new THREE.BoxGeometry(.0030,.0085,.003),mat('chrome')),0,.0155,.0125); return o; };
+  ring(-.080,.048); ring(.080,.048,true);
+  /* the display between the knobs: a dark strip with a lit mark or two */
+  const disp=new THREE.Mesh(new THREE.PlaneGeometry(.082,.030),key(.082,.030,(x,w,h)=>{ x.fillStyle='#07080a'; x.fillRect(0,0,w,h); x.fillStyle='#e8eef6'; x.font='600 '+Math.round(h*.62)+'px system-ui,Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('AUTO',w*.5,h*.54); x.fillStyle='#e0322e'; x.beginPath(); x.arc(w*.14,h*.5,h*.09,0,7); x.fill(); x.fillStyle='#2f7fe0'; x.beginPath(); x.arc(w*.86,h*.5,h*.09,0,7); x.fill(); })); disp.position.set(0,.060,.0125); f.add(disp);
+  for(const x of [-.050,-.016,.016,.050]) at(add(f,new THREE.BoxGeometry(.020,.006,.004),mat('key')),x,.022,.0125);
+  /* two keys and the bin */
+  for(const [x,sym] of [[-.072,0],[.072,1]]){ at(add(f,slab([[-.034,-.027],[.034,-.027],[.034,.027],[-.034,.027]],.010,.012,.004),mat('key')),x,-.043,.0);
+    const m=key(.044,.036,(c,w,h)=>{ c.strokeStyle='#d7dce2'; c.fillStyle='#d7dce2'; c.lineWidth=h*.07; if(!sym){ c.strokeRect(w*.30,h*.42,w*.40,h*.34); c.beginPath(); c.arc(w*.5,h*.38,w*.14,Math.PI,0); c.stroke(); } else { for(const [a,b,k] of [[.28,.32,.16],[.28,.56,.16]]){ c.strokeRect(w*a,h*b,w*.44,h*.12); } c.fillRect(w*.72,h*.34,w*.07,h*.36); } }); const q=new THREE.Mesh(new THREE.PlaneGeometry(.044,.036),m); q.position.set(x,-.043,.0145); f.add(q); }
+  at(add(f,slab([[-.108,-.052],[.108,-.052],[.108,.052],[-.108,.052]],.014,.014,.004),mat('hard')),0,-.128,.002);
+  at(add(f,slab([[-.098,-.043],[.098,-.043],[.098,.043],[-.098,.043]],.012,.030,.003),mat('dark')),0,-.128,-.010);
+  at(add(f,new THREE.BoxGeometry(.200,.004,.060),mat('rubber')),0,-.158,-.018,-.5);
+  return g; }
+
 
 /* ---------- a door's inside ---------- */
 /* third photo, on the left side of the car; the right one is its mirror. a = along the car, y up, w = how far it stands into the cabin from x .845 */
@@ -283,5 +314,5 @@ if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='
 function windowOf(mat){ const g=new THREE.Group(), O=SPEC.explorer.doors.fl.filter(q=>q[1]>=1.18), X=y=>.868-(y-1.15)*.36, P=O.map(q=>[Math.min(.965,q[0]),Math.min(1.640,q[1])]), v=q=>new V3(X(q[1]),q[1],q[0]); P[0]=[.965,1.19]; P[P.length-1]=[-.085,1.19]; P[P.length-2][0]=-.085;
   add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.flatMap((q,i)=>{ const r=P[i+1]; return r?[0,.25,.5,.75].map(t=>v([lerp(q[0],r[0],t),lerp(q[1],r[1],t)])):[v(q)]; }),false,'catmullrom',.15),90,.017,8),mat('rubber'),'Frame');
   const c=[.40,1.36], I=[], Q=[X(c[1]),c[1],c[0]], n=P.length; for(const q of P) Q.push(X(q[1])+.004,q[1],q[0]); for(let i=0;i<n;i++) I.push(0,1+i,1+(i+1)%n); const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(Q,3)); q.setIndex(I); const o=add(g,q,mat('glass'),'Pane'), p=q.attributes.position, uv=[]; for(let i=0;i<p.count;i++) uv.push((p.getZ(i)+.1)/1.1,(p.getY(i)-1.19)/.46); q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); o.renderOrder=8; return g; }
-window.FORDPARTS={kit:{add,slab,at,tex},windowOf,SPEC,has,doors,button,open,seats,panel,lamps,night,struts,shut,xltPanel,LOOK,ms:0};
+window.FORDPARTS={kit:{add,slab,at,tex},rearConsole,windowOf,SPEC,has,doors,button,open,seats,panel,lamps,night,struts,shut,xltPanel,LOOK,ms:0};
 })();
