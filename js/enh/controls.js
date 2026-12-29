@@ -161,7 +161,7 @@ const keyName=c=>KEYN[c]||(c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?
 const BTN={
   wheel:['✕','◻','○','△','Right paddle','Left paddle','R2','L2','Share','Options ≡','R3','L3','Shifter 1','Shifter 2','Shifter 3','Shifter 4','Shifter 5','Shifter 6','Shifter R','+','−','Dial right','Dial left','Enter','PS'],
   pad:['A','B','X','Y','LB','RB','LT','RT','View ⧉','Menu ≡','Left stick click','Right stick click','D-pad up','D-pad down','D-pad left','D-pad right','Guide'] };
-const btnName=(kind,i)=>(BTN[kind]&&BTN[kind][i])||('Button '+(i+1));
+const btnName=(kind,i)=>kind==='joy'&&window.JOY&&(JOY.spotAt(i)||i>=JOY.VB&&'Extra '+(i-JOY.VB+1))||(BTN[kind]&&BTN[kind][i])||('Button '+(i+1));
 function bindName(kind,b){ if(kind==='keyboard') return keyName(b);
   if(b.ax) return {x:'Tilt ◀ ▶',y:'Tilt ▲ ▼',tw:'Twist',look:'Thumb stick'}[b.ax];
   if(b.b!=null) return [].concat(b.b).map(i=>btnName(kind,i)).join(' + ');

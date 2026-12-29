@@ -78,6 +78,13 @@ const css=document.createElement('style'); css.textContent=`
 #ctrlView .cvJoy button,#ctrlView .cvInfo button{border:0;background:#1d4ed8;color:#fff;font:600 14px system-ui,sans-serif;padding:9px 14px;border-radius:8px;cursor:pointer;margin-left:8px}
 #ctrlView .cvJoy button{margin:0;background:rgba(255,255,255,.12)}
 #ctrlView.joy .cvInfo{min-height:42px}
+#ctrlView.joy .cvDraw{flex:1.9}
+#ctrlView.joy .cvDraw svg{flex:none}
+#ctrlView.joy .cvJoy,#ctrlView.joy .cvInfo{position:sticky;top:0;z-index:2;background:#0a1020}
+#ctrlView.joy .cvInfo{top:44px;padding:6px 4px}
+#ctrlView.joy .chip{white-space:normal}
+#ctrlView.joy text.bn{font-size:18px}
+#ctrlView.joy text.an{font-size:22px}
 #ctrlView.kb .cvDraw{flex:1.7}
 #ctrlView.kb .cvList{min-width:470px}
 @media (max-width:900px){ #ctrlView .cvBody{flex-direction:column;overflow:auto} #ctrlView .cvDraw{flex:none;overflow:visible} #ctrlView .cvList{flex:none;min-width:0;overflow:visible} }
@@ -101,7 +108,7 @@ function layouts(){ return {keyboard:C.DEFAULTS.keyboard, wheel:C.layout('wheel'
 function actionsOn(kind,m){ const out=[], Lk=L[kind]; for(const a of C.ACTIONS){ const bs=Lk[a.id]; if(!bs) continue; for(const b of bs) if(m(b)){ out.push({a,b}); break; } } return out; }
 const isBtn=i=>b=>b.b===i||b.shift===i||Array.isArray(b.b)&&b.b.includes(i);
 function labelFor(kind,list,i){ // singles first; combos as "+ other: action"
-  const s=list.filter(x=>!Array.isArray(x.b.b)).map(x=>SHORT[x.a.id]).filter(Boolean), c=list.filter(x=>Array.isArray(x.b.b)).map(x=>'+'+C.btnName(kind,x.b.b.find(j=>j!==i)).replace(/ paddle/,'').replace('Shifter ','')+': '+SHORT[x.a.id]);
+  const s=list.filter(x=>!Array.isArray(x.b.b)).map(x=>kind==='joy'?nameOf(x.a):SHORT[x.a.id]).filter(Boolean), c=list.filter(x=>Array.isArray(x.b.b)).map(x=>'+'+C.btnName(kind,x.b.b.find(j=>j!==i)).replace(/ paddle/,'').replace('Shifter ','')+': '+SHORT[x.a.id]);
   return s.concat(c).join(' · ')||'—'; }
 
 /* ---------- drawings ----------
@@ -213,37 +220,62 @@ function drawPad(){ const W=1200,H=640, s=svg(W,H);
   el('path',{d:'M395 205 C450 175 750 175 805 205 C880 245 930 440 905 505 C880 565 815 555 780 500 L735 445 L465 445 L420 500 C385 555 320 565 295 505 C270 440 320 245 395 205 Z',fill:'#1f2937',stroke:'#0b1220','stroke-width':3},s);
   ctls=padCtls(); drawCtls(s,ctls); labels(s,ctls,'pad',W,H,40); return s; }
 
-/* joystick: the movements on the stick itself, and every button by its number. Which number sits where differs per stick and isn't known for the
-   FarmStick, so the numbers light up as you press them instead of being drawn in made-up places. */
-const JAX=[['x','Tilt left / right','Turn · bank',360,300],['y','Tilt forward / back','Walk · nose down / up',360,200],['tw','Twist the handle','Sidestep · runway steering',360,410],['look','Thumb stick','Look around',318,118]];
-function drawJoy(){ const n=Math.max(12,Math.min(40,C.lives.joy?C.lives.joy.buttons.length:32)), cols=8, rows=Math.ceil(n/cols), W=1200, y0=640, H=y0+rows*92+8, s=svg(W,H);
-  el('g',{class:'leads'},s);
-  el('path',{d:'M130 560 L170 470 Q180 455 200 455 L440 455 Q460 455 470 470 L510 560 Q515 585 490 585 L150 585 Q125 585 130 560 Z',fill:'#1f2937',stroke:'#0b1220','stroke-width':3},s);          /* base */
-  el('ellipse',{cx:320,cy:458,rx:78,ry:20,fill:'#111827'},s);
-  const h=el('g',{class:'jHandle'},s);
-  el('path',{d:'M292 455 L288 300 Q262 250 268 180 Q270 92 322 84 Q382 80 386 150 Q388 220 362 290 L350 455 Z',fill:'#334155',stroke:'#0b1220','stroke-width':3},h);
-  el('path',{d:'M270 190 Q246 200 252 236 Q258 252 276 250',fill:'none',stroke:'#64748b','stroke-width':9,'stroke-linecap':'round'},h);                                                              /* trigger */
-  JAX.forEach(([k,nm,does,x,y],i)=>{ const key='j'+k, acts=actionsOn('joy',b=>b.ax===k), ly=[300,195,405,90][i], g=el('g',{class:'ctl used','data-k':key},k==='look'?h:s);
-    if(k==='look') el('circle',{cx:x,cy:y,r:17,class:'sh'},g);
-    else if(k==='x') el('path',{d:'M212 300 l-26 18 v-10 h-26 v-16 h26 v-10 Z M428 300 l26 18 v-10 h26 v-16 h-26 v-10 Z',class:'sh'},g);
-    else if(k==='y') el('path',{d:'M450 150 l18 26 h-10 v44 h10 l-18 26 l-18 -26 h10 v-44 h-10 Z',class:'sh'},g);
-    else el('path',{d:'M250 405 Q320 452 390 405 l8 14 l12 -36 l-38 4 l8 10 Q320 428 260 392 Z',class:'sh'},g);
-    const ex=k==='look'?x+17:k==='tw'?410:k==='y'?468:480, lead=el('path',{d:`M620 ${ly} L590 ${ly} L${ex} ${k==='x'?300:k==='y'?198:k==='tw'?400:y}`,class:'lead'},s.querySelector('.leads'));
-    const lab=el('g',{class:'lab used','data-k':key},s); el('rect',{x:620,y:ly-42,width:560,height:84,rx:10},lab);
-    el('text',{x:636,y:ly-14,class:'bn'},lab,nm); el('text',{x:636,y:ly+18,class:'an',fill:GC[k==='look'?'View':'Joystick']},lab,does);
-    el('rect',{x:930,y:ly-7,width:230,height:14,rx:7,fill:'#0b1220'},lab); el('rect',{x:1041,y:ly-12,width:8,height:24,rx:4,fill:'#60a5fa',class:'needle'},lab);
-    nodes[key]={ctl:g,lab,lead,acts}; });
-  el('text',{x:620,y:500,'font-size':17},s,'On foot · hang glider · F/A-18. In a car the stick itself rests,'); el('text',{x:620,y:524,'font-size':17},s,'but its buttons still work.');
-  el('text',{x:10,y:y0-14,'font-size':18,'font-weight':700},s,'Buttons: press one to see its number light up');
-  const w=(W-10)/cols; for(let i=0;i<n;i++){ const x=5+(i%cols)*w, y=y0+Math.floor(i/cols)*92, acts=actionsOn('joy',isBtn(i)), g=el('g',{class:'ctl'+(acts.length?' used':''),'data-k':'b'+i},s);
-    el('rect',{x:x+3,y:y+3,width:w-6,height:84,rx:10,class:'sh'},g); el('text',{x:x+12,y:y+26,'font-size':17,'font-weight':700,fill:acts.length?'#fff':'#64748b'},g,String(i+1));
-    acts.slice(0,2).forEach((a,j)=>{ const more=j===1&&acts.length>2, t=el('text',{x:x+12,y:y+49+j*22,'font-size':16,'font-weight':700,fill:GC[a.a.g]||'#e2e8f0'},g,nameOf(a.a)+(more?' +'+(acts.length-2):'')); if(t.textContent.length*8.8>w-22){ t.setAttribute('textLength',w-24); t.setAttribute('lengthAdjust','spacingAndGlyphs'); } });
-    nodes['b'+i]={ctl:g,acts}; }
+/* joystick: the four movements in a strip on top; below it the FarmStick with every button in its own place (js/enh/joystick.js SPOTS), drawn after the maker's
+   picture without its name or badge. A place lights up once its number is learned; numbers without a place, and other sticks, are plain numbered tiles. */
+const JAX=[['x','Tilt left / right','Turn · bank'],['y','Tilt forward / back','Walk · nose down / up'],['tw','Twist the handle','Sidestep · runway steering'],['look','Thumb stick','Look around']];
+const px=x=>600+(x-365)*1.75, py=y=>250+(y-140)*1.75;
+const JAT=(()=>{ const o={}, put=(id,x,y,side,draw,top)=>{ o[id]={x:px(x),y:py(y),side,draw,top}; }, sq=(w,h,a)=>(g,x,y)=>el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:5,class:'sh',transform:`rotate(${a||0} ${x} ${y})`},g);
+  put('whU',349,155,'l',sq(20,28),1); put('whD',349,172,'l',sq(20,28),1); put('ts',380,162,'r',shape.circ(17),1); put('trig',327,240,'l',(g,x,y)=>el('path',{d:`M${x+12} ${y-34} Q${x-20} ${y-10} ${x-12} ${y+18} Q${x-4} ${y+34} ${x+14} ${y+28} Z`,class:'sh'},g),1);
+  put('lrU',351,192,'l',sq(44,14),1); put('lrD',351,201,'l',sq(44,14),1); put('rrU',382,192,'r',sq(44,14),1); put('rrD',382,201,'r',sq(44,14),1);
+  put('h1',346,217,'l',sq(30,30),1); put('h2',366,217,'l',sq(30,30),1); put('h3',386,217,'r',sq(30,30),1); put('f1',346,239,'l',sq(30,30),1); put('f2',366,239,'l',sq(30,30),1); put('f3',386,239,'r',sq(30,30),1);
+  [[284,420],[262,441],[241,463],[290,445],[268,467],[246,489]].forEach(([x,y],i)=>{ put('l'+(i+1),x,y,'l',sq(36,34,-42)); put('r'+(i+1),730-x,y,'r',sq(36,34,42)); });
+  put('l7',279,492,'l',sq(40,28,-42)); put('r7',451,492,'r',sq(40,28,42));
+  put('m1',334,489,'l',sq(42,32,8)); put('m2',365,491,'r',shape.circ(20)); put('m3',396,489,'r',sq(42,32,-8)); put('start',364,521,'l',sq(46,24));
+  put('xlU',447,283,'r',sq(40,14)); put('xlD',447,292,'r',sq(40,14)); put('xrU',475,283,'r',sq(40,14)); put('xrD',475,292,'r',sq(40,14)); return o; })();
+let learnt=null;                                                     /* pressing each button once: {n, map, msg} */
+const spotNow=id=>{ if(learnt&&learnt.map[id]!=null) return learnt.map[id]; const m=window.JOY&&JOY.spots(); return m&&m[id]!=null&&!(learnt&&Object.values(learnt.map).includes(m[id]))?m[id]:null; };
+const spotKey=id=>{ const n=spotNow(id); return n==null?'s'+id:'b'+n; };
+function drawJoy(){ const jy=window.JOY, farm=!jy||jy.farm(jy.id()), W=1200, H0=farm?1310:140, placed=farm?jy.SPOTS.map(q=>spotNow(q[0])).filter(n=>n!=null):[];
+  const raw=jy&&jy.raw()||(farm?0:32), rest=[]; for(let i=0;i<Math.min(40,raw);i++) if(!placed.includes(i)) rest.push(i);
+  const cols=8, H=H0+(rest.length?40+Math.ceil(rest.length/cols)*92:0), s=svg(W,H);
+  JAX.forEach(([k,nm,does],i)=>{ const x=6+i*299, g=el('g',{class:'ctl lab used','data-k':'j'+k},s); el('rect',{x,y:6,width:291,height:104,rx:10},g);
+    el('text',{x:x+14,y:34,class:'bn'},g,nm); el('text',{x:x+14,y:62,'font-size':20,'font-weight':700,fill:GC[k==='look'?'View':'Joystick']},g,does);
+    el('rect',{x:x+14,y:82,width:263,height:14,rx:7,fill:'#0b1220'},g); el('rect',{x:x+141,y:77,width:8,height:24,rx:4,fill:'#60a5fa',class:'needle','data-c':x+141},g);
+    nodes['j'+k]={ctl:g,lab:g,lead:null,acts:actionsOn('joy',b=>b.ax===k)}; });
+  if(farm){ el('g',{class:'leads'},s);
+    el('path',{d:`M${px(262)} ${py(395)} Q${px(365)} ${py(372)} ${px(468)} ${py(395)} Q${px(508)} ${py(440)} ${px(516)} ${py(505)} Q${px(512)} ${py(545)} ${px(440)} ${py(556)} Q${px(365)} ${py(566)} ${px(290)} ${py(556)} Q${px(218)} ${py(545)} ${px(214)} ${py(505)} Q${px(222)} ${py(440)} ${px(262)} ${py(395)} Z`,fill:'#475569',stroke:'#0b1220','stroke-width':3},s);
+    el('ellipse',{cx:px(365),cy:py(425),rx:84,ry:52,fill:'#111827'},s);
+    const h=el('g',{class:'jHandle'},s);
+    el('path',{d:`M${px(338)} ${py(385)} L${px(336)} ${py(330)} L${px(327)} ${py(260)} L${px(329)} ${py(158)} Q${px(334)} ${py(140)} ${px(365)} ${py(139)} Q${px(396)} ${py(140)} ${px(403)} ${py(158)} L${px(405)} ${py(260)} L${px(394)} ${py(330)} L${px(392)} ${py(385)} Z`,fill:'#1f2937',stroke:'#0b1220','stroke-width':3},h);
+    el('path',{d:`M${px(303)} ${py(366)} Q${px(365)} ${py(392)} ${px(427)} ${py(366)} Q${px(425)} ${py(402)} ${px(365)} ${py(410)} Q${px(305)} ${py(402)} ${px(303)} ${py(366)} Z`,fill:'#273449',stroke:'#0b1220','stroke-width':3},h);
+    el('text',{x:px(461),y:py(262),'text-anchor':'middle',class:'bn'},s,'Rockers in the'); el('text',{x:px(461),y:py(272),'text-anchor':'middle',class:'bn'},s,'other mode');
+    const flat=el('g',{},s); ctls=jy.SPOTS.map(([id,name])=>Object.assign({k:spotKey(id),spot:id,name,m:isBtn(spotNow(id))},JAT[id]));
+    for(const c of ctls){ const none=c.k[0]==='s', acts=none?[]:actionsOn('joy',c.m), g=el('g',{class:'ctl'+(none?'':' used'),'data-k':c.k},c.top?h:flat); c.draw(g,c.x,c.y); nodes[c.k]={ctl:g,acts}; }
+    labels(s,ctls,'joy',W,H0-10,170); }
+  if(rest.length){ el('text',{x:10,y:H0+18,'font-size':20,'font-weight':700},s,!farm?'Buttons: press one to see its number light up':placed.length?'Buttons without a place yet':'By number, until you press each button once');
+    const w=(W-10)/cols; rest.forEach((i,q)=>{ const x=5+(q%cols)*w, y=H0+34+Math.floor(q/cols)*92, acts=actionsOn('joy',isBtn(i)), g=el('g',{class:'ctl'+(acts.length?' used':''),'data-k':'b'+i},s);
+      el('rect',{x:x+3,y:y+3,width:w-6,height:84,rx:10,class:'sh'},g); el('text',{x:x+12,y:y+26,'font-size':17,'font-weight':700,fill:acts.length?'#fff':'#64748b'},g,String(i+1));
+      acts.slice(0,2).forEach((a,j)=>{ const more=j===1&&acts.length>2, t=el('text',{x:x+12,y:y+49+j*22,'font-size':16,'font-weight':700,fill:GC[a.a.g]||'#e2e8f0'},g,nameOf(a.a)+(more?' +'+(acts.length-2):'')); if(t.textContent.length*8.8>w-22){ t.setAttribute('textLength',w-24); t.setAttribute('lengthAdjust','spacingAndGlyphs'); } });
+      nodes['b'+i]={ctl:g,acts}; }); }
   return s; }
+/* press each button once: the drawing points at a place, the next press is its number */
+function learnStart(){ if(!window.JOY||!JOY.id()){ $('.cvInfo').textContent='Plug the stick in and press one of its buttons first'; return; }
+  assign=null; sel=hover=null; learnt={n:0,map:{},msg:''}; JOY.learn(learnHit); render(); learnShow(); }
+function learnHit(i){ if(!learnt) return; const S0=JOY.SPOTS, dup=S0.find(q=>learnt.map[q[0]]===i);
+  if(dup){ learnt.msg='That one is already "'+dup[1]+'". '; learnShow(); return; }
+  learnt.map[S0[learnt.n][0]]=i; learnGo(1); }
+function learnGo(d){ learnt.n=Math.max(0,learnt.n+d); learnt.msg=''; if(learnt.n>=JOY.SPOTS.length) return learnEnd(); if(d<0) delete learnt.map[JOY.SPOTS[learnt.n][0]]; render(); learnShow(); }
+function learnEnd(){ if(!learnt) return; const m=learnt.map; learnt=null; JOY.learn(null); JOY.setSpots(m); render(); const n=Object.keys(m).length; $('.cvInfo').textContent=n?n+' buttons learned. Press any of them to see it light up':'No buttons learned'; }
+function learnShow(){ const q=JOY.SPOTS[learnt.n], info=$('.cvInfo'), b=document.createElement('b'); info.innerHTML=''; b.textContent=(learnt.n+1)+' of '+JOY.SPOTS.length+': press '+q[1];
+  info.append(learnt.msg,b,/^x/.test(q[0])?' (switch the stick between Working and Driving mode first; skip if nothing happens)':''); 
+  for(const [t,f] of [['Skip',()=>learnGo(1)],['Back',()=>learnGo(-1)],['Finish',learnEnd]]){ const e=document.createElement('button'); e.textContent=t; e.addEventListener('click',v=>{ v.stopPropagation(); f(); }); info.appendChild(e); }
+  for(const k in nodes) for(const e of [nodes[k].ctl,nodes[k].lab,nodes[k].lead]) if(e) e.classList.toggle('hi',k===spotKey(q[0]));
+  const at=nodes[spotKey(q[0])]; if(at&&at.ctl.scrollIntoView) at.ctl.scrollIntoView({block:'center',inline:'nearest'}); }
 /* its buttons can be changed: pick an action in the list, Change button, press the button */
 let assign=null;
+function learnStop(){ if(learnt){ const m=learnt.map; learnt=null; if(window.JOY){ JOY.learn(null); JOY.setSpots(m); } } }     /* leaving halfway keeps what was learned */
 function joyTools(){ const d=document.createElement('div'); d.className='cvJoy';
-  for(const [t,f] of [['Set up stick',()=>{ if(window.JOY&&JOY.setup()) close(); }],['Default buttons',()=>{ assign=null; if(window.JOY) JOY.reset(); render(); }]]){ const b=document.createElement('button'); b.textContent=t; b.addEventListener('click',f); d.appendChild(b); }
+  for(const [t,f] of [['Set up stick',()=>{ if(window.JOY&&JOY.setup()) close(); }],...(!window.JOY||JOY.farm(JOY.id())?[['Press each button',learnStart]]:[]),['Default buttons',()=>{ assign=null; if(window.JOY) JOY.reset(); render(); }]]){ const b=document.createElement('button'); b.textContent=t; b.addEventListener('click',f); d.appendChild(b); }
   return d; }
 function joyChange(info,a){ if(tab!=='joy'||a.t==='axis'||!window.JOY||!JOY.id()) return;
   const add=(t,f)=>{ const b=document.createElement('button'); b.textContent=t; b.addEventListener('click',e=>{ e.stopPropagation(); f(); }); info.appendChild(b); };
@@ -295,14 +327,14 @@ function ctlKeysFor(id){ const out=[], Lk=L[tab][id]||[];
     else if(b.ax) out.push('j'+b.ax);
     else if(b.axis!=null) out.push(tab==='pad'?(b.axis<2?'ls':'rs'):'steer'); }
   return out; }
-function paint(){ const on=assign?{type:'act',id:assign}:hover||sel; let ks=new Set(), ids=new Set();
+function paint(){ if(learnt) return; const on=assign?{type:'act',id:assign}:hover||sel; let ks=new Set(), ids=new Set();
   if(on&&on.type==='act'){ ids.add(on.id); for(const k of ctlKeysFor(on.id)) ks.add(k); }
   if(on&&on.type==='ctl'){ ks.add(on.k); for(const x of (nodes[on.k]&&nodes[on.k].acts)||[]) ids.add(x.a.id); }
   for(const k in nodes){ const n=nodes[k], h=ks.has(k); for(const e of [n.ctl,n.lab,n.lead]) if(e) e.classList.toggle('hi',h); }
   for(const r of listEl.querySelectorAll('tr.act')) r.classList.toggle('hi',ids.has(r.dataset.id));
   const info=$('.cvInfo'); if(!info) return;
-  if(on&&on.type==='ctl'){ const n=nodes[on.k], c=ctls.find(c=>c.k===on.k); const nm=c?c.name:tab==='joy'&&on.k.startsWith('j')?JAX.find(j=>'j'+j[0]===on.k)[1]:on.k.startsWith('k')?C.keyName(on.k.slice(1)):on.k.startsWith('b')?C.btnName(tab,+on.k.slice(1)):on.k==='steer'?'Wheel':on.k==='pclutch'?'Clutch pedal':on.k==='pbrake'?'Brake pedal':'Gas pedal';
-    info.innerHTML=''; const b=document.createElement('b'); b.textContent=nm; info.append(b,document.createTextNode(n&&n.acts&&n.acts.length?' → '+n.acts.map(x=>x.a.label+(Array.isArray(x.b.b)?' (with '+x.b.b.filter(j=>'b'+j!==on.k).map(j=>C.btnName(tab,j)).join(', ')+')':'')).join(' · '):' → not used')); }
+  if(on&&on.type==='ctl'){ const n=nodes[on.k], c=ctls.find(c=>c.k===on.k); const nm=c?c.name:tab==='joy'&&on.k.startsWith('j')?JAX.find(j=>'j'+j[0]===on.k)[1]:on.k.startsWith('k')?C.keyName(on.k.slice(1)):c&&c.spot?c.name:on.k.startsWith('b')?C.btnName(tab,+on.k.slice(1)):on.k==='steer'?'Wheel':on.k==='pclutch'?'Clutch pedal':on.k==='pbrake'?'Brake pedal':'Gas pedal';
+    info.innerHTML=''; const b=document.createElement('b'); b.textContent=nm; info.append(b,document.createTextNode(n&&n.acts&&n.acts.length?' → '+n.acts.map(x=>x.a.label+(Array.isArray(x.b.b)?' (with '+x.b.b.filter(j=>'b'+j!==on.k).map(j=>C.btnName(tab,j)).join(', ')+')':'')).join(' · '):tab==='joy'&&on.k[0]==='s'?' → not learned yet: Press each button':' → not used')); }
   else if(on&&on.type==='act'){ const a=C.ACT[on.id]; info.innerHTML=''; const b=document.createElement('b'); b.textContent=a.label;
     const where=(L[tab][on.id]||[]).map(x=>C.bindName(tab,x)); info.append(b,document.createTextNode(where.length?' → '+where.join(' or '):' → nothing on the '+(tab==='keyboard'?'keyboard':tab==='wheel'?'wheel':tab==='joy'?'joystick':'controller')+' does this')); joyChange(info,a); }
   else info.textContent=' '; }
@@ -326,11 +358,12 @@ function render(){ L=layouts(); nodes={}; ctls=[];
   for(const b of root.querySelectorAll('.cvTabs button')){ b.classList.toggle('on',b.dataset.k===tab); b.setAttribute('aria-selected',b.dataset.k===tab); }
   const d=window.WHEEL&&WHEEL.device&&WHEEL.device();
   for(const b of root.querySelectorAll('.cvTabs button')) b.classList.toggle('conn',!!d&&d.kind===b.dataset.k||b.dataset.k==='joy'&&!!(window.JOY&&JOY.id())); }
-for(const b of root.querySelectorAll('.cvTabs button')) b.addEventListener('click',()=>{ tab=b.dataset.k; sel=hover=assign=null; render(); });
+for(const b of root.querySelectorAll('.cvTabs button')) b.addEventListener('click',()=>{ tab=b.dataset.k; learnStop(); sel=hover=assign=null; render(); });
 
 /* ---------- live input ---------- */
 const liveOn=new Set();
 C.onLive((kind,code,down)=>{ if(!root.classList.contains('on')) return;
+  if(learnt){ if(kind==='joy') return; if(code==='Escape') return; }
   if(assign&&kind==='joy'){ if(down){ const id=assign; assign=null; JOY.bind(id,code); sel={type:'act',id}; hover=null; render(); } return; }
   if(assign&&kind==='keyboard'&&code==='Escape') return;
   if(down&&kind!==tab&&!(kind==='keyboard'&&(code==='Escape'||code==='Tab'))){ tab=kind; sel=hover=assign=null; render(); }
@@ -349,8 +382,8 @@ function tick(){ raf=requestAnimationFrame(tick); const lv=C.lives[tab]; if(!lv|
     if(hatI<0) hatI=ax.findIndex(v=>Math.abs(v)>1.05);
     const h=nodes.hat; if(h&&hatI>=0){ const v=ax[hatI], down=v>=-1.05&&v<=1.05; for(const e of [h.ctl,h.lab,h.lead]) if(e) e.classList.toggle('live',down); } }
   else if(tab==='joy'){ const a=JOY.axes(); if(!a) return; for(const [k] of JAX){ const n=nodes['j'+k]; if(!n) continue; const v=k==='look'?a.lx:a[k], mv=k==='look'?Math.hypot(a.lx,a.ly)>.25:Math.abs(v)>.2;
-      const nd=n.lab.querySelector('.needle'); nd.setAttribute('x',1041+v*108); for(const e of [n.ctl,n.lab,n.lead]) e.classList.toggle('live',mv); }
-    const h=drawEl.querySelector('.jHandle'); if(h) h.setAttribute('transform',`rotate(${(a.x*12).toFixed(1)} 320 455) translate(0 ${(-a.y*10).toFixed(1)})`); }
+      const nd=n.lab.querySelector('.needle'); nd.setAttribute('x',+nd.dataset.c+v*124); for(const e of [n.ctl]) e.classList.toggle('live',mv); }
+    const h=drawEl.querySelector('.jHandle'); if(h) h.setAttribute('transform',`rotate(${(a.x*7).toFixed(1)} ${px(365)} ${py(400)}) translate(0 ${(-a.y*8).toFixed(1)})`); }
   else if(tab==='pad'){ const ax=lv.axes; for(const [k,i] of [['ls',0],['rs',2]]){ const n=nodes[k]; if(!n) continue; const mv=Math.hypot(ax[i]||0,ax[i+1]||0)>.25; for(const e of [n.ctl,n.lab,n.lead]) if(e) e.classList.toggle('live',mv); } } }
 
 /* ---------- open / close ---------- */
@@ -358,12 +391,12 @@ function open(t){ const d=window.WHEEL&&WHEEL.device&&WHEEL.device(); const m=ty
   tab=t||(jy&&(!d||m==='walk'||m==='glider'||m==='jet')?'joy':d?d.kind:'keyboard'); sel=hover=assign=null; hatI=-1; liveOn.clear();
   root.classList.add('on'); C.paused=true; render(); cancelAnimationFrame(raf); raf=requestAnimationFrame(tick);
   const sp=document.getElementById('settings'); if(sp) sp.classList.remove('on'); const gr=document.getElementById('gear'); if(gr) gr.classList.remove('on'); }
-function close(){ root.classList.remove('on'); C.paused=false; cancelAnimationFrame(raf); }
+function close(){ learnStop(); root.classList.remove('on'); C.paused=false; cancelAnimationFrame(raf); }
 const toggle=()=>root.classList.contains('on')?close():open();
 $('.cvX').addEventListener('click',close);
-addEventListener('keydown',e=>{ if(root.classList.contains('on')&&e.code==='Escape'){ if(assign){ assign=null; paint(); } else close(); } });
-addEventListener('gamepadconnected',()=>{ if(root.classList.contains('on')) render(); }); addEventListener('gamepaddisconnected',()=>{ if(root.classList.contains('on')) render(); });
-window.CTRLVIEW={open,close,toggle};
+addEventListener('keydown',e=>{ if(root.classList.contains('on')&&e.code==='Escape'){ if(learnt) learnEnd(); else if(assign){ assign=null; paint(); } else close(); } });
+addEventListener('gamepadconnected',()=>{ if(root.classList.contains('on')&&!learnt) render(); }); addEventListener('gamepaddisconnected',()=>{ if(root.classList.contains('on')){ learnStop(); render(); } });
+window.CTRLVIEW={open,close,toggle,learn:learnStart};
 
 /* ⚙️ → Driving → Controls row: only where there's a keyboard, mouse or controller (not a phone on its own) */
 const row=document.getElementById('ctrlRow'), btn=document.getElementById('ctrlBtn');
