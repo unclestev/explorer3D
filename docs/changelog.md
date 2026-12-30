@@ -4,6 +4,40 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-30 — Explorer ST dash vents and screen hood now sit symmetrically either side of the screen (the earlier -.035 shift came from a photo taken off-centre), each vent ends in a gap with a thumb-wheel beside the screen, three thin slats, hood hugging the vents (stdash.js). Test renders only. Local only until "push".
+
+- 2026-12-30 — Explorer ST dash vents: the silver rim only along the lower edge and outer end (like his photo), a dark grey rim elsewhere, lighter inside (`vin` look). Test renders only. Local only until "push".
+
+- 2026-12-30 — Explorer ST dash vents, from his photo of the screen: five slats on each vent beside the screen, thinner; the slider tabs moved to where they sit in the photo; a ribbed thumb-wheel on the inner edge of each (stdash.js). Test renders only. Local only until "push".
+
+- 2026-12-30 — Explorer ST dash vents like his new photos: a thin silver rim (ring `lite` in stdash.js `vent`), lighter slats, the slider tab kept bright. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash vents: the bright white rings are now a dark grey like the photo (all three vents use the lip material for the ring), and the little vertical divider bars beside the screen are gone. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash front, from his photo: the knob panel moved to the photo's place and lowered (knobs closer together), the screen hood moved to the photo's width, and the gap under the hood filled (stdash.js). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash screen-pod hood reshaped to his front photo: same width, lower and flatter, oval ends (stdash.js). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash trim a lighter charcoal (soft 0x2c2c30, hard 0x252528) to sit closer to his front photo, at his request ("make the whole cabin the same"). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash vents: a lighter lip band above each opening (the two beside the screen and the end vents), drawn by hand from his front photo; ring and lip materials added in fordparts.js LOOK. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash vents again, outlines traced from a close crop of his photo (elliptical corners, flat bottoms, ring fixed) to his front photo: each corner has its own radius (arcPoly in stdash.js): the two vents beside the screen have a big round lower outer corner, the end vents a flat top with round ends; thin grey frames and dark slats like the photo. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash vents only (his words: "just make the air vents the same exact shape, placement and size"): the dash colour and the screen pod are back as they were. The two vents beside the screen have a flat inner side and a big round lower outer corner, and the end vents are a bezel with a bowed lower edge, all traced from his front photo. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash matched to his straight-on photo (laid over it): the screen pod is a wide rounded block under the screen, and the dash trim is a warm charcoal (soft 0x272329, hard 0x221f21 in fordparts.js LOOK and the cockpit's stMat) instead of near-black. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash vents placed and sized from his straight-on photo of the dash (laid over it until they matched): the two vents beside the screen are wide and short, and the end vents are 0.16 m by 0.10 m with a raised bezel, lower on the dash and closer in; the driver's end keeps the thumbwheel. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash: the end vent is traced from his photo: a long rounded shape with a bowed lower edge, sitting lower in its own pod, with the thumbwheel at the inner end. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash: the end vent is wider (about 2.9 to 1, from his photo) and the screen vents narrower, with the thumbwheel moved to match. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash (his photo of the ST inside): the vent at each end of the dash is a wide rounded rectangle with a chrome frame, six slats, a tab and a ribbed thumbwheel at its inner end, and the two vents beside the standing screen are smaller and squarer with five slats, as in the photo. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST dash (his new photo of the ST inside): the wood band across the front is now dark soft trim like the photo, and the end vents have a chrome frame and five slats. Shared by the seat view and the open doors. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the lit C sits a little further out from the lens, so the dark slivers of the lens no longer show through at its side, and its top outer corner has a clear flat cut. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the light is cut at the flat back face (x .845) so none of it lies on the curved side part. Test renders only. Local only until "push".
