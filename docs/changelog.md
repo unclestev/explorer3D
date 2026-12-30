@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST dash front, from his photo: the knob panel moved to the photo's place and lowered (knobs closer together), the screen hood moved to the photo's width, and the gap under the hood filled (stdash.js). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST dash screen-pod hood reshaped to his front photo: same width, lower and flatter, oval ends (stdash.js). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST dash trim a lighter charcoal (soft 0x2c2c30, hard 0x252528) to sit closer to his front photo, at his request ("make the whole cabin the same"). Test renders only. Local only until "push".
