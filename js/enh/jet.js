@@ -70,7 +70,7 @@ function toggle(){
   if(window.AUTO&&AUTO.on) AUTO.takeover();
   Object.assign(J,{from:mode,phase:'ground',v:0,gam:0,roll:0,alt:0,lever:0,thr:0,ab:0,eng:'off',engT:0,n:0,pi:0,gear:true,gearPos:1,gearHold:0,brake:0,exitAsk:0,warnT:{},lastAlt:0,nose:0});
   S.v=0; S.steer=0; G.alt=0; G.phase='jet'; load(); setMode('jet'); dirty=true; step.W=0;
-  say(window.WHEEL&&WHEEL.device()&&WHEEL.device().kind==='wheel'
+  say(window.JOY&&JOY.id()?'F/A-18. Start the engines, hold throttle up, pull the stick back at 135 knots. Its buttons: ⚙️ → Driving → Controls':window.WHEEL&&WHEEL.device()&&WHEEL.device().kind==='wheel'
     ?'F/A-18. Enter (red dial) starts the engines. Gas = throttle · wheel = bank · right paddle = nose up'
     :'F/A-18. Start the engines ('+(matchMedia('(pointer:coarse)').matches?'⏻':'I')+'), add throttle, pull up at 135 knots',6000);
 }
@@ -143,21 +143,24 @@ glide.parentNode.insertBefore(btn,glide.nextSibling);
 btn.addEventListener('click',e=>{ e.stopPropagation(); toggle(); });
 
 /* ---------- controls in ---------- */
-function padStick(){ for(const p of (navigator.getGamepads?navigator.getGamepads():[])) if(p&&p.connected&&p.mapping==='standard'&&!/wheel|g29|g920|g923/i.test(p.id)){
+function padStick(){ for(const p of (navigator.getGamepads?navigator.getGamepads():[])) if(p&&p.connected&&p.mapping==='standard'&&!(window.JOY&&JOY.is(p))&&!/wheel|g29|g920|g923/i.test(p.id)){
   const y=p.axes[1]||0; return Math.abs(y)<.15?0:y; } return 0; }          // pull the stick back (+) = nose up
 function inputs(dt,I){
+  const Q=I.JV&&I.JV.used?I.JV:null;                                            // the joystick (js/enh/joystick.js), once it's been used
   const W=I.WH, isWheel=!!(W&&!W.pad&&!W.cal), touchS=Math.abs(I.tSteer)>.05, keyS=Math.abs(I.kS)>.02;
   // bank stick: the wheel reaches full at ±150° of its 450° each way
-  let st=touchS?I.tSteer*.85:keyS?I.kS*.85:W?(W.pad?W.st:clamp(W.st*3,-1,1)):0;
-  const ground=touchS?I.tSteer:keyS?I.kS:W?clamp(W.st*(W.pad?1:2),-1,1):0;
+  let st=touchS?I.tSteer*.85:keyS?I.kS*.85:Q&&(Q.x||!W||!W.pad)?Q.x:W?(W.pad?W.st:clamp(W.st*3,-1,1)):0;
+  const ground=touchS?I.tSteer:keyS?I.kS:Q&&(Q.x||Q.tw||!W||!W.pad)?clamp(Q.tw+Q.x,-1,1):W?clamp(W.st*(W.pad?1:2),-1,1):0;
   // throttle: pedal / trigger / on-screen GAS as held, or the keyboard's lever (W and S move it and it stays)
-  if(keys('KeyW')) J.lever=Math.min(1,J.lever+dt*.6);
-  if(keys('KeyS')) J.lever=Math.max(0,J.lever-dt*.8);
+  const up=held('jetThrUp'), dn=held('jetThrDn');                                // buttons: a quick click (a thumbwheel) counts for a twentieth
+  if(keys('KeyW')||up) J.lever=Math.min(1,J.lever+dt*.6+(up&&!J.tUp?.04:0));
+  if(keys('KeyS')||dn) J.lever=Math.max(0,J.lever-dt*.8-(dn&&!J.tDn?.04:0));
+  J.tUp=up; J.tDn=dn;
   const foot=Math.max(W&&!W.cal?W.pedal||0:0, Math.max(0,I.tGas));
   if(isWheel&&foot>.1) J.lever=0;
   const thr=Math.max(J.lever,foot);
-  const brake=Math.max(W&&!W.cal?W.brake||0:0, Math.max(0,-I.tGas), keys('KeyS')&&J.lever===0?1:0, keys('Space')?1:0);
-  const p=clamp((keys('ArrowDown')?1:0)-(keys('ArrowUp')?1:0)+(held('jetUp')?1:0)-(held('jetDown')?1:0)+touchPitch+padStick(),-1,1);
+  const brake=Math.max(W&&!W.cal?W.brake||0:0, Math.max(0,-I.tGas), (keys('KeyS')||dn)&&J.lever===0?1:0, keys('Space')?1:0);
+  const p=clamp((keys('ArrowDown')?1:0)-(keys('ArrowUp')?1:0)+(held('jetUp')?1:0)-(held('jetDown')?1:0)+touchPitch+padStick()-(Q?Q.y:0),-1,1);
   J.pi+=(p-J.pi)*Math.min(1,dt*7);
   return {st,ground,thr,brake,p};
 }

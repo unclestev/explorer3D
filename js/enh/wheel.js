@@ -27,7 +27,8 @@
   const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||3200); };
   let pad=null, live={}, cal=null, seen=false, learn=false, prevB=[], shLearn=null, sel='D', shUsed=false, shLast=null, paddleT=null;
 
-  const isWheel=g=>g&&g.axes&&g.axes.length>=3&&g.mapping!=='standard'||/wheel|g29|g920|g923|g27|g25|driving force|racing|logitech/i.test(g&&g.id||'');
+  const isJoy=g=>!!(window.JOY&&JOY.is(g));   /* a flight / farm stick is js/enh/joystick.js's */
+  const isWheel=g=>g&&!isJoy(g)&&(g.axes&&g.axes.length>=3&&g.mapping!=='standard'||/wheel|g29|g920|g923|g27|g25|driving force|racing|logitech/i.test(g&&g.id||''));
   function find(){ const ps=navigator.getGamepads(); let best=null;
     for(const g of ps) if(g&&g.connected&&isWheel(g)){ best=g; if(/g29|g920|g923|wheel|driving/i.test(g.id)) break; }
     return best; }
@@ -60,7 +61,7 @@
      Used when no wheel is plugged in. Left stick steers (a soft centre for fine control); RT = gas, LT = brake (it only
      brakes, like the wheel); Y = Drive / Reverse; X = engine start / stop; LB / RB = left / right signal, both = hazards;
      View (⧉) = chase / cockpit; D-pad or right stick = look around. Standard Gamepad layout, so no setup. */
-  const isPad=g=>g&&g.connected&&g.mapping==='standard'&&!isWheel(g)&&g.axes&&g.axes.length>=4;
+  const isPad=g=>g&&g.connected&&g.mapping==='standard'&&!isJoy(g)&&!isWheel(g)&&g.axes&&g.axes.length>=4;
   function findPad(){ for(const g of navigator.getGamepads()) if(isPad(g)) return g; return null; }
   let padId=null, prevP=[], psel='D', active=null;
   function readPad(g,dt){

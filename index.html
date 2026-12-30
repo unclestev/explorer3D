@@ -62,7 +62,8 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
     <div class="setRow carRow"><span>Drive wheels<small id="wheelsStat">Which wheels the engine turns</small></span><div class="seg" id="wheelsPick"><button data-wheels="own">Car's own</button><button data-wheels="fwd">Front</button><button data-wheels="rwd">Rear</button><button data-wheels="awd">All</button></div></div>
     <div class="setRow"><span>Traction control<small id="tcStat">Stops the tyres spinning</small></span><div class="seg" id="tcPick"><button data-tc="auto">Auto</button><button data-tc="on">On</button><button data-tc="off">Off</button></div></div>
     <div class="setRow" id="touchRow" style="display:none"><span>Touch controls<small>Stick: one thumb does it all · Stick + pedals: the stick only steers · Classic: slider and pedals</small></span><div class="seg" id="touchPick"><button data-touch="stick">Stick</button><button data-touch="both">Stick + pedals</button><button data-touch="classic">Classic</button></div></div>
-    <div class="setRow" id="ctrlRow" style="display:none"><span>Controls<small>What every key, wheel button and controller button does · / key</small></span><div class="stepper"><button id="ctrlBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Show</button></div></div>
+    <div class="setRow" id="joyRow" style="display:none"><span>Joystick<small id="joyStat">Not connected</small></span><div class="stepper"><button id="joyBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Set up</button><button id="joyView" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Buttons</button></div></div>
+    <div class="setRow" id="ctrlRow" style="display:none"><span>Controls<small>What every key and every wheel, controller and joystick button does · / key</small></span><div class="stepper"><button id="ctrlBtn" style="width:auto;padding:0 10px;font-size:14px;font-weight:600">Show</button></div></div>
     <div class="setRow carRow"><span>Traffic<small>Other cars on the road · more at rush hour, fewer at night</small></span><div class="seg" id="trafficPick"><button data-tl="off">Off</button><button data-tl="light">Light</button><button data-tl="normal">Normal</button><button data-tl="busy">Busy</button></div><button id="trafficBtn" hidden></button></div>
   </div>
   <div class="setGrp" data-tab="Player">
@@ -141,7 +142,7 @@ try{ if(localStorage.getItem('ydStartOnce')==='tp'){ const l=document.getElement
 <script src="js/scale.js?v=1"></script>
 <script src="js/handling.js?v=1"></script>
 <script src="js/tires.js?v=3"></script>
-<script src="js/game.js?v=194"></script>
+<script src="js/game.js?v=195"></script>
 <script>/* js/game.js or a map/3D library didn't load (a failed download: seen 2026-12-13 on the reload after a ⚡ teleport, with css/style.css missing too):
    load the page again, at most twice a session, instead of showing a wall of "YD is not defined" errors from every module.
    ydTp / ydStartOnce are still saved (game.js never read them), so the retry finishes the teleport. */
@@ -158,7 +159,7 @@ if(n<2){try{sessionStorage.setItem(K,String(n+1));}catch(e){}
 else if(l){l.textContent="The game didn't finish downloading. Check your connection, then reload.";l.style.cssText+=';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06091c;color:#fff;font:600 16px system-ui,sans-serif;z-index:9999;text-align:center;padding:20px';}
 })();</script>
 <script src="js/enh/core.js?v=7"></script>
-<script src="js/enh/controls.js?v=36"></script>
+<script src="js/enh/controls.js?v=38"></script>
 <script src="js/enh/roads.js?v=12"></script>
 <script src="js/enh/mastarm.js?v=6"></script>
 <script src="js/enh/signs.js?v=29"></script>
@@ -186,7 +187,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/towers.js?v=31"></script>
 <script src="js/enh/sound.js?v=31"></script>
 <script src="js/enh/jetsound.js?v=1"></script>
-<script src="js/enh/jet.js?v=4"></script>
+<script src="js/enh/jet.js?v=5"></script>
 <script src="js/enh/gait.js?v=1"></script>
 <script src="js/enh/hockey.js?v=1"></script>
 <script src="js/enh/outfit.js?v=1"></script>
@@ -210,7 +211,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/goods.js?v=6"></script>
 <script src="js/enh/interiors.js?v=58"></script>
 <script src="js/enh/gymspk.js?v=4"></script>
-<script src="js/enh/walk.js?v=142"></script>
+<script src="js/enh/walk.js?v=143"></script>
 <script src="js/enh/faces.js?v=1"></script>
 <script src="js/enh/crowd.js?v=5"></script>
 <script src="js/enh/carry.js?v=12"></script>
@@ -222,7 +223,8 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/shopseat.js?v=4"></script>
 <script src="js/enh/servicelife.js?v=4"></script>
 <script src="js/enh/look.js?v=9"></script>
-<script src="js/enh/wheel.js?v=14"></script>
+<script src="js/enh/joystick.js?v=2"></script>
+<script src="js/enh/wheel.js?v=15"></script>
 <script src="js/enh/ffb.js?v=3"></script>
 <script src="js/enh/homes.js?v=4"></script>
 <script src="js/enh/windows.js?v=2"></script>
@@ -252,7 +254,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/schoolbell.js?v=2"></script>
 <script src="js/enh/tube.js?v=8"></script>
 <script src="js/enh/phone.js?v=15"></script>
-<script src="js/enh/carmenu.js?v=9"></script>
+<script src="js/enh/carmenu.js?v=10"></script>
 <script src="js/enh/voice.js?v=38"></script>
 <script src="js/enh/signals.js?v=20"></script>
 <script src="js/enh/teslaparts.js?v=2"></script>
@@ -270,7 +272,7 @@ else if(l){l.textContent="The game didn't finish downloading. Check your connect
 <script src="js/enh/sled.js?v=2"></script>
 <script src="js/enh/park.js?v=7"></script>
 <script src="js/enh/roadlabels.js?v=1"></script>
-<script src="js/enh/controls-view.js?v=4"></script>
+<script src="js/enh/controls-view.js?v=6"></script>
 <script src="js/enh/smooth.js?v=3"></script>
 <script src="js/enh/corners.js?v=6"></script>
 <script src="js/enh/roadwear.js?v=18"></script>
