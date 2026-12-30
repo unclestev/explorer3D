@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST dash vents placed and sized from his straight-on photo of the dash (laid over it until they matched): the two vents beside the screen are wide and short, and the end vents are 0.16 m by 0.10 m with a raised bezel, lower on the dash and closer in; the driver's end keeps the thumbwheel. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST dash: the end vent is traced from his photo: a long rounded shape with a bowed lower edge, sitting lower in its own pod, with the thumbwheel at the inner end. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST dash: the end vent is wider (about 2.9 to 1, from his photo) and the screen vents narrower, with the thumbwheel moved to match. Test renders only. Local only until "push".
