@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST dash screen-pod hood reshaped to his front photo: same width, lower and flatter, oval ends (stdash.js). Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST dash trim a lighter charcoal (soft 0x2c2c30, hard 0x252528) to sit closer to his front photo, at his request ("make the whole cabin the same"). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST dash vents: a lighter lip band above each opening (the two beside the screen and the end vents), drawn by hand from his front photo; ring and lip materials added in fordparts.js LOOK. Test renders only. Local only until "push".
