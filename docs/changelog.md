@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST dash (his photo of the ST inside): the vent at each end of the dash is a wide rounded rectangle with a chrome frame, six slats, a tab and a ribbed thumbwheel at its inner end, and the two vents beside the standing screen are smaller and squarer with five slats, as in the photo. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST dash (his new photo of the ST inside): the wood band across the front is now dark soft trim like the photo, and the end vents have a chrome frame and five slats. Shared by the seat view and the open doors. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the lit C sits a little further out from the lens, so the dark slivers of the lens no longer show through at its side, and its top outer corner has a clear flat cut. Test renders only. Local only until "push".
