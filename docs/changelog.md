@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: the lit C has its thin orange and red rim back and a round outer top corner, closer to his photo. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the lit C is fatter (widened inward, outer edge fixed so it never wraps the side), cut at the inner top edge, and the bottom tip fades to dark red. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the brake light is cut at x .815 so it stays on the flat back face and never wraps round the side. Test renders only. Local only until "push".
