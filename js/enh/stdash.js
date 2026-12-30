@@ -24,14 +24,14 @@ const line=(g,P,r,m,closed,n)=>K().add(g,new THREE.TubeGeometry(new THREE.Catmul
 /* points round a shape with rounded corners */
 function round(P,r,k){ const out=[], n=P.length; k=k||5; for(let i=0;i<n;i++){ const a=P[(i+n-1)%n], b=P[i], c=P[(i+1)%n], la=Math.hypot(a[0]-b[0],a[1]-b[1]), lc=Math.hypot(c[0]-b[0],c[1]-b[1]), R=Array.isArray(r)?r[i]:r, q=Math.min(R,la*.45,lc*.45), s=[lerp(b[0],a[0],q/la),lerp(b[1],a[1],q/la)], e=[lerp(b[0],c[0],q/lc),lerp(b[1],c[1],q/lc)]; for(let j=0;j<=k;j++){ const t=j/k, u=1-t; out.push([u*u*s[0]+2*u*t*b[0]+t*t*e[0],u*u*s[1]+2*u*t*b[1]+t*t*e[1]]); } } return out; }
 /* a vent: dark throat, bright thin frame, four slats and a tab. P its outline, x0 / x1 where the slats run */
-function vent(g,mat,P,r,x0,x1,tab){ const {add,at,slab}=K(), y=P.map(p=>p[1]), y0=Math.min(...y), y1=Math.max(...y), R=round(P,r); at(add(g,slab(P,r,.003,0),mat('dark')),0,0,.0005);
-  line(g,R.map(p=>[p[0],p[1],.0065]),.0026,mat('satin'),true,150); line(g,R.map(p=>[p[0],p[1],.0025]),.0036,mat('dark'),true,150);
+function vent(g,mat,P,r,x0,x1,tab,n,fr){ n=n||4; fr=fr||'satin'; const {add,at,slab}=K(), y=P.map(p=>p[1]), y0=Math.min(...y), y1=Math.max(...y), R=round(P,r); at(add(g,slab(P,r,.003,0),mat('dark')),0,0,.0005);
+  line(g,R.map(p=>[p[0],p[1],.0065]),fr==='chrome'?.0036:.0026,mat(fr),true,150); line(g,R.map(p=>[p[0],p[1],.0025]),.0036,mat('dark'),true,150);
   const wide=yy=>{ let a=9, b=-9; for(let i=0;i<R.length;i++){ const p=R[i], q=R[(i+1)%R.length]; if((p[1]-yy)*(q[1]-yy)<=0&&p[1]!==q[1]){ const x=lerp(p[0],q[0],(yy-p[1])/(q[1]-p[1])); a=Math.min(a,x); b=Math.max(b,x); } } return [Math.max(a+.004,x0),Math.min(b-.004,x1)]; };
-  for(let i=0;i<4;i++){ const yy=lerp(y0+.013,y1-.012,i/3), [a,b]=wide(yy); if(b-a>.02) at(add(g,new THREE.BoxGeometry(b-a,.0045,.016),mat('slat')),(a+b)/2,yy,.0035,.30); }
+  for(let i=0;i<n;i++){ const yy=lerp(y0+.013,y1-.012,i/(n-1)), [a,b]=wide(yy); if(b-a>.02) at(add(g,new THREE.BoxGeometry(b-a,.0045,.016),mat('slat')),(a+b)/2,yy,.0035,.30); }
   at(add(g,slab([[-.017,-.0055],[.017,-.0055],[.017,.0055],[-.017,.0055]],.003,.007,.002),mat('satin')),tab,(y0+y1)/2+.002,.009); }
 function shape(mat){ const {add,at,slab}=K(), g=new THREE.Group(); g.name='StDash';
   add(g,sheet(110,64,(u,v)=>{ const x=lerp(-W,W,u), q=through(pad(x),v); return [x,q[0],q[1]]; }),mat('soft'));
-  const band=(s,a,b)=>{ add(g,sheet(60,6,(u,v)=>{ const x=s*lerp(a,b,u), y=lerp(woodT(x)+.004,woodB(x)-.002,v); return [x,y,zf(x)-.004+.006*Math.sin(Math.PI*v)]; }),mat('wood'));
+  const band=(s,a,b)=>{ add(g,sheet(60,6,(u,v)=>{ const x=s*lerp(a,b,u), y=lerp(woodT(x)+.004,woodB(x)-.002,v); return [x,y,zf(x)-.004+.006*Math.sin(Math.PI*v)]; }),mat('soft'));
     line(g,Array.from({length:30},(_,i)=>{ const x=s*lerp(a,b,i/29); return [x,woodB(x)+.001,zf(x)+.006]; }),.0018,mat('satin'));
     add(g,sheet(60,40,(u,v)=>{ const x=s*lerp(a-.02,b,u), q=through(low(x),v); return [x,q[0],q[1]]; }),mat('hard')); }; band(1,.135,W); band(-1,.135,W);
   /* the footwells: closed all round, so no road shows */
@@ -42,7 +42,7 @@ function shape(mat){ const {add,at,slab}=K(), g=new THREE.Group(); g.name='StDas
   /* the pod behind the screen with its two vents */
   at(add(g,slab([[-.285,1.142],[-.245,1.192],[.245,1.192],[.285,1.142],[.250,1.074],[.150,1.064],[-.150,1.064],[-.250,1.074]],.030,.075,.010),mat('soft')),0,0,-1.005);
   for(const s of [-1,1]){ const o=new THREE.Group(); at(o,0,0,-.929); g.add(o); vent(o,mat,[[s*.100,1.090],[s*.232,1.098],[s*.262,1.146],[s*.238,1.173],[s*.100,1.173]],[.004,.018,.016,.010,.004],s>0?.122:-.258,s>0?.258:-.122,s*.180); at(add(o,new THREE.BoxGeometry(.004,.045,.004),mat('slat')),s*.111,1.132,.004); }
-  for(const s of [-1,1]){ const o=new THREE.Group(); at(o,s*.685,0,zf(.685)+.012,0,-s*.20); g.add(o); at(add(o,slab([[-s*.112,1.196],[s*.094,1.200],[s*.112,1.150],[s*.085,1.070],[-s*.075,1.062],[-s*.118,1.120]],.026,.075,.010),mat('soft')),0,0,-.067); const q=new THREE.Group(); at(q,0,0,.009); o.add(q); vent(q,mat,[[-s*.086,1.176],[s*.082,1.180],[s*.094,1.150],[s*.066,1.090],[-s*.060,1.084],[-s*.092,1.118]],[.010,.012,.012,.020,.020,.014],-.088,.088,0); }
+  for(const s of [-1,1]){ const o=new THREE.Group(); at(o,s*.685,0,zf(.685)+.012,0,-s*.20); g.add(o); at(add(o,slab([[-s*.112,1.196],[s*.094,1.200],[s*.112,1.150],[s*.085,1.070],[-s*.075,1.062],[-s*.118,1.120]],.026,.075,.010),mat('soft')),0,0,-.067); const q=new THREE.Group(); at(q,0,0,.009); o.add(q); vent(q,mat,[[-s*.092,1.184],[s*.088,1.188],[s*.100,1.152],[s*.070,1.082],[-s*.064,1.076],[-s*.098,1.116]],[.012,.014,.014,.022,.022,.016],-.094,.094,0,5,'chrome'); }
   /* the stack: a panel with rounded lower corners under the screen, a groove round its face */
   const st=new THREE.Group(); at(st,0,.940,-.918,-.06); g.add(st); const O=[[-.158,.092],[.158,.092],[.152,-.045],[.122,-.098],[-.122,-.098],[-.152,-.045]]; at(add(st,slab(O,.030,.10,.012),mat('hard')),0,0,-.090);
   line(st,round([[-.140,.070],[.140,.070],[.136,-.042],[.110,-.082],[-.110,-.082],[-.136,-.042]],.022).map(p=>[p[0],p[1],.0095]),.0013,mat('dark'),true,160);
@@ -82,7 +82,7 @@ function wheel(mat){ const {add,at,slab}=K(), g=new THREE.Group(), R=.186, e=a=>
   { const bd=new THREE.Group(); bd.position.set(0,-.004,.0205); g.add(bd); const ring=add(bd,new THREE.TorusGeometry(.0185,.0030,10,48),mat('satin'),'Badge'); ring.scale.set(1.62,1,.55);   /* the game's own badge (owner 2026-12-28): a satin-ringed deep blue oval with the game's own "ST"; never the maker's F or name (that pairing is the maker's logo) */
     const c=document.createElement('canvas'); c.width=256; c.height=160; const x=c.getContext('2d'), gr=x.createRadialGradient(128,70,10,128,80,140); gr.addColorStop(0,'#1d4fa8'); gr.addColorStop(1,'#0b2250'); x.fillStyle=gr; x.beginPath(); x.ellipse(128,80,124,76,0,0,7); x.fill(); x.fillStyle='#eef2f7'; x.font='700 78px Arial,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('ST',128,86);
     const f=new THREE.Mesh(new THREE.PlaneGeometry(.0592,.0366),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),roughness:.35,metalness:.25,transparent:true,alphaTest:.05})); f.userData.added=true; f.position.z=-.0004; bd.add(f); }
-  at(add(g,slab([[-.051,-.166],[.051,-.166],[.053,-.140],[-.053,-.140]],.004,.006,.002),mat('wood')),0,.001,-.002); at(add(g,slab([[-.056,-.172],[.056,-.172],[.054,-.160],[-.054,-.160]],.004,.007,.0025),mat('satin')),0,-.002,.001); return g; }
+  at(add(g,slab([[-.051,-.166],[.051,-.166],[.053,-.140],[-.053,-.140]],.004,.006,.002),mat('soft')),0,.001,-.002); at(add(g,slab([[-.056,-.172],[.056,-.172],[.054,-.160],[-.054,-.160]],.004,.007,.0025),mat('satin')),0,-.002,.001); return g; }
 /* what is alive, from the seat. k = cockpit.js's own helpers */
 function live(G,k){ const {M,mesh,canvasTex,CK,parts,hazKey,CLIM,climKey,SIGC}=k, lit=parts.lit=parts.lit||[], glow=o=>{ const m=new THREE.MeshBasicMaterial(Object.assign({toneMapped:false},o)); lit.push({m,c:m.color.clone()}); return m; }, inv=()=>new THREE.MeshBasicMaterial({visible:false,transparent:true});
   const lab=(par,w,h,W2,H2,draw,x,y,z,o)=>{ const T=canvasTex(W2,H2); draw(T.x,W2,H2); const m=mesh(new THREE.PlaneGeometry(w,h),glow(Object.assign({map:T.t,transparent:true},o)),par,false,false); m.position.set(x,y,z); m.renderOrder=3; return {T,m}; };
