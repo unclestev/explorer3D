@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: the fat side part of the lens is back (dark red, no light on it), as in his photo. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the lit C is as wide as in his photo, with a dark red strip between it and the clear window. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the lit C has its thin orange and red rim back and a round outer top corner, closer to his photo. Test renders only. Local only until "push".
