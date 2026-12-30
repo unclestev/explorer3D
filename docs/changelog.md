@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-30 — Explorer ST dash vents and screen hood now sit symmetrically either side of the screen (the earlier -.035 shift came from a photo taken off-centre), each vent ends in a gap with a thumb-wheel beside the screen, three thin slats, hood hugging the vents (stdash.js). Test renders only. Local only until "push".
+
 - 2026-12-30 — Explorer ST dash vents: the silver rim only along the lower edge and outer end (like his photo), a dark grey rim elsewhere, lighter inside (`vin` look). Test renders only. Local only until "push".
 
 - 2026-12-30 — Explorer ST dash vents, from his photo of the screen: five slats on each vent beside the screen, thinner; the slider tabs moved to where they sit in the photo; a ribbed thumb-wheel on the inner edge of each (stdash.js). Test renders only. Local only until "push".
