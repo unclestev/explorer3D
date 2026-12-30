@@ -10,7 +10,7 @@
 'use strict';
 const {safe,onReady,onTick}=YD;
 /* the cars with these pieces, and how far the lid goes up (rad) */
-const CARS_={suv3:1.775, explorerxlt:1.5};
+const CARS_={suv3:1.775, explorerxlt:1.5, explorerxltv2:1.5};
 /* the other Fords and Lincolns: their pieces are cut out of the file and fitted the first time something opens (js/enh/fordparts.js) */
 const ford=k=>!!window.FORDPARTS&&FORDPARTS.has(k), sides=()=>CARKEY in CARS_||ford(CARKEY)&&FORDPARTS.doors(CARKEY), up=k=>k in CARS_?CARS_[k]:ford(k)?FORDPARTS.SPEC[k].up:1.2;
 const title=k=>k==='trunk'&&ford(CARKEY)&&FORDPARTS.SPEC[CARKEY].bed?'Tailgate':NAMES[k];
