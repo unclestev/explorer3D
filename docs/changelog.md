@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp (his picks: yellow C, side colour, bottom tip): rounder yellow C, a deeper red side part, and the bottom tip runs orange to red again, as in his photo. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the lit C has a small flat cut across its outer top corner (instead of a round one), like his photo. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the fat side part of the lens is back (dark red, no light on it), as in his photo. Test renders only. Local only until "push".
