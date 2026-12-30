@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST dash vents: the bright white rings are now a dark grey like the photo (all three vents use the lip material for the ring), and the little vertical divider bars beside the screen are gone. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST dash front, from his photo: the knob panel moved to the photo's place and lowered (knobs closer together), the screen hood moved to the photo's width, and the gap under the hood filled (stdash.js). Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST dash screen-pod hood reshaped to his front photo: same width, lower and flatter, oval ends (stdash.js). Test renders only. Local only until "push".
