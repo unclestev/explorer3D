@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-30 — Explorer ST dash vents, from his photo of the screen: five slats on each vent beside the screen, thinner; the slider tabs moved to where they sit in the photo; a ribbed thumb-wheel on the inner edge of each (stdash.js). Test renders only. Local only until "push".
+
 - 2026-12-30 — Explorer ST dash vents like his new photos: a thin silver rim (ring `lite` in stdash.js `vent`), lighter slats, the slider tab kept bright. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST dash vents: the bright white rings are now a dark grey like the photo (all three vents use the lip material for the ring), and the little vertical divider bars beside the screen are gone. Test renders only. Local only until "push".
