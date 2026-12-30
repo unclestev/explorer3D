@@ -4,6 +4,129 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: the lit C sits a little further out from the lens, so the dark slivers of the lens no longer show through at its side, and its top outer corner has a clear flat cut. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the light is cut at the flat back face (x .845) so none of it lies on the curved side part. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the lit C resized from measurements of his photo (bar width .61 of the clear window, gap .23, top bar .18 of its height), so its shape and size match. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp (his picks: yellow C, side colour, bottom tip): rounder yellow C, a deeper red side part, and the bottom tip runs orange to red again, as in his photo. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the lit C has a small flat cut across its outer top corner (instead of a round one), like his photo. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the fat side part of the lens is back (dark red, no light on it), as in his photo. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the lit C is as wide as in his photo, with a dark red strip between it and the clear window. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the lit C has its thin orange and red rim back and a round outer top corner, closer to his photo. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the lit C is fatter (widened inward, outer edge fixed so it never wraps the side), cut at the inner top edge, and the bottom tip fades to dark red. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the brake light is cut at x .815 so it stays on the flat back face and never wraps round the side. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the whole lens is dark red (also while braking); only the C opening lights up, its red rim is now dark red too. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the brake light no longer sticks out past the lens's outer edge (the C is cut per pixel along the lamp's slanted top corner). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the part of the lens that stuck out round the side of the car (beyond the lit C) is cut off. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the clear coat is softer (no hard white glints round the top and side). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the line between the dark side and the red back is now cut per pixel by position (clean edge, no ragged triangles). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the ribbed lines on the side part are gone; the side is one plain dark red. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: a clear glossy coat over the whole red lens (the lens materials are MeshPhysicalMaterial with a clearcoat), like the shine in his photo; the reverse and signal chambers are untouched. The lit C is drawn in front of it (polygon offset). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the side part is darker and shows the ribbed inside seen in his photo (dark ribs with thin red lines, a smooth darker top band), drawn per pixel from height (fordparts.js `tailLens` side material). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the side part is one deep dark red all over, the dark red of the ribbed area in his photo (109/21/31), no lighter band or bright tip (fordparts.js `tailLens`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the side part (the area he traced on his photo) takes the photo's colours: a lighter red on the upper band, a deep dark red through the middle, a bright red at the outer tip, measured from the photo (fordparts.js `tailLens`, a colour ramp by height and by outward distance). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the C's side bar a tiny bit wider again (squeeze 14% -> 9%) (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the lit C is squeezed sideways about 14% so it sits inside the lamp's back and no longer spills glow onto the lamp's side part (the "fat part" he marked with an X) (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the top bar is levelled (a small shear of the traced shape, because his photo is taken at an angle) (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the bottom corner tip sits a little lower (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the bottom bar carries on at a good thickness, smooth curved edges, inside the lamp, tapering to the corner (his words: not smaller, not squiggly) (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the bottom corner is now the same light carried on from the end of the yellow along the same line, thinning and going orange then red, instead of a separate wedge (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the bottom corner tapers thinner toward the window's lower tip, like his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the bottom corner piece now overlaps the C's bottom bar, so the two halves of the light join with no seam (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the lit bar carries on all the way down into the bottom corner along the clear part's slanted edge, yellow going orange then red, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the glow runs on past the end of the C's bottom bar as a thinning orange and red line along the clear part's slanted lower edge, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the lit C is traced from his photo (outlines of its yellow core found with OpenCV and drawn as plain shapes, orange and red edge stroked round them), shown over the lamp while braking; the lamp's own lens brightens plain red underneath (fordparts.js `brakeC`, called again). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the glow band is now worked out for every pixel from its place on the car (one `gp` position per vertex), instead of blending between the lamp mesh's rough corners, so it is a clean C with straight edges and a mitered corner, thin red line on the window side, orange outside (fordparts.js `tailLens`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the lit band is about half as thick (his word: still too thick), same on the side and top bar (fordparts.js `tailLens`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the band is measured from the window's edge outward (side bar and top bar the same thickness, as in his photo) with the red line on the window side, orange outside (fordparts.js `tailLens`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the lit band thinner again (his word: too thick) (fordparts.js lens shader ramp). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the lit band is narrower, dark red lamp left round it, nearer his photo's proportions (fordparts.js lens shader ramp). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the glow stops sooner round the side (shorter, back only, like his photo) (fordparts.js `tailLens`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: glow colours moved to a deeper orange (amber middle, dark orange edge), his word (fordparts.js lens shader). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the lamp's own lens now glows yellow in the middle with an orange then red edge, like his photo, instead of all red (fordparts.js: a `bt` value per vertex across the band, read by the lens shader). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the top outer corner is a flatter straight slant like his photo; the lamp and its outline pieces are held inside one slanted line (fordparts.js `tailLens`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the top corner by the tailgate had holes (the lamp's own dark edge pieces `edge_body_9` showed through); they now take the lens red and light with it, and the lens is drawn in front of the paint edge (fordparts.js `tailLens`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light cleaned up: the glow fades smoothly from the back of the lamp round to the side (a per-vertex value, fordparts.js `tailLens` / `lampFx`), so the ragged stair-step edge where the two red parts met is gone. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the drawn C is no longer used (his word: ugly); braking lights the car's own red lamp lens, like the reverse and signal chambers, with the metal-framed inside kept (fordparts.js `lampFx`; `brakeC` stays in the file but is not called). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light C: bottom bar thicker, flatter underneath and longer, ending in a slanted point along the clear window, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light C: rounded bottom-left corner and rounded tip on the bottom bar, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light C redrawn as a flat-sided shape with cut corners and a soft orange/red edge, from the outline in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light C: the widths along its centre line now follow his photo's shape (thin top bar, even side bar, bottom tapering to a point) instead of the bulge the smoothing had left at the bend (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST tail lamp: the inside of the clear part redrawn after his new photo of the lit lamp (thin grey frame, dark upper chamber with its socket, grey bar across, lower chamber with a bulb and glints, bottom corner cut slanted; fordparts.js `tailInner`, the lamp materials now use alphaTest for the cut corner). Replaces the earlier bright silver box. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: thinner red and orange edges, a softer blend into the yellow, like his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light colours measured in his photo (red line 190/51/38, orange 219/120/50, yellow 237/220/74, turning to 230/177/62 at the far end of the top bar); the render shows 236/219/72 for the yellow (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: redrawn along the centre line found in his photo, with the photo's own widths, so the edges run parallel and smooth (red line, orange, yellow) instead of lumpy outlines (fordparts.js `brakeC`, 73 points). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the traced shape smoothed (fewer points, curves through them, thin red edge) so it no longer looks lumpy (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the lit C is now traced from his photo instead of drawn from strokes (fordparts.js `brakeC`: the outlines of its orange and yellow found in the photo, simplified to about 30-50 points each, drawn as vector shapes; the photo's pixels are not used). Cut off where the lamp ends. Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: top outer corner of the C flatter (tighter round, each layer rounded on its own), and the C moved closer to the clear part so less dark red shows between them (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the top bar now runs flat along the top of the lamp right to the lamp's end, with a rounded tip, so it comes out of the lamp instead of stopping short or running into the tailgate (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: removed the leftover diagonal cuts at the top outer corner of the C, so the corner stays round as in the picture he had approved (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the C sits on the lamp's back so its top outer corner is no longer cut off by the lamp's curve, and is a clean round corner like his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light sized to his photo (measured: the yellow side bar is about 0.6 of the clear part's width, the top bar thinner than the side bar; fordparts.js `brakeC` draws the side, top and bottom bars at their own widths, round outer corners, ribbon widened to x .895). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the top outer corner of the C is round again, with a wider curve, like his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the top outer corner is a short diagonal with softened ends (between rounded and flat), closer to his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the top outer corner of the C is cut flat (bevelled) like his photo, not rounded (fordparts.js `brakeC`). Test renders only. Local only until "push".
+
+- 2026-12-29 — Explorer ST brake light: the top outer corner of the C is a flat diagonal cut, as in his photo (fordparts.js `brakeC`). Test renders only. Local only until "push".
 - 2026-12-29 — Joystick page drawn as the FarmStick (owner sent the maker's picture, "Yes, redraw it"): every button in its own place (joystick.js `SPOTS`, controls-view.js `JAT`), no maker's name. The picture has no button numbers, so "Press each button" asks for them one by one (Skip / Back / Finish); the starting jobs then follow the places. A thumbwheel or rocker that arrives as an axis is learned as buttons (`va`, numbers from 40). Other sticks keep the numbered tiles. Checked with a made-up stick and tests; works on the owner's real stick (his word, 2026-12-29).
 
 - 2026-12-29 — Joystick (owner: a Thrustmaster FarmStick "used to control flying and possibly the person when in person mode", "also add it to the contoller view to see what the buttons do"): new js/enh/joystick.js flies the F/A-18 and the glider and walks the person (twist = sidestep, new in walk.js `W.sl`; thumb stick = look). ⚙️ → Driving → Joystick → Set up learns its axes and throttle buttons. Controls screen: Joystick tab with the live movements, every button by number, and Change button / Remove / Default buttons. The maker's button map could not be read (the manual's sites refuse), so the default button numbers are guesses. Checked with a made-up stick in the game and tools/tests/joystick.test.js; works on the owner's real stick (his word, 2026-12-29); not checked next to the real wheel.
