@@ -431,7 +431,7 @@ function lampFx(md,night){ const fx=md.fpFx; if(!fx) return false; const rev=!!(
   if(fx.side){ if(br) fx.side.emissive.setRGB(0,0,0); else fx.side.emissive.setRGB(night?.08:0,0,0); fx.side.emissiveIntensity=1; }   /* the side never lights with the brakes: only the back does (jjcodesnow 2026-12-29) */
   return true; }
 /* the car you are in: its button and lamps are fitted once the model is there, the lamps follow the headlights */
-if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='string'&&CARKEY==='explorerxlt'&&typeof MODELS!=='undefined'&&MODELS.explorerxlt&&!MODELS.explorerxlt.fpXlt){ try{ xltPanel(MODELS.explorerxlt); }catch(e){ console.warn('ford parts',e); } return true; }
+if(typeof FRAME_HOOKS!=='undefined') FRAME_HOOKS.push(()=>{ if(typeof CARKEY==='string'&&(CARKEY==='explorerxlt'||CARKEY==='explorerxltv2')&&typeof MODELS!=='undefined'&&MODELS[CARKEY]&&!MODELS[CARKEY].fpXlt){ try{ xltPanel(MODELS[CARKEY]); }catch(e){ console.warn('ford parts',e); } return true; }
   const md=typeof MODELS!=='undefined'&&typeof CARKEY==='string'&&has(CARKEY)&&MODELS[CARKEY]; if(!md||md.fpBad) return false;
   try{ if(!md.fpBtn){ if(CARKEY==='explorer'){ lamps(md); wheels(md); tailLens(md); tailInner(md); brakeC(md); } button(CARKEY,md); if(!md.fpBtn) md.fpBad=true; dirty=true; return true; } if(md.fpNight){ const nt=!!md.head&&md.head.emissiveIntensity>1; night(md,nt); if(lampFx(md,nt)) dirty=true; } if(shut(md)){ dirty=true; return true; } struts(md); }catch(e){ md.fpBad=true; console.warn('ford parts',e); } return false; });
 /* the front door's window for the seat view: a frame round it and the glass, on the left side */

@@ -453,6 +453,9 @@ const CARS={
     sig:{rear:[.73,1.05,-2.40,.11,.16,Math.PI], front:[.75,.99,2.34,.24,.05,.5], side:[1.09,1.24,.72,.11,.03,Math.PI/2]}},
   explorerxlt:{name:'2020 Ford Explorer XLT',paint:0x57595c,model:'models/explorer-xlt.glb?v=3',shine:{head:3.2,off:.02,lamp:.3,tail:.7,brake:1.4,lens:[.2,.006,.005],cover:.05,glow:.85},W:2.0,lamp:.70,front:2.48,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},
     sig:{rear:[.77,1.09,-2.39,.14,.18,Math.PI], front:[.70,.99,2.42,.28,.06,.5], side:[1.11,1.24,.72,.11,.03,Math.PI/2]}},
+  // same outside car as the XLT; the seat view is the fuller cabin from tools/make-xlt-cabin-v2.py. The original XLT is unchanged.
+  explorerxltv2:{name:'2020 Ford Explorer XLT v2',paint:0x57595c,model:'models/explorer-xlt.glb?v=3',shine:{head:3.2,off:.02,lamp:.3,tail:.7,brake:1.4,lens:[.2,.006,.005],cover:.05,glow:.85},W:2.0,lamp:.70,front:2.48,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},
+    sig:{rear:[.77,1.09,-2.39,.14,.18,Math.PI], front:[.70,.99,2.42,.28,.06,.5], side:[1.11,1.24,.72,.11,.03,Math.PI/2]}},
   // Three-row SUV: an original design drawn in code (tools/three-row-suv.html, tools/make-three-row.py), no real car's shape.
   // Its trunk and doors open (js/enh/threerow.js). Seen from the seat it uses the Explorer XLT's cabin.
   suv3:{name:'Three-row SUV',paint:0x43484e,model:'models/three-row-suv.glb?v=1',W:2.0,lamp:.74,front:2.50,sound:'ecoboost30',perf:{t60:6.2,top:130,a0:7.2},

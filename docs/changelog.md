@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer XLT v2 (`explorerxltv2`): a second XLT beside the original, so the first cabin stays as it is. Same outside file. Seat view is `models/explorer-xlt-v2-cabin.glb` from `tools/make-xlt-cabin-v2.py`: the download's seats, dash, doors and wheel kept at full detail, the oval on the hub left out, satin spoke inserts, sandstone leather and corner shading. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the lit C sits a little further out from the lens, so the dark slivers of the lens no longer show through at its side, and its top outer corner has a clear flat cut. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the light is cut at the flat back face (x .845) so none of it lies on the curved side part. Test renders only. Local only until "push".

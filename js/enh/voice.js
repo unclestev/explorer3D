@@ -70,6 +70,7 @@ const CARN=[[/^(the )?(70'?s |seventies )?muscle( car)?$/,'muscle70','the 70\'s 
   [/^(the )?(2019|twenty nineteen) (lincoln )?navigator$/,'navi19','the 2019 Navigator'],
   [/^(the )?(2023|twenty twenty ?three) (lincoln )?navigator$/,'navi23','the 2023 Navigator'],
   [/^(lincoln )?navigator$|^lincoln$/,'navigator','the Navigator'],[/^(tesla )?model ?y$|^tesla$/,'modely','the Model Y'],[/^(tesla )?model ?(x|ex)$/,'modelx','the Model X'],[/^(ford )?expedition$/,'expedition','the Expedition'],[/^(the )?(time machine|delorean)$/,'timemachine','the Time Machine'],
+  [/^((2020|twenty twenty) )?(ford )?(explorer )?x ?l ?t (v ?2|version (2|two)|two)$/,'explorerxltv2','the Explorer XLT v2'],
   [/^((2020|twenty twenty) )?(ford )?(explorer )?x ?l ?t$|^(2020|twenty twenty) (ford )?explorer$/,'explorerxlt','the Explorer XLT'],
   [/^(2024 )?(ford )?((f ?-? ?150|f one fifty) )?raptor( r)?$|^(ford )?f ?-? ?150$/,'raptor','the Raptor'],
   [/^((2021|twenty twenty one) )?(cadillac )?escalade$|^cadillac$/,'escalade','the Escalade'],
