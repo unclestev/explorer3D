@@ -4,7 +4,7 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
-- 2026-12-29 — Explorer ST dash vents again, same size and closer to his front photo: each corner has its own radius (arcPoly in stdash.js): the two vents beside the screen have a big round lower outer corner, the end vents a flat top with round ends; thin grey frames and dark slats like the photo. Test renders only. Local only until "push".
+- 2026-12-29 — Explorer ST dash vents again, outlines traced from a close crop of his photo (elliptical corners, ring fixed) to his front photo: each corner has its own radius (arcPoly in stdash.js): the two vents beside the screen have a big round lower outer corner, the end vents a flat top with round ends; thin grey frames and dark slats like the photo. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST dash vents only (his words: "just make the air vents the same exact shape, placement and size"): the dash colour and the screen pod are back as they were. The two vents beside the screen have a flat inner side and a big round lower outer corner, and the end vents are a bezel with a bowed lower edge, all traced from his front photo. Test renders only. Local only until "push".
 
