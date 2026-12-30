@@ -40,7 +40,7 @@ function shape(mat){ const {add,at,slab}=K(), g=new THREE.Group(); g.name='StDas
   /* the seam along the pad's edge on the passenger's side, and over the hood */
   line(g,Array.from({length:26},(_,i)=>{ const x=lerp(.29,.60,i/25); return [x,1.183,zf(x)-.0045]; }),.0011,mat('dark'));
   /* the pod behind the screen with its two vents */
-  at(add(g,slab([[-.285,1.142],[-.245,1.192],[.245,1.192],[.285,1.142],[.250,1.074],[.150,1.064],[-.150,1.064],[-.250,1.074]],.030,.075,.010),mat('soft')),0,0,-1.005);
+  at(add(g,slab([[-.242,1.046],[.256,1.046],[.256,1.160],[-.242,1.160]],.052,.075,.010),mat('soft')),0,0,-1.005);
   for(const s of [-1,1]){ const o=new THREE.Group(); at(o,0,0,-.929); g.add(o); vent(o,mat,[[s*.108-.02,1.058],[s*.230-.02,1.058],[s*.230-.02,1.122],[s*.108-.02,1.122]],[.022,.022,.022,.022],s>0?.096:-.244,s>0?.204:-.136,s*.150-.02,3,'chrome'); at(add(o,new THREE.BoxGeometry(.004,.045,.004),mat('slat')),s*.111,1.132,.004); }
   for(const s of [-1,1]){ const o=new THREE.Group(); at(o,s*.632,-.046,zf(.632)+.012,0,-s*.20); g.add(o); at(add(o,slab([[-.098,1.218],[.098,1.220],[.102,1.100],[-.098,1.096]],.034,.075,.010),mat('soft')),0,0,-.067); const q=new THREE.Group(); at(q,0,0,.009); o.add(q); vent(q,mat,[[-.081,1.208],[.081,1.210],[.081,1.112],[-.081,1.110]],[.032,.032,.032,.032],-.060,.060,0,4,'chrome'); if(s<0){ const w=new THREE.Group(); at(w,.074,1.160,.004); q.add(w); at(add(w,new THREE.CylinderGeometry(.011,.011,.040,24),mat('hard')),0,0,.004); for(let i=0;i<5;i++) at(add(w,new THREE.BoxGeometry(.0022,.034,.002),mat('dark')),(i-2)*.0034,0,.0145); } }
   /* the stack: a panel with rounded lower corners under the screen, a groove round its face */
