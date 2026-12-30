@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-29 — Explorer ST tail lamp: the lit C sits a little further out from the lens, so the dark slivers of the lens no longer show through at its side, and its top outer corner has a clear flat cut. Test renders only. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the light is cut at the flat back face (x .845) so none of it lies on the curved side part. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the lit C resized from measurements of his photo (bar width .61 of the clear window, gap .23, top bar .18 of its height), so its shape and size match. Test renders only. Local only until "push".
