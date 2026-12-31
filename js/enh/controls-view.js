@@ -2,7 +2,7 @@
    so you can see at a glance which buttons are taken and by what (his complaint about ATS: you can't tell what's already
    mapped). Opened from ⚙️ → Driving → Controls, or the / key. While it's open the game ignores the controls, so pressing a
    button just lights it here (a quick way to check the button numbers on a real wheel).
-   - Tabs: Racing wheel (wheel + shifter + pedals), Controller, Joystick (its buttons can be changed here), Keyboard. Opens on the device that's plugged in, and
+   - Tabs: Racing wheel (wheel + shifter + pedals), Controller, Joystick (the FarmStick, the AV8R or any other; its buttons can be changed here), Keyboard. Opens on the device that's plugged in, and
      switches to whichever device you press something on.
    - Left: the drawing, with every control labelled with its action (greyed when nothing uses it). Right: every action,
      grouped, with its Key 1 / Key 2 / Wheel / Controller bindings.
@@ -21,7 +21,8 @@ const SHORT={steerL:'Steer ◀',steerR:'Steer ▶',steer:'Steering',steerFine:'F
   gearToggle:'D / R',engine:'Engine',horn:'Horn',wipers:'Wipers',washer:'Washer',lights:'Headlights',sigL:'◀ Signal',sigR:'Signal ▶',hazard:'Hazards',
   view:'Cockpit view',hud:'Head-up',lookL:'Glance ◀',lookR:'Glance ▶',look:'Look around',recenter:'Look ahead',music:'Music',next:'Next ⏭',prev:'⏮ Prev',
   volUp:'Vol +',volDn:'Vol −',voice:'Voice',walk:'Walk',jump:'Jump',shoot:'Shoot',grab:'Grab',glider:'Glider',controls:'Controls',
-  jet:'F/A-18',jetUp:'Nose up',jetDown:'Nose down',jetGear:'Landing gear',jetThrUp:'Throttle +',jetThrDn:'Throttle −',sip:'Sip / eat',suvOpen:'Car doors',carLock:'Lock car',keyFob:'Key fob',phone:'Phone',carmenu:'Garage',garage:'Garage door',park:'Park Assist',drive:'Drive mode'};
+  jet:'F/A-18',jetUp:'Nose up',jetDown:'Nose down',jetGear:'Landing gear',jetThrUp:'Throttle +',jetThrDn:'Throttle −',sip:'Sip / eat',
+  jetArm:'Master arm',jetSwAA:'Arm: air-to-air',jetSwAG:'Arm: air-to-ground',jetGun:'Gun',jetFire:'Missile / bomb',jetWpn:'Next weapon',jetTgt:'Next target',jetFlare:'Flares',jetAB:'Afterburners',jetBrk:'Speed brake',jetFlaps:'Flaps',jetHook:'Hook',jetAP:'Autopilot',jetLights:'Jet lights',joyTh:'Throttle',suvOpen:'Car doors',carLock:'Lock car',keyFob:'Key fob',phone:'Phone',carmenu:'Garage',garage:'Garage door',park:'Park Assist',drive:'Drive mode'};
 const nameOf=a=>SHORT[a.id]||a.label.split(':').pop().trim();
 const css=document.createElement('style'); css.textContent=`
 #ctrlView{position:fixed;inset:0;z-index:90;display:none;background:rgba(6,10,20,.96);color:var(--txt,#e2e8f0);font:14px system-ui,Arial,sans-serif;
@@ -103,12 +104,12 @@ let tab='wheel', L=null, sel=null, hover=null, raf=0, hatI=-1;
 function el(tag,at,parent,txt){ const e=document.createElementNS(NS,tag); for(const k in at) e.setAttribute(k,at[k]); if(txt!=null) e.textContent=txt; if(parent) parent.appendChild(e); return e; }
 function svg(w,h){ return el('svg',{viewBox:`0 0 ${w} ${h}`,role:'img'}); }
 const devId=k=>{ const d=window.WHEEL&&WHEEL.device&&WHEEL.device(); return d&&d.kind===k?d.id:undefined; };
-function layouts(){ return {keyboard:C.DEFAULTS.keyboard, wheel:C.layout('wheel',devId('wheel')), pad:C.layout('pad',devId('pad')), joy:C.layout('joy',window.JOY&&JOY.id()||undefined)}; }
+function layouts(){ return {keyboard:C.DEFAULTS.keyboard, wheel:C.layout('wheel',devId('wheel')), pad:C.layout('pad',devId('pad')), joy:C.layout('joy',window.JOY&&JOY.vid()||undefined)}; }
 // actions on a control: m(binding) says whether a binding uses it
 function actionsOn(kind,m){ const out=[], Lk=L[kind]; for(const a of C.ACTIONS){ const bs=Lk[a.id]; if(!bs) continue; for(const b of bs) if(m(b)){ out.push({a,b}); break; } } return out; }
 const isBtn=i=>b=>b.b===i||b.shift===i||Array.isArray(b.b)&&b.b.includes(i);
 function labelFor(kind,list,i){ // singles first; combos as "+ other: action"
-  const s=list.filter(x=>!Array.isArray(x.b.b)).map(x=>kind==='joy'?nameOf(x.a):SHORT[x.a.id]).filter(Boolean), c=list.filter(x=>Array.isArray(x.b.b)).map(x=>'+'+C.btnName(kind,x.b.b.find(j=>j!==i)).replace(/ paddle/,'').replace('Shifter ','')+': '+SHORT[x.a.id]);
+  const s=list.filter(x=>!Array.isArray(x.b.b)).map(x=>kind==='joy'?(x.a.g==='F/A-18'&&x.a.id!=='jet'?'✈ ':'')+nameOf(x.a):SHORT[x.a.id]).filter(Boolean), c=list.filter(x=>Array.isArray(x.b.b)).map(x=>'+'+C.btnName(kind,x.b.b.find(j=>j!==i)).replace(/ paddle/,'').replace('Shifter ','')+': '+SHORT[x.a.id]);
   return s.concat(c).join(' · ')||'—'; }
 
 /* ---------- drawings ----------
@@ -176,7 +177,7 @@ function labels(s,ctlList,kind,W,H,top){ // the two label columns with leader li
       const lead=el('path',{d,class:'lead'},s.querySelector('.leads')||s);
       const g=el('g',{class:'lab'+(acts.length?' used':' unused'),'data-k':c.k},s);
       el('rect',{x:lx,y:y-25,width:295,height:50,rx:8},g); el('text',{x:lx+10,y:y-6,class:'bn'},g,c.name);
-      const an=el('text',{x:lx+10,y:y+18,class:'an'},g,txt); if(txt.length>24){ an.setAttribute('textLength',275); an.setAttribute('lengthAdjust','spacingAndGlyphs'); }
+      const an=el('text',{x:lx+10,y:y+18,class:'an'},g,txt); if(txt.length>25){ an.setAttribute('textLength',275); an.setAttribute('lengthAdjust','spacingAndGlyphs'); }
       if(acts.length) an.setAttribute('fill',GC[acts[0].a.g]);
       nodes[c.k]=Object.assign(nodes[c.k]||{},{lab:g,lead,acts}); }); } }
 function drawCtls(s,list){ el('g',{class:'leads'},s); const top=el('g',{},s); for(const c of list){ const g=el('g',{class:'ctl','data-k':c.k},top); c.draw(g,c.x,c.y); nodes[c.k]=Object.assign(nodes[c.k]||{},{ctl:g}); } }
@@ -223,6 +224,8 @@ function drawPad(){ const W=1200,H=640, s=svg(W,H);
 /* joystick: the four movements in a strip on top; below it the FarmStick with every button in its own place (js/enh/joystick.js SPOTS), drawn after the maker's
    picture without its name or badge. A place lights up once its number is learned; numbers without a place, and other sticks, are plain numbered tiles. */
 const JAX=[['x','Tilt left / right','Turn · bank'],['y','Tilt forward / back','Walk · nose down / up'],['tw','Twist the handle','Sidestep · runway steering'],['look','Thumb stick','Look around']];
+const JLEV=[['thL','Left throttle lever','Left engine'],['thR','Right throttle lever','Right engine']];
+const jaxNow=()=>kindNow()==='av8r'?JAX.map(j=>j[0]==='look'?['look','Hat','Look around']:j).concat(JLEV):JAX;
 const px=x=>600+(x-365)*1.75, py=y=>250+(y-140)*1.75;
 const JAT=(()=>{ const o={}, put=(id,x,y,side,draw,top)=>{ o[id]={x:px(x),y:py(y),side,draw,top}; }, sq=(w,h,a)=>(g,x,y)=>el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:5,class:'sh',transform:`rotate(${a||0} ${x} ${y})`},g);
   put('whU',349,155,'l',sq(20,28),1); put('whD',349,172,'l',sq(20,28),1); put('ts',380,162,'r',shape.circ(17),1); put('trig',327,240,'l',(g,x,y)=>el('path',{d:`M${x+12} ${y-34} Q${x-20} ${y-10} ${x-12} ${y+18} Q${x-4} ${y+34} ${x+14} ${y+28} Z`,class:'sh'},g),1);
@@ -234,15 +237,36 @@ const JAT=(()=>{ const o={}, put=(id,x,y,side,draw,top)=>{ o[id]={x:px(x),y:py(y
   put('xlU',447,283,'r',sq(40,14)); put('xlD',447,292,'r',sq(40,14)); put('xrU',475,283,'r',sq(40,14)); put('xrD',475,292,'r',sq(40,14)); return o; })();
 let learnt=null;                                                     /* pressing each button once: {n, map, msg} */
 const spotNow=id=>{ if(learnt&&learnt.map[id]!=null) return learnt.map[id]; const m=window.JOY&&JOY.spots(); return m&&m[id]!=null&&!(learnt&&Object.values(learnt.map).includes(m[id]))?m[id]:null; };
+const kindNow=()=>window.JOY?JOY.model(JOY.vid()):'farm', places=()=>JOY.list(JOY.vid());                /* which stick is drawn, and its places */
 const spotKey=id=>{ const n=spotNow(id); return n==null?'s'+id:'b'+n; };
-function drawJoy(){ const jy=window.JOY, farm=!jy||jy.farm(jy.id()), W=1200, H0=farm?1310:140, placed=farm?jy.SPOTS.map(q=>spotNow(q[0])).filter(n=>n!=null):[];
+/* the Saitek AV8R (owner 2026-12-31), drawn by hand from its description: stick with trigger, covered launch button, two buttons and hat; base with the mode switch, four two-way
+   switches (T1-T8) and two throttle levers. The levers move with the real ones. */
+const JAV=(()=>{ const o={}, put=(id,x,y,side,draw,top)=>{ o[id]={x,y,side,draw,top}; };
+  put('trig',528,430,'l',(g,x,y)=>el('path',{d:`M${x+16} ${y-46} Q${x-24} ${y-14} ${x-14} ${y+22} Q${x-4} ${y+42} ${x+18} ${y+34} Z`,class:'sh'},g),1);
+  put('launch',574,292,'l',(g,x,y)=>{ el('rect',{x:x-24,y:y-30,width:48,height:58,rx:9,fill:'none',stroke:'#f87171','stroke-width':3,'stroke-dasharray':'7 5'},g); el('circle',{cx:x,cy:y,r:16,class:'sh'},g); },1);
+  put('b3',644,336,'r',shape.circ(16),1); put('b4',644,380,'r',shape.circ(16),1);
+  const tog=up=>(g,x,y)=>{ el('rect',{x:x-17,y:y-24,width:34,height:48,rx:9,class:'sh'},g); el('path',{d:up?`M${x-8} ${y+5} L${x} ${y-8} L${x+8} ${y+5} Z`:`M${x-8} ${y-5} L${x} ${y+8} L${x+8} ${y-5} Z`,fill:'#e2e8f0','pointer-events':'none'},g); };
+  [['t1','t2',420],['t3','t4',500],['t5','t6',700],['t7','t8',780]].forEach(([a,b,x])=>{ const sd=x<600?'l':'r'; put(a,x,858,sd,tog(true)); put(b,x,910,sd,tog(false)); });
+  put('ma',574,908,'l',shape.circ(14)); put('mb',626,908,'r',shape.circ(14)); return o; })();
+function drawAv(s,H0){ el('g',{class:'leads'},s);
+  el('path',{d:'M372 720 Q600 640 828 720 Q872 850 866 1010 Q860 1070 780 1078 L420 1078 Q340 1070 334 1010 Q328 850 372 720 Z',fill:'#64748b',stroke:'#0b1220','stroke-width':3},s); el('ellipse',{cx:600,cy:738,rx:104,ry:44,fill:'#111827'},s);
+  el('rect',{x:548,y:884,width:104,height:48,rx:24,fill:'#0f172a',stroke:'#cbd5e1','stroke-width':2},s); el('text',{x:600,y:872,'text-anchor':'middle',class:'bn',style:'fill:#e2e8f0'},s,'Mode switch');
+  const h=el('g',{class:'jHandle'},s);
+  el('path',{d:'M556 716 L552 600 L536 470 L534 300 Q540 250 604 246 Q668 250 674 300 L672 470 L650 600 L646 716 Z',fill:'#1f2937',stroke:'#0b1220','stroke-width':3},h); el('path',{d:'M508 668 Q600 706 700 668 Q694 716 604 728 Q514 716 508 668 Z',fill:'#273449',stroke:'#0b1220','stroke-width':3},h);
+  const hat=el('g',{class:'ctl lab used','data-k':'jlook'},h); el('circle',{cx:640,cy:284,r:19,class:'sh'},hat); el('path',{d:'M640 272 V296 M628 284 H652',stroke:'#e2e8f0','stroke-width':3,'pointer-events':'none'},hat); nodes.jlook.lead=hat;
+  for(const [k,x] of [['thL',560],['thR',640]]){ el('rect',{x:x-6,y:968,width:12,height:92,rx:6,fill:'#0b1220'},s); const g=el('g',{class:'ctl used','data-k':'j'+k},s); el('rect',{x:x-32,y:1036,width:64,height:22,rx:7,class:'sh lev','data-l':k},g); nodes['j'+k].lead=g; }
+  el('text',{x:600,y:958,'text-anchor':'middle',class:'bn',style:'fill:#e2e8f0'},s,'Throttle levers');
+  const flat=el('g',{},s); ctls=places().map(([id,name])=>Object.assign({k:spotKey(id),spot:id,name,m:isBtn(spotNow(id))},JAV[id]));
+  for(const c of ctls){ const none=c.k[0]==='s', acts=none?[]:actionsOn('joy',c.m), g=el('g',{class:'ctl'+(none?'':' used'),'data-k':c.k},c.top?h:flat); c.draw(g,c.x,c.y); nodes[c.k]={ctl:g,acts}; }
+  labels(s,ctls,'joy',1200,H0-10,290); }
+function drawJoy(){ const jy=window.JOY, md=kindNow(), av=md==='av8r', farm=!jy||md==='farm'||av, W=1200, H0=av?1110:farm?1310:140, placed=farm?places().map(q=>spotNow(q[0])).filter(n=>n!=null):[];
   const raw=jy&&jy.raw()||(farm?0:32), rest=[]; for(let i=0;i<Math.min(40,raw);i++) if(!placed.includes(i)) rest.push(i);
   const cols=8, H=H0+(rest.length?40+Math.ceil(rest.length/cols)*92:0), s=svg(W,H);
-  JAX.forEach(([k,nm,does],i)=>{ const x=6+i*299, g=el('g',{class:'ctl lab used','data-k':'j'+k},s); el('rect',{x,y:6,width:291,height:104,rx:10},g);
-    el('text',{x:x+14,y:34,class:'bn'},g,nm); el('text',{x:x+14,y:62,'font-size':20,'font-weight':700,fill:GC[k==='look'?'View':'Joystick']},g,does);
+  jaxNow().forEach(([k,nm,does],i)=>{ const x=6+(i%4)*299, Y=i<4?0:112, g=el('g',{class:'ctl lab used','data-k':'j'+k,transform:`translate(0 ${Y})`},s); el('rect',{x,y:6,width:291,height:104,rx:10},g);
+    el('text',{x:x+14,y:34,class:'bn'},g,nm); el('text',{x:x+14,y:62,'font-size':20,'font-weight':700,fill:GC[k==='look'?'View':k[1]==='h'?'F/A-18':'Joystick']},g,does);
     el('rect',{x:x+14,y:82,width:263,height:14,rx:7,fill:'#0b1220'},g); el('rect',{x:x+141,y:77,width:8,height:24,rx:4,fill:'#60a5fa',class:'needle','data-c':x+141},g);
     nodes['j'+k]={ctl:g,lab:g,lead:null,acts:actionsOn('joy',b=>b.ax===k)}; });
-  if(farm){ el('g',{class:'leads'},s);
+  if(av) drawAv(s,H0); else if(farm){ el('g',{class:'leads'},s);
     el('path',{d:`M${px(262)} ${py(395)} Q${px(365)} ${py(372)} ${px(468)} ${py(395)} Q${px(508)} ${py(440)} ${px(516)} ${py(505)} Q${px(512)} ${py(545)} ${px(440)} ${py(556)} Q${px(365)} ${py(566)} ${px(290)} ${py(556)} Q${px(218)} ${py(545)} ${px(214)} ${py(505)} Q${px(222)} ${py(440)} ${px(262)} ${py(395)} Z`,fill:'#475569',stroke:'#0b1220','stroke-width':3},s);
     el('ellipse',{cx:px(365),cy:py(425),rx:84,ry:52,fill:'#111827'},s);
     const h=el('g',{class:'jHandle'},s);
@@ -261,21 +285,22 @@ function drawJoy(){ const jy=window.JOY, farm=!jy||jy.farm(jy.id()), W=1200, H0=
 /* press each button once: the drawing points at a place, the next press is its number */
 function learnStart(){ if(!window.JOY||!JOY.id()){ $('.cvInfo').textContent='Plug the stick in and press one of its buttons first'; return; }
   assign=null; sel=hover=null; learnt={n:0,map:{},msg:''}; JOY.learn(learnHit); render(); learnShow(); }
-function learnHit(i){ if(!learnt) return; const S0=JOY.SPOTS, dup=S0.find(q=>learnt.map[q[0]]===i);
+function learnHit(i){ if(!learnt) return; const S0=places(), dup=S0.find(q=>learnt.map[q[0]]===i);
   if(dup){ learnt.msg='That one is already "'+dup[1]+'". '; learnShow(); return; }
   learnt.map[S0[learnt.n][0]]=i; learnGo(1); }
-function learnGo(d){ learnt.n=Math.max(0,learnt.n+d); learnt.msg=''; if(learnt.n>=JOY.SPOTS.length) return learnEnd(); if(d<0) delete learnt.map[JOY.SPOTS[learnt.n][0]]; render(); learnShow(); }
+function learnGo(d){ learnt.n=Math.max(0,learnt.n+d); learnt.msg=''; if(learnt.n>=places().length) return learnEnd(); if(d<0) delete learnt.map[places()[learnt.n][0]]; render(); learnShow(); }
 function learnEnd(){ if(!learnt) return; const m=learnt.map; learnt=null; JOY.learn(null); JOY.setSpots(m); render(); const n=Object.keys(m).length; $('.cvInfo').textContent=n?n+' buttons learned. Press any of them to see it light up':'No buttons learned'; }
-function learnShow(){ const q=JOY.SPOTS[learnt.n], info=$('.cvInfo'), b=document.createElement('b'); info.innerHTML=''; b.textContent=(learnt.n+1)+' of '+JOY.SPOTS.length+': press '+q[1];
+function learnShow(){ const q=places()[learnt.n], info=$('.cvInfo'), b=document.createElement('b'); info.innerHTML=''; b.textContent=(learnt.n+1)+' of '+places().length+': '+(/^m[ab]$/.test(q[0])&&kindNow()==='av8r'?'turn to ':'press ')+q[1];
   info.append(learnt.msg,b,/^x/.test(q[0])?' (switch the stick between Working and Driving mode first; skip if nothing happens)':''); 
   for(const [t,f] of [['Skip',()=>learnGo(1)],['Back',()=>learnGo(-1)],['Finish',learnEnd]]){ const e=document.createElement('button'); e.textContent=t; e.addEventListener('click',v=>{ v.stopPropagation(); f(); }); info.appendChild(e); }
   for(const k in nodes) for(const e of [nodes[k].ctl,nodes[k].lab,nodes[k].lead]) if(e) e.classList.toggle('hi',k===spotKey(q[0]));
-  const at=nodes[spotKey(q[0])]; if(at&&at.ctl.scrollIntoView) at.ctl.scrollIntoView({block:'center',inline:'nearest'}); }
+  const at=nodes[spotKey(q[0])]; if(at&&at.ctl&&at.ctl.scrollIntoView) at.ctl.scrollIntoView({block:'center',inline:'nearest'}); }
 /* its buttons can be changed: pick an action in the list, Change button, press the button */
 let assign=null;
 function learnStop(){ if(learnt){ const m=learnt.map; learnt=null; if(window.JOY){ JOY.learn(null); JOY.setSpots(m); } } }     /* leaving halfway keeps what was learned */
 function joyTools(){ const d=document.createElement('div'); d.className='cvJoy';
-  for(const [t,f] of [['Set up stick',()=>{ if(window.JOY&&JOY.setup()) close(); }],...(!window.JOY||JOY.farm(JOY.id())?[['Press each button',learnStart]]:[]),['Default buttons',()=>{ assign=null; if(window.JOY) JOY.reset(); render(); }]]){ const b=document.createElement('button'); b.textContent=t; b.addEventListener('click',f); d.appendChild(b); }
+  for(const [t,f] of [['Set up stick',()=>{ if(window.JOY&&JOY.setup()) close(); }],...(!window.JOY||kindNow()?[['Press each button',learnStart]]:[]),['Default buttons',()=>{ assign=null; if(window.JOY) JOY.reset(); render(); }],
+    ...(window.JOY&&!JOY.id()?Object.keys(JOY.MODELS).map(k=>[(kindNow()===k?'✓ ':'')+JOY.MODELS[k].name,()=>{ JOY.shown=k; sel=hover=null; render(); }]):[])]){ const b=document.createElement('button'); b.textContent=t; b.addEventListener('click',f); d.appendChild(b); }
   return d; }
 function joyChange(info,a){ if(tab!=='joy'||a.t==='axis'||!window.JOY||!JOY.id()) return;
   const add=(t,f)=>{ const b=document.createElement('button'); b.textContent=t; b.addEventListener('click',e=>{ e.stopPropagation(); f(); }); info.appendChild(b); };
@@ -333,7 +358,7 @@ function paint(){ if(learnt) return; const on=assign?{type:'act',id:assign}:hove
   for(const k in nodes){ const n=nodes[k], h=ks.has(k); for(const e of [n.ctl,n.lab,n.lead]) if(e) e.classList.toggle('hi',h); }
   for(const r of listEl.querySelectorAll('tr.act')) r.classList.toggle('hi',ids.has(r.dataset.id));
   const info=$('.cvInfo'); if(!info) return;
-  if(on&&on.type==='ctl'){ const n=nodes[on.k], c=ctls.find(c=>c.k===on.k); const nm=c?c.name:tab==='joy'&&on.k.startsWith('j')?JAX.find(j=>'j'+j[0]===on.k)[1]:on.k.startsWith('k')?C.keyName(on.k.slice(1)):c&&c.spot?c.name:on.k.startsWith('b')?C.btnName(tab,+on.k.slice(1)):on.k==='steer'?'Wheel':on.k==='pclutch'?'Clutch pedal':on.k==='pbrake'?'Brake pedal':'Gas pedal';
+  if(on&&on.type==='ctl'){ const n=nodes[on.k], c=ctls.find(c=>c.k===on.k); const nm=c?c.name:tab==='joy'&&on.k.startsWith('j')?jaxNow().find(j=>'j'+j[0]===on.k)[1]:on.k.startsWith('k')?C.keyName(on.k.slice(1)):c&&c.spot?c.name:on.k.startsWith('b')?C.btnName(tab,+on.k.slice(1)):on.k==='steer'?'Wheel':on.k==='pclutch'?'Clutch pedal':on.k==='pbrake'?'Brake pedal':'Gas pedal';
     info.innerHTML=''; const b=document.createElement('b'); b.textContent=nm; info.append(b,document.createTextNode(n&&n.acts&&n.acts.length?' → '+n.acts.map(x=>x.a.label+(Array.isArray(x.b.b)?' (with '+x.b.b.filter(j=>'b'+j!==on.k).map(j=>C.btnName(tab,j)).join(', ')+')':'')).join(' · '):tab==='joy'&&on.k[0]==='s'?' → not learned yet: Press each button':' → not used')); }
   else if(on&&on.type==='act'){ const a=C.ACT[on.id]; info.innerHTML=''; const b=document.createElement('b'); b.textContent=a.label;
     const where=(L[tab][on.id]||[]).map(x=>C.bindName(tab,x)); info.append(b,document.createTextNode(where.length?' → '+where.join(' or '):' → nothing on the '+(tab==='keyboard'?'keyboard':tab==='wheel'?'wheel':tab==='joy'?'joystick':'controller')+' does this')); joyChange(info,a); }
@@ -381,9 +406,9 @@ function tick(){ raf=requestAnimationFrame(tick); const lv=C.lives[tab]; if(!lv|
     // the D-pad is one "hat" axis: the axis that rests outside -1…1
     if(hatI<0) hatI=ax.findIndex(v=>Math.abs(v)>1.05);
     const h=nodes.hat; if(h&&hatI>=0){ const v=ax[hatI], down=v>=-1.05&&v<=1.05; for(const e of [h.ctl,h.lab,h.lead]) if(e) e.classList.toggle('live',down); } }
-  else if(tab==='joy'){ const a=JOY.axes(); if(!a) return; for(const [k] of JAX){ const n=nodes['j'+k]; if(!n) continue; const v=k==='look'?a.lx:a[k], mv=k==='look'?Math.hypot(a.lx,a.ly)>.25:Math.abs(v)>.2;
-      const nd=n.lab.querySelector('.needle'); nd.setAttribute('x',+nd.dataset.c+v*124); for(const e of [n.ctl]) e.classList.toggle('live',mv); }
-    const h=drawEl.querySelector('.jHandle'); if(h) h.setAttribute('transform',`rotate(${(a.x*7).toFixed(1)} ${px(365)} ${py(400)}) translate(0 ${(-a.y*8).toFixed(1)})`); }
+  else if(tab==='joy'){ const a=JOY.axes(); if(!a) return; for(const [k] of jaxNow()){ const n=nodes['j'+k]; if(!n) continue; const th=k[1]==='h', v=k==='look'?a.lx:th?(a[k]||0)*2-1:a[k], mv=th?a[k]>.05:k==='look'?Math.hypot(a.lx,a.ly)>.25:Math.abs(v)>.2;
+      const nd=n.lab.querySelector('.needle'); nd.setAttribute('x',+nd.dataset.c+v*124); for(const e of [n.ctl]) e.classList.toggle('live',mv); if(th){ const l=drawEl.querySelector('[data-l='+k+']'); if(l) l.setAttribute('y',1036-(a[k]||0)*66); } }
+    const h=drawEl.querySelector('.jHandle'); if(h) h.setAttribute('transform',`rotate(${(a.x*7).toFixed(1)} ${px(365)} ${kindNow()==='av8r'?720:py(400)}) translate(0 ${(-a.y*8).toFixed(1)})`); }
   else if(tab==='pad'){ const ax=lv.axes; for(const [k,i] of [['ls',0],['rs',2]]){ const n=nodes[k]; if(!n) continue; const mv=Math.hypot(ax[i]||0,ax[i+1]||0)>.25; for(const e of [n.ctl,n.lab,n.lead]) if(e) e.classList.toggle('live',mv); } } }
 
 /* ---------- open / close ---------- */

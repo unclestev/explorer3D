@@ -43,3 +43,21 @@ test('pressing each button: jobs follow the places, guesses go, own changes move
 test('a thumbwheel that is an axis is learned as two buttons and holds the throttle',()=>{ const g=stick(), c=make([g]), got=[]; c.step(); assert.equal(c.JOY.learn(i=>got.push(i)),true);
   for(const v of [.3,.9,1,1,0]){ g.axes[7]=v; c.step(); } for(let i=0;i<20;i++) c.step(); for(const v of [-.8,-1,0]){ g.axes[7]=v; c.step(); } for(let i=0;i<20;i++) c.step(); g.axes[0]=1; c.step(); g.axes[0]=0; c.step();
   assert.deepEqual(got,[40,41]); press(g,5,true); c.step(); press(g,5,false); c.step(); assert.deepEqual(got,[40,41,5]); c.JOY.learn(null); c.JOY.setSpots({whU:40,whD:41}); c.mode='jet'; g.axes[7]=1; c.step(); assert.equal(c.CTRL.held('jetThrUp'),true); assert.equal(c.CTRL.held('jetThrDn'),false); g.axes[7]=-1; c.step(); assert.equal(c.CTRL.held('jetThrUp'),false); assert.equal(c.CTRL.held('jetThrDn'),true); });
+/* ---------- the Saitek AV8R: known numbers, two throttle levers, a mode switch ---------- */
+const AVID='Saitek Aviator (Vendor: 06a3 Product: 0461)';
+const av=()=>{ const g=dev(AVID,10,14); g.axes[9]=1.2857; g.axes[2]=g.axes[6]=1; return g; };
+test('AV8R: its buttons have places and jobs without any setup',()=>{ const g=av(), c=make([g]); c.step(); assert.equal(c.JOY.model(c.JOY.id()),'av8r'); const L=c.CTRL.layout('joy',AVID);
+  assert.equal(L.jetGun[0].b,0); assert.equal(L.jetFire[0].b,1); assert.equal(L.jetGear[0].b,4); assert.equal(L.view[0].b,11); assert.equal(c.CTRL.btnName('joy',4),'T1'); assert.ok(L.joyTh); assert.equal(c.CTRL.layout('joy',ID).joyTh,undefined);
+  for(const [,n,acts] of c.JOY.MODELS.av8r.spots){ assert.ok(n); for(const a of acts) assert.ok(c.CTRL.ACT[a],a); }
+  c.mode='jet'; press(g,12,true); c.step(); assert.equal(c.CTRL.held('jetSwAA'),true); press(g,12,false); press(g,13,true); c.step(); assert.equal(c.CTRL.held('jetSwAA'),false); assert.equal(c.CTRL.held('jetSwAG'),true); });
+test('AV8R: levers read 0 to 1, one engine each; a stick without levers reads null',()=>{ const g=av(), c=make([g]); let q=c.step(); assert.deepEqual([q.tl,q.tr],[0,0]); g.axes[2]=-1; q=c.step(); assert.deepEqual([q.tl,q.tr],[1,0]); g.axes[6]=0; q=c.step(); assert.ok(Math.abs(q.tr-.5)<.02);
+  const d=make([stick()]); q=d.step(); assert.equal(q.tl,null); });
+test('AV8R: setup learns levers that sit elsewhere or run the other way',()=>{ const g=av(); g.axes[2]=g.axes[6]=0; g.axes[3]=g.axes[4]=-1; const c=make([g]); c.step(); c.JOY.setup(); const tap=i=>{ press(g,i,true); c.step(); press(g,i,false); c.step(); };
+  assert.match(c.JOY.prompt,/1 of 6/); tap(0); tap(0); tap(0); assert.match(c.JOY.prompt,/BOTH throttle/); tap(0); g.axes[3]=1; c.step(); tap(0); g.axes[4]=1; c.step(); tap(0); assert.equal(c.JOY.prompt,'');
+  let q=c.step(); assert.deepEqual([q.tl,q.tr],[1,1]); g.axes[3]=-1; q=c.step(); assert.deepEqual([q.tl,q.tr],[0,1]); });
+test('buttons changed before the weapons existed keep their jobs and get the new ones where free',()=>{ const g=stick(), c=make([g]); c.localStorage.setItem('ydJoy',JSON.stringify({[ID]:{on:true,spots:{trig:14,h3:3,f2:4},binds:{jump:[14],jetGear:[3]}}}));
+  const d=page({mode:'jet'}); d.localStorage.setItem('ydJoy',c.localStorage.getItem('ydJoy')); d.navigator.getGamepads=()=>[g]; load(d,'js/enh/controls.js','js/enh/joystick.js'); const L=d.CTRL.layout('joy',ID);
+  assert.equal(L.jump[0].b,14); assert.equal(L.jetGun[0].b,14); assert.equal(L.jetGear[0].b,3); assert.equal(L.jetFire,undefined); assert.equal(L.jetWpn[0].b,4);
+  d.JOY.unbind('jetGun'); assert.equal(d.CTRL.layout('joy',ID).jetGun,undefined); });
+test('two sticks plugged in: the one whose button is pressed is used',()=>{ const a=stick(), b=av(), c=make([a,b]); c.step(); c.step(); assert.equal(c.JOY.id(),ID); press(b,3,true); c.step(); assert.equal(c.JOY.id(),AVID); });
+test('the car horn is silent in the jet, where its button is something else',()=>{ const g=av(), c=make([g]); c.step(); c.mode='car'; press(g,8,true); c.step(); assert.equal(c.CTRL.held('horn'),true); c.mode='jet'; assert.equal(c.CTRL.held('horn'),false); });

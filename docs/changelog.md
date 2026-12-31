@@ -4,6 +4,8 @@ Newest first; add one dated line per change, right under this paragraph's rule. 
 
 ---
 
+- 2026-12-31 — Saitek AV8R joystick, and weapons and switches for the F/A-18 (owner: "enable support for saitek av8r joystick ... add it to the control view ... more F18 functionality to allow for guns, missles, thrusters and other buttons and switches"). AV8R: button numbers from github.com/zhidao/libaviator, so it works without setup; two throttle levers = two engines (idle first, so a lever left forward never starts the jet; uneven thrust turns the nose), mode switch = master arm; drawn on Controls → Joystick, which can also show either stick when none is plugged in. Its lever and twist axis numbers on Windows are worked out from the Linux ones, not measured: Set up learns them. F/A-18: gun, AIM-9, AIM-120, rockets, bombs, flares, radar lock, practice drones, afterburner switch, speed brake, flaps, hook, autopilot, outside lights; on keys, G29, controller, both sticks and on-screen buttons. No damage to the town, no score. The chase camera looks level while armed air-to-air. Tested with a made-up AV8R; not on the real stick, nor on the real G29. Local only until "push".
+
 - 2026-12-29 — Explorer ST tail lamp: the lit C sits a little further out from the lens, so the dark slivers of the lens no longer show through at its side, and its top outer corner has a clear flat cut. Test renders only. Local only until "push".
 
 - 2026-12-29 — Explorer ST tail lamp: the light is cut at the flat back face (x .845) so none of it lies on the curved side part. Test renders only. Local only until "push".

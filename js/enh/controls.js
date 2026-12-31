@@ -10,7 +10,7 @@
      wheel     {b:n} a button (Gamepad API index, counting from 0), {b:[n,m]} both together (a combo), {axis:n}, {pedal:'gas'},
                {hat:1} the D-pad, {shift:n} a shifter slot (also a button index; shown on the shifter drawing)
      pad       standard-layout controller: same shapes
-     joy       flight / farm joystick (js/enh/joystick.js): {b:n} and {ax:'x'|'y'|'tw'|'look'}; the player can change its buttons
+     joy       flight / farm joystick (js/enh/joystick.js): {b:n} and {ax:'x'|'y'|'tw'|'look'|'thL'|'thR'}; the player can change its buttons
    Action types: press (fires once), hold (true while held), axis (analog; read by js/enh/wheel.js and js/game.js).
    Combos: when the second button of a pair goes down within 0.25 s of the first, the pair's action fires instead, and the
    first button's own action is undone if it can be (a turn signal is pressed again to cancel it).
@@ -88,6 +88,22 @@ const A=[
   {id:'jetGear', g:'F/A-18',  label:'F/A-18: landing gear',        t:'press', jet:true, run:()=>window.JET&&JET.gear(), note:'Also works by itself'},
   {id:'jetThrUp',g:'F/A-18',  label:'F/A-18: throttle up (hold)',  t:'hold', note:'Keyboard: W. The throttle stays where you leave it'},
   {id:'jetThrDn',g:'F/A-18',  label:'F/A-18: throttle down, then brake (hold)', t:'hold', note:'Keyboard: S'},
+  /* the jet's weapons and switches (js/enh/jetarms.js, js/enh/jet.js) */
+  {id:'jetArm',  g:'F/A-18',  label:'F/A-18: master arm (safe / air-to-air / air-to-ground)', t:'press', jet:true, run:()=>window.JETARMS&&JETARMS.arm(), note:'Nothing fires while it is on safe'},
+  {id:'jetSwAA', g:'F/A-18',  label:'F/A-18: master arm switch at air-to-air',    t:'hold', note:'A switch that stays put, like the AV8R\'s mode switch; neither position = safe'},
+  {id:'jetSwAG', g:'F/A-18',  label:'F/A-18: master arm switch at air-to-ground', t:'hold'},
+  {id:'jetGun',  g:'F/A-18',  label:'F/A-18: gun (hold)',          t:'hold'},
+  {id:'jetFire', g:'F/A-18',  label:'F/A-18: launch missile / rocket / bomb', t:'press', jet:true, run:()=>window.JETARMS&&JETARMS.fire()},
+  {id:'jetWpn',  g:'F/A-18',  label:'F/A-18: next weapon',         t:'press', jet:true, run:()=>window.JETARMS&&JETARMS.next(), note:'Air-to-air: AIM-9, AIM-120. Air-to-ground: rockets, bombs. Land and stop to reload'},
+  {id:'jetTgt',  g:'F/A-18',  label:'F/A-18: next target',         t:'press', jet:true, run:()=>window.JETARMS&&JETARMS.target()},
+  {id:'jetFlare',g:'F/A-18',  label:'F/A-18: flares',              t:'press', jet:true, run:()=>window.JETARMS&&JETARMS.flare()},
+  {id:'jetAB',   g:'F/A-18',  label:'F/A-18: afterburners on / off', t:'press', jet:true, run:()=>window.JET&&JET.burner(), note:'Full thrust until pressed again or the throttle is moved'},
+  {id:'jetBrk',  g:'F/A-18',  label:'F/A-18: speed brake out / in', t:'press', jet:true, run:()=>window.JET&&JET.speedbrake()},
+  {id:'jetFlaps',g:'F/A-18',  label:'F/A-18: flaps (auto / half / full)', t:'press', jet:true, run:()=>window.JET&&JET.flaps(), note:'Slower take-off and landing; they go back to auto above 250 knots'},
+  {id:'jetHook', g:'F/A-18',  label:'F/A-18: arresting hook',      t:'press', jet:true, run:()=>window.JET&&JET.hook(), note:'Down when you touch down: stops you in a couple of seconds'},
+  {id:'jetAP',   g:'F/A-18',  label:'F/A-18: autopilot (level off and hold)', t:'press', jet:true, run:()=>window.JET&&JET.ap(), note:'Moving the stick switches it off'},
+  {id:'jetLights',g:'F/A-18', label:'F/A-18: outside lights',      t:'press', jet:true, run:()=>window.JET&&JET.lights()},
+  {id:'joyTh',   g:'Joystick',label:'Throttle levers',      t:'axis', dev:true, note:'F/A-18: left lever = left engine, right lever = right engine; all the way forward = afterburner'},
   {id:'joyX',    g:'Joystick',label:'Tilt left / right',    t:'axis', dev:true, note:'On foot: turn. Hang glider: lean and turn. F/A-18: bank'},
   {id:'joyY',    g:'Joystick',label:'Tilt forward / back',  t:'axis', dev:true, note:'On foot: walk, further = run, back = step back. Hang glider: faster / slower. F/A-18: nose down / up'},
   {id:'joyTw',   g:'Joystick',label:'Twist the handle',     t:'axis', dev:true, note:'On foot: sidestep. F/A-18: steer on the ground'},
@@ -111,7 +127,7 @@ const DEFAULTS={
     steerL:['KeyA','ArrowLeft'], steerR:['KeyD','ArrowRight'], steerFine:['ShiftLeft'], gas:['KeyW','ArrowUp'], brake:['KeyS','ArrowDown'], handbrake:['Space'],shoot:['Space'],jump:['Space'],grab:['Enter'], sip:['Digit3'], deke:['KeyE'], bowlAimL:['KeyQ'], bowlAimR:['KeyE'], bowlHookL:['KeyZ'], bowlHookR:['KeyX'], bowlCosmic:['KeyK'],
     engine:['KeyI'], carmenu:['Digit2'], horn:['KeyB'], timecircuits:['Digit8'], doors:['Digit7'], suvOpen:['KeyJ'], carLock:['KeyU'], keyFob:['KeyY'], wipers:['KeyP'], washer:['KeyO'], lights:['KeyL'], garage:['KeyK'],
     sigL:['BracketLeft'], sigR:['BracketRight'], hazard:['Backslash'],
-    jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
+    jet:['Digit1'], jetUp:['ArrowDown'], jetDown:['ArrowUp'], jetGear:['KeyL'], jetArm:['KeyP'], jetGun:['KeyF'], jetFire:['KeyG'], jetWpn:['KeyQ'], jetTgt:['KeyR'], jetFlare:['KeyX'], jetAB:['KeyB'], jetBrk:['KeyO'], jetFlaps:['KeyJ'], jetHook:['KeyH'], jetAP:['KeyU'], jetLights:['KeyY'], view:['KeyC'], hud:['KeyH'], lookL:['KeyQ'], lookR:['KeyE'], recenter:['KeyR'],
     music:['KeyM'], next:['Period'], prev:['Comma'], volUp:['Equal'], volDn:['Minus'], voice:['KeyV'],
     walk:['KeyF'], glider:['KeyG'], phone:['KeyT'], plowL:['KeyZ'], plowR:['KeyX'], plowStraight:['KeyN'], plowLift:['KeyU'], plowWing:['KeyJ'], plowSalt:['KeyY'], trashMode:['Digit4'], trashGrab:['Digit5'], trashLift:['Digit6'], trashBucket:['Quote'], park:['Digit0'], drive:['Digit9'], controls:['Slash'] },
   wheel:{
@@ -119,19 +135,20 @@ const DEFAULTS={
     gearD:[{shift:12}], gearR:[{shift:13},{shift:18}], gearN:[{shift:14},{shift:15},{shift:16},{shift:17}], gearToggle:[{b:[4,5]}],
     shoot:[{b:0}], jump:[{b:0}], grab:[{b:3}], deke:[{b:4}], bowlHookL:[{b:5}], bowlHookR:[{b:4}], bowlCosmic:[{b:2}], engine:[{b:23}], horn:[{b:0}], wipers:[{b:6}], washer:[{b:10}], lights:[{b:1}],
     sigL:[{b:5}], sigR:[{b:4}], hazard:[{b:8}],
-    jetUp:[{b:4}], jetDown:[{b:5}], jetGear:[{b:1}], view:[{b:2}], hud:[{b:11}], recenter:[{b:3}], look:[{hat:1}],
+    jetUp:[{b:4}], jetDown:[{b:5}], jetGear:[{b:1}], jetGun:[{b:0}], jetFire:[{b:10}], jetWpn:[{b:11}], jetFlare:[{b:6}], jetArm:[{b:8}], jetTgt:[{b:24}], view:[{b:2}], hud:[{b:11}], recenter:[{b:3}], look:[{hat:1}],
     music:[{b:7}], next:[{b:21}], prev:[{b:22}], volUp:[{b:19}], volDn:[{b:20}], voice:[{b:9}], park:[{b:24}] },
   pad:{
     steer:[{axis:0}], gas:[{b:7}], brake:[{b:6}], handbrake:[{b:1}], shoot:[{b:0}], jump:[{b:0}], grab:[{b:2}], deke:[{b:5}], bowlHookL:[{b:4}], bowlHookR:[{b:5}], bowlCosmic:[{b:3}],
-    gearToggle:[{b:3}], jetGear:[{b:1}],
+    gearToggle:[{b:3}], jetGear:[{b:1}], jetGun:[{b:0}], jetFire:[{b:3}], jetWpn:[{b:4}], jetFlare:[{b:5}], jetArm:[{b:12}], jetTgt:[{b:13}], jetBrk:[{b:10}],
     engine:[{b:2}], horn:[{b:0}], wipers:[{b:12}], washer:[{b:13}], lights:[{b:10}],
     sigL:[{b:4}], sigR:[{b:5}], hazard:[{b:[4,5]}],
     view:[{b:8}], recenter:[{b:11}], look:[{axis:2}],
     music:[{b:9}], next:[{b:15}], prev:[{b:14}] },
   joy:{
-    joyX:[{ax:'x'}], joyY:[{ax:'y'}], joyTw:[{ax:'tw'}], look:[{ax:'look'}],
+    joyX:[{ax:'x'}], joyY:[{ax:'y'}], joyTw:[{ax:'tw'}], joyTh:[{ax:'thL'},{ax:'thR'}], look:[{ax:'look'}],
     jump:[{b:0}], shoot:[{b:0}], grab:[{b:1}], jetGear:[{b:1}], view:[{b:2}], recenter:[{b:3}], jetThrUp:[{b:4}], jetThrDn:[{b:5}],
-    engine:[{b:6}], walk:[{b:7}], glider:[{b:8}], jet:[{b:9}], suvOpen:[{b:10}], sip:[{b:11}] }
+    engine:[{b:6}], walk:[{b:7}], glider:[{b:8}], jet:[{b:9}], suvOpen:[{b:10}], sip:[{b:11}],
+    jetGun:[{b:0}], jetArm:[{b:7}], jetFire:[{b:8}], jetWpn:[{b:10}] }
 };
 
 /* the layout in use for a device kind. Phase 1: the default, with the wheel buttons learned in ⚙️ (Wheel) on top —
@@ -149,7 +166,7 @@ function layout(kind,devId){ const L=clone(DEFAULTS[kind]||{});
     if(c.shift){ take('gearD',[{shift:c.shift.d}]); take('gearR',[{shift:c.shift.r}]);
       L.gearN=(L.gearN||[]).filter(b=>b.shift!==c.shift.d&&b.shift!==c.shift.r); }
   }
-  if(kind==='joy'&&window.JOY){ const own=JOY.binds(devId||JOY.id());      /* the buttons the player chose replace all of the default ones */
+  if(kind==='joy'&&window.JOY){ const own=JOY.binds(devId||JOY.vid()); if(JOY.model(devId||JOY.vid())!=='av8r') delete L.joyTh;      /* the buttons the player chose replace all of the default ones */
     if(own){ for(const k in L) if(L[k].some(b=>b.b!=null)) delete L[k]; for(const k in own) if(ACT[k]) L[k]=own[k].map(b=>({b})); } }
   return L; }
 
@@ -163,7 +180,7 @@ const BTN={
   pad:['A','B','X','Y','LB','RB','LT','RT','View ⧉','Menu ≡','Left stick click','Right stick click','D-pad up','D-pad down','D-pad left','D-pad right','Guide'] };
 const btnName=(kind,i)=>kind==='joy'&&window.JOY&&(JOY.spotAt(i)||i>=JOY.VB&&'Extra '+(i-JOY.VB+1))||(BTN[kind]&&BTN[kind][i])||('Button '+(i+1));
 function bindName(kind,b){ if(kind==='keyboard') return keyName(b);
-  if(b.ax) return {x:'Tilt ◀ ▶',y:'Tilt ▲ ▼',tw:'Twist',look:'Thumb stick'}[b.ax];
+  if(b.ax) return {x:'Tilt ◀ ▶',y:'Tilt ▲ ▼',tw:'Twist',look:window.JOY&&JOY.model(JOY.vid())==='av8r'?'Hat':'Thumb stick',thL:'Left throttle',thR:'Right throttle'}[b.ax];
   if(b.b!=null) return [].concat(b.b).map(i=>btnName(kind,i)).join(' + ');
   if(b.shift!=null) return btnName(kind,b.shift);
   if(b.pedal) return b.pedal==='gas'?'Gas pedal':'Brake pedal';
@@ -204,7 +221,7 @@ function poll(g,kind){ const P=padState[kind]; if(P.id!==g.id||!P.L){ P.id=g.id;
     P.combo={t:now,i,fired}; }
   P.down=bs.map((b,i)=>dn(i)); }
 // is a hold action held right now (keys, or a bound gamepad button)?
-function held(id){ const ks=DEFAULTS.keyboard[id]; if(ks) for(const c of ks) if(keys.has(c)) return !CTRL.paused;
+function held(id){ if(typeof mode!=='undefined'&&mode==='jet'&&NOJET.has(id)) return false; const ks=DEFAULTS.keyboard[id]; if(ks) for(const c of ks) if(keys.has(c)) return !CTRL.paused;
   if(CTRL.paused) return false;
   const now=performance.now();
   for(const kind in padState){ const P=padState[kind]; if(!P.L||!P.L[id]||!P.t||now-P.t>300) continue;
@@ -217,7 +234,7 @@ const buttonsFor=(kind,id)=>{ const P=padState[kind]; return ((P.L||layout(kind)
 // live input for the Controls screen (it lights what's pressed)
 const liveFns=[]; function note(kind,code,down){ for(const f of liveFns) try{ f(kind,code,down); }catch(e){} }
 
-const CTRL={ACTIONS:A,ACT,GROUPS,DEFAULTS,layout,held,poll,clearPad,buttonsFor,keyName,btnName,bindName,live:null,lives:{},paused:false,
+const CTRL={NOJET,ACTIONS:A,ACT,GROUPS,DEFAULTS,layout,held,poll,clearPad,buttonsFor,keyName,btnName,bindName,live:null,lives:{},paused:false,
   onLive:f=>liveFns.push(f), keys,
   relayout(){ for(const k in padState) padState[k].L=null; KIX=kbIndex(); } };
 window.CTRL=CTRL;

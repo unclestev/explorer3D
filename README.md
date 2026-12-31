@@ -125,7 +125,7 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `lotrows.js` — lays out the stalls, islands and curbs of the lots near you, in a worker so the game keeps running smoothly
   - `phone.js` — an in-game phone (📱 in the top-right bar, T, or say "open my phone"): Maps (with autopilot), Spotify (paste a link), YouTube Music (keeps playing in the background), Music, YouTube, Camera and Photos (on this device), Weather, Clock, Calculator, Notes, FordPass (your car pictured; lock, unlock, remote start, horn & lights, headlights, sunroof, wipers, hazards, switch cars), Voice, Settings, Controls. Pretend only: it can't call, text or connect to a real phone.
   - `voice.js` — voice commands: press ≡ (Options) on the G29 or V, say a command (start the car, hazards on, open the sunroof, play a song, navigate to …, what's my speed…), and the car does it and answers out loud (browser speech recognition and synthesis; Chrome / Edge)
-  - `joystick.js` — a flight / farm joystick: flies the F/A-18 and the glider, walks the person (twist = sidestep); learned in ⚙️ → Driving → Joystick, buttons changeable on the Controls screen
+  - `joystick.js` — a flight / farm joystick (Thrustmaster FarmStick, Saitek AV8R with its two throttle levers, or any other): flies the F/A-18 and the glider, walks the person (twist = sidestep); learned in ⚙️ → Driving → Joystick, buttons changeable on the Controls screen
   - `wheel.js` — the G29 / steering wheel: pedals learned in ⚙️, shifter, paddles, start button; the D-pad turns the camera (up / down look higher / lower, left / right look round); R2 switches the wipers on / off
   - `ignition.js` — engine start / stop: the G29's red-dial Enter button (or one set in ⚙️), the I key or ⏻; starter crank, catch and idle in the engine sound, gas off while stopped
   - `savepos.js` — remembers where you are (`ydPos`), in the car or on foot, indoors too, so the game reopens there
@@ -149,7 +149,8 @@ Working on the code (people or Claude Code): read `CLAUDE.md` first. Project his
   - `lakes.js` — rounds off the corners of lake, pond and river outlines (water draws from the `water-smooth` source; off with `ydLakes=0`)
   - `glidelod.js` — while hang gliding: satellite on, 3D detail added back in steps as you come down
   - `jet.js` — the F/A-18 (✈️ or key 1): its own mode; flight model, chase view and HUD view, G29 / controller / keyboard / touch flying. Model `models/f18.glb` ("F18" by manilov.ap, CC BY 4.0, prepared by `tools/make-f18.py`)
-  - `jetsound.js` — the F/A-18's synthesized sounds: engines, afterburner, APU start, wind, gear, touchdown, cockpit warnings
+  - `jetarms.js` — the F/A-18's weapons: master arm, gun, AIM-9 / AIM-120, rockets, bombs, flares, radar lock and practice drones (nothing on the ground is damaged)
+  - `jetsound.js` — the F/A-18's synthesized sounds: engines, afterburner, APU start, wind, gear, touchdown, cockpit warnings, weapons
   - `ice.js` — water freezes at 32 °F or below (from the real weather) so you can skate on it
   - `playkit.js`, `hoops.js`, `darts.js` — games indoors on foot: shoot baskets in school gyms (ball cart, 2s and 3s on the scoreboard), darts in bars (501, 301, Cricket, Around the clock, Count-up). In first person the arms are the player model's
   - `bowling.js`, `bowlingcore.js` — bowling alleys: lanes in any business mapped as one (real lane count where known), ten-pin scoring for 1-4 players, an animated bowler, a TV over each pair (YouTube on yours), rooftop signs, a snack and shoe counter, cosmic bowling, and walled off inside shared buildings; `node tools/test-bowling.js` checks the scoring, pin physics and lane fitting

@@ -36,6 +36,9 @@ function build(c){
   const cr=c.createBuffer(1,c.sampleRate*2,c.sampleRate), d=cr.getChannelData(0);
   for(let k=0;k<150;k++){ const at=Math.floor(Math.random()*(d.length-600)), a=.3+Math.random()*.7; for(let i=0;i<500;i++) d[at+i]+=(Math.random()*2-1)*a*Math.exp(-i/90); }
   g.crackle=layer(loop(cr),'bandpass',900,.6);
+  // the gun: a rough low noise chopped 100 times a second (6,000 rounds a minute), so it is one long buzz
+  { const chop=c.createGain(), lfo=c.createOscillator(), depth=c.createGain(); chop.gain.value=.5; lfo.type='square'; lfo.frequency.value=100; depth.gain.value=.5; lfo.connect(depth); depth.connect(chop.gain); lfo.start(); chop.connect(g.cabin);
+    g.gun=layer(loop(brown,1.4),'lowpass',900,.8,chop); }
   g.wind=layer(loop(white,.8),'bandpass',700,.35,g.comp);                      // heard from the seat: not muffled again
   // compressor / turbine whine: two engines a few hertz apart, plus a higher blade tone
   g.whine=c.createGain(); g.whine.gain.value=0; g.whine.connect(g.cabin);
@@ -59,6 +62,7 @@ function set(g,s,t,tc){
   const f=(260+1250*Math.min(1,n))*(1+.75*p);
   for(const x of g.tones) P(x.o.frequency,f*x.m,.12);
   P(g.whine.gain,Math.min(1,n*1.4)*(.125-.095*p)*(1-.5*ab)*(inside?.5:1));
+  P(g.gun.g.gain,s.gun?1.5:0,.015);
   P(g.wind.g.gain,q*q*(inside?.55:.16)+(s.brake>.05&&!s.ground?.14*q:0)+(s.cockpit&&s.g>4?(s.g-4)*.04:0)); P(g.wind.f.frequency,350+1400*q);
   P(g.cabin.frequency,inside?1500:18000,.12);
 }
@@ -98,6 +102,13 @@ window.JETSND={
   gear(down){ setTimeout(()=>burst(G&&G.brown,'lowpass',down?220:170,1,.9,.3),2300); burst(null,'bandpass',1200,.8,.12,.5); },
   touch(k){ burst(null,'bandpass',2300,4,.35*k,.35); burst(G&&G.brown,'lowpass',160,1,1.4*k,.45); },
   light(){ burst(G&&G.brown,'lowpass',180,1,1.3,.6); },
+  /* switches and weapons */
+  servo(){ tone('sawtooth',210,260,.03,.7); }, beep(){ tone('sine',1100,1100,.05,.07); },
+  wire(){ burst(G&&G.brown,'lowpass',260,1,1.5,.9); tone('sawtooth',420,120,.05,1.2); },
+  launch(big){ burst(null,'bandpass',big?700:1100,.5,.5,1.6,.7); burst(G&&G.brown,'lowpass',240,1,1,.5); },
+  drop(){ burst(G&&G.brown,'lowpass',200,1,.9,.25); }, flare(){ burst(null,'highpass',1800,.6,.16,.35); }, empty(){ tone('square',240,240,.04,.08); },
+  lock(){ tone('sine',1600,1600,.05,.16); },
+  boom(dist,big){ const k=Math.min(1,(big?1100:500)/Math.max(60,dist)); if(k<.02) return; setTimeout(()=>{ if(typeof mode==='undefined'||mode!=='jet') return; burst(G&&G.brown,'lowpass',big?130:200,.9,2*k,big?2.2:1.1,.7); burst(null,'lowpass',900,.5,.3*k,.5,.5); },Math.min(6000,dist/340*1000)); },
   warn(name){
     if(name==='stall'){ tone('square',900,900,.05,.18); return; }
     tone('square',1250,1250,.045,.09); tone('square',950,950,.045,.09,.11);
