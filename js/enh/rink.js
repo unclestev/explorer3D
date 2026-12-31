@@ -225,7 +225,7 @@ function helpHtml(){ const b=(k,v,t,on)=>'<button data-'+k+'="'+v+'"'+(on?' clas
    +'<div><b>Skate</b>: gas, steer to carve · brake = hockey stop, keep holding to go backwards</div>'
    +'<div><b>Shoot</b>: '+(TOUCH?'hold 🏒 and drag it to aim the ring':'hold Space (or 🏒) and aim the ring: steer = left and right, gas / brake = high and low')+'. Longer = harder, too long = wild</div>'
    +'<div><b>Deke</b>: '+(TOUCH?'':'E or ')+'↔ pulls the puck across, past a stick or a goalie</div>'
-   +(TOUCH?'':'<div style="opacity:.8">Enter: next game · controller: A shoots, RB dekes · wheel: ✕ shoots, right paddle dekes</div>')+'<div class="r" style="margin:8px 0 0">'+b('x','1','Close')+'</div>'; }
+   +(TOUCH?'':'<div style="opacity:.8">Enter: next game · controller: A / ✕ shoots, RB / R1 dekes · wheel: ✕ shoots, right paddle dekes</div>')+'<div class="r" style="margin:8px 0 0">'+b('x','1','Close')+'</div>'; }
 function showHud(v,help){ mkHud(); hud.style.display=v?'block':'none'; if(v&&help){ const h=hud.querySelector('#rkHelp'); h.innerHTML=helpHtml(); h.style.display=''; helpT=14; } }
 const mmss=t=>{ t=Math.max(0,Math.ceil(t)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
 function score(){ if(!hud) return; const g=R.g, t=R.mode==='so'&&g?'🏒 Shootout · '+Math.min(5,g.n)+' of 5 · '+g.you+(g.you===1?' goal':' goals'):R.mode==='game'&&g?'🏒 You '+g.you+' – '+g.them+' Blue · '+(g.sudden?'next goal wins':mmss(g.clock)):'🏒 Goals '+R.goals+' · Shots '+R.shots;

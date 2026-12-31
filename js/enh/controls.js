@@ -15,7 +15,7 @@
    Combos: when the second button of a pair goes down within 0.25 s of the first, the pair's action fires instead, and the
    first button's own action is undone if it can be (a turn signal is pressed again to cancel it).
    window.CTRL = {ACTIONS, GROUPS, DEFAULTS, layout(kind,id), held(action), poll(gamepad,kind), keyName(code),
-                  btnName(kind,i), live, paused, onLive(fn)} */
+                  btnName(kind,i) (a PlayStation pad's own names: js/enh/pspad.js), live, paused, onLive(fn)} */
 (()=>{
 'use strict';
 const say=(m,ms)=>{ if(typeof toast==='function') toast(m,ms||1400); };
@@ -63,7 +63,7 @@ const A=[
   {id:'volDn',   g:'Music & voice', label:'Volume down',    t:'press', rep:true, run:()=>window.MUSIC&&MUSIC.volStep&&MUSIC.volStep(-1)},
   {id:'voice',   g:'Music & voice', label:'Voice command',  t:'press', run:()=>window.VOICE&&VOICE.listen()},
   {id:'walk',    g:'Getting around', label:'Get out and walk / back in', t:'press', run:()=>window.WALK&&WALK.toggle&&WALK.toggle()},
-  {id:'jump',    g:'Getting around', label:'Jump', t:'press', run:()=>window.WALK&&WALK.jump&&WALK.jump(), note:'On foot, on land. Space, or the controller A / wheel ✕. Space still swings or shoots in golf, bowling, hockey and the gym'},
+  {id:'jump',    g:'Getting around', label:'Jump', t:'press', run:()=>window.WALK&&WALK.jump&&WALK.jump(), note:'On foot, on land. Space, or the controller A / ✕, or wheel ✕. Space still swings or shoots in golf, bowling, hockey and the gym'},
   {id:'shoot',   g:'Getting around', label:'Shoot: puck, basketball, dart or golf swing (hold)', t:'hold', note:'Hockey rinks, school gyms, bar dart boards; shares its button with the handbrake'},
   {id:'grab',    g:'Getting around', label:'Pick up / put down ball, order in a shop, sit down at a bar, play darts, golf: check in / address the ball', t:'press', run:()=>(window.GOLF&&GOLF.act())||(window.RINK&&RINK.act())||(window.PLAY&&PLAY.act())||(window.BINCAN&&BINCAN.act&&BINCAN.act()), note:'Indoors on foot, or on a golf course. At a trash can: take the lid off / put it back. On a hockey rink: the next game (free skate, shootout, 1-on-1)'},
   {id:'sip',     g:'Getting around', label:'Sip or eat what you bought', t:'press', run:()=>window.BARLIFE&&BARLIFE.sip()||window.CARRY&&CARRY.sip(), note:'After you buy something in a shop: on foot, or in the car (tap the cup works too; tap the bag for everything you have)'},
@@ -166,6 +166,7 @@ function layout(kind,devId){ const L=clone(DEFAULTS[kind]||{});
     if(c.shift){ take('gearD',[{shift:c.shift.d}]); take('gearR',[{shift:c.shift.r}]);
       L.gearN=(L.gearN||[]).filter(b=>b.shift!==c.shift.d&&b.shift!==c.shift.r); }
   }
+  if(kind==='pad'&&window.PSPAD&&/ps[45]/.test(devId?PSPAD.kind(devId):PSPAD.now())) L.controls=[{b:17}];      /* PS4 / PS5: pressing the touchpad shows the Controls screen */
   if(kind==='joy'&&window.JOY){ const own=JOY.binds(devId||JOY.vid()); if(JOY.model(devId||JOY.vid())!=='av8r') delete L.joyTh;      /* the buttons the player chose replace all of the default ones */
     if(own){ for(const k in L) if(L[k].some(b=>b.b!=null)) delete L[k]; for(const k in own) if(ACT[k]) L[k]=own[k].map(b=>({b})); } }
   return L; }
@@ -178,7 +179,7 @@ const keyName=c=>KEYN[c]||(c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?
 const BTN={
   wheel:['✕','◻','○','△','Right paddle','Left paddle','R2','L2','Share','Options ≡','R3','L3','Shifter 1','Shifter 2','Shifter 3','Shifter 4','Shifter 5','Shifter 6','Shifter R','+','−','Dial right','Dial left','Enter','PS'],
   pad:['A','B','X','Y','LB','RB','LT','RT','View ⧉','Menu ≡','Left stick click','Right stick click','D-pad up','D-pad down','D-pad left','D-pad right','Guide'] };
-const btnName=(kind,i)=>kind==='joy'&&window.JOY&&(JOY.spotAt(i)||i>=JOY.VB&&'Extra '+(i-JOY.VB+1))||(BTN[kind]&&BTN[kind][i])||('Button '+(i+1));
+const btnName=(kind,i)=>kind==='joy'&&window.JOY&&(JOY.spotAt(i)||i>=JOY.VB&&'Extra '+(i-JOY.VB+1))||kind==='pad'&&window.PSPAD&&(PSPAD.names(PSPAD.now())||[])[i]||(BTN[kind]&&BTN[kind][i])||('Button '+(i+1));
 function bindName(kind,b){ if(kind==='keyboard') return keyName(b);
   if(b.ax) return {x:'Tilt ◀ ▶',y:'Tilt ▲ ▼',tw:'Twist',look:window.JOY&&JOY.model(JOY.vid())==='av8r'?'Hat':'Thumb stick',thL:'Left throttle',thR:'Right throttle'}[b.ax];
   if(b.b!=null) return [].concat(b.b).map(i=>btnName(kind,i)).join(' + ');

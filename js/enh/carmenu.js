@@ -102,7 +102,7 @@ root.addEventListener('keydown',e=>{ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],
 /* wheel / controller. Controller: D-pad or left stick, A picks, B or Menu closes. G29: D-pad (one "hat" axis), red dial
    or paddles to step, ✕ or the dial's Enter picks, ○ or Options closes. Not tried on the real wheel. */
 let seen=null, next=0; const hats={};
-function read(g){ if(window.JOY&&JOY.is(g)) return JOY.menu(g);
+function read(g){ if(window.JOY&&JOY.is(g)) return JOY.menu(g); if(window.PSPAD) g=PSPAD.std(g);
   const b=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.5)), std=g.mapping==='standard';
   let x=0,y=0;
   if(std){ x=(b(15)||g.axes[0]>.6?1:0)-(b(14)||g.axes[0]<-.6?1:0); y=(b(13)||g.axes[1]>.6?1:0)-(b(12)||g.axes[1]<-.6?1:0); }

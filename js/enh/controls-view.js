@@ -1,4 +1,4 @@
-/* Controls screen (owner 2026-11-22): what every key, G29 wheel / shifter / pedal and Xbox controller button does, drawn
+/* Controls screen (owner 2026-11-22): what every key, G29 wheel / shifter / pedal and Xbox or PlayStation controller button does, drawn
    so you can see at a glance which buttons are taken and by what (his complaint about ATS: you can't tell what's already
    mapped). Opened from ⚙️ → Driving → Controls, or the / key. While it's open the game ignores the controls, so pressing a
    button just lights it here (a quick way to check the button numbers on a real wheel).
@@ -166,6 +166,24 @@ function padCtls(){ const c=[], add=(k,name,x,y,side,draw,m)=>c.push({k,name,x,y
   add('b11','Right stick click',665,392,'r',shape.circ(14),isBtn(11));
   return c; }
 
+/* PlayStation pads (js/enh/pspad.js): the sticks side by side, the D-pad where an Xbox pad has its left stick; PS4 and PS5 have the touchpad */
+function psCtls(k){ const c=[], N=PSPAD.names(k), old=k==='ps3', add=(i,x,y,side,draw)=>c.push({k:'b'+i,name:N[i],x,y,side,draw,m:isBtn(i)});
+  add(6,440,150,'l',shape.rect(80,34,12)); add(4,435,197,'l',shape.rect(120,20,10));
+  add(12,415,266,'l',shape.rect(22,22,4)); add(14,393,288,'l',shape.rect(22,22,4)); add(15,437,288,'l',shape.rect(22,22,4)); add(13,415,310,'l',shape.rect(22,22,4));
+  if(old) add(8,556,290,'l',shape.pill(34,16)); else { add(8,478,238,'l',shape.pill(14,30)); add(17,600,258,'l',shape.rect(k==='ps5'?210:190,88,k==='ps5'?16:8)); }
+  c.push({k:'ls',name:'Left stick',x:505,y:385,side:'l',draw:shape.circ(38),m:b=>b.axis===0||b.axis===1}); add(10,505,385,'l',shape.circ(14));
+  add(7,760,150,'r',shape.rect(80,34,12)); add(5,765,197,'r',shape.rect(120,20,10));
+  if(old) add(9,644,290,'r',shape.pill(34,16)); else add(9,722,238,'r',shape.pill(14,30));
+  add(3,785,250,'r',shape.glyph(18,'△','#5eead4')); add(2,750,288,'r',shape.glyph(18,'◻','#f9a8d4')); add(1,820,288,'r',shape.glyph(18,'○','#fca5a5')); add(0,785,326,'r',shape.glyph(18,'✕','#93c5fd'));
+  add(16,600,old?335:375,'r',shape.circ(16));
+  c.push({k:'rs',name:'Right stick',x:695,y:385,side:'r',draw:shape.circ(38),m:b=>b.axis===2||b.axis===3}); add(11,695,385,'r',shape.circ(14));
+  return c; }
+const padLook=()=>window.PSPAD?PSPAD.now():'xbox';
+/* which pad to draw: a PlayStation one that is plugged in shows as itself; anything else (none, or a tool that makes it look like an Xbox pad) can be picked */
+function padTools(){ const d=document.createElement('div'); d.className='cvJoy'; if(!window.PSPAD||PSPAD.here()) return d;
+  for(const k in PSPAD.KINDS){ const b=document.createElement('button'); b.textContent=(padLook()===k?'✓ ':'')+PSPAD.KINDS[k]; b.addEventListener('click',()=>{ PSPAD.look(k); sel=hover=null; render(); }); d.appendChild(b); }
+  return d; }
+
 let ctls=[], nodes={};   // nodes[k] = {ctl:g, lab:g, lead:path}
 function labels(s,ctlList,kind,W,H,top){ // the two label columns with leader lines
   for(const side of ['l','r']){ const list=ctlList.filter(c=>c.side===side).sort((a,b)=>a.y-b.y);
@@ -219,7 +237,7 @@ function drawShifterPedals(){ const W=1200,H=300, s=svg(W,H);
 
 function drawPad(){ const W=1200,H=640, s=svg(W,H);
   el('path',{d:'M395 205 C450 175 750 175 805 205 C880 245 930 440 905 505 C880 565 815 555 780 500 L735 445 L465 445 L420 500 C385 555 320 565 295 505 C270 440 320 245 395 205 Z',fill:'#1f2937',stroke:'#0b1220','stroke-width':3},s);
-  ctls=padCtls(); drawCtls(s,ctls); labels(s,ctls,'pad',W,H,40); return s; }
+  ctls=padLook()==='xbox'?padCtls():psCtls(padLook()); drawCtls(s,ctls); labels(s,ctls,'pad',W,H,40); return s; }
 
 /* joystick: the four movements in a strip on top; below it the FarmStick with every button in its own place (js/enh/joystick.js SPOTS), drawn after the maker's
    picture without its name or badge. A place lights up once its number is learned; numbers without a place, and other sticks, are plain numbered tiles. */
@@ -376,7 +394,7 @@ function wire(){ // pointer + touch on drawn controls, labels and rows
 function render(){ L=layouts(); nodes={}; ctls=[];
   drawEl.replaceChildren(); const info=document.createElement('div'); info.className='cvInfo'; info.textContent=' ';
   if(tab==='wheel'){ drawEl.append(drawWheel(),info,drawShifterPedals()); }
-  else if(tab==='pad'){ drawEl.append(drawPad(),info); }
+  else if(tab==='pad'){ drawEl.append(padTools(),drawPad(),info); }
   else if(tab==='joy'){ drawEl.append(joyTools(),info,drawJoy()); }
   else { drawEl.append(drawKeyboard(),info); }
   root.classList.toggle('kb',tab==='keyboard'); root.classList.toggle('joy',tab==='joy'); drawList(); wire(); paint();

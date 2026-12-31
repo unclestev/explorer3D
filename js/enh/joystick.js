@@ -98,7 +98,7 @@ const stepsFor=id=>{ const m=model(id); return STEPS.filter(([k])=>/^th/.test(k)
 const downs=g=>(g.buttons||[]).map(b=>!!(b&&(b.pressed||b.value>.5)));
 let cal=null;
 /* a stick the game doesn't know by name is found by moving it */
-const able=()=>{ const g=find(); return g?[g]:pads().filter(q=>q.mapping!=='standard'&&!WHEELS.test(q.id||'')); };
+const able=()=>{ const g=find(); return g?[g]:pads().filter(q=>q.mapping!=='standard'&&!WHEELS.test(q.id||'')&&!(window.PSPAD&&PSPAD.kind(q.id))); };
 function ask(){ J.prompt='Joystick setup '+(cal.n+1)+' of '+cal.of+': '+cal.steps[cal.n][1]+(/^th/.test(cal.steps[cal.n][0])?'':/^jet/.test(cal.steps[cal.n][0])?' (or wait to skip)':' (any button = skip)'); say(J.prompt,12000); }
 function setup(){ const l=able(); if(!l.length){ say('Move the joystick or press one of its buttons so the browser sees it, then try again'); return false; }
   const steps=stepsFor(l[0].id); cal={steps,of:steps.length,n:0,t:0,id:null,base:{},was:{},ax:{},btn:{},hold:null}; for(const g of l){ cal.base[g.id]=g.axes.slice(); cal.was[g.id]=downs(g); } ask(); return true; }

@@ -28,7 +28,8 @@
   let pad=null, live={}, cal=null, seen=false, learn=false, prevB=[], shLearn=null, sel='D', shUsed=false, shLast=null, paddleT=null;
 
   const isJoy=g=>!!(window.JOY&&JOY.is(g));   /* a flight / farm stick is js/enh/joystick.js's */
-  const isWheel=g=>g&&!isJoy(g)&&(g.axes&&g.axes.length>=3&&g.mapping!=='standard'||/wheel|g29|g920|g923|g27|g25|driving force|racing|logitech/i.test(g&&g.id||''));
+  const PS=window.PSPAD, isPS=g=>!!(PS&&PS.kind(g.id));   /* PlayStation controllers: js/enh/pspad.js */
+  const isWheel=g=>g&&!isJoy(g)&&!isPS(g)&&(g.axes&&g.axes.length>=3&&g.mapping!=='standard'||/wheel|g29|g920|g923|g27|g25|driving force|racing|logitech/i.test(g&&g.id||''));
   function find(){ const ps=navigator.getGamepads(); let best=null;
     for(const g of ps) if(g&&g.connected&&isWheel(g)){ best=g; if(/g29|g920|g923|wheel|driving/i.test(g.id)) break; }
     return best; }
@@ -62,10 +63,10 @@
      brakes, like the wheel); Y = Drive / Reverse; X = engine start / stop; LB / RB = left / right signal, both = hazards;
      View (⧉) = chase / cockpit; D-pad or right stick = look around. Standard Gamepad layout, so no setup. */
   const isPad=g=>g&&g.connected&&g.mapping==='standard'&&!isJoy(g)&&!isWheel(g)&&g.axes&&g.axes.length>=4;
-  function findPad(){ for(const g of navigator.getGamepads()) if(isPad(g)) return g; return null; }
+  function findPad(){ for(const r of navigator.getGamepads()){ const g=PS&&r?PS.std(r):r; if(isPad(g)) return g; } return null; }
   let padId=null, prevP=[], psel='D', active=null;
   function readPad(g,dt){
-    if(padId!==g.id){ padId=g.id; prevP=[]; showRow(); say('🎮 Controller connected — RT gas · LT brake · left stick steers · A horn · Y Drive / Reverse · all buttons: ⚙️ → Controls or the / key',5200); }
+    if(padId!==g.id){ padId=g.id; prevP=[]; showRow(); const n=PS&&PS.names(PS.now())||['A','','','Y','','','LT','RT']; say('🎮 Controller connected — '+n[7]+' gas · '+n[6]+' brake · left stick steers · '+n[0]+' horn · '+n[3]+' Drive / Reverse · all buttons: ⚙️ → Controls or the / key',5200); }
     const bs=g.buttons||[], val=i=>bs[i]?(+bs[i].value||(bs[i].pressed?1:0)):0, down=i=>val(i)>.5, hit=i=>down(i)&&!prevP[i];
     // buttons (engine, signals, horn, view, …): the controller layout in js/enh/controls.js; both bumpers = hazards there
     active='pad'; if(window.CTRL) CTRL.poll(g,'pad');

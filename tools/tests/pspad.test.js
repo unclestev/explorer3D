@@ -1,0 +1,21 @@
+/* PlayStation 3, 4 and 5 controllers (js/enh/pspad.js) with controls.js, joystick.js and wheel.js, with made-up gamepads */
+const test=require('node:test'), assert=require('node:assert'); const {page,load}=require('./load.js');
+const P3='PLAYSTATION(R)3 Controller (Vendor: 054c Product: 0268)', P4='Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)', P5='DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', F5='054c-0ce6-DualSense Wireless Controller', X='Xbox 360 Controller (XInput STANDARD GAMEPAD)';
+const dev=(id,n,b,mapping='')=>({id,connected:true,mapping,axes:Array(n).fill(0),buttons:Array.from({length:b},()=>({pressed:false,value:0}))});
+const press=(g,i,on=true)=>{ g.buttons[i]={pressed:on,value:on?1:0}; };
+function make(list){ const c=page({mode:'car',S:{camB:0},LOOK:{yaw:0,pitch:0},dirty:false}); c.navigator.getGamepads=()=>list; load(c,'js/enh/pspad.js','js/enh/controls.js','js/enh/joystick.js','js/enh/wheel.js'); c.step=()=>{ c.clock.t+=20; return c.WHEEL.read(); }; return c; }
+test('they are known by number or name; wheels, sticks and Xbox pads are not',()=>{ const {PSPAD:p}=make([]);
+  assert.deepEqual([P3,P4,P5,F5,'DualSense Wireless Controller Extended Gamepad','DUALSHOCK 4 Wireless Controller'].map(p.kind),['ps3','ps4','ps5','ps5','ps5','ps4']);
+  for(const id of [X,'G29 Driving Force Racing Wheel (Vendor: 046d Product: c24f)','SimTask FarmStick (Vendor: 044f Product: 0001)','',undefined]) assert.equal(p.kind(id),null); });
+test('PS4 and PS5 in the standard order: gas, brake, steering, own button names, touchpad opens the Controls screen',()=>{ for(const [id,share] of [[P4,'Share'],[P5,'Create']]){ const g=dev(id,4,18,'standard'), c=make([g]); let n=0; c.CTRLVIEW={toggle:()=>n++};
+  c.step(); assert.equal(c.WHEEL.device().kind,'pad'); assert.match(c.toasts[0],/R2 gas · L2 brake.*✕ horn · △ Drive/); g.buttons[7]={pressed:true,value:.6}; g.axes[0]=-1; const r=c.step(); assert.equal(r.gas,.6); assert.equal(r.st,-1);
+  assert.equal(c.CTRL.btnName('pad',0),'✕'); assert.equal(c.CTRL.btnName('pad',8),share); press(g,17); c.step(); assert.equal(n,1); } });
+test('a PS3 pad the browser leaves unsorted is a controller, not a wheel, with every button in its place',()=>{ const g=dev(P3,10,19), c=make([g]); c.step(); assert.equal(c.WHEEL.device().kind,'pad'); assert.equal(c.WHEEL.setup(),undefined);
+  const raw=[14,13,15,12,10,11,8,9,0,3,1,2,4,6,7,5,16]; raw.forEach((r,i)=>{ press(g,r); const s=c.PSPAD.std(g); assert.deepEqual([...s.buttons].map((b,j)=>b.pressed?j:-1).filter(j=>j>=0),[i]); press(g,r,false); });
+  g.axes[5]=.7; assert.equal(c.PSPAD.std(g).axes[3],.7); press(g,9); assert.equal(c.step().gas,1); assert.equal(c.CTRL.btnName('pad',9),'Start'); assert.equal(c.CTRL.layout('pad',P3).controls,undefined); });
+test('an unsorted PS5 pad: untouched triggers and D-pad do nothing, then they work',()=>{ const g=dev(F5,10,14), c=make([g]); assert.equal(c.step().gas,0); assert.ok(c.PSPAD.std(g).buttons.every(b=>!b.pressed));
+  g.axes[9]=1.2857; g.axes[3]=g.axes[4]=-1; assert.equal(c.step().gas,0); g.axes[4]=.5; assert.equal(c.step().gas,.75); g.axes[4]=0; assert.equal(c.step().gas,.5); g.axes[4]=-1;
+  const on=()=>[...c.PSPAD.std(g).buttons].map((b,j)=>b.pressed?j:-1).filter(j=>j>=0); for(const [v,w] of [[-1,[12]],[-3/7,[15]],[1/7,[13]],[5/7,[14]],[-5/7,[12,15]]]){ g.axes[9]=v; assert.deepEqual(on(),w); } g.axes[9]=1.2857; press(g,1); assert.deepEqual(on(),[0]); });
+test('a pad that shows up as an Xbox one keeps Xbox names until another look is picked; a real one always shows as itself',()=>{ const g=dev(X,4,17,'standard'), l=[g], c=make(l); c.step(); assert.equal(c.CTRL.btnName('pad',0),'A'); c.PSPAD.look('ps4'); assert.equal(c.CTRL.btnName('pad',0),'✕'); assert.equal(c.localStorage.getItem('ydPadLook'),'ps4'); assert.equal(c.CTRL.layout('pad',X).controls,undefined);
+  l[0]=dev(P5,4,18,'standard'); assert.equal(c.PSPAD.now(),'ps5'); });
+test('a wheel still wins over a controller, and joystick setup leaves controllers alone',()=>{ const w=dev('G29 Driving Force Racing Wheel',10,25), c=make([dev(P3,10,19),w]); c.step(); assert.equal(c.WHEEL.device().id,w.id); const d=make([dev(P3,10,19)]); assert.equal(d.JOY.setup(),false); });

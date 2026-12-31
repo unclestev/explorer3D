@@ -160,8 +160,8 @@ glide.parentNode.insertBefore(btn,glide.nextSibling);
 btn.addEventListener('click',e=>{ e.stopPropagation(); toggle(); });
 
 /* ---------- controls in ---------- */
-function padStick(){ for(const p of (navigator.getGamepads?navigator.getGamepads():[])) if(p&&p.connected&&p.mapping==='standard'&&!(window.JOY&&JOY.is(p))&&!/wheel|g29|g920|g923/i.test(p.id)){
-  const y=p.axes[1]||0; return Math.abs(y)<.15?0:y; } return 0; }          // pull the stick back (+) = nose up
+function padStick(){ for(const r of (navigator.getGamepads?navigator.getGamepads():[])){ const p=window.PSPAD&&r?PSPAD.std(r):r; if(p&&p.connected&&p.mapping==='standard'&&!(window.JOY&&JOY.is(p))&&!/wheel|g29|g920|g923/i.test(p.id)){
+  const y=p.axes[1]||0; return Math.abs(y)<.15?0:y; } } return 0; }          // pull the stick back (+) = nose up
 function inputs(dt,I){
   const Q=I.JV&&I.JV.used?I.JV:null;                                            // the joystick (js/enh/joystick.js), once it's been used
   const W=I.WH, isWheel=!!(W&&!W.pad&&!W.cal), touchS=Math.abs(I.tSteer)>.05, keyS=Math.abs(I.kS)>.02;
